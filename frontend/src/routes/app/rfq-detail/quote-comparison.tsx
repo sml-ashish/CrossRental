@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
@@ -8,37 +9,48 @@ const money = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 const gstWord = (quotation: ReceivedQuotation) =>
   quotation.taxBasis === "INCLUSIVE_OF_GST" ? "incl. GST" : "excl. GST";
 
-/** A column of the comparison grid: one commercial term across every vendor. */
-interface CompareColumn {
-  key: string;
+function QuoteFact({
+  label,
+  value,
+  note,
+  best,
+}: {
   label: string;
-  width: string;
-  cell: (quotation: ReceivedQuotation) => ReactNode;
-  /** Lower is better. Return null where the quotation has no figure. */
-  best?: (quotation: ReceivedQuotation) => number | null;
+  value: string;
+  note?: string;
+  best?: boolean;
+}) {
+  return (
+    <div className="min-w-0 bg-ink-900 px-3.5 py-2.5">
+      <dt className="enq-label">{label}</dt>
+      <dd className={cn("enq-value enq-value-mono", best && "text-emerald-600")}>
+        {value || "—"}
+      </dd>
+      {note ? <p className="mt-0.5 text-[13px] text-slate-500">{note}</p> : null}
+      {best ? (
+        <p className="mt-0.5 text-[13px] font-medium tracking-[0.06em] text-emerald-600 uppercase">
+          Best
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
-/** Free-text cells only get a column when at least one quote has something to say. */
 function NoteBlock({ quotation }: { quotation: ReceivedQuotation }) {
   const deviation = !quotation.acceptsCommercialTerms
     ? quotation.deviationText?.trim() || "Deviation stated"
     : null;
   const remarks = quotation.remarks?.trim();
   const calculation = quotation.calculationNote?.trim();
-  if (!deviation && !remarks && !calculation && quotation.warnings.length === 0) {
-    return <span className="text-slate-400">—</span>;
-  }
+
   return (
-    <div className="space-y-1.5 text-[14px] whitespace-pre-wrap">
+    <div className="space-y-1.5 text-[13px] leading-5 whitespace-pre-wrap">
       {deviation ? <p className="font-medium text-amber-600">{deviation}</p> : null}
-      {remarks ? <p className="text-slate-900">{remarks}</p> : null}
+      {remarks ? <p className="text-slate-700">{remarks}</p> : null}
       {calculation ? <p className="text-slate-500">{calculation}</p> : null}
       {quotation.warnings.map((warning) => (
-        <p
-          key={warning.code}
-          className="rounded-md bg-amber-500/10 px-2 py-1 text-[13px] text-amber-600"
-        >
-          {warning.message}
+        <p key={warning.code} className="text-amber-600">
+          • {warning.message}
         </p>
       ))}
     </div>
@@ -46,11 +58,11 @@ function NoteBlock({ quotation }: { quotation: ReceivedQuotation }) {
 }
 
 /**
- * Quote comparison: one row per vendor, one column per commercial term. The
- * vendor and action columns stay pinned while the terms scroll horizontally.
+ * Current quotations as ruled rows: vendor, decisive numbers and actions stay
+ * on one line; the full commercial comparison opens only when wanted.
  *
- * Actions stay with the caller (`renderActions`) — counter and award carry
- * their own dialogs and permissions, which this table must not decide.
+ * Actions remain with the caller — counter and award carry their own dialogs
+ * and permissions, which this presentation component must not decide.
  */
 export function QuoteComparisonTable({
   quotations,
@@ -66,88 +78,51 @@ export function QuoteComparisonTable({
   renderActions: (quotation: ReceivedQuotation) => ReactNode;
   muted?: boolean;
 }) {
+  const [expanded, setExpanded] = useState<string | null>(null);
   const lowestTotal = Math.min(...quotations.map((q) => q.totalQuotedValue));
   const mixedTax = new Set(quotations.map((q) => q.taxBasis)).size > 1;
-  const hasNotes = quotations.some(
-    (q) =>
-      !q.acceptsCommercialTerms ||
-      q.remarks?.trim() ||
-      q.calculationNote?.trim() ||
-      q.warnings.length > 0,
-  );
 
-  const columns: CompareColumn[] = [
-    {
-      key: "total",
-      label: "Total quoted",
-      width: "min-w-[180px]",
-      cell: (q) => {
-        const isLowest = Boolean(lowestId) && q.quotationId === lowestId;
-        const above = q.totalQuotedValue - lowestTotal;
-        return (
-          <>
-            <span
-              className={cn(
-                "text-[24px] leading-7 font-semibold",
-                isLowest ? "text-emerald-600" : "text-slate-900",
-              )}
-            >
-              {money(q.totalQuotedValue)}
-            </span>
-            <span className="block text-[13px] text-slate-500">
-              {gstWord(q)}
-              {lowestId && above > 0 ? ` · +${money(above)} vs lowest` : ""}
-            </span>
-          </>
-        );
-      },
-    },
+  const termDefs: Array<{
+    key: string;
+    label: string;
+    value: (q: ReceivedQuotation) => string;
+    note?: (q: ReceivedQuotation) => string;
+    best?: (q: ReceivedQuotation) => number | null;
+  }> = [
     {
       key: "rate",
       label: "Rate",
-      width: "min-w-[130px]",
-      cell: (q) => (
-        <>
-          <span className="font-medium text-slate-900">{money(q.rentalRate)}</span>
-          <span className="block text-[13px] text-slate-500">
-            {q.rateBasis.replaceAll("_", " ").toLowerCase()}
-          </span>
-        </>
-      ),
+      value: (q) => money(q.rentalRate),
+      note: (q) => q.rateBasis.replaceAll("_", " ").toLowerCase(),
     },
     {
       key: "gst",
       label: "GST",
-      width: "min-w-[140px]",
-      cell: (q) => (q.taxBasis === "INCLUSIVE_OF_GST" ? "Inclusive of GST" : "Exclusive of GST"),
+      value: (q) => (q.taxBasis === "INCLUSIVE_OF_GST" ? "Inclusive" : "Exclusive"),
     },
     {
       key: "mobilisation",
       label: "Mobilisation",
-      width: "min-w-[130px]",
-      cell: (q) => money(q.mobilisationCharges),
+      value: (q) => money(q.mobilisationCharges),
       best: (q) => q.mobilisationCharges,
     },
     {
       key: "demobilisation",
       label: "Demobilisation",
-      width: "min-w-[140px]",
-      cell: (q) => money(q.demobilisationCharges),
+      value: (q) => money(q.demobilisationCharges),
       best: (q) => q.demobilisationCharges,
     },
     {
       key: "distance",
       label: "Distance to site",
-      width: "min-w-[150px]",
-      cell: (q) => formatDistance(q.distanceToSiteKm, q.distanceApproximate),
+      value: (q) => formatDistance(q.distanceToSiteKm, q.distanceApproximate),
       best: (q) => q.distanceToSiteKm,
     },
-    { key: "validity", label: "Valid until", width: "min-w-[130px]", cell: (q) => formatDate(q.validityDate) },
+    { key: "validity", label: "Valid until", value: (q) => formatDate(q.validityDate) },
     {
       key: "availability",
       label: "Availability",
-      width: "min-w-[140px]",
-      cell: (q) =>
+      value: (q) =>
         q.availabilityConfirmed
           ? q.availableFrom
             ? `From ${formatDate(q.availableFrom)}`
@@ -157,39 +132,16 @@ export function QuoteComparisonTable({
     {
       key: "terms",
       label: "Commercial terms",
-      width: "min-w-[150px]",
-      cell: (q) =>
-        q.acceptsCommercialTerms ? (
-          "Accepted"
-        ) : (
-          <span className="font-medium text-amber-600">Deviation stated</span>
-        ),
+      value: (q) => (q.acceptsCommercialTerms ? "Accepted" : "Deviation stated"),
     },
   ];
 
-  if (hasNotes) {
-    columns.push({
-      key: "notes",
-      label: "Remarks & notes",
-      width: "min-w-[280px]",
-      cell: (q) => <NoteBlock quotation={q} />,
-    });
-  }
-
-  columns.push(
-    {
-      key: "status",
-      label: "Status",
-      width: "min-w-[120px]",
-      cell: (q) => <StatusBadge status={q.status} />,
-    },
-  );
-
-  /** The ids that win a column; empty when all figures are equal. */
-  const winners = (column: CompareColumn): Set<string> => {
-    if (!column.best || quotations.length < 2) return new Set();
+  const bestIds = (
+    best: (q: ReceivedQuotation) => number | null,
+  ): Set<string> => {
+    if (quotations.length < 2) return new Set();
     const figures = quotations
-      .map((q) => ({ id: q.quotationId, value: column.best!(q) }))
+      .map((q) => ({ id: q.quotationId, value: best(q) }))
       .filter((entry): entry is { id: string; value: number } => entry.value !== null);
     if (figures.length < 2) return new Set();
     const min = Math.min(...figures.map((entry) => entry.value));
@@ -197,93 +149,140 @@ export function QuoteComparisonTable({
     return new Set(figures.filter((entry) => entry.value === min).map((entry) => entry.id));
   };
 
-  const headCell =
-    "border-b border-ink-800 bg-ink-850 px-4 py-3 text-left align-bottom text-[12px] font-medium tracking-[0.08em] whitespace-nowrap text-slate-500 uppercase";
-  const cell = "px-4 py-3 align-top text-[15px] text-slate-700 tabular-nums";
-  const pinnedVendor =
-    "sticky left-0 z-10 w-[240px] min-w-[240px] border-r border-ink-800 bg-ink-850 px-4 py-3 text-left align-top";
-  const pinnedAction = "sticky right-0 z-10 min-w-[240px] border-l border-ink-800 bg-ink-850 px-4 py-3";
+  const bestByTerm = new Map(
+    termDefs
+      .filter((definition) => definition.best)
+      .map((definition) => [definition.key, bestIds(definition.best!)] as const),
+  );
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {mixedTax ? (
-        <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-[14px] text-amber-600">
+        <p className="border-l-2 border-l-amber-500 pl-3 text-[13px] text-amber-600">
           These quotes are on different GST bases. Compare like for like before choosing.
         </p>
       ) : null}
 
-      <div className={cn("card overflow-x-auto", muted && "opacity-70")}>
-        <table className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th scope="col" className={cn(headCell, "sticky left-0 z-20 w-[240px] min-w-[240px] border-r border-ink-800")}>
-                Vendor
-              </th>
-              {columns.map((column) => (
-                <th key={column.key} scope="col" className={cn(headCell, column.width)}>
-                  {column.label}
-                </th>
-              ))}
-              <th
-                scope="col"
-                className={cn(headCell, "sticky right-0 z-20 min-w-[240px] border-l border-ink-800 text-right")}
-              >
-                {muted ? "History" : "Action"}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-ink-800">
-            {quotations.map((quotation) => {
-              const isLowest = quotation.quotationId === lowestId;
-              return (
-                <tr key={quotation.quotationId} className="hover:bg-ink-900/40">
-                  <th scope="row" className={cn(pinnedVendor, isLowest && "border-l-2 border-l-emerald-600")}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[16px] font-semibold text-slate-900">
-                        {quotation.vendorName}
+      <div className="divide-y divide-ink-800 border-y border-ink-800">
+        {quotations.map((quotation) => {
+          const isLowest = quotation.quotationId === lowestId;
+          const above = quotation.totalQuotedValue - lowestTotal;
+          const notes =
+            !quotation.acceptsCommercialTerms ||
+            quotation.remarks?.trim() ||
+            quotation.calculationNote?.trim() ||
+            quotation.warnings.length > 0;
+          const open = expanded === quotation.quotationId;
+
+          return (
+            <article
+              key={quotation.quotationId}
+              className={cn(
+                "py-3.5",
+                isLowest && "border-l-2 border-l-emerald-600 pl-3",
+                muted && "opacity-75",
+              )}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setExpanded(open ? null : quotation.quotationId)}
+                  className="group min-w-0 flex-1 text-left"
+                >
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-[16px] font-semibold text-white">
+                      {quotation.vendorName}
+                    </span>
+                    {isLowest ? <Badge tone="emerald">Lowest total</Badge> : null}
+                    {!quotation.isLatest ? <Badge tone="neutral">Superseded</Badge> : null}
+                    <ChevronDown
+                      className={cn(
+                        "size-4 text-slate-500 transition-transform group-hover:text-slate-300",
+                        open && "rotate-180",
+                      )}
+                      aria-hidden
+                    />
+                  </span>
+                  <span className="mt-1 block text-[13px] text-slate-500">
+                    {quotation.craneDescription}
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-slate-500">
+                    {sourceLabel(quotation)} · v{quotation.version} ·{" "}
+                    {formatDate(quotation.submittedAt)}
+                  </span>
+                </button>
+
+                <dl className="flex flex-wrap items-start gap-x-7 gap-y-2">
+                  <div className="min-w-0">
+                    <dt className="enq-label">Total quoted</dt>
+                    <dd
+                      className={cn(
+                        "enq-value enq-value-mono text-[21px]",
+                        isLowest ? "text-emerald-600" : "text-white",
+                      )}
+                    >
+                      {money(quotation.totalQuotedValue)}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="enq-label">Rate</dt>
+                    <dd className="enq-value enq-value-mono">
+                      {money(quotation.rentalRate)}
+                      <span className="ml-1 text-[13px] font-normal text-slate-500">
+                        / {quotation.rateBasis.replaceAll("_", " ").toLowerCase()}
                       </span>
-                      {isLowest ? <Badge tone="emerald">Lowest total</Badge> : null}
-                      {!quotation.isLatest ? <Badge tone="neutral">Superseded</Badge> : null}
+                    </dd>
+                  </div>
+                </dl>
+
+                {muted ? (
+                  <p className="min-w-[180px] text-right text-[13px] text-slate-500">
+                    History only — not actionable
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap justify-end gap-2">{renderActions(quotation)}</div>
+                )}
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-slate-500">
+                <StatusBadge status={quotation.status} />
+                <span>{gstWord(quotation)}</span>
+                <span>Valid until {formatDate(quotation.validityDate)}</span>
+                {lowestId && above > 0 ? <span>+{money(above)} vs lowest</span> : null}
+                <button
+                  type="button"
+                  onClick={() => setExpanded(open ? null : quotation.quotationId)}
+                  className="font-medium text-accent-400 underline-offset-2 hover:text-accent-500 hover:underline"
+                >
+                  {open ? "Hide details" : "View details"}
+                </button>
+              </div>
+
+              {open ? (
+                <div className="mt-3 space-y-3">
+                  <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-800 bg-ink-800 sm:grid-cols-3 lg:grid-cols-4">
+                    {termDefs.map((definition) => (
+                      <QuoteFact
+                        key={definition.key}
+                        label={definition.label}
+                        value={definition.value(quotation)}
+                        note={definition.note?.(quotation)}
+                        best={bestByTerm.get(definition.key)?.has(quotation.quotationId)}
+                      />
+                    ))}
+                  </dl>
+                  {notes ? (
+                    <div className="border-t border-ink-800 pt-2.5">
+                      <p className="enq-label">Remarks &amp; notes</p>
+                      <NoteBlock quotation={quotation} />
                     </div>
-                    <p className="mt-1 text-[13px] font-normal text-slate-500">
-                      {quotation.craneDescription}
-                    </p>
-                    <p className="text-[13px] font-normal text-slate-500">
-                      {sourceLabel(quotation)} · v{quotation.version} · {formatDate(quotation.submittedAt)}
-                    </p>
-                  </th>
-                  {columns.map((column) => {
-                    const won = winners(column).has(quotation.quotationId);
-                    return (
-                      <td
-                        key={column.key}
-                        className={cn(cell, column.width, won && "font-semibold text-emerald-600")}
-                      >
-                        {column.cell(quotation)}
-                        {won ? (
-                          <span className="mt-0.5 block text-[11px] font-medium tracking-[0.06em] text-emerald-600 uppercase">
-                            Best
-                          </span>
-                        ) : null}
-                      </td>
-                    );
-                  })}
-                  <td className={pinnedAction}>
-                    {muted ? (
-                      <p className="text-right text-[13px] text-slate-500">
-                        History only — not actionable
-                      </p>
-                    ) : (
-                      <div className="flex flex-wrap justify-end gap-2">
-                        {renderActions(quotation)}
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  ) : null}
+                </div>
+              ) : null}
+            </article>
+          );
+        })}
       </div>
     </div>
   );

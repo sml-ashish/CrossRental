@@ -200,9 +200,9 @@ Prerequisite: at least one vendor quotation exists (do §4.4 first), then return
       total, distance, age/availability, validity, response, state, actions.
 - [ ] Confirm the **Internal reference** block shows the rental budget and the
       ranking rule ("Total estimated cost … lowest first").
-- [ ] Mark a quotation Under Review / Shortlisted / Rejected with a reason code
-      and note; confirm the status and note show on the row and that the vendor
-      still sees it as Submitted.
+- [ ] Mark a quotation Rejected with a reason code and note; confirm the
+      status and note show on the row and that the vendor sees the same Rejected
+      outcome.
 - [ ] Confirm the comparison is internal-only (do not expose it to a vendor).
 
 ### 3.8 Final selection and booking (BPD 6.16, 4.10)
@@ -211,7 +211,7 @@ Prerequisite: at least one vendor quotation exists (do §4.4 first), then return
       remarks, and reservation dates if the line's start was TBC; confirm.
 - [ ] Confirm: the crane is reserved for the full window, the vendor receives an
       award email (terminal), and — once the line quantity is met — the other
-      quotations are marked Not Awarded. A partial award must leave the rest open.
+      quotations are marked Rejected. A partial award must leave the rest open.
 - [ ] Confirm the line status moves to Vendor Finalised / Booked and the enquiry
       roll-up updates.
 - [ ] Confirm the "Fully awarded" badge appears when the quantity is met.
@@ -391,7 +391,7 @@ before suspecting the map.
 - [ ] Submit a quotation: rental rate, mob/demob, validity, availability, remarks.
       Confirm the `quotation_receipt` / `quotation_received` email in the terminal.
 - [ ] Revise then withdraw the quotation; confirm the history panel.
-- [ ] On another RFQ, decline with a reason; confirm the declined state.
+- [ ] On another RFQ, confirm the only response action is to submit a quotation.
 - [ ] Confirm a submitted quotation cannot be resubmitted for the same RFQ unless
       the flow allows a fresh version.
 
@@ -422,11 +422,6 @@ before suspecting the map.
       original link.
 - [ ] Suspend an approved vendor (reason recorded), then reinstate.
 
-### 5.3 SAP creation sheet (BPD D3, admin only)
-
-- [ ] `/app/vendors/$vendorId/sap-sheet` prints/exports and reflects the approved
-      data.
-
 ### 5.5 Configuration (BPD 6.22)
 
 - [ ] `/app/settings`: quotation day basis; SAP office-use master lists; quote
@@ -447,10 +442,10 @@ before suspecting the map.
 - [ ] Sales: open the line; confirm vendor recommendations are ranked.
 - [ ] Sales: raise an RFQ to both demo vendors.
 - [ ] Terminal: confirm both `rfq_invitation` email blocks.
-- [ ] Vendor 1: submit a quotation. Vendor 2: decline.
-- [ ] Sales: Compare quotes → mark Vendor 1 Shortlisted → Select with a reason.
+- [ ] Vendor 1 and Vendor 2: submit quotations.
+- [ ] Sales: Compare quotes → mark Vendor 2 Rejected → Award Vendor 1 with a reason.
 - [ ] Verify: reservation on `/app/bookings`, line Vendor Finalised, award email
-      in terminal, the other quotation Not Awarded, enquiry roll-up updated.
+      in terminal, the other quotation Rejected, enquiry roll-up updated.
 - [ ] Sales: open Communication history and Sourcing history for the full trail.
 - [ ] Admin: confirm the vendor's Participation counters advanced
       (invitations / quoted / awarded, responsiveness, win %).

@@ -1,18 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { DialogFooter, DialogShell } from "@/components/negotiation/dialog";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Dialog } from "@/components/ui/dialog";
 import { Checkbox, Field, Select, TextArea, TextInput } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
 import {
   needsWarningAcknowledgement,
   inr,
   latestRound,
-  NEGOTIATION_STATUS_LABELS,
-  negotiationTone,
   timeLeft,
 } from "@/lib/negotiation-display";
 import {
@@ -23,6 +22,7 @@ import {
   logVendorOffer,
   type NegotiationPreview,
   type NegotiationRound,
+  type NegotiationStatus,
   type NegotiationThread,
 } from "@/lib/negotiations";
 import {
@@ -87,38 +87,32 @@ export function NegotiationsSection({
         </Alert>
       ) : null}
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-[20px] font-semibold tracking-tight text-slate-900">Negotiations</h2>
-          <p className="mt-0.5 text-[14px] text-slate-500">
-            Counter-offers, vendor replies and the terms both sides have agreed.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-ink-800 bg-ink-900 px-2.5 py-1 text-[12px] text-slate-500">
+      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-ink-800 pb-2.5">
+        <p className="enq-label">Negotiation threads</p>
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-500">
+          <span>
             {negotiations.length} thread{negotiations.length === 1 ? "" : "s"}
           </span>
-          {awaiting > 0 ? (
-            <Badge tone="blue">{awaiting} awaiting your reply</Badge>
-          ) : null}
+          {awaiting > 0 ? <Badge tone="blue">{awaiting} awaiting your reply</Badge> : null}
           {agreed > 0 ? <Badge tone="emerald">{agreed} agreed</Badge> : null}
         </div>
       </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
+        <div className="flex items-center gap-2 text-[14px] text-slate-500">
           <Spinner /> Loading negotiations…
         </div>
       ) : negotiations.length === 0 ? (
-        <div className="card px-6 py-12 text-center">
-          <p className="text-[16px] font-medium text-slate-900">No counter-offers yet</p>
-          <p className="mt-1 text-sm text-slate-500">
-            Start one from a vendor's quotation when you want to negotiate the price or terms.
+        <div className="border-y border-ink-800 py-8 text-center">
+          <p className="text-[16px] font-medium text-white">No counter-offers yet</p>
+          <p className="mt-1 text-[14px] text-slate-500">
+            Start one from a vendor's quotation in the Quotations tab when you want to negotiate the
+            price or terms.
           </p>
           {canCounter && !closed && !deadlinePassed ? (
             <button
               type="button"
-              className="btn-primary mt-4 px-4 py-2 text-[15px]"
+              className="btn-secondary mt-4 !py-2 !text-[14px]"
               onClick={onStartCounter}
             >
               Go to quotations
@@ -126,7 +120,7 @@ export function NegotiationsSection({
           ) : null}
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-ink-800 border-b border-ink-800">
           {negotiations.map((thread) => (
             <ThreadCard
               key={thread.negotiationId}
@@ -135,6 +129,7 @@ export function NegotiationsSection({
               canCounter={canCounter}
               closed={closed}
               deadlinePassed={deadlinePassed}
+              submissionDeadline={submissionDeadline}
               onDone={onDone}
             />
           ))}
@@ -144,12 +139,95 @@ export function NegotiationsSection({
   );
 }
 
+/** The shared dialog shell keeps negotiation actions in the same visual language. */
+function NegotiationDialog({
+  title,
+  description,
+  onClose,
+  children,
+  actions,
+}: {
+  title: string;
+  description?: string;
+  onClose: () => void;
+  children: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={
+        <span className="block">
+          <span className="block font-mono text-[13px] font-medium tracking-[0.12em] text-slate-500 uppercase">
+            Offer response
+          </span>
+          <span className="enq-serif mt-1 block text-[22px] leading-tight font-semibold text-white">
+            {title}
+          </span>
+        </span>
+      }
+      description={description}
+      className="sm:max-w-[760px]"
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            className="btn-secondary !py-2 !text-[14px]"
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          {actions}
+        </div>
+      }
+    >
+      {children}
+    </Dialog>
+  );
+}
+
+function negotiationStatusLabel(status: NegotiationStatus): string {
+  switch (status) {
+    case "AWAITING_VENDOR":
+      return "With vendor";
+    case "AWAITING_SML":
+      return "Your reply needed";
+    case "AGREED":
+      return "Agreed";
+    case "DECLINED":
+      return "Declined";
+    case "EXPIRED":
+      return "Expired";
+    case "CANCELLED":
+      return "Cancelled";
+  }
+}
+
+function negotiationStatusTone(status: NegotiationStatus): StatusPillTone {
+  switch (status) {
+    case "AWAITING_VENDOR":
+      return "amber";
+    case "AWAITING_SML":
+      return "blue";
+    case "AGREED":
+      return "emerald";
+    case "DECLINED":
+    case "EXPIRED":
+    case "CANCELLED":
+      return "muted";
+  }
+}
+
 function ThreadCard({
   rfqId,
   thread,
   canCounter,
   closed,
   deadlinePassed,
+  submissionDeadline,
   onDone,
 }: {
   rfqId: string;
@@ -157,122 +235,143 @@ function ThreadCard({
   canCounter: boolean;
   closed: boolean;
   deadlinePassed: boolean;
+  submissionDeadline: string;
   onDone: () => void;
 }) {
   const [dialog, setDialog] = useState<"counter" | "accept" | "reject" | "log" | null>(null);
   const latest = latestRound(thread.rounds);
-  const blocked = closed || deadlinePassed || thread.deadlinePassed;
-  const canRespond = canCounter && !blocked;
+  const base = thread.baseQuotation;
   const awaitingSml = thread.status === "AWAITING_SML";
-  const warnings = latest?.warnings ?? [];
-  const saving =
-    thread.baseQuotation.totalQuotedValue - (latest?.totalQuotedValue ?? thread.baseQuotation.totalQuotedValue);
 
+  const blockedReason = closed
+    ? "This negotiation is closed."
+    : deadlinePassed
+      ? "The submission deadline has passed. Extend it to respond."
+      : thread.deadlinePassed
+        ? "This negotiation has expired."
+        : null;
+  const canRespond = canCounter && !blockedReason;
+
+  const currentTotal = latest?.totalQuotedValue ?? base.totalQuotedValue;
+  const saving = base.totalQuotedValue - currentTotal;
   const responseDue = latest?.respondBy;
+  const warnings = latest?.warnings ?? [];
+
+  const lastVendor = thread.rounds.filter((round) => round.offeredBy === "VENDOR").at(-1);
+  const lastSml = thread.rounds.filter((round) => round.offeredBy === "SML").at(-1);
+  const gap =
+    lastVendor && lastSml
+      ? Math.abs(lastVendor.totalQuotedValue - lastSml.totalQuotedValue)
+      : null;
+
+  const terms = latest ?? {
+    rentalRate: base.rentalRate,
+    rateBasis: base.rateBasis,
+    taxBasis: base.taxBasis,
+    validityDate: base.validityDate,
+    availableFrom: base.availableFrom,
+    mobilisationCharges: base.mobilisationCharges,
+    demobilisationCharges: base.demobilisationCharges,
+  };
+
+  const prompt = !canCounter
+    ? "Your account cannot negotiate."
+    : blockedReason
+      ? blockedReason
+      : awaitingSml
+        ? responseDue
+          ? `Their latest offer needs your decision · Respond by ${formatDateTime(responseDue)} · ${timeLeft(responseDue) ?? ""}`
+          : "Their latest offer needs your decision."
+        : thread.status === "AWAITING_VENDOR"
+          ? "Waiting for the vendor. Log an offer here if they sent it by phone, WhatsApp or email."
+          : thread.status === "AGREED"
+            ? "Terms agreed. Award the agreed version from the Quotations tab to confirm."
+            : thread.closedReason ?? "No action needed.";
 
   return (
-    <li className="card p-5">
-      <div>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-[18px] font-semibold text-slate-900">
-                {thread.vendorName ?? "Vendor"}
-              </h3>
-              <Badge tone={negotiationTone(thread.status)}>
-                {NEGOTIATION_STATUS_LABELS[thread.status]}
-              </Badge>
-              {latest?.isFinal ? <Badge tone="purple">Final round</Badge> : null}
-            </div>
-            <p className="mt-1 text-[14px] text-slate-500">
-              {thread.craneLabel} · Round {thread.currentRound} of {thread.maxRounds} · v{thread.version}
-            </p>
+    <li className="py-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-[18px] font-semibold text-white">
+              {thread.vendorName ?? "Vendor"}
+            </h3>
+            <StatusPill tone={negotiationStatusTone(thread.status)}>
+              {negotiationStatusLabel(thread.status)}
+            </StatusPill>
+            {latest?.isFinal ? <Badge tone="purple">Final round</Badge> : null}
           </div>
-          <div className="rounded-xl border border-ink-800 bg-ink-900/60 px-4 py-2.5 text-right">
-            <p className="text-[12px] font-medium tracking-[0.08em] text-slate-500 uppercase">
-              {awaitingSml
-                ? "Their offer to you"
-                : thread.status === "AGREED"
-                  ? "Agreed total"
-                  : "Last offer"}
-            </p>
-            <p className="text-[28px] leading-8 font-semibold text-slate-900 tabular-nums">
-              ₹{inr(latest?.totalQuotedValue ?? thread.baseQuotation.totalQuotedValue)}
-            </p>
-            <p className="text-[13px] text-slate-500">
-              vs ₹{inr(thread.baseQuotation.totalQuotedValue)} original ·{" "}
-              <span className={saving < 0 ? "text-amber-600" : "text-emerald-600"}>
-                {saving === 0 ? "no change" : `${saving < 0 ? "↑" : "↓"} ₹${inr(Math.abs(saving))}`}
-              </span>
-            </p>
-          </div>
+          <p className="mt-1 text-[13px] text-slate-500">
+            {thread.craneLabel} · Round {thread.currentRound} of {thread.maxRounds}
+          </p>
+        </div>
+
+        <dl className="text-right">
+          <dt className="enq-label">Current total</dt>
+          <dd className="enq-value enq-value-mono text-[24px]">{money(currentTotal)}</dd>
+          <dd className="mt-0.5 text-[13px] text-slate-500">
+            {saving === 0
+              ? "Same as original"
+              : saving > 0
+                ? <span className="text-emerald-600">₹{inr(saving)} below original</span>
+                : <span className="text-amber-600">₹{inr(Math.abs(saving))} above original</span>}
+          </dd>
+        </dl>
+      </div>
+
+      <div className="mt-3 border-y border-ink-800 bg-ink-900/40 px-3.5 py-2.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <p className="enq-label">Current position</p>
+          <p className="text-[13px] text-slate-500">{prompt}</p>
+        </div>
+
+        <div className="mt-1.5 flex flex-wrap gap-x-6 gap-y-1 text-[14px] text-slate-500">
+          <span>
+            Rate <strong className="enq-value-mono text-slate-300">{money(terms.rentalRate)}</strong> /{" "}
+            {offerBasis(terms.rateBasis)}
+          </span>
+          <span>
+            GST <strong className="text-slate-300">{taxLabel(terms.taxBasis)}</strong>
+          </span>
+          <span>
+            Valid until <strong className="text-slate-300">{formatDate(terms.validityDate)}</strong>
+          </span>
+          <span>
+            Mobilisation <strong className="enq-value-mono text-slate-300">{money(terms.mobilisationCharges)}</strong>
+          </span>
+          <span>
+            Demobilisation <strong className="enq-value-mono text-slate-300">{money(terms.demobilisationCharges)}</strong>
+          </span>
+          {gap !== null ? (
+            <span>
+              Last gap <strong className="enq-value-mono text-slate-300">{money(gap)}</strong>
+            </span>
+          ) : null}
         </div>
 
         {thread.status === "AGREED" && thread.agreedQuotation ? (
-          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[15px] font-semibold text-emerald-700">
-                Terms agreed at ₹{inr(thread.agreedQuotation.totalQuotedValue)}
-              </p>
-              <Badge tone="emerald">Agreed · v{thread.agreedQuotation.version}</Badge>
-            </div>
-            <p className="mt-1 text-[13px] text-slate-500">
-              Award quotation v{thread.agreedQuotation.version} from the Quotations tab to confirm.
-              Awarding closes this thread and cancels any other open offers for this RFQ.
-            </p>
-          </div>
-        ) : null}
-
-        {warnings.length > 0 && thread.status !== "AGREED" ? (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" role="alert">
-            <p className="text-[14px] font-semibold text-amber-700">
-              Check these terms before accepting
-            </p>
-            <ul className="mt-1.5 space-y-1">
-              {warnings.map((warning) => (
-                <li key={warning.code} className="flex gap-2 text-[13px] text-amber-600">
-                  <span aria-hidden>•</span>
-                  <span>{warning.message}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {["DECLINED", "EXPIRED", "CANCELLED"].includes(thread.status) ? (
-          <p className="mt-3 text-[14px] text-slate-500">
-            {thread.closedReason ?? "This negotiation is closed."}
+          <p className="mt-1.5 text-[13px] text-emerald-600">
+            Agreed at ₹{inr(thread.agreedQuotation.totalQuotedValue)} · v
+            {thread.agreedQuotation.version}
           </p>
         ) : null}
 
-        <div className="mt-5 border-t border-ink-800 pt-4">
-          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-            <h4 className="text-[15px] font-semibold text-slate-900">Offer comparison</h4>
-            <p className="text-[13px] text-slate-500">
-              Original quote against every counter · changes highlighted
-            </p>
-          </div>
-          <OfferComparison thread={thread} />
-        </div>
-      </div>
+        {warnings.length > 0 && thread.status !== "AGREED" ? (
+          <ul className="mt-1.5 space-y-0.5" role="alert">
+            {warnings.map((warning) => (
+              <li key={warning.code} className="text-[13px] text-amber-600">
+                • {warning.message}
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
-      <div className="-mx-5 -mb-5 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-ink-800 px-5 py-4">
-        <p className="text-[13px] text-slate-500">
-          {awaitingSml
-            ? responseDue
-              ? `Respond by ${formatDateTime(responseDue)} · ${timeLeft(responseDue) ?? ""}`
-              : "Your response is needed"
-            : thread.status === "AWAITING_VENDOR"
-              ? "Waiting for the vendor to respond"
-              : "No action needed"}
-        </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
           {thread.status === "AWAITING_VENDOR" && canRespond ? (
             <button
               type="button"
-              className="btn-secondary px-3 py-2 text-[15px]"
+              className="btn-secondary !py-2 !text-[14px]"
               onClick={() => setDialog("log")}
-              title="Record an offer the vendor sent by phone, WhatsApp or email"
             >
               Log an offer
             </button>
@@ -281,37 +380,40 @@ function ThreadCard({
             <>
               <button
                 type="button"
-                className="btn-secondary px-3 py-2 text-[15px]"
+                className="btn-secondary !py-2 !text-[14px]"
                 onClick={() => setDialog("reject")}
               >
                 Reject
               </button>
               <button
                 type="button"
-                className="btn-secondary px-3 py-2 text-[15px]"
+                className="btn-secondary !py-2 !text-[14px]"
                 onClick={() => setDialog("counter")}
               >
                 Counter
               </button>
               <button
                 type="button"
-                className="btn-primary px-3 py-2 text-[15px]"
+                className="btn-primary !py-2 !text-[14px]"
                 onClick={() => setDialog("accept")}
               >
                 Accept offer
               </button>
             </>
           ) : null}
-          {!canCounter ? (
-            <span className="text-[13px] text-slate-500">Your account cannot negotiate.</span>
-          ) : null}
         </div>
+      </div>
+
+      <div className="mt-4">
+        <p className="enq-label">Offer history</p>
+        <OfferComparison thread={thread} />
       </div>
 
       {dialog === "counter" ? (
         <CounterDialog
           rfqId={rfqId}
           thread={thread}
+          submissionDeadline={submissionDeadline}
           onClose={() => setDialog(null)}
           onDone={() => {
             setDialog(null);
@@ -375,16 +477,10 @@ interface OfferColumn {
   warnings: NegotiationRound["warnings"];
 }
 
-const TONE_EDGE: Record<OfferColumn["tone"], string> = {
-  base: "border-t-slate-500",
-  vendor: "border-t-amber-600",
-  sml: "border-t-blue-600",
-};
-
-const TONE_TEXT: Record<OfferColumn["tone"], string> = {
-  base: "text-slate-500",
-  vendor: "text-amber-600",
-  sml: "text-blue-600",
+const TONE_DOT: Record<OfferColumn["tone"], string> = {
+  base: "bg-slate-500",
+  vendor: "bg-amber-500",
+  sml: "bg-blue-500",
 };
 
 const money = (value: number) => `₹${inr(value)}`;
@@ -397,78 +493,27 @@ function taxLabel(basis: string): string {
   return basis === "INCLUSIVE_OF_GST" ? "Inclusive" : "Exclusive";
 }
 
-function SpotlightTerm({ label, children }: { label: string; children: React.ReactNode }) {
+function OfferFact({
+  label,
+  value,
+  changed,
+}: {
+  label: string;
+  value: ReactNode;
+  changed?: boolean;
+}) {
   return (
     <div className="min-w-0">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="font-medium text-slate-700 tabular-nums">{children}</dd>
+      <dt className="enq-label">{label}</dt>
+      <dd className={cn("enq-value enq-value-mono", changed && "text-amber-600")}>{value}</dd>
     </div>
   );
 }
 
 /**
- * One at-a-glance card for a side of the negotiation. The colour of the top
- * edge matches that side's column in the table below, so a user can follow an
- * offer from the headline straight through to the detailed comparison.
- */
-function OfferSpotlight({
-  column,
-  eyebrow,
-  emptyText,
-}: {
-  column: OfferColumn | null;
-  eyebrow: string;
-  emptyText: string;
-}) {
-  const tone: OfferColumn["tone"] = column?.tone ?? "sml";
-  return (
-    <div
-      className={cn(
-        "min-w-0 rounded-xl border border-ink-800 border-t-2 bg-ink-900/60 p-4",
-        TONE_EDGE[tone],
-        column?.open && "ring-1 ring-accent-500/30",
-      )}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12px] font-semibold tracking-[0.1em] text-slate-500 uppercase">
-          {eyebrow}
-        </p>
-        {column ? (
-          <Badge tone={tone === "sml" ? "blue" : tone === "vendor" ? "amber" : "neutral"}>
-            {column.open ? "Current" : column.title}
-          </Badge>
-        ) : null}
-      </div>
-      {column ? (
-        <>
-          <p className="mt-2 text-[28px] leading-8 font-semibold text-slate-900 tabular-nums">
-            {money(column.total)}
-          </p>
-          <p className={cn("text-[13px] font-medium", TONE_TEXT[tone])}>{column.subtitle}</p>
-          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-ink-800 pt-3 text-[13px]">
-            <SpotlightTerm label="Rate">
-              {money(column.rentalRate)}{" "}
-              <span className="font-normal text-slate-500">/ {offerBasis(column.rateBasis)}</span>
-            </SpotlightTerm>
-            <SpotlightTerm label="GST">{taxLabel(column.taxBasis)}</SpotlightTerm>
-            <SpotlightTerm label="Mobilisation">{money(column.mobilisationCharges)}</SpotlightTerm>
-            <SpotlightTerm label="Demobilisation">
-              {money(column.demobilisationCharges)}
-            </SpotlightTerm>
-            <SpotlightTerm label="Valid until">{formatDate(column.validityDate)}</SpotlightTerm>
-          </dl>
-        </>
-      ) : (
-        <p className="mt-3 text-[14px] leading-5 text-slate-500">{emptyText}</p>
-      )}
-    </div>
-  );
-}
-
-/**
- * The vendor's original quotation and every counter-offer side by side, oldest
- * on the left. The headline cards answer "what did they offer / what did we
- * counter"; the table below answers "what exactly changed, and when".
+ * A chronological offer timeline: what was offered, by whom, and what changed.
+ * Full terms stay one click away so the thread reads as a conversation, not a
+ * spreadsheet. Totals are always server-computed.
  */
 export function OfferComparison({
   thread,
@@ -526,294 +571,170 @@ export function OfferComparison({
   }));
 
   const columns = [baseColumn, ...roundColumns];
-  const vendorColumn = roundColumns.filter((column) => column.tone === "vendor").at(-1) ?? baseColumn;
-  const smlColumn = roundColumns.filter((column) => column.tone === "sml").at(-1) ?? null;
-  const gap = smlColumn ? Math.abs(vendorColumn.total - smlColumn.total) : 0;
-
-  /** A directional change against the previous offer: ↓ is cheaper, ↑ dearer. */
-  const change = (current: number, previous: number | undefined) => {
-    if (previous === undefined || current === previous) return null;
-    const diff = current - previous;
-    return (
-      <span
-        className={cn(
-          "block text-[12px] font-medium tabular-nums",
-          diff < 0 ? "text-emerald-600" : "text-amber-600",
-        )}
-      >
-        {diff < 0 ? "↓" : "↑"} {money(Math.abs(diff))}
-      </span>
-    );
-  };
-
-  const vsOriginal = (current: number) => {
-    const diff = current - baseColumn.total;
-    return (
-      <span
-        className={cn(
-          "block text-[12px] tabular-nums",
-          diff === 0
-            ? "text-slate-500"
-            : diff < 0
-              ? "text-emerald-600"
-              : "text-amber-600",
-        )}
-      >
-        {diff === 0
-          ? "same as original"
-          : `${diff < 0 ? "↓" : "↑"} ${money(Math.abs(diff))} vs original`}
-      </span>
-    );
-  };
-
-  interface Row {
-    label: string;
-    value: (column: OfferColumn, previous: OfferColumn | undefined) => React.ReactNode;
-    changed: (column: OfferColumn, previous: OfferColumn) => boolean;
-  }
-
-  const commercialRows: Row[] = [
-    {
-      label: "Rate",
-      value: (c, p) => (
-        <>
-          {money(c.rentalRate)}
-          <span className="block text-[12px] font-normal text-slate-500">
-            {offerBasis(c.rateBasis)}
-          </span>
-          {change(c.rentalRate, p?.rentalRate)}
-        </>
-      ),
-      changed: (c, p) => c.rentalRate !== p.rentalRate || c.rateBasis !== p.rateBasis,
-    },
-    {
-      label: "Mobilisation",
-      value: (c, p) => (
-        <>
-          {money(c.mobilisationCharges)}
-          {change(c.mobilisationCharges, p?.mobilisationCharges)}
-        </>
-      ),
-      changed: (c, p) => c.mobilisationCharges !== p.mobilisationCharges,
-    },
-    {
-      label: "Demobilisation",
-      value: (c, p) => (
-        <>
-          {money(c.demobilisationCharges)}
-          {change(c.demobilisationCharges, p?.demobilisationCharges)}
-        </>
-      ),
-      changed: (c, p) => c.demobilisationCharges !== p.demobilisationCharges,
-    },
-    {
-      label: "GST",
-      value: (c) => taxLabel(c.taxBasis),
-      changed: (c, p) => c.taxBasis !== p.taxBasis,
-    },
-  ];
-
-  const validityRows: Row[] = [
-    {
-      label: "Valid until",
-      value: (c) => formatDate(c.validityDate),
-      changed: (c, p) => c.validityDate.slice(0, 10) !== p.validityDate.slice(0, 10),
-    },
-    {
-      label: "Available from",
-      value: (c) => (c.availableFrom ? formatDate(c.availableFrom) : "—"),
-      changed: (c, p) => (c.availableFrom ?? "") !== (p.availableFrom ?? ""),
-    },
-  ];
-
-  const hasNotes = columns.some((column) => column.note?.trim() || column.warnings.length > 0);
-
-  const labelCell =
-    "sticky left-0 z-10 w-[130px] min-w-[130px] bg-ink-850 px-4 py-3 text-left align-top text-[12px] font-medium tracking-[0.08em] whitespace-nowrap text-slate-500 uppercase";
-  const valueCell = "min-w-[200px] px-4 py-3 align-top text-[15px] text-slate-700 tabular-nums";
-  const changedCell = "bg-amber-500/10 font-semibold text-slate-900";
-  const sectionCell =
-    "bg-ink-850 px-4 py-2 text-left text-[11px] font-semibold tracking-[0.12em] text-slate-500 uppercase";
-
-  const renderRow = (row: Row) => (
-    <tr key={row.label}>
-      <th scope="row" className={labelCell}>
-        {row.label}
-      </th>
-      {columns.map((column, index) => {
-        const previous = columns[index - 1];
-        return (
-          <td
-            key={column.key}
-            className={cn(valueCell, previous && row.changed(column, previous) && changedCell)}
-          >
-            {row.value(column, previous)}
-          </td>
-        );
-      })}
-    </tr>
-  );
 
   return (
-    <div className="mt-3 space-y-3">
-      <div
-        className={cn(
-          "grid gap-3",
-          smlColumn ? "lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : "lg:grid-cols-2",
-        )}
-      >
-        <OfferSpotlight
-          column={vendorColumn}
-          eyebrow={viewer === "vendor" ? "Your latest offer" : "Their latest offer"}
-          emptyText="No offer has been logged in this thread yet."
-        />
-        {smlColumn ? (
-          <div className="flex items-center justify-center px-2">
-            <div className="text-center">
-              <p className="text-[11px] font-semibold tracking-[0.1em] text-slate-500 uppercase">
-                Gap
-              </p>
-              <p
+    <div className="mt-2">
+      <ol className="border-l border-ink-800 pl-4">
+        {columns.map((column, index) => {
+          const previous = columns[index - 1];
+          const diff = previous ? column.total - previous.total : 0;
+          return (
+            <li key={column.key} className="relative pb-3 last:pb-0">
+              <span
                 className={cn(
-                  "text-[19px] font-semibold tabular-nums",
-                  gap === 0 ? "text-emerald-600" : "text-amber-600",
+                  "absolute -left-[21px] top-1.5 size-2 rounded-full ring-2 ring-ink-850",
+                  TONE_DOT[column.tone],
                 )}
-              >
-                {gap === 0 ? "None" : money(gap)}
-              </p>
-              <p className="text-[12px] text-slate-500">{gap === 0 ? "terms match" : "apart"}</p>
-            </div>
-          </div>
-        ) : null}
-        <OfferSpotlight
-          column={smlColumn}
-          eyebrow={viewer === "vendor" ? "SML's last counter" : "Our last counter"}
-          emptyText="No counter sent yet — start one from the quotations list."
-        />
-      </div>
-
-      <div className="overflow-x-auto rounded-xl border border-ink-800">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-ink-800">
-              <th scope="col" className={cn(labelCell, "py-3")}>
-                Offer
-              </th>
-              {columns.map((column) => (
-                <th
-                  key={column.key}
-                  scope="col"
-                  className={cn(
-                    "min-w-[200px] border-t-2 px-4 py-3 text-left align-top font-normal",
-                    TONE_EDGE[column.tone],
-                    column.open && "bg-accent-500/5",
-                  )}
-                >
-                  <p className="text-[12px] font-medium tracking-[0.06em] text-slate-500 uppercase">
+                aria-hidden
+              />
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+                  <p className="text-[14px] font-medium text-white">
                     {column.title}
+                    <span className="font-normal text-slate-500"> · {column.subtitle}</span>
                   </p>
-                  <p className={cn("mt-1 text-[15px] font-semibold", TONE_TEXT[column.tone])}>
-                    {column.subtitle}
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {column.isFinal ? <Badge tone="purple">Final</Badge> : null}
-                    {column.open ? <Badge tone="blue">Current</Badge> : null}
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-ink-800">
-            <tr className="bg-ink-900/60">
-              <th scope="row" className={cn(labelCell, "bg-ink-900")}>
-                Total
-              </th>
-              {columns.map((column, index) => (
-                <td key={column.key} className={cn(valueCell, column.open && "bg-accent-500/5")}>
-                  <span className="block text-[24px] leading-7 font-semibold text-slate-900">
-                    {money(column.total)}
-                  </span>
-                  {change(column.total, columns[index - 1]?.total)}
-                  {index === 0 ? null : vsOriginal(column.total)}
-                </td>
-              ))}
-            </tr>
+                  {column.open ? <Badge tone="blue">Current</Badge> : null}
+                  {column.isFinal ? <Badge tone="purple">Final</Badge> : null}
+                </div>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  <span className="enq-value enq-value-mono text-[17px]">{money(column.total)}</span>
+                  {previous && diff !== 0 ? (
+                    <span
+                      className={cn(
+                        "text-[13px] tabular-nums",
+                        diff < 0 ? "text-emerald-600" : "text-amber-600",
+                      )}
+                    >
+                      {diff < 0 ? "↓" : "↑"} {money(Math.abs(diff))}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
 
-            <tr>
-              <th colSpan={columns.length + 1} scope="colgroup" className={sectionCell}>
-                Commercial terms
-              </th>
-            </tr>
-            {commercialRows.map(renderRow)}
+              {column.note?.trim() ? (
+                <p className="mt-0.5 text-[13px] leading-5 text-slate-500 whitespace-pre-wrap">
+                  {column.note}
+                </p>
+              ) : null}
+              {column.warnings.length > 0 ? (
+                <p className="mt-0.5 text-[13px] leading-5 text-amber-600">
+                  • {column.warnings.map((warning) => warning.message).join(" · ")}
+                </p>
+              ) : null}
 
-            <tr>
-              <th colSpan={columns.length + 1} scope="colgroup" className={sectionCell}>
-                Validity &amp; availability
-              </th>
-            </tr>
-            {validityRows.map(renderRow)}
-
-            {hasNotes ? (
-              <tr>
-                <th scope="row" className={labelCell}>
-                  Notes
-                </th>
-                {columns.map((column) => (
-                  <td key={column.key} className={valueCell}>
-                    {column.note?.trim() || column.warnings.length > 0 ? (
-                      <div className="space-y-1.5 text-[14px] whitespace-pre-wrap">
-                        {column.note?.trim() ? <p className="text-slate-700">{column.note}</p> : null}
-                        {column.warnings.map((warning) => (
-                          <p
-                            key={warning.code}
-                            className="rounded-md bg-amber-500/10 px-2 py-1 text-[12px] text-amber-600"
-                          >
-                            {warning.message}
-                          </p>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-slate-400">—</span>
+              <details className="group mt-1">
+                <summary className="w-fit cursor-pointer text-[13px] font-medium text-accent-400 underline-offset-2 hover:text-accent-500 hover:underline">
+                  View terms
+                </summary>
+                <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-ink-800 pt-2 sm:grid-cols-3">
+                  <OfferFact
+                    label="Rate"
+                    value={
+                      <>
+                        {money(column.rentalRate)}{" "}
+                        <span className="text-[13px] font-normal text-slate-500">
+                          / {offerBasis(column.rateBasis)}
+                        </span>
+                      </>
+                    }
+                    changed={Boolean(
+                      previous &&
+                        (column.rentalRate !== previous.rentalRate ||
+                          column.rateBasis !== previous.rateBasis),
                     )}
-                  </td>
-                ))}
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-ink-800 bg-ink-900/40 px-4 py-2.5 text-[12px] text-slate-500">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-blue-600" aria-hidden />
-            {viewer === "vendor" ? "SML counters" : "Our counters"}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-amber-600" aria-hidden />
-            {viewer === "vendor" ? "Your offers" : "Vendor offers"}
-          </span>
-          <span>↓ lower cost · ↑ higher cost</span>
-        </div>
-      </div>
+                  />
+                  <OfferFact
+                    label="GST"
+                    value={taxLabel(column.taxBasis)}
+                    changed={Boolean(previous && column.taxBasis !== previous.taxBasis)}
+                  />
+                  <OfferFact
+                    label="Mobilisation"
+                    value={money(column.mobilisationCharges)}
+                    changed={Boolean(
+                      previous && column.mobilisationCharges !== previous.mobilisationCharges,
+                    )}
+                  />
+                  <OfferFact
+                    label="Demobilisation"
+                    value={money(column.demobilisationCharges)}
+                    changed={Boolean(
+                      previous && column.demobilisationCharges !== previous.demobilisationCharges,
+                    )}
+                  />
+                  <OfferFact
+                    label="Valid until"
+                    value={formatDate(column.validityDate)}
+                    changed={Boolean(
+                      previous &&
+                        column.validityDate.slice(0, 10) !== previous.validityDate.slice(0, 10),
+                    )}
+                  />
+                  <OfferFact
+                    label="Available from"
+                    value={column.availableFrom ? formatDate(column.availableFrom) : "—"}
+                    changed={Boolean(
+                      previous && (column.availableFrom ?? "") !== (previous.availableFrom ?? ""),
+                    )}
+                  />
+                </dl>
+              </details>
+            </li>
+          );
+        })}
+      </ol>
+
+      <p className="mt-2 text-[13px] text-slate-500">
+        {viewer === "vendor"
+          ? "Blue: SML counters · Amber: your offers · ↓ lower · ↑ higher"
+          : "Blue: our counters · Amber: vendor offers · ↓ lower · ↑ higher"}
+      </p>
     </div>
   );
 }
 
 // --- counter dialog ---------------------------------------------------------
 
-function defaultRespondBy(submissionDeadline: string): string {
-  const twoDays = Date.now() + 2 * 24 * 60 * 60 * 1000;
-  const cap = new Date(submissionDeadline).getTime();
-  const chosen = Number.isFinite(cap) ? Math.min(twoDays, cap - 60_000) : twoDays;
-  return new Date(chosen).toISOString().slice(0, 16);
+function toDateTimeLocal(value: number | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function defaultRespondBy(rfqDeadline: string): string {
+  const now = Date.now();
+  const twoDays = now + 2 * 24 * 60 * 60 * 1000;
+  const cap = new Date(rfqDeadline).getTime();
+  const capped = Number.isFinite(cap) ? Math.min(twoDays, cap - 60_000) : twoDays;
+  return toDateTimeLocal(Math.max(now + 60_000, capped));
+}
+
+/**
+ * A counter is a new offer, so its validity must cover the response window.
+ * Inheriting a short-lived vendor quote here used to produce an offer that was
+ * already expired by the time the vendor opened it.
+ */
+function counterValidityDate(preferred: string, rfqDeadline: string): string {
+  const preferredDay = preferred.slice(0, 10);
+  const deadlineDay = rfqDeadline.slice(0, 10);
+  return preferredDay > deadlineDay ? preferredDay : deadlineDay;
+}
+
+function respondByInFuture(value: string): boolean {
+  const time = new Date(value).getTime();
+  return Number.isFinite(time) && time > Date.now();
 }
 
 function CounterDialog({
   rfqId,
   thread,
+  submissionDeadline,
   onClose,
   onDone,
 }: {
   rfqId: string;
   thread: NegotiationThread;
+  submissionDeadline: string;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -826,12 +747,15 @@ function CounterDialog({
       mobilisationCharges: String(latest?.mobilisationCharges ?? base.mobilisationCharges),
       demobilisationCharges: String(latest?.demobilisationCharges ?? base.demobilisationCharges),
       taxBasis: latest?.taxBasis ?? base.taxBasis,
-      validityDate: (latest?.validityDate ?? base.validityDate).slice(0, 10),
+      validityDate: counterValidityDate(
+        (latest?.validityDate ?? base.validityDate).slice(0, 10),
+        submissionDeadline,
+      ),
       availableFrom: (latest?.availableFrom ?? base.availableFrom)?.slice(0, 10) ?? "",
       deviationText: latest?.deviationText ?? base.deviationText ?? "",
     }),
   );
-  const [respondBy, setRespondBy] = useState(() => defaultRespondBy(base.validityDate));
+  const [respondBy, setRespondBy] = useState(() => defaultRespondBy(submissionDeadline));
   const [acknowledged, setAcknowledged] = useState(false);
   const [preview, setPreview] = useState<NegotiationPreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -889,14 +813,28 @@ function CounterDialog({
     !previewing &&
     Boolean(offer.rentalRate) &&
     Boolean(offer.validityDate) &&
-    Boolean(respondBy) &&
+    respondByInFuture(respondBy) &&
     (!blocking || acknowledged) &&
     !counter.isPending;
 
   const isFinalRound = thread.currentRound + 1 >= thread.maxRounds;
 
   return (
-    <DialogShell title={`Counter to ${thread.vendorName ?? "vendor"}`} onClose={onClose}>
+    <NegotiationDialog
+      title={`Counter to ${thread.vendorName ?? "vendor"}`}
+      onClose={onClose}
+      actions={
+        <button
+          type="button"
+          className="btn-primary !py-2 !text-[14px]"
+          disabled={!canSubmit}
+          onClick={() => counter.mutate()}
+        >
+          {counter.isPending ? <Spinner /> : null}
+          Send counter
+        </button>
+      }
+    >
       <div className="space-y-4">
         {isFinalRound ? (
           <Alert tone="error" title="Final round">
@@ -916,11 +854,12 @@ function CounterDialog({
           label="Vendor must respond by"
           htmlFor="sml-respond-by"
           required
-          hint="Capped automatically to the RFQ deadline and the offer validity."
+          hint="Choose a future time. Capped automatically at the RFQ deadline and the offer validity."
         >
           <TextInput
             id="sml-respond-by"
             type="datetime-local"
+            min={toDateTimeLocal(Date.now())}
             value={respondBy}
             onChange={setRespondBy}
           />
@@ -941,19 +880,7 @@ function CounterDialog({
           <Alert title="Counter not sent">{(counter.error as Error).message}</Alert>
         ) : null}
       </div>
-
-      <DialogFooter onClose={onClose}>
-        <button
-          type="button"
-          className="btn-primary px-4 py-2 text-[15px]"
-          disabled={!canSubmit}
-          onClick={() => counter.mutate()}
-        >
-          {counter.isPending ? <Spinner /> : null}
-          Send counter
-        </button>
-      </DialogFooter>
-    </DialogShell>
+    </NegotiationDialog>
   );
 }
 
@@ -966,8 +893,10 @@ function CounterDialog({
 export function CounterButton({
   rfqId,
   quotation,
+  submissionDeadline,
   disabled,
   disabledReason = "Only the latest submitted quotation can be countered",
+  onBlocked,
   onDone,
 }: {
   rfqId: string;
@@ -981,19 +910,31 @@ export function CounterButton({
     taxBasis: string;
     validityDate: string;
   };
+  submissionDeadline: string;
   disabled?: boolean;
   disabledReason?: string;
+  onBlocked?: (reason: string) => void;
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const blockedReason = disabled ? disabledReason : null;
   return (
     <>
       <button
         type="button"
-        className="btn-secondary px-3 py-2 text-[15px]"
-        disabled={disabled}
-        title={disabled ? disabledReason : undefined}
-        onClick={() => setOpen(true)}
+        className={cn(
+          "btn-secondary px-3 py-2 text-[15px]",
+          blockedReason && "cursor-not-allowed opacity-50",
+        )}
+        aria-disabled={Boolean(blockedReason)}
+        title={blockedReason ? `Blocked — ${blockedReason}` : undefined}
+        onClick={() => {
+          if (blockedReason) {
+            onBlocked?.(blockedReason);
+            return;
+          }
+          setOpen(true);
+        }}
       >
         Counter
       </button>
@@ -1001,6 +942,7 @@ export function CounterButton({
         <CounterFromQuoteDialog
           rfqId={rfqId}
           quotation={quotation}
+          submissionDeadline={submissionDeadline}
           onClose={() => setOpen(false)}
           onDone={() => {
             setOpen(false);
@@ -1015,6 +957,7 @@ export function CounterButton({
 function CounterFromQuoteDialog({
   rfqId,
   quotation,
+  submissionDeadline,
   onClose,
   onDone,
 }: {
@@ -1029,6 +972,7 @@ function CounterFromQuoteDialog({
     taxBasis: string;
     validityDate: string;
   };
+  submissionDeadline: string;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -1039,10 +983,10 @@ function CounterFromQuoteDialog({
       mobilisationCharges: String(quotation.mobilisationCharges),
       demobilisationCharges: String(quotation.demobilisationCharges),
       taxBasis: quotation.taxBasis,
-      validityDate: quotation.validityDate.slice(0, 10),
+      validityDate: counterValidityDate(quotation.validityDate.slice(0, 10), submissionDeadline),
     }),
   );
-  const [respondBy, setRespondBy] = useState(() => defaultRespondBy(quotation.validityDate));
+  const [respondBy, setRespondBy] = useState(() => defaultRespondBy(submissionDeadline));
   const [acknowledged, setAcknowledged] = useState(false);
   const [preview, setPreview] = useState<NegotiationPreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -1098,15 +1042,26 @@ function CounterFromQuoteDialog({
     !previewing &&
     Boolean(offer.rentalRate) &&
     Boolean(offer.validityDate) &&
-    Boolean(respondBy) &&
+    respondByInFuture(respondBy) &&
     (!blocking || acknowledged) &&
     !counter.isPending;
 
   return (
-    <DialogShell
+    <NegotiationDialog
       title={`Counter to ${quotation.vendorName}`}
-      subtitle="Offer new terms instead of accepting this quotation outright."
+      description="Offer new terms instead of accepting this quotation outright."
       onClose={onClose}
+      actions={
+        <button
+          type="button"
+          className="btn-primary !py-2 !text-[14px]"
+          disabled={!canSubmit}
+          onClick={() => counter.mutate()}
+        >
+          {counter.isPending ? <Spinner /> : null}
+          Send counter
+        </button>
+      }
     >
       <div className="space-y-4">
         <OfferFieldsForm
@@ -1119,11 +1074,12 @@ function CounterFromQuoteDialog({
           label="Vendor must respond by"
           htmlFor="sml-new-respond-by"
           required
-          hint="Capped automatically to the RFQ deadline and the offer validity."
+          hint="Choose a future time. Capped automatically at the RFQ deadline and the offer validity."
         >
           <TextInput
             id="sml-new-respond-by"
             type="datetime-local"
+            min={toDateTimeLocal(Date.now())}
             value={respondBy}
             onChange={setRespondBy}
           />
@@ -1141,18 +1097,7 @@ function CounterFromQuoteDialog({
           <Alert title="Counter not sent">{(counter.error as Error).message}</Alert>
         ) : null}
       </div>
-      <DialogFooter onClose={onClose}>
-        <button
-          type="button"
-          className="btn-primary px-4 py-2 text-[15px]"
-          disabled={!canSubmit}
-          onClick={() => counter.mutate()}
-        >
-          {counter.isPending ? <Spinner /> : null}
-          Send counter
-        </button>
-      </DialogFooter>
-    </DialogShell>
+    </NegotiationDialog>
   );
 }
 
@@ -1181,9 +1126,23 @@ function AcceptDialog({
   });
 
   return (
-    <DialogShell title="Accept this offer" onClose={onClose}>
+    <NegotiationDialog
+      title="Accept this offer"
+      onClose={onClose}
+      actions={
+        <button
+          type="button"
+          className="btn-primary !py-2 !text-[14px]"
+          disabled={!confirm || accept.isPending}
+          onClick={() => accept.mutate()}
+        >
+          {accept.isPending ? <Spinner /> : null}
+          Confirm acceptance
+        </button>
+      }
+    >
       <div className="space-y-4">
-        <p className="text-[15px] text-slate-600">
+        <p className="text-[14px] text-slate-500">
           Accepting ₹{inr(latest?.totalQuotedValue ?? 0)} creates an agreed quotation version. It does
           not award the work — award it from the Quotations tab afterwards.
         </p>
@@ -1195,18 +1154,7 @@ function AcceptDialog({
         />
         {accept.isError ? <Alert title="Not accepted">{(accept.error as Error).message}</Alert> : null}
       </div>
-      <DialogFooter onClose={onClose}>
-        <button
-          type="button"
-          className="btn-primary px-4 py-2 text-[15px]"
-          disabled={!confirm || accept.isPending}
-          onClick={() => accept.mutate()}
-        >
-          {accept.isPending ? <Spinner /> : null}
-          Confirm acceptance
-        </button>
-      </DialogFooter>
-    </DialogShell>
+    </NegotiationDialog>
   );
 }
 
@@ -1232,9 +1180,23 @@ function RejectDialog({
   });
 
   return (
-    <DialogShell title="Reject this counter" onClose={onClose}>
+    <NegotiationDialog
+      title="Reject this counter"
+      onClose={onClose}
+      actions={
+        <button
+          type="button"
+          className="btn-primary !py-2 !text-[14px]"
+          disabled={!reason.trim() || reject.isPending}
+          onClick={() => reject.mutate()}
+        >
+          {reject.isPending ? <Spinner /> : null}
+          Reject counter
+        </button>
+      }
+    >
       <div className="space-y-4">
-        <p className="text-[15px] text-slate-600">
+        <p className="text-[14px] text-slate-500">
           Rejecting ends this negotiation. The vendor's original quotation stays on the RFQ.
         </p>
         <Field label="Reason" htmlFor="sml-reject-reason" required>
@@ -1248,18 +1210,7 @@ function RejectDialog({
         </Field>
         {reject.isError ? <Alert title="Not rejected">{(reject.error as Error).message}</Alert> : null}
       </div>
-      <DialogFooter onClose={onClose}>
-        <button
-          type="button"
-          className="btn-primary px-4 py-2 text-[15px]"
-          disabled={!reason.trim() || reject.isPending}
-          onClick={() => reject.mutate()}
-        >
-          {reject.isPending ? <Spinner /> : null}
-          Reject counter
-        </button>
-      </DialogFooter>
-    </DialogShell>
+    </NegotiationDialog>
   );
 }
 
@@ -1320,7 +1271,23 @@ function LogOfferDialog({
   });
 
   return (
-    <DialogShell title="Log an offer received offline" onClose={onClose}>
+    <NegotiationDialog
+      title="Log an offer received offline"
+      onClose={onClose}
+      actions={
+        <button
+          type="button"
+          className="btn-primary !py-2 !text-[14px]"
+          disabled={
+            !preview || !offer.rentalRate || !note.trim() || (blocking && !acknowledged) || log.isPending
+          }
+          onClick={() => log.mutate()}
+        >
+          {log.isPending ? <Spinner /> : null}
+          Log offer
+        </button>
+      }
+    >
       <div className="space-y-4">
         <p className="text-[14px] text-slate-500">
           Record an offer the vendor sent by phone, WhatsApp or email. SML can then respond to it in
@@ -1363,19 +1330,6 @@ function LogOfferDialog({
           <Alert title="Not logged">{(log.error as Error).message}</Alert>
         ) : null}
       </div>
-      <DialogFooter onClose={onClose}>
-        <button
-          type="button"
-          className="btn-primary px-4 py-2 text-[15px]"
-          disabled={
-            !preview || !offer.rentalRate || !note.trim() || (blocking && !acknowledged) || log.isPending
-          }
-          onClick={() => log.mutate()}
-        >
-          {log.isPending ? <Spinner /> : null}
-          Log offer
-        </button>
-      </DialogFooter>
-    </DialogShell>
+    </NegotiationDialog>
   );
 }

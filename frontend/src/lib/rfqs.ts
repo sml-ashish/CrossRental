@@ -14,15 +14,14 @@ import { api } from "@/lib/api";
  * labelled as an approximation rather than presented as a road distance.
  */
 
-export type RfqStatus = "DRAFT" | "SENT" | "CLOSED" | "CANCELLED";
-export type RfqRollupStatus = "SENT" | "AWAITING_QUOTES" | "QUOTES_RECEIVED";
-export type EmailDeliveryStatus = "QUEUED" | "SENT" | "FAILED";
-export type ResponseStatus =
-  | "PENDING"
-  | "QUOTED"
-  | "DECLINED"
-  | "EXPIRED"
-  | "FINALISED";
+export type RfqStatus =
+  | "DRAFT"
+  | "AWAITING_QUOTES"
+  | "QUOTES_RECEIVED"
+  | "FINALISED"
+  | "CANCELLED";
+export type RfqRollupStatus = "AWAITING_QUOTES" | "QUOTES_RECEIVED";
+export type ResponseStatus = "PENDING" | "QUOTED" | "EXPIRED" | "CLOSED";
 export type MessageChannel = "EMAIL" | "WHATSAPP";
 export type QuoteSource = "PORTAL" | "EMAIL" | "WHATSAPP" | "MANUAL" | "NEGOTIATED";
 export type DurationUnit = "DAYS" | "MONTHS";
@@ -30,32 +29,24 @@ export type DistanceMethod = "road" | "straight_line" | null;
 
 export const RFQ_STATUS_LABELS: Record<RfqStatus, string> = {
   DRAFT: "Draft",
-  SENT: "Sent",
-  // Brief decision 8: the BPD's spelling is "Finalised".
-  CLOSED: "Finalised",
+  AWAITING_QUOTES: "Awaiting quotes",
+  QUOTES_RECEIVED: "Quotes received",
+  FINALISED: "Finalised",
   CANCELLED: "Cancelled",
 };
 
 export const ROLLUPE_STATUS_LABELS: Record<RfqRollupStatus, string> = {
-  SENT: "Sent",
   AWAITING_QUOTES: "Awaiting quotes",
   QUOTES_RECEIVED: "Quotes received",
-};
-
-export const DELIVERY_LABELS: Record<EmailDeliveryStatus, string> = {
-  QUEUED: "Queued",
-  SENT: "Delivered",
-  FAILED: "Failed",
 };
 
 export const RESPONSE_LABELS: Record<ResponseStatus, string> = {
   PENDING: "Pending",
   QUOTED: "Quoted",
-  DECLINED: "Declined",
   EXPIRED: "Expired",
-  // System-written on a closing award: the RFQ was finalised before this vendor
+  // System-written on a closing award: the RFQ closed before this vendor
   // quoted, so "Pending" would claim an action that no longer exists.
-  FINALISED: "Finalised",
+  CLOSED: "Closed",
 };
 
 export interface RfqSiteState {
@@ -138,15 +129,12 @@ export interface Rfq {
 export interface RfqListRecipient {
   recipientId: string;
   vendorName: string;
-  emailDeliveryStatus: EmailDeliveryStatus;
-  whatsappDeliveryStatus: EmailDeliveryStatus | null;
   responseStatus: ResponseStatus;
 }
 
 export interface RfqListRow extends Rfq {
   recipientCount: number;
   quotedCount: number;
-  failedCount: number;
   pendingCount: number;
   recipients: RfqListRecipient[];
 }
@@ -157,16 +145,10 @@ export interface RfqRecipient {
   vendorName: string;
   vendorOnboardingStatus: string;
   emails: string[];
-  emailDeliveryStatus: EmailDeliveryStatus;
-  emailDeliveryError: string | null;
   whatsappPhones: string[];
-  whatsappDeliveryStatus: EmailDeliveryStatus | null;
-  whatsappDeliveryError: string | null;
   firstViewedAt: string | null;
   responseStatus: ResponseStatus;
   respondedAt: string | null;
-  declineReason: string | null;
-  declineNote: string | null;
   reminderCount: number;
   lastReminderAt: string | null;
   candidateSnapshot: unknown;
@@ -571,15 +553,8 @@ export function listApprovedVendors(search = ""): Promise<{ vendors: ApprovedVen
 }
 
 export interface SendResult {
+  /** Vendors whose selected channels all accepted the message on this attempt. */
   sent: number;
-  failed: number;
-  results: Array<{
-    vendorId: string;
-    status: EmailDeliveryStatus;
-    emailStatus: EmailDeliveryStatus | null;
-    whatsappStatus: EmailDeliveryStatus | null;
-    error?: string;
-  }>;
 }
 
 export function sendRfq(
@@ -645,9 +620,9 @@ export function awardQuotation(
     quantity: number;
     awardedCount: number;
     rfqClosed: boolean;
-    notAwardedCount: number;
+    rejectedCount: number;
     notifiedAwarded: number;
-    notifiedNotAwarded: number;
+    notifiedRejected: number;
   };
 }> {
   const body: Record<string, unknown> = {};

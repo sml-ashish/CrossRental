@@ -694,45 +694,11 @@ export type EnumReservationStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumReservationStatusFilter<$PrismaModel>
 }
 
-export type EnumEmailDeliveryStatusFilter<$PrismaModel = never> = {
-  equals?: $Enums.EmailDeliveryStatus | Prisma.EnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumEmailDeliveryStatusFilter<$PrismaModel> | $Enums.EmailDeliveryStatus
-}
-
-export type EnumEmailDeliveryStatusNullableFilter<$PrismaModel = never> = {
-  equals?: $Enums.EmailDeliveryStatus | Prisma.EnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  in?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumEmailDeliveryStatusNullableFilter<$PrismaModel> | $Enums.EmailDeliveryStatus | null
-}
-
 export type EnumResponseStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.ResponseStatus | Prisma.EnumResponseStatusFieldRefInput<$PrismaModel>
   in?: $Enums.ResponseStatus[] | Prisma.ListEnumResponseStatusFieldRefInput<$PrismaModel>
   notIn?: $Enums.ResponseStatus[] | Prisma.ListEnumResponseStatusFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumResponseStatusFilter<$PrismaModel> | $Enums.ResponseStatus
-}
-
-export type EnumEmailDeliveryStatusWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.EmailDeliveryStatus | Prisma.EnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumEmailDeliveryStatusWithAggregatesFilter<$PrismaModel> | $Enums.EmailDeliveryStatus
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumEmailDeliveryStatusFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumEmailDeliveryStatusFilter<$PrismaModel>
-}
-
-export type EnumEmailDeliveryStatusNullableWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.EmailDeliveryStatus | Prisma.EnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  in?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumEmailDeliveryStatusNullableWithAggregatesFilter<$PrismaModel> | $Enums.EmailDeliveryStatus | null
-  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumEmailDeliveryStatusNullableFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumEmailDeliveryStatusNullableFilter<$PrismaModel>
 }
 
 export type EnumResponseStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -1768,45 +1734,11 @@ export type NestedEnumReservationStatusWithAggregatesFilter<$PrismaModel = never
   _max?: Prisma.NestedEnumReservationStatusFilter<$PrismaModel>
 }
 
-export type NestedEnumEmailDeliveryStatusFilter<$PrismaModel = never> = {
-  equals?: $Enums.EmailDeliveryStatus | Prisma.EnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumEmailDeliveryStatusFilter<$PrismaModel> | $Enums.EmailDeliveryStatus
-}
-
-export type NestedEnumEmailDeliveryStatusNullableFilter<$PrismaModel = never> = {
-  equals?: $Enums.EmailDeliveryStatus | Prisma.EnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  in?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumEmailDeliveryStatusNullableFilter<$PrismaModel> | $Enums.EmailDeliveryStatus | null
-}
-
 export type NestedEnumResponseStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.ResponseStatus | Prisma.EnumResponseStatusFieldRefInput<$PrismaModel>
   in?: $Enums.ResponseStatus[] | Prisma.ListEnumResponseStatusFieldRefInput<$PrismaModel>
   notIn?: $Enums.ResponseStatus[] | Prisma.ListEnumResponseStatusFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumResponseStatusFilter<$PrismaModel> | $Enums.ResponseStatus
-}
-
-export type NestedEnumEmailDeliveryStatusWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.EmailDeliveryStatus | Prisma.EnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumEmailDeliveryStatusWithAggregatesFilter<$PrismaModel> | $Enums.EmailDeliveryStatus
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumEmailDeliveryStatusFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumEmailDeliveryStatusFilter<$PrismaModel>
-}
-
-export type NestedEnumEmailDeliveryStatusNullableWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.EmailDeliveryStatus | Prisma.EnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  in?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.EmailDeliveryStatus[] | Prisma.ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumEmailDeliveryStatusNullableWithAggregatesFilter<$PrismaModel> | $Enums.EmailDeliveryStatus | null
-  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumEmailDeliveryStatusNullableFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumEmailDeliveryStatusNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumResponseStatusWithAggregatesFilter<$PrismaModel = never> = {

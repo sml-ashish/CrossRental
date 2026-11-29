@@ -1,4 +1,4 @@
-import type { DurationUnit, RfqRollupStatus, RfqStatus } from "./rfqs";
+import { RFQ_STATUS_LABELS, type DurationUnit, type RfqRollupStatus, type RfqStatus } from "./rfqs";
 
 /**
  * The words and tones the RFQ surfaces share.
@@ -13,7 +13,7 @@ export type Tone = "neutral" | "soon" | "overdue";
 /** A status is a dot and a word. Draft is deliberately neutral, never amber. */
 export function statusTone(status: RfqStatus): { dot: string; text: string } {
   switch (status) {
-    case "CLOSED":
+    case "FINALISED":
       return { dot: "bg-emerald-500", text: "text-emerald-600" };
     case "CANCELLED":
       // Muted grey-red: cancelled is an outcome, not an alarm.
@@ -26,34 +26,17 @@ export function statusTone(status: RfqStatus): { dot: string; text: string } {
 }
 
 /**
- * The status column's actual word.
+ * The status column's word, shared with the status filter.
  *
- * A sent RFQ says what the replies are doing, because "Sent" repeats the tab and
- * hides the one distinction that matters: has anything come back yet.
+ * A row's pill names the stored RFQ status, so filtering by "Awaiting quotes",
+ * "Quotes received" or "Draft" always lands on rows that say the same thing.
+ * Vendor reply progress is secondary detail, shown beside the pill.
  */
 export function statusDisplay(
   status: RfqStatus,
-  rollup: RfqRollupStatus | null,
+  _rollup: RfqRollupStatus | null,
 ): { label: string; dot: string; text: string } {
-  if (status === "SENT") {
-    if (rollup === "QUOTES_RECEIVED") {
-      return { label: "Quotes received", dot: "bg-amber-500", text: "text-amber-600" };
-    }
-    if (rollup === "AWAITING_QUOTES") {
-      return { label: "Awaiting quotes", dot: "bg-blue-500", text: "text-blue-600" };
-    }
-    return { label: "Sent", dot: "bg-blue-500", text: "text-blue-600" };
-  }
-  const tone = statusTone(status);
-  const label =
-    status === "DRAFT"
-      ? "Draft"
-      : status === "CLOSED"
-        ? "Finalised"
-        : status === "CANCELLED"
-          ? "Cancelled"
-          : "Sent";
-  return { label, ...tone };
+  return { label: RFQ_STATUS_LABELS[status], ...statusTone(status) };
 }
 
 function plural(value: number, word: string): string {
@@ -97,7 +80,7 @@ export function deadlineCountdown(
   now = Date.now(),
 ): { label: string; tone: Tone } {
   if (status === "CANCELLED") return { label: "cancelled", tone: "neutral" };
-  if (status === "CLOSED") return { label: "finalised", tone: "neutral" };
+  if (status === "FINALISED") return { label: "finalised", tone: "neutral" };
   if (status === "DRAFT") return { label: "not sent yet", tone: "neutral" };
   return deadlineRelative(deadline, now);
 }

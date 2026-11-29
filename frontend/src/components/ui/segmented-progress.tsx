@@ -4,22 +4,21 @@ import { cn } from "@/lib/cn";
  * One segment per recipient, shaded by how that vendor has responded.
  *
  * A percentage bar would tell the truth about the number and lie about the
- * situation: three declines and three quotations are both "50%", and a sales user
- * chasing an RFQ needs to know which one they are looking at. Each segment is a
- * vendor, tinted by its real `ResponseStatus`, with the count repeated as text so
- * the bar never carries meaning on its own.
+ * situation: three closed and three quoted vendors are both "50%", and a sales
+ * user chasing an RFQ needs to know which one they are looking at. Each segment
+ * is a vendor, tinted by its real `ResponseStatus`, with the count repeated as
+ * text so the bar never carries meaning on its own.
  *
  * Exposed to assistive tech as a progress bar over *responses*: `aria-valuenow`
  * is the number of vendors that have answered, out of the recipient count.
  */
-export type SegmentTone = "pending" | "quoted" | "declined" | "expired" | "finalised";
+export type SegmentTone = "pending" | "quoted" | "expired" | "closed";
 
 const SEGMENT: Record<SegmentTone, string> = {
   pending: "bg-ink-700",
   quoted: "bg-amber-500",
-  declined: "bg-red-500",
   expired: "bg-slate-500",
-  finalised: "bg-emerald-500",
+  closed: "bg-emerald-500",
 };
 
 export function SegmentedProgress({
@@ -30,7 +29,7 @@ export function SegmentedProgress({
   className,
 }: {
   segments: Array<{ key: string; tone: SegmentTone; label: string }>;
-  /** Vendors that have answered (quoted, declined or expired). */
+  /** Vendors that have answered (quoted or expired). */
   responded: number;
   total: number;
   ariaLabel: string;

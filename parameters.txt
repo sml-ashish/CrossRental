@@ -202,8 +202,8 @@ smlContactMobile        Contact mobile
 smlContactEmail         Contact email
 
 -- Status and sending
-status *                DRAFT / SENT / CLOSED / CANCELLED (default DRAFT)
-rollupStatus            SENT / AWAITING_QUOTES / QUOTES_RECEIVED
+status *                DRAFT / AWAITING_QUOTES / QUOTES_RECEIVED / CLOSED / CANCELLED (default DRAFT)
+rollupStatus            AWAITING_QUOTES / QUOTES_RECEIVED
 sentAt                  When it was sent
 channels *              Email and/or WhatsApp (default EMAIL)
 cancelledAt             When cancelled
@@ -271,4 +271,4 @@ Tax basis:       EXCLUSIVE_OF_GST, INCLUSIVE_OF_GST
 Ownership:       VENDOR, SML
 Crane approval:  APPROVED, PENDING
 Coordinate src:  auto, manual
-RFQ status:      DRAFT, SENT, CLOSED, CANCELLED
+RFQ status:      DRAFT, AWAITING_QUOTES, QUOTES_RECEIVED, CLOSED, CANCELLED

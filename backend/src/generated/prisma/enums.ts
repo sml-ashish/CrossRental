@@ -190,8 +190,9 @@ export type CraneApprovalStatus = (typeof CraneApprovalStatus)[keyof typeof Cran
 
 export const RfqStatus = {
   DRAFT: 'DRAFT',
-  SENT: 'SENT',
-  CLOSED: 'CLOSED',
+  AWAITING_QUOTES: 'AWAITING_QUOTES',
+  QUOTES_RECEIVED: 'QUOTES_RECEIVED',
+  FINALISED: 'FINALISED',
   CANCELLED: 'CANCELLED'
 } as const
 
@@ -199,7 +200,6 @@ export type RfqStatus = (typeof RfqStatus)[keyof typeof RfqStatus]
 
 
 export const RfqRollupStatus = {
-  SENT: 'SENT',
   AWAITING_QUOTES: 'AWAITING_QUOTES',
   QUOTES_RECEIVED: 'QUOTES_RECEIVED'
 } as const
@@ -207,21 +207,11 @@ export const RfqRollupStatus = {
 export type RfqRollupStatus = (typeof RfqRollupStatus)[keyof typeof RfqRollupStatus]
 
 
-export const EmailDeliveryStatus = {
-  QUEUED: 'QUEUED',
-  SENT: 'SENT',
-  FAILED: 'FAILED'
-} as const
-
-export type EmailDeliveryStatus = (typeof EmailDeliveryStatus)[keyof typeof EmailDeliveryStatus]
-
-
 export const ResponseStatus = {
   PENDING: 'PENDING',
   QUOTED: 'QUOTED',
-  DECLINED: 'DECLINED',
   EXPIRED: 'EXPIRED',
-  FINALISED: 'FINALISED'
+  CLOSED: 'CLOSED'
 } as const
 
 export type ResponseStatus = (typeof ResponseStatus)[keyof typeof ResponseStatus]
@@ -263,11 +253,8 @@ export type DurationUnit = (typeof DurationUnit)[keyof typeof DurationUnit]
 export const QuotationStatus = {
   SUBMITTED: 'SUBMITTED',
   WITHDRAWN: 'WITHDRAWN',
-  UNDER_REVIEW: 'UNDER_REVIEW',
-  SHORTLISTED: 'SHORTLISTED',
   REJECTED: 'REJECTED',
-  SELECTED: 'SELECTED',
-  NOT_AWARDED: 'NOT_AWARDED'
+  AWARDED: 'AWARDED'
 } as const
 
 export type QuotationStatus = (typeof QuotationStatus)[keyof typeof QuotationStatus]

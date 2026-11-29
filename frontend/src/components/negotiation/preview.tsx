@@ -47,7 +47,7 @@ export function OfferPreview({
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-ink-900 px-4 py-3">
         <div>
-          <p className="text-[12px] font-medium tracking-[0.08em] text-slate-500 uppercase">
+          <p className="enq-label">
             Computed total
           </p>
           <p className="text-[26px] leading-8 font-semibold text-slate-900 tabular-nums">

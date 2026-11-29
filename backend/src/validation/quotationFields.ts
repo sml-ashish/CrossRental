@@ -296,24 +296,9 @@ export const withdrawQuotationSchema = z.object({
   reason: optionalText(1000),
 });
 
-/**
- * Declining the RFQ itself (brief 6.7).
- *
- * `note` is the vendor's chance to say what else they can offer, which the
- * enquiry mail explicitly invites. Neither field is required; both are kept.
- */
-export const declineRfqSchema = z.object({
-  reason: optionalText(500),
-  note: optionalText(2000),
-});
-
-export type DeclineRfqInput = z.infer<typeof declineRfqSchema>;
-
 /** The vendor inbox (brief 7.6): filters and default deadline sort. */
 export const vendorInboxQuerySchema = z.object({
-  responseStatus: z
-    .enum(["PENDING", "QUOTED", "DECLINED", "EXPIRED", "FINALISED"])
-    .optional(),
+  responseStatus: z.enum(["PENDING", "QUOTED", "EXPIRED", "CLOSED"]).optional(),
   search: z.string().trim().max(200).optional(),
 });
 

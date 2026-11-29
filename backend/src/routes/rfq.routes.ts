@@ -114,11 +114,11 @@ router.post(
 );
 
 /**
- * Mark a quotation Under Review / Shortlisted / Rejected (P3, BPD 6.15).
+ * Mark a quotation Rejected (P3, BPD 6.15).
  *
  * `quotation:review` is held by both internal roles; a vendor cannot reach it.
  * The award is a separate route on purpose — a mark is a working note, the award
- * is the commitment, and only the award path may reach Selected/Not Awarded.
+ * is the commitment, and only the award path may reach Awarded/Rejected.
  */
 router.post(
   "/:rfqId/quotations/:quotationId/mark",

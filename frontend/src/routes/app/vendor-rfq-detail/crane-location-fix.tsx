@@ -15,12 +15,11 @@ import {
 } from "@/lib/fleet";
 
 /**
- * Mid-quote crane location card.
+ * Mid-quote crane location strip.
  *
  * Every quote now shows where SML will understand the crane to be, so the vendor
- * can confirm it or correct it before sending. When the location is missing or
- * unverified the card is amber and asks for it; when it is on file the card is
- * neutral and offers "Confirm location" / "Update location".
+ * can confirm it or correct it before sending. The strip sits on the worksheet
+ * rule rather than in a second card, so the quote still reads as one sheet.
  *
  * Original purpose (the "we don't know where this crane is" case):
  *
@@ -146,16 +145,20 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
 
   const stateName =
     states.find((state) => state.value === (crane.stateCode ?? ""))?.label ?? crane.stateCode ?? "";
-  const onFile = [crane.currentLocation?.trim(), stateName, crane.pincode?.trim()]
+  const onFile = [stateName, crane.currentLocation?.trim(), crane.pincode?.trim()]
     .filter(Boolean)
     .join(", ");
 
   if (saved) {
-    const shown = [currentLocation.trim(), states.find((s) => s.value === stateCode)?.label, pincode.trim()]
+    const shown = [
+      states.find((s) => s.value === stateCode)?.label,
+      currentLocation.trim(),
+      pincode.trim(),
+    ]
       .filter(Boolean)
       .join(", ");
     return (
-      <div className="card mt-4 p-4">
+      <div className="mt-4 border-y border-ink-800 bg-ink-900/40 px-3.5 py-3">
         <p className="flex items-center gap-2 text-sm text-slate-500">
           <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
           {saved === "confirmed" ? "Current location confirmed" : "Current location changed"}
@@ -167,8 +170,8 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
   }
 
   return (
-    <div className="card mt-4">
-      <div className="flex flex-wrap items-start justify-between gap-4 p-4">
+    <div className="mt-4 border-y border-ink-800 bg-ink-900/40">
+      <div className="flex flex-wrap items-start justify-between gap-4 px-3.5 py-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-3 sm:justify-start">
             <p className="text-sm font-medium text-slate-500">Crane current location</p>
@@ -229,7 +232,7 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
       </div>
 
       {open ? (
-        <div className="border-t border-ink-800 p-4">
+        <div className="border-t border-ink-800 px-3.5 py-3">
           {error ? (
             <div className="mb-4">
               <Alert title="Could not save the location">{error.message}</Alert>
@@ -271,7 +274,7 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field
-              label="City / location"
+              label="City"
               htmlFor="location-fix-city"
               required
               error={error?.fieldError("currentLocation")}

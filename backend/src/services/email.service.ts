@@ -25,7 +25,7 @@ export type TemplateKey =
   | "quotation_receipt"
   | "quotation_received"
   | "quotation_awarded"
-  | "quotation_not_awarded"
+  | "quotation_rejected"
   | "rfq_deadline_changed"
   | "reservation_released"
   | "internal_user_created"

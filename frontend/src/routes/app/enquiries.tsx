@@ -45,6 +45,7 @@ import { craneTypeLabel, titleCase } from "@/lib/format";
 import { siteLine } from "@/lib/enquiryDetail";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
+import { enquiryPageClass } from "@/lib/enquiryLayout";
 
 /**
  * The enquiry workspace — one panel with a docked object preview.
@@ -283,7 +284,7 @@ function StartNote({ note }: { note: { label: string; tone: "late" | "soon" } })
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 text-[13px] font-medium",
+        "inline-flex items-center gap-1 text-[14px] font-medium",
         note.tone === "late" ? "text-red-700" : "text-amber-700",
       )}
     >
@@ -333,7 +334,7 @@ function SortHead({
 const TH = "px-3 py-2.5 text-left text-[14px] font-semibold whitespace-nowrap text-slate-600";
 
 const PAGE_BUTTON =
-  "inline-flex h-8 items-center gap-1 rounded-md border border-ink-800 px-2.5 text-[13px] font-medium text-slate-600 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
+  "inline-flex h-8 items-center gap-1 rounded-md border border-ink-800 px-2.5 text-[14px] font-medium text-slate-600 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
 
 const CELL_CONTROL =
   "-mx-1 rounded px-1 py-0.5 transition-colors hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
@@ -581,7 +582,7 @@ export function EnquiryIndexPage() {
     const lineDays = daysUntil(line.requiredStartDate);
     const late = !done && lineDays !== null && lineDays < 0;
     const actionClass =
-      "inline-flex shrink-0 items-center gap-1 rounded-md border border-ink-800 bg-ink-850 px-2.5 py-1 text-[13px] font-medium text-accent-400 transition-colors hover:border-accent-500/50 hover:bg-accent-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
+      "inline-flex shrink-0 items-center gap-1 rounded-md border border-ink-800 bg-ink-850 px-2.5 py-1 text-[14px] font-medium text-accent-400 transition-colors hover:border-accent-500/50 hover:bg-accent-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
 
     return (
       <li key={line.id} className="border-b border-ink-800 px-5 py-3.5 last:border-b-0">
@@ -590,18 +591,18 @@ export function EnquiryIndexPage() {
             {craneTypeLabel(line.craneTypeName)},{" "}
             {line.capacityT !== null ? `${line.capacityT} t+` : "capacity TBC"}
           </p>
-          <span className="shrink-0 text-[13px] text-slate-500 tabular-nums">
+          <span className="shrink-0 text-[14px] text-slate-500 tabular-nums">
             Line {line.lineNo}
           </span>
         </div>
-        <p className={cn("mt-0.5 text-[13px]", late ? "font-medium text-red-700" : "text-slate-500")}>
+        <p className={cn("mt-0.5 text-[14px]", late ? "font-medium text-red-700" : "text-slate-500")}>
           {line.requiredStartDate ? `From ${shortDate(line.requiredStartDate)}` : "Start date TBC"}
           <span aria-hidden> · </span>
           {durationLabel(line)}
           {late ? " · start date passed" : ""}
         </p>
         <div className="mt-2.5 flex items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-2 text-[13px] text-slate-700">
+          <span className="inline-flex items-center gap-2 text-[14px] text-slate-700">
             <span className={cn("size-2 rounded-full", lineStatusDot(status))} aria-hidden />
             {status}
           </span>
@@ -636,9 +637,9 @@ export function EnquiryIndexPage() {
 
   return (
     <div
-      className={cn(
-        "enq enq-fiori -mx-4 -my-6 flex h-[calc(100dvh-49px)] gap-4 overflow-hidden bg-ink-950 p-4 text-neutral-200 sm:-mx-6 sm:p-6",
-        theme === "light" ? "theme-light" : "theme-dark",
+      className={enquiryPageClass(
+        theme,
+        "flex h-[calc(100dvh-49px)] gap-4 overflow-hidden",
       )}
     >
       {/* =========================================================== list panel */}
@@ -670,7 +671,7 @@ export function EnquiryIndexPage() {
             <div className="flex min-w-[210px] flex-1 flex-col gap-1">
               <label
                 htmlFor="enquiry-status"
-                className="text-[12px] font-semibold tracking-[0.12em] text-slate-500 uppercase"
+                className="text-[14px] font-medium tracking-[0.1em] text-slate-400 uppercase"
               >
                 Status
               </label>
@@ -694,7 +695,7 @@ export function EnquiryIndexPage() {
             <div className="flex w-[168px] flex-col gap-1">
               <label
                 htmlFor="enquiry-start-by"
-                className="text-[12px] font-semibold tracking-[0.12em] text-slate-500 uppercase"
+                className="text-[14px] font-medium tracking-[0.1em] text-slate-400 uppercase"
               >
                 Starts by
               </label>
@@ -726,7 +727,7 @@ export function EnquiryIndexPage() {
             </div>
 
             <div className="flex w-[272px] flex-col gap-1">
-              <span className="text-[12px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
+              <span className="text-[14px] font-medium tracking-[0.1em] text-slate-400 uppercase">
                 Logged date
               </span>
               <div className="flex items-center gap-1">
@@ -740,7 +741,7 @@ export function EnquiryIndexPage() {
                   }}
                   className="field-input h-9 w-[112px] px-2 text-[14px]"
                 />
-                <span aria-hidden className="text-[12px] text-slate-600">
+                <span aria-hidden className="text-[14px] text-slate-600">
                   –
                 </span>
                 <input
@@ -773,7 +774,7 @@ export function EnquiryIndexPage() {
             <div className="flex min-w-[220px] flex-1 flex-col gap-1">
               <label
                 htmlFor="enquiry-search"
-                className="text-[12px] font-semibold tracking-[0.12em] text-slate-500 uppercase"
+                className="text-[14px] font-medium tracking-[0.1em] text-slate-400 uppercase"
               >
                 Search
               </label>
@@ -807,7 +808,7 @@ export function EnquiryIndexPage() {
               </div>
             </div>
           </div>
-          <p className="mt-2 text-[13px] text-slate-600">
+          <p className="mt-2 text-[14px] text-slate-600">
             {tabHelp}
             {dateHint ? ` Showing ${dateHint}.` : ""} Click a value to filter, a number to open, or a row to preview.
           </p>
@@ -883,14 +884,14 @@ export function EnquiryIndexPage() {
                       data-selected={row.id === selectedId}
                       className="fiori-row block w-full px-5 py-3 text-left"
                     >
-                      <span className="flex items-center justify-between gap-3 text-[13px]">
+                      <span className="flex items-center justify-between gap-3 text-[14px]">
                         <span className="font-mono text-slate-500 tabular-nums">{row.enquiryNo}</span>
                         <ObjectStatus status={row.overallStatus} />
                       </span>
                       <span className="mt-1 block truncate text-[16px] font-semibold text-white">
                         {siteOf(row)}
                       </span>
-                      <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[13px] text-slate-600 tabular-nums">
+                      <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[14px] text-slate-600 tabular-nums">
                         <span>Start {shortDate(row.nextUnsourcedStart)}</span>
                         <span>Logged {fullDate(row.enquiryDate)}</span>
                         <span>Updated {fullDate(row.updatedAt)}</span>
@@ -1088,7 +1089,7 @@ export function EnquiryIndexPage() {
 
         {pageCount > 1 ? (
           <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-ink-800 bg-ink-900 px-5 py-3 sm:px-6">
-            <p className="text-[13px] text-slate-600 tabular-nums">
+            <p className="text-[14px] text-slate-600 tabular-nums">
               Showing {firstRow}–{lastRow} of {rows.length} enquiries
             </p>
             <nav aria-label="Enquiry pages" className="flex items-center gap-2">
@@ -1101,7 +1102,7 @@ export function EnquiryIndexPage() {
                 <ChevronLeft className="size-3.5" aria-hidden />
                 Previous
               </button>
-              <span className="text-[13px] font-medium text-slate-600 tabular-nums">
+              <span className="text-[14px] font-medium text-slate-600 tabular-nums">
                 Page {safePage} of {pageCount}
               </span>
               <button
@@ -1126,7 +1127,7 @@ export function EnquiryIndexPage() {
           className="enq-slide fixed inset-0 z-40 flex flex-col overflow-hidden bg-ink-900 text-neutral-200 lg:static lg:inset-auto lg:z-auto lg:w-[420px] lg:shrink-0 lg:rounded-2xl lg:border lg:border-ink-800"
         >
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ink-800 px-5 py-3">
-            <p className="text-[13px] text-slate-600 tabular-nums">
+            <p className="text-[14px] text-slate-600 tabular-nums">
               {selectedRow?.enquiryNo ?? enquiry?.enquiryNo ?? ""}
             </p>
             <button
@@ -1164,7 +1165,7 @@ export function EnquiryIndexPage() {
 
                   {selectedRow ? (
                     <div className="mt-4">
-                      <div className="text-[13px]">
+                      <div className="text-[14px]">
                         <ObjectStatus status={selectedRow.overallStatus} />
                       </div>
                       {selectedNote ? (
@@ -1175,26 +1176,26 @@ export function EnquiryIndexPage() {
                     </div>
                   ) : null}
 
-                  <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3 text-[13px]">
+                  <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3">
                     <div>
-                      <dt className="text-slate-500">Site</dt>
-                      <dd className="mt-0.5 text-slate-800">
+                      <dt className="enq-label">Site</dt>
+                      <dd className="enq-value">
                         {selectedRow ? siteOf(selectedRow) : siteLine(enquiry)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Raised</dt>
-                      <dd className="mt-0.5 text-slate-800">{fullDate(enquiry.enquiryDate)}</dd>
+                      <dt className="enq-label">Raised</dt>
+                      <dd className="enq-value">{fullDate(enquiry.enquiryDate)}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Requirement</dt>
-                      <dd className="mt-0.5 text-slate-800 tabular-nums">
+                      <dt className="enq-label">Requirement</dt>
+                      <dd className="enq-value tabular-nums">
                         {selectedRow ? cranesLabel(selectedRow) : `${enquiry.lines.length} lines`}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">RFQs / quotes</dt>
-                      <dd className="mt-0.5 text-slate-800 tabular-nums">
+                      <dt className="enq-label">RFQs / quotes</dt>
+                      <dd className="enq-value tabular-nums">
                         {selectedRow ? `${selectedRow.rfqCount} / ${selectedRow.quoteCount}` : "—"}
                       </dd>
                     </div>
@@ -1203,14 +1204,14 @@ export function EnquiryIndexPage() {
 
                 {/* ---- section: crane requirements */}
                 <div className="border-t border-ink-800">
-                  <h3 className="flex items-baseline gap-2 bg-ink-950 px-5 py-2.5 text-[13px] font-semibold text-slate-700">
+                  <h3 className="flex items-baseline gap-2 bg-ink-950 px-5 py-2.5 text-[14px] font-semibold text-slate-700">
                     Crane requirements
                     <span className="font-normal text-slate-500 tabular-nums">
                       {enquiry.lines.length}
                     </span>
                   </h3>
                   {enquiry.lines.length === 0 ? (
-                    <p className="px-5 py-8 text-center text-[13px] text-slate-500">
+                    <p className="px-5 py-8 text-center text-[14px] text-slate-500">
                       This enquiry has no lines yet.
                     </p>
                   ) : (

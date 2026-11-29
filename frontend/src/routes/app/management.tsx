@@ -118,7 +118,7 @@ export function ManagementDashboardPage() {
             <MetricCard
               label="Vendor participation rate"
               value={metric(metrics.vendorParticipationRate, "%")}
-              hint="Quoted or declined / recipients"
+              hint="Quoted / recipients"
             />
             <MetricCard
               label="RFQ response rate"

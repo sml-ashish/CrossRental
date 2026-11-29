@@ -28,7 +28,6 @@ router.get("/", vendorQuotations.inbox);
 // --- one RFQ, as this vendor sees it ---
 router.get("/:rfqId", vendorQuotations.detail);
 router.get("/:rfqId/quotations", vendorQuotations.history);
-router.post("/:rfqId/decline", vendorQuotations.decline);
 
 /**
  * Quoting an RFQ.

@@ -341,18 +341,37 @@ export interface RangeGroups {
  * then by name. A 250 t ask should lead with the 250, not the 750.
  */
 export function sortByRequirement(rows: ClassifiedCrane[]): ClassifiedCrane[] {
-  return [...rows].sort(
-    (a, b) =>
-      a.crane.capacityT - b.crane.capacityT ||
-      a.crane.craneLabel.localeCompare(b.crane.craneLabel),
-  );
+  return sortRows(rows, "capacity-asc");
 }
 
-export function groupByAvailability(rows: ClassifiedCrane[]): RangeGroups {
+/** One sort order for every group, so the three lists read consistently. */
+export function sortRows(rows: ClassifiedCrane[], sort: AvailabilitySort = "capacity-asc"): ClassifiedCrane[] {
+  const byCapacity = (a: ClassifiedCrane, b: ClassifiedCrane) => a.crane.capacityT - b.crane.capacityT;
+  const byLabel = (a: ClassifiedCrane, b: ClassifiedCrane) => a.crane.craneLabel.localeCompare(b.crane.craneLabel);
+  const byVendor = (a: ClassifiedCrane, b: ClassifiedCrane) =>
+    a.crane.vendorName.localeCompare(b.crane.vendorName) || byLabel(a, b);
+
+  const compare =
+    sort === "capacity-desc"
+      ? (a: ClassifiedCrane, b: ClassifiedCrane) => -byCapacity(a, b) || byLabel(a, b)
+      : sort === "crane"
+        ? byLabel
+        : sort === "vendor"
+          ? byVendor
+          : (a: ClassifiedCrane, b: ClassifiedCrane) => byCapacity(a, b) || byLabel(a, b);
+
+  return [...rows].sort(compare);
+}
+
+export function groupByAvailability(
+  rows: ClassifiedCrane[],
+  sort: AvailabilitySort = "capacity-asc",
+): RangeGroups {
+  const sorted = sortRows(rows, sort);
   return {
-    whole: sortByRequirement(rows.filter((row) => row.availability.kind === "whole")),
-    part: sortByRequirement(rows.filter((row) => row.availability.kind === "part")),
-    none: sortByRequirement(rows.filter((row) => row.availability.kind === "none")),
+    whole: sorted.filter((row) => row.availability.kind === "whole"),
+    part: sorted.filter((row) => row.availability.kind === "part"),
+    none: sorted.filter((row) => row.availability.kind === "none"),
   };
 }
 
@@ -360,11 +379,24 @@ export function groupByAvailability(rows: ClassifiedCrane[]): RangeGroups {
 // Filters
 // ---------------------------------------------------------------------------
 
+export type AvailabilitySort =
+  | "capacity-asc"
+  | "capacity-desc"
+  | "crane"
+  | "vendor";
+
 export interface AvailabilityFilters {
   type: string;
   min: string;
   state: string;
   q: string;
+  /** Extra fields are optional so the vendor calendar's smaller filter set still type-checks. */
+  max?: string;
+  city?: string;
+  vendorId?: string;
+  /** Longest unbroken run of free days inside the requested range. */
+  minFreeDays?: string;
+  sort?: AvailabilitySort;
 }
 
 export const EMPTY_FILTERS: AvailabilityFilters = {
@@ -372,14 +404,42 @@ export const EMPTY_FILTERS: AvailabilityFilters = {
   min: "",
   state: "",
   q: "",
+  max: "",
+  city: "",
+  vendorId: "",
+  minFreeDays: "",
+  sort: "capacity-asc",
 };
 
-export function matchesFilters(crane: CalendarCrane, filters: AvailabilityFilters): boolean {
+/** The longest consecutive stretch of free days the crane has in this range. */
+export function maxFreeRun(crane: CalendarCrane, from: string, to: string): number {
+  return segmentsWithin(crane, from, to)
+    .filter((segment) => segment.kind === "free")
+    .reduce((longest, segment) => Math.max(longest, segment.days), 0);
+}
+
+export function matchesFilters(
+  crane: CalendarCrane,
+  filters: AvailabilityFilters,
+  range?: { from: string; to: string },
+): boolean {
   if (filters.type && crane.craneTypeCode !== filters.type) return false;
   if (filters.state && crane.stateCode !== filters.state) return false;
+  if (filters.city && crane.currentLocation !== filters.city) return false;
+  if (filters.vendorId && crane.vendorId !== filters.vendorId) return false;
   if (filters.min) {
     const min = Number(filters.min);
     if (Number.isFinite(min) && crane.capacityT < min) return false;
+  }
+  if (filters.max) {
+    const max = Number(filters.max);
+    if (Number.isFinite(max) && crane.capacityT > max) return false;
+  }
+  if (filters.minFreeDays && range) {
+    const needed = Number(filters.minFreeDays);
+    if (Number.isFinite(needed) && needed > 0 && maxFreeRun(crane, range.from, range.to) < needed) {
+      return false;
+    }
   }
   const q = filters.q.trim().toLowerCase();
   if (q) {

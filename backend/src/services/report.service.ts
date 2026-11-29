@@ -97,7 +97,7 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
     prisma.quotation.findMany({
       where: {
         isLatest: true,
-        status: "SELECTED",
+        status: "AWARDED",
         rfq: { is: { enquiryLine: { is: lineWhere } } },
       },
       select: {
@@ -162,7 +162,6 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
         { key: "vendor", label: "Vendor" },
         { key: "recipients", label: "RFQs received" },
         { key: "quoted", label: "Quoted" },
-        { key: "declined", label: "Declined" },
         { key: "pending", label: "Pending" },
         { key: "submitted", label: "Quotations submitted" },
         { key: "awarded", label: "Awarded" },
@@ -175,7 +174,6 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
           vendor: string;
           recipients: number;
           quoted: number;
-          declined: number;
           pending: number;
           submitted: number;
           awarded: number;
@@ -188,7 +186,6 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
           vendor: name ?? "Vendor",
           recipients: 0,
           quoted: 0,
-          declined: 0,
           pending: 0,
           submitted: 0,
           awarded: 0,
@@ -201,7 +198,6 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
         const entry = ensure(row.vendorId, row.vendor.name);
         entry.recipients += 1;
         if (row.responseStatus === "QUOTED") entry.quoted += 1;
-        else if (row.responseStatus === "DECLINED") entry.declined += 1;
         else if (row.responseStatus === "PENDING") entry.pending += 1;
       }
 
@@ -213,7 +209,7 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
       for (const quotation of latestQuotations) {
         const entry = ensure(quotation.vendorId, quotation.vendor.name);
         entry.submitted += 1;
-        if (quotation.status === "SELECTED") entry.awarded += 1;
+        if (quotation.status === "AWARDED") entry.awarded += 1;
       }
 
       rows = [...map.values()]

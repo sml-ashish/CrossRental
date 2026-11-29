@@ -6,8 +6,8 @@ import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
-import { cn } from "@/lib/cn";
 import { useTheme } from "@/lib/theme";
+import { enquiryPageClass } from "@/lib/enquiryLayout";
 
 /**
  * The sourcing history of one enquiry, in one panel like the enquiry list.
@@ -53,24 +53,25 @@ export function EnquiryHistoryPage() {
 
   if (history.isPending) {
     return (
-      <div className="flex justify-center py-12">
-        <Spinner />
+      <div className={enquiryPageClass(theme)}>
+        <div className="flex justify-center py-12">
+          <Spinner />
+        </div>
       </div>
     );
   }
   if (history.isError) {
-    return <Alert tone="error">Could not load the sourcing history.</Alert>;
+    return (
+      <div className={enquiryPageClass(theme)}>
+        <Alert tone="error">Could not load the sourcing history.</Alert>
+      </div>
+    );
   }
 
   const entries = history.data.history.entries.filter(isVisible);
 
   return (
-    <div
-      className={cn(
-        "enq enq-fiori -mx-4 -my-6 min-h-[calc(100dvh-49px)] bg-ink-950 p-4 text-neutral-200 sm:-mx-6 sm:p-6",
-        theme === "light" ? "theme-light" : "theme-dark",
-      )}
-    >
+    <div className={enquiryPageClass(theme)}>
       <section className="enq-card flex min-w-0 flex-col overflow-hidden">
         <header className="shrink-0 border-b border-ink-800 bg-ink-900 px-5 pt-4 pb-3 sm:px-6">
           <PageBackButton className="text-slate-400 hover:text-white" />
@@ -78,7 +79,7 @@ export function EnquiryHistoryPage() {
             <h1 className="enq-serif text-[26px] leading-tight font-semibold text-white">
               Sourcing history
             </h1>
-            <p className="text-[13px] text-slate-600 tabular-nums">
+            <p className="text-[14px] text-slate-600 tabular-nums">
               {entries.length} change{entries.length === 1 ? "" : "s"}
             </p>
           </div>

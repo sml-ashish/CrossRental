@@ -12,7 +12,6 @@ import type { AlertItem } from "@/lib/internalDashboard";
 
 export interface AdminDashboardCounts {
   awaitingApproval: number;
-  rfqsWithFailures: number;
   cranesStale: number;
   cranesUnverified: number;
   cranesLapsed: number;

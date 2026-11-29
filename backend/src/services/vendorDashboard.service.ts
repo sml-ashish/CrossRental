@@ -106,7 +106,7 @@ export interface VendorDashboard {
     openCount: number;
     awaitingResponseCount: number;
     awardedCount: number;
-    notAwardedCount: number;
+    rejectedCount: number;
     awaitingResponse: Array<{
       rfqId: string;
       rfqNumber: string;
@@ -125,7 +125,7 @@ export interface VendorDashboard {
   quotations: {
     submittedCount: number;
     awardedCount: number;
-    notAwardedCount: number;
+    rejectedCount: number;
   };
 }
 
@@ -270,7 +270,9 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
   const live = recipients
     .filter(
       (r) =>
-        r.rfq.status === RfqStatus.SENT || r.rfq.status === RfqStatus.CLOSED,
+        r.rfq.status === RfqStatus.AWAITING_QUOTES ||
+        r.rfq.status === RfqStatus.QUOTES_RECEIVED ||
+        r.rfq.status === RfqStatus.FINALISED,
     )
     .filter(
       (r) =>
@@ -290,10 +292,10 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
   // their version history: version 1 is the count.
   const submittedCount = quotations.filter((q) => q.version === 1).length;
   const awardedCount = quotations.filter(
-    (q) => q.isLatest && q.status === QuotationStatus.SELECTED,
+    (q) => q.isLatest && q.status === QuotationStatus.AWARDED,
   ).length;
-  const notAwardedCount = quotations.filter(
-    (q) => q.isLatest && q.status === QuotationStatus.NOT_AWARDED,
+  const rejectedCount = quotations.filter(
+    (q) => q.isLatest && q.status === QuotationStatus.REJECTED,
   ).length;
 
   const liveByRfq = new Map<string, number>();
@@ -311,7 +313,9 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
     .filter(
       (r) =>
         r.responseStatus === ResponseStatus.PENDING &&
-        (r.rfq.status === RfqStatus.SENT || r.rfq.status === RfqStatus.CLOSED),
+        (r.rfq.status === RfqStatus.AWAITING_QUOTES ||
+          r.rfq.status === RfqStatus.QUOTES_RECEIVED ||
+          r.rfq.status === RfqStatus.FINALISED),
     )
     .slice(0, 10)
     .map((r) => ({
@@ -353,13 +357,13 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
         (r) => r.responseStatus === ResponseStatus.PENDING,
       ).length,
       awardedCount,
-      notAwardedCount,
+      rejectedCount,
       awaitingResponse,
     },
     quotations: {
       submittedCount,
       awardedCount,
-      notAwardedCount,
+      rejectedCount,
     },
   };
 }

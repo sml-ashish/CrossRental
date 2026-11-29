@@ -132,7 +132,7 @@ export const expirePending = asyncHandler(
 );
 
 /**
- * Award (brief 6.7): select a quotation, mark the rest Not Awarded, book the
+ * Award (brief 6.7): award a quotation, mark the rest Rejected, reserve the
  * crane, close the RFQ and email the vendors. The business rules live in
  * `award.service.ts`, which the later sales-side comparison screens will call
  * too; this handler only parses paths and shapes the response.
@@ -149,8 +149,8 @@ export const award = asyncHandler(async (req: Request, res: Response) => {
 });
 
 /**
- * Mark a quotation (P3, BPD 6.15): Under Review, Shortlisted or Rejected with a
- * reason code. This is the comparison screen's working note, not the award — the
+ * Mark a quotation Rejected (P3, BPD 6.15) with a reason code. This is the
+ * comparison screen's working note, not the award — the
  * award outcomes stay in `award.service.ts`. The service owns the rules.
  */
 export const mark = asyncHandler(async (req: Request, res: Response) => {

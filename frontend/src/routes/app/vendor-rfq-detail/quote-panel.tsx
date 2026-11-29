@@ -1,16 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Copy, Paperclip, Send } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
-import {
-  Checkbox,
-  Field,
-  ReadOnlyValue,
-  Section,
-  Select,
-  TextArea,
-  TextInput,
-} from "@/components/ui/form";
+import { Checkbox, Field, Select, TextArea, TextInput } from "@/components/ui/form";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatCalendarDate } from "@/lib/format";
@@ -27,6 +26,7 @@ import {
 import { listCranes, type Crane } from "@/lib/fleet";
 import { fitLabel, fleetFit, type FitVerdict } from "./fit";
 import { CraneLocationFix } from "./crane-location-fix";
+import { Fact, FactGrid } from "./workspace";
 
 /**
  * The quote panel: pick a crane, price it, read the server's total, send it.
@@ -243,7 +243,7 @@ export function QuoteForm({
 }: {
   rfq: VendorRfqDetail["rfq"];
   form: FormState;
-  setForm: React.Dispatch<React.SetStateAction<FormState>>;
+  setForm: Dispatch<SetStateAction<FormState>>;
   cranes: Crane[];
   cranesLoading: boolean;
   fit?: Map<string, FitVerdict>;
@@ -339,35 +339,43 @@ export function QuoteForm({
     mutation.mutate({ chart });
   };
 
+  const heading =
+    mode === "create"
+      ? "Quote this RFQ"
+      : mode === "reinstate"
+        ? "Quote again"
+        : "Revise your quote";
+  const description =
+    mode === "create"
+      ? "Totals are calculated by SML from the rates you enter — nothing is estimated in your browser."
+      : mode === "reinstate"
+        ? "This replaces the version you withdrew. The withdrawn version stays on record and becomes a new version in the same history."
+        : "This becomes a new version. The version you are replacing stays on record.";
+
   return (
-    <Section
-      title={
-        mode === "create"
-          ? "Quote this RFQ"
-          : mode === "reinstate"
-            ? "Quote again"
-            : "Revise your quote"
-      }
-      description={
-        mode === "create"
-          ? "Totals are calculated by SML from the rates you enter — nothing is estimated in your browser."
-          : mode === "reinstate"
-            ? "This replaces the version you withdrew. The withdrawn version stays on record and becomes a new version in the same history."
-            : "This becomes a new version. The version you are replacing stays on record."
-      }
-      actions={
-        previousQuote && mode === "create" ? (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="enq-label">Your response</p>
+          <h3 className="enq-serif mt-1 text-[22px] leading-tight font-semibold text-white">
+            {heading}
+          </h3>
+          <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-slate-500">
+            {description}
+          </p>
+        </div>
+        {previousQuote && mode === "create" ? (
           <button
             type="button"
             onClick={copyPrevious}
-            className="btn-secondary min-h-10 px-3 py-1.5 text-xs"
+            className="btn-secondary min-h-10 px-3 py-1.5 text-[13px]"
           >
             <Copy className="size-3.5" aria-hidden />
             Copy from my previous quote
           </button>
-        ) : null
-      }
-    >
+        ) : null}
+      </header>
+
       {error ? <Alert title="Could not send your quote">{error.message}</Alert> : null}
       {blockedReason ? (
         <Alert tone="info" title="Not available for a quote">
@@ -375,344 +383,353 @@ export function QuoteForm({
         </Alert>
       ) : null}
 
-      <StepHeading n={1} title="Choose the crane" />
-
-      {!craneLocked && taggedCranes.length > 0 ? (
-        <div className="rounded-lg border border-accent-500/40 bg-accent-500/[0.06] p-3">
-          <p className="text-xs font-medium text-slate-900">
-            SML tagged {taggedCranes.length === 1 ? "this crane" : `these ${taggedCranes.length} cranes`}{" "}
-            for this RFQ
-          </p>
-          <p className="mt-0.5 text-[13px] text-slate-500">
-            Quote each tagged crane, one after another. You can also quote any other crane from your
-            fleet using the list below.
-          </p>
-          <ul className="mt-2 space-y-1.5">
-            {taggedCranes.map((crane) => {
-              const quoted = quotedCraneIds.includes(crane.id);
-              const active = form.craneId === crane.id;
-              return (
-                <li key={crane.id} className="flex items-center justify-between gap-2 text-[13px]">
-                  <span className="min-w-0 truncate text-slate-800">
-                    {crane.typeOfCrane?.name ?? crane.typeOfCraneCode} · {crane.capacityT} t ·{" "}
-                    {crane.currentLocation}
-                  </span>
-                  {quoted ? (
-                    <span className="shrink-0 font-medium text-emerald-600">Quoted</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => set("craneId", crane.id)}
-                      disabled={active}
-                      className="btn-secondary min-h-8 shrink-0 px-2.5 py-1 text-xs"
-                    >
-                      {active ? "Selected" : "Quote this crane"}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
-
-      {!craneLocked ? (
-        <div className="rounded-lg border border-ink-800 bg-ink-900/60 p-3">
-          {cranesLoading ? (
-            <p className="text-xs text-slate-500">Checking your fleet against this requirement…</p>
-          ) : (fitTotal ?? 0) === 0 ? (
-            <p className="text-xs text-slate-500">
-              No active cranes in your fleet yet. Add one on My Fleet first.
+      <QuoteStep n={1} title="Choose the crane">
+        {!craneLocked && taggedCranes.length > 0 ? (
+          <div className="border-y border-ink-800 bg-ink-900/40 px-3.5 py-3">
+            <p className="enq-label">Tagged by SML</p>
+            <p className="mt-1 text-[14px] text-slate-500">
+              Quote each tagged crane, one after another. You can also quote any other crane from
+              your fleet using the list below.
             </p>
-          ) : (
-            <>
-              <p className="text-xs font-medium text-slate-800">
-                <span className="text-slate-900 tabular-nums">{fitMatches ?? 0}</span> of your{" "}
-                {fitTotal} {fitTotal === 1 ? "crane" : "cranes"} match this requirement
-              </p>
-              <p className="mt-0.5 text-[13px] text-slate-500">
-                Type, capacity ({rfq.capacityRule === "EXACT" ? "exact" : "at least"}{" "}
-                {rfq.capacityT} t)
-                {rfq.mainBoomM !== null ? ` and ${rfq.mainBoomM} m boom` : ""} checked on paper. The
-                preview below is the final check.
-              </p>
-            </>
-          )}
-        </div>
-      ) : null}
-
-      <Field
-        label="Crane"
-        htmlFor="quote-crane"
-        required
-        hint={
-          craneLocked
-            ? "The crane is fixed for this revision — a new version belongs to the same crane's history."
-            : selectedCrane
-              ? selectedCrane.loadChart
-                ? "This crane already has a load chart on file, so you do not need to attach one."
-                : "This crane has no load chart on file — attach the chart with your quote."
-              : "Tagged cranes come first; every crane in your fleet can be quoted."
-        }
-      >
-        <Select
-          id="quote-crane"
-          value={form.craneId}
-          onChange={(value) => set("craneId", value)}
-          disabled={craneLocked}
-          options={craneOptions(selectableCranes, lockedCraneFallback, fit, taggedIds)}
-          placeholder={cranesLoading ? "Loading your cranes…" : "Select a crane"}
-        />
-      </Field>
-
-      {selectedCrane ? <CraneLocationFix key={selectedCrane.id} crane={selectedCrane} /> : null}
-
-      <StepHeading n={2} title="Set your price" />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <MoneyField
-          id="quote-rate"
-          label="Rental rate"
-          required
-          value={form.rentalRate}
-          onChange={(value) => set("rentalRate", value)}
-          error={error?.fieldError("rentalRate")}
-        />
-        <Field label="Rate basis" htmlFor="quote-basis" required>
-          <Select
-            id="quote-basis"
-            value={form.rateBasis}
-            onChange={(value) => set("rateBasis", value as FormState["rateBasis"])}
-            options={[
-              { value: "PER_MONTH", label: RATE_BASIS_LABELS.PER_MONTH },
-              { value: "PER_DAY", label: RATE_BASIS_LABELS.PER_DAY },
-              { value: "LUMP_SUM", label: RATE_BASIS_LABELS.LUMP_SUM },
-            ]}
-          />
-        </Field>
-        <MoneyField
-          id="quote-mob"
-          label="Mobilisation charges"
-          hint="Added to the rental charge to give the total."
-          value={form.mobilisationCharges}
-          onChange={(value) => set("mobilisationCharges", value)}
-          error={error?.fieldError("mobilisationCharges")}
-        />
-        <MoneyField
-          id="quote-demob"
-          label="Demobilisation charges"
-          hint="Return transport. Added to the total beside mobilisation."
-          value={form.demobilisationCharges}
-          onChange={(value) => set("demobilisationCharges", value)}
-          error={error?.fieldError("demobilisationCharges")}
-        />
-        <Field
-          label="Tax basis"
-          htmlFor="quote-tax"
-          hint="A declaration for comparing quotes; it does not change the total."
-        >
-          <Select
-            id="quote-tax"
-            value={form.taxBasis}
-            onChange={(value) => set("taxBasis", value as FormState["taxBasis"])}
-            options={[
-              { value: "EXCLUSIVE_OF_GST", label: "Exclusive of GST" },
-              { value: "INCLUSIVE_OF_GST", label: "Inclusive of GST" },
-            ]}
-          />
-        </Field>
-        <Field
-          label="Quote valid until"
-          htmlFor="quote-validity"
-          required
-          error={error?.fieldError("validityDate")}
-        >
-          <TextInput
-            id="quote-validity"
-            type="date"
-            value={form.validityDate}
-            onChange={(value) => set("validityDate", value)}
-            invalid={Boolean(error?.fieldError("validityDate"))}
-          />
-        </Field>
-      </div>
-
-      <StepHeading n={3} title="Availability and terms" />
-
-      <div>
-        <p className="field-label">
-          Availability<span className="ml-0.5 text-red-600">*</span>
-        </p>
-        <Checkbox
-          id="quote-available"
-          checked={form.availabilityConfirmed}
-          onChange={(value) => set("availabilityConfirmed", value)}
-          label={
-            rfq.startDateTbc
-              ? "This crane is available for the full required duration"
-              : `This crane is available from ${formatCalendarDate(rfq.requiredStartDate)} for the full duration`
-          }
-        />
-        {error?.fieldError("availabilityConfirmed") ? (
-          <p className="mt-1 text-xs font-medium text-red-600">
-            {error.fieldError("availabilityConfirmed")}
-          </p>
+            <ul className="mt-3 divide-y divide-ink-800 border-t border-ink-800">
+              {taggedCranes.map((crane) => {
+                const quoted = quotedCraneIds.includes(crane.id);
+                const active = form.craneId === crane.id;
+                return (
+                  <li key={crane.id} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+                    <span className="min-w-0 truncate text-[13px] text-slate-800">
+                      {crane.typeOfCrane?.name ?? crane.typeOfCraneCode} · {crane.capacityT} t ·{" "}
+                      {crane.currentLocation}
+                    </span>
+                    {quoted ? (
+                      <span className="shrink-0 text-[13px] font-medium text-emerald-600">Quoted</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => set("craneId", crane.id)}
+                        disabled={active}
+                        className="btn-secondary min-h-8 shrink-0 px-2.5 py-1 text-[13px]"
+                      >
+                        {active ? "Selected" : "Quote this crane"}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         ) : null}
-      </div>
 
-      <Checkbox
-        id="quote-terms"
-        checked={form.acceptsCommercialTerms}
-        onChange={(value) => set("acceptsCommercialTerms", value)}
-        label="I accept SML's commercial terms as stated above"
-      />
-
-      <Field
-        label="Deviation from terms (optional)"
-        htmlFor="quote-deviation"
-        hint="Anything you cannot accept. Recorded against your quote."
-      >
-        <TextArea
-          id="quote-deviation"
-          value={form.deviationText}
-          onChange={(value) => set("deviationText", value)}
-          rows={2}
-        />
-      </Field>
-
-      <Field label="Remarks (optional)" htmlFor="quote-remarks">
-        <TextArea
-          id="quote-remarks"
-          value={form.remarks}
-          onChange={(value) => set("remarks", value)}
-          rows={2}
-        />
-      </Field>
-
-      {needsChart ? (
-        <Field
-          label="Load chart"
-          htmlFor="quote-chart"
-          required={mode === "create"}
-          hint="Required: a quotation without a load chart cannot be evaluated."
-        >
-          <label
-            htmlFor="quote-chart"
-            className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink-700 bg-ink-900/60 px-3 py-5 text-center transition-colors hover:border-ink-600 hover:bg-ink-850 focus-within:border-accent-500 focus-within:ring-2 focus-within:ring-accent-500/25"
-          >
-            <Paperclip
-              className={cn("size-4", chart ? "text-emerald-600" : "text-slate-500")}
-              aria-hidden
-            />
-            {chart ? (
-              <>
-                <span className="max-w-full truncate text-sm font-medium text-slate-800">
-                  {chart.name}
-                </span>
-                <span className="text-[13px] text-slate-500">
-                  Click to choose a different file
-                </span>
-              </>
+        {!craneLocked ? (
+          <div className="border-y border-ink-800 bg-ink-900/40 px-3.5 py-3">
+            <p className="enq-label">Fleet fit</p>
+            {cranesLoading ? (
+              <p className="mt-1 text-[13px] text-slate-500">
+                Checking your fleet against this requirement…
+              </p>
+            ) : (fitTotal ?? 0) === 0 ? (
+              <p className="mt-1 text-[13px] text-slate-500">
+                No active cranes in your fleet yet. Add one on My Fleet first.
+              </p>
             ) : (
               <>
-                <span className="text-sm text-slate-700">
-                  Choose a PDF or image of the load chart
-                </span>
-                <span className="text-[13px] text-slate-500">PDF, PNG or JPG · one file</span>
+                <p className="mt-1 text-[14px] font-medium text-slate-800">
+                  <span className="text-slate-900 tabular-nums">{fitMatches ?? 0}</span> of your{" "}
+                  {fitTotal} {fitTotal === 1 ? "crane" : "cranes"} match this requirement
+                </p>
+                <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
+                  Type, capacity ({rfq.capacityRule === "EXACT" ? "exact" : "at least"}{" "}
+                  {rfq.capacityT} t)
+                  {rfq.mainBoomM !== null ? ` and ${rfq.mainBoomM} m boom` : ""} checked on paper. The
+                  preview below is the final check.
+                </p>
               </>
             )}
-            <input
-              id="quote-chart"
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg"
-              onChange={(event) => setChart(event.target.files?.[0] ?? null)}
-              className="sr-only"
-            />
-          </label>
-        </Field>
-      ) : (
-        <p className="flex items-center gap-1.5 text-xs text-slate-500">
-          <Paperclip className="size-3.5" aria-hidden />
-          Load chart already on file for this crane — no attachment needed.
-        </p>
-      )}
-
-      <StepHeading n={4} title="Review and send" />
-
-      <div className="space-y-2">
-        <PreviewPanel preview={previewData} loading={preview.isFetching} />
-      </div>
-
-      {warnings.length > 0 ? (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
-          <WarningList warnings={warnings} />
-          <div className="mt-2">
-            <Checkbox
-              id="quote-warnings-ack"
-              checked={warningsAcknowledged}
-              onChange={setWarningsAcknowledged}
-              label="I have read these points and want to quote anyway"
-            />
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <div className="flex flex-wrap gap-2 border-t border-ink-800 pt-4">
-        <button
-          type="button"
-          className="btn-primary min-h-11 px-4 text-sm"
-          disabled={!canSend}
-          onClick={send}
+        <Field
+          label="Crane"
+          htmlFor="quote-crane"
+          required
+          hint={
+            craneLocked
+              ? "The crane is fixed for this revision — a new version belongs to the same crane's history."
+              : selectedCrane
+                ? selectedCrane.loadChart
+                  ? "This crane already has a load chart on file, so you do not need to attach one."
+                  : "This crane has no load chart on file — attach the chart with your quote."
+                : "Tagged cranes come first; every crane in your fleet can be quoted."
+          }
         >
-          <Send className="size-4" aria-hidden />
-          {mutation.isPending
-            ? "Sending…"
-            : submitted
-              ? "Quote sent"
-              : mode === "create" || mode === "reinstate"
-                ? "Send quote"
-                : "Send revision"}
-        </button>
-        {onCancel ? (
+          <Select
+            id="quote-crane"
+            value={form.craneId}
+            onChange={(value) => set("craneId", value)}
+            disabled={craneLocked}
+            options={craneOptions(selectableCranes, lockedCraneFallback, fit, taggedIds)}
+            placeholder={cranesLoading ? "Loading your cranes…" : "Select a crane"}
+          />
+        </Field>
+
+        {selectedCrane ? <CraneLocationFix key={selectedCrane.id} crane={selectedCrane} /> : null}
+      </QuoteStep>
+
+      <QuoteStep n={2} title="Set your price">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <MoneyField
+            id="quote-rate"
+            label="Rental rate"
+            required
+            value={form.rentalRate}
+            onChange={(value) => set("rentalRate", value)}
+            error={error?.fieldError("rentalRate")}
+          />
+          <Field label="Rate basis" htmlFor="quote-basis" required>
+            <Select
+              id="quote-basis"
+              value={form.rateBasis}
+              onChange={(value) => set("rateBasis", value as FormState["rateBasis"])}
+              options={[
+                { value: "PER_MONTH", label: RATE_BASIS_LABELS.PER_MONTH },
+                { value: "PER_DAY", label: RATE_BASIS_LABELS.PER_DAY },
+                { value: "LUMP_SUM", label: RATE_BASIS_LABELS.LUMP_SUM },
+              ]}
+            />
+          </Field>
+          <MoneyField
+            id="quote-mob"
+            label="Mobilisation charges"
+            hint="Added to the rental charge to give the total."
+            value={form.mobilisationCharges}
+            onChange={(value) => set("mobilisationCharges", value)}
+            error={error?.fieldError("mobilisationCharges")}
+          />
+          <MoneyField
+            id="quote-demob"
+            label="Demobilisation charges"
+            hint="Return transport. Added to the total beside mobilisation."
+            value={form.demobilisationCharges}
+            onChange={(value) => set("demobilisationCharges", value)}
+            error={error?.fieldError("demobilisationCharges")}
+          />
+          <Field
+            label="Tax basis"
+            htmlFor="quote-tax"
+            hint="A declaration for comparing quotes; it does not change the total."
+          >
+            <Select
+              id="quote-tax"
+              value={form.taxBasis}
+              onChange={(value) => set("taxBasis", value as FormState["taxBasis"])}
+              options={[
+                { value: "EXCLUSIVE_OF_GST", label: "Exclusive of GST" },
+                { value: "INCLUSIVE_OF_GST", label: "Inclusive of GST" },
+              ]}
+            />
+          </Field>
+          <Field
+            label="Quote valid until"
+            htmlFor="quote-validity"
+            required
+            error={error?.fieldError("validityDate")}
+          >
+            <TextInput
+              id="quote-validity"
+              type="date"
+              value={form.validityDate}
+              onChange={(value) => set("validityDate", value)}
+              invalid={Boolean(error?.fieldError("validityDate"))}
+            />
+          </Field>
+        </div>
+      </QuoteStep>
+
+      <QuoteStep n={3} title="Availability and terms">
+        <div>
+          <p className="field-label">
+            Availability<span className="ml-0.5 text-red-600">*</span>
+          </p>
+          <Checkbox
+            id="quote-available"
+            checked={form.availabilityConfirmed}
+            onChange={(value) => set("availabilityConfirmed", value)}
+            label={
+              rfq.startDateTbc
+                ? "This crane is available for the full required duration"
+                : `This crane is available from ${formatCalendarDate(rfq.requiredStartDate)} for the full duration`
+            }
+          />
+          {error?.fieldError("availabilityConfirmed") ? (
+            <p className="mt-1 text-[13px] font-medium text-red-600">
+              {error.fieldError("availabilityConfirmed")}
+            </p>
+          ) : null}
+        </div>
+
+        <Checkbox
+          id="quote-terms"
+          checked={form.acceptsCommercialTerms}
+          onChange={(value) => set("acceptsCommercialTerms", value)}
+          label="I accept SML's commercial terms as stated above"
+        />
+
+        <Field
+          label="Deviation from terms (optional)"
+          htmlFor="quote-deviation"
+          hint="Anything you cannot accept. Recorded against your quote."
+        >
+          <TextArea
+            id="quote-deviation"
+            value={form.deviationText}
+            onChange={(value) => set("deviationText", value)}
+            rows={2}
+          />
+        </Field>
+
+        <Field label="Remarks (optional)" htmlFor="quote-remarks">
+          <TextArea
+            id="quote-remarks"
+            value={form.remarks}
+            onChange={(value) => set("remarks", value)}
+            rows={2}
+          />
+        </Field>
+
+        {needsChart ? (
+          <Field
+            label="Load chart"
+            htmlFor="quote-chart"
+            required={mode === "create"}
+            hint="Required: a quotation without a load chart cannot be evaluated."
+          >
+            <label
+              htmlFor="quote-chart"
+              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink-700 bg-ink-900/60 px-3 py-5 text-center transition-colors hover:border-ink-600 hover:bg-ink-850 focus-within:border-accent-500 focus-within:ring-2 focus-within:ring-accent-500/25"
+            >
+              <Paperclip
+                className={cn("size-4", chart ? "text-emerald-600" : "text-slate-500")}
+                aria-hidden
+              />
+              {chart ? (
+                <>
+                  <span className="max-w-full truncate text-[14px] font-medium text-slate-800">
+                    {chart.name}
+                  </span>
+                  <span className="text-[13px] text-slate-500">
+                    Click to choose a different file
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-[14px] text-slate-700">
+                    Choose a PDF or image of the load chart
+                  </span>
+                  <span className="text-[13px] text-slate-500">PDF, PNG or JPG · one file</span>
+                </>
+              )}
+              <input
+                id="quote-chart"
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg"
+                onChange={(event) => setChart(event.target.files?.[0] ?? null)}
+                className="sr-only"
+              />
+            </label>
+          </Field>
+        ) : (
+          <p className="flex items-center gap-1.5 text-[13px] text-slate-500">
+            <Paperclip className="size-3.5" aria-hidden />
+            Load chart already on file for this crane — no attachment needed.
+          </p>
+        )}
+      </QuoteStep>
+
+      <QuoteStep n={4} title="Review and send">
+        <PreviewPanel preview={previewData} loading={preview.isFetching} />
+
+        {warnings.length > 0 ? (
+          <div className="border border-amber-500/30 bg-amber-500/5 px-3.5 py-3">
+            <WarningList warnings={warnings} />
+            <div className="mt-2">
+              <Checkbox
+                id="quote-warnings-ack"
+                checked={warningsAcknowledged}
+                onChange={setWarningsAcknowledged}
+                label="I have read these points and want to quote anyway"
+              />
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap gap-2 border-t border-ink-800 pt-4">
           <button
             type="button"
-            className="btn-secondary min-h-11 px-4 text-sm"
-            onClick={onCancel}
+            className="btn-primary min-h-11 px-4 text-[14px]"
+            disabled={!canSend}
+            onClick={send}
           >
-            Cancel
+            <Send className="size-4" aria-hidden />
+            {mutation.isPending
+              ? "Sending…"
+              : submitted
+                ? "Quote sent"
+                : mode === "create" || mode === "reinstate"
+                  ? "Send quote"
+                  : "Send revision"}
           </button>
-        ) : null}
-        {!canSend && !mutation.isPending && !submitted && blockedReason === null ? (
-          <p className="self-center text-xs text-slate-500">
-            {form.craneId === ""
-              ? "Choose a crane to continue."
-              : cleanMoney(form.rentalRate) === ""
-                ? "Enter a rental rate to continue."
-                : !form.availabilityConfirmed
-                  ? "Confirm the crane's availability to continue."
-                  : !form.acceptsCommercialTerms
-                    ? "Accept the commercial terms to continue."
-                    : warnings.length > 0 && !warningsAcknowledged
-                      ? "Confirm you have read the points above."
-                      : needsChart && chart === null && mode === "create"
-                        ? "Attach the load chart to continue."
-                        : ""}
-          </p>
-        ) : null}
-      </div>
-    </Section>
+          {onCancel ? (
+            <button
+              type="button"
+              className="btn-secondary min-h-11 px-4 text-[14px]"
+              onClick={onCancel}
+            >
+              Cancel
+            </button>
+          ) : null}
+          {!canSend && !mutation.isPending && !submitted && blockedReason === null ? (
+            <p className="self-center text-[13px] text-slate-500">
+              {form.craneId === ""
+                ? "Choose a crane to continue."
+                : cleanMoney(form.rentalRate) === ""
+                  ? "Enter a rental rate to continue."
+                  : !form.availabilityConfirmed
+                    ? "Confirm the crane's availability to continue."
+                    : !form.acceptsCommercialTerms
+                      ? "Accept the commercial terms to continue."
+                      : warnings.length > 0 && !warningsAcknowledged
+                        ? "Confirm you have read the points above."
+                        : needsChart && chart === null && mode === "create"
+                          ? "Attach the load chart to continue."
+                          : ""}
+            </p>
+          ) : null}
+        </div>
+      </QuoteStep>
+    </div>
   );
 }
 
 /** A numbered step label so a long form reads as four short jobs. */
-function StepHeading({ n, title }: { n: number; title: string }) {
+function QuoteStep({
+  n,
+  title,
+  children,
+}: {
+  n: number;
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-center gap-3 border-t border-ink-800 pt-5 first:border-t-0 first:pt-0">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-500 text-[13px] font-semibold text-[#fff]">
-        {n}
-      </span>
-      <h3 className="text-[16px] font-semibold text-slate-900">{title}</h3>
-    </div>
+    <section className="space-y-3 border-t border-ink-800 pt-5">
+      <div className="flex items-baseline gap-3">
+        <span className="font-mono text-[13px] text-slate-500">
+          {String(n).padStart(2, "0")}
+        </span>
+        <h4 className="text-[15px] font-semibold text-white">{title}</h4>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -760,25 +777,25 @@ export function PreviewPanel({
 }) {
   if (!preview) {
     return (
-      <div className="min-h-16 rounded-lg border border-ink-800 bg-ink-900 p-3 text-xs text-slate-500">
+      <div className="border-y border-ink-800 bg-ink-900/40 px-3.5 py-3 text-[13px] text-slate-500">
         {loading ? "Calculating…" : "Choose a crane and enter a rate to see the total."}
       </div>
     );
   }
 
   return (
-    <div className="min-h-28 rounded-lg border border-brand-500/40 bg-brand-50 p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-1">
-        <p className="text-xs font-medium text-slate-600">Your total</p>
-        <p className="text-xl font-semibold text-slate-900 tabular-nums">
+    <div className="border-y border-ink-800 bg-ink-900/40 px-3.5 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="enq-label">Your total</p>
+        <p className="enq-value enq-value-mono text-[26px] leading-8 font-semibold text-white">
           {formatInr(preview.totalQuotedValue)}
         </p>
       </div>
-      <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-        <ReadOnlyValue label="Rental charge" value={formatInr(preview.rentalCharge)} />
-        <ReadOnlyValue label="Mobilisation" value={formatInr(preview.mobilisationCharges)} />
-        <ReadOnlyValue label="Demobilisation" value={formatInr(preview.demobilisationCharges)} />
-        <ReadOnlyValue
+      <FactGrid className="mt-3 rounded-none border-x-0 border-b-0">
+        <Fact label="Rental charge" value={formatInr(preview.rentalCharge)} mono />
+        <Fact label="Mobilisation" value={formatInr(preview.mobilisationCharges)} mono />
+        <Fact label="Demobilisation" value={formatInr(preview.demobilisationCharges)} mono />
+        <Fact
           label="Distance"
           value={
             preview.distanceKm === null
@@ -786,14 +803,16 @@ export function PreviewPanel({
               : `${preview.distanceKm.toFixed(1)} km${preview.distanceApproximate ? " (approx.)" : ""}`
           }
         />
-        <ReadOnlyValue
+        <Fact
           label="Tax basis"
           value={preview.taxBasis === "INCLUSIVE_OF_GST" ? "Inclusive of GST" : "Exclusive of GST"}
         />
-      </dl>
-      <p className="mt-2 text-xs text-slate-600">{preview.calculationNote}</p>
+      </FactGrid>
+      <p className="mt-3 text-[13px] leading-relaxed text-slate-500">
+        {preview.calculationNote}
+      </p>
       {preview.blockedReason ? (
-        <p className="mt-1 text-xs font-medium text-red-700">{preview.blockedReason}</p>
+        <p className="mt-1 text-[13px] font-medium text-red-600">{preview.blockedReason}</p>
       ) : null}
     </div>
   );
@@ -802,9 +821,9 @@ export function PreviewPanel({
 export function WarningList({ warnings }: { warnings: Array<{ code: string; message: string }> }) {
   if (warnings.length === 0) return null;
   return (
-    <ul className="mt-3 space-y-1">
+    <ul className="space-y-1">
       {warnings.map((warning) => (
-        <li key={warning.code} className="flex items-start gap-1.5 text-xs text-amber-800">
+        <li key={warning.code} className="flex items-start gap-1.5 text-[13px] text-amber-600">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span>{warning.message}</span>
         </li>

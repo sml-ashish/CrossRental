@@ -7,7 +7,7 @@ import { toUtcMidnight } from "./reservationFields";
  * The brief calls for `award_quotation(quotation_id, reason_code)`. The reason
  * is free text rather than a fixed code set because no code list exists in the
  * source material; it is stored in the audit trail and echoed to the awarded
- * and not-awarded vendors so both ends of the RFQ see the same words.
+ * and rejected vendors so both ends of the RFQ see the same words.
  *
  * P3 adds `reasonCode` beside it: a picked award from the comparison screen
  * carries the admin-maintained `AWARD_REASON_CODES` value, kept on the winning

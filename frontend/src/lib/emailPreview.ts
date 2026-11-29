@@ -162,7 +162,7 @@ const FRIENDLY_NAMES: Record<string, string> = {
   quotation_receipt: "Quotation receipt (to vendor)",
   quotation_received: "Quotation received (to SML)",
   quotation_awarded: "Quotation awarded",
-  quotation_not_awarded: "Quotation not awarded",
+  quotation_rejected: "Quotation rejected",
   rfq_deadline_changed: "RFQ deadline changed",
   reservation_released: "Reservation released",
   internal_user_created: "Staff account created",

@@ -11,7 +11,6 @@ import {
   requiredDocumentsFor,
 } from "../services/onboarding.service";
 import { approveVendor, rejectVendor, resendActivation } from "../services/approval.service";
-import { buildSapSheet, renderSapSheetXls } from "../services/sapSheet.service";
 import { readOnboardingDocument } from "../services/documents.service";
 import * as bulkInvites from "../services/bulkInvite.service";
 import { validateSpreadsheet, uploadedFile, XLSX_MIME } from "../middleware/upload";
@@ -416,35 +415,6 @@ export const reject = asyncHandler(async (req: Request, res: Response) => {
 export const resendActivationEmail = asyncHandler(async (req: Request, res: Response) => {
   const result = await resendActivation(param(req, "vendorId"), actorOf(req));
   res.json(result);
-});
-
-/**
- * The SAP vendor creation sheet (brief D3), admin only. It includes the
- * decrypted bank block, so it is gated exactly like the detail screen's bank
- * section rather than merely by "internal".
- */
-export const sapSheet = asyncHandler(async (req: Request, res: Response) => {
-  const user = actorOf(req);
-  if (!can(user.role, "vendor:view_bank")) {
-    throw AppError.forbidden("The SAP creation sheet is restricted to administrators");
-  }
-  res.json({ sheet: await buildSapSheet(param(req, "vendorId")) });
-});
-
-export const exportSapSheet = asyncHandler(async (req: Request, res: Response) => {
-  const user = actorOf(req);
-  if (!can(user.role, "vendor:view_bank")) {
-    throw AppError.forbidden("The SAP creation sheet is restricted to administrators");
-  }
-  const file = await renderSapSheetXls(param(req, "vendorId"));
-  res.setHeader("Content-Type", "application/vnd.ms-excel");
-  res.setHeader("Content-Length", String(Buffer.byteLength(file.body)));
-  res.setHeader(
-    "Content-Disposition",
-    `attachment; filename="${file.fileName.replace(/"/g, "")}"`,
-  );
-  // The brief is explicit: this export is not logged. No audit row, no email.
-  res.send(file.body);
 });
 
 /**

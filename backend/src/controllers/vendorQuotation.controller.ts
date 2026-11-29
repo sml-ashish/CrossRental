@@ -100,12 +100,6 @@ export const withdraw = asyncHandler(async (req: Request, res: Response) => {
   );
 });
 
-export const decline = asyncHandler(async (req: Request, res: Response) => {
-  res.json(
-    await quotations.declineRfq(param(req, "rfqId"), req.body, actorOf(req)),
-  );
-});
-
 export const history = asyncHandler(async (req: Request, res: Response) => {
   res.json(
     await quotations.listQuotationHistory(param(req, "rfqId"), actorOf(req)),

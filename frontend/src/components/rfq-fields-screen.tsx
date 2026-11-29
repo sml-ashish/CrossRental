@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { CalendarClock, Check, EyeOff } from "lucide-react";
+import { CalendarClock, Check } from "lucide-react";
 import {
   RFQ_LINE_FIELD_KEYS,
   groupRfqLineFields,
@@ -21,10 +21,9 @@ import { cn } from "@/lib/cn";
  *
  * Every path that raises an RFQ from an enquiry line opens this first. It lists
  * each field the line has filled in as a ticked checkbox (all ticked to start),
- * with a running count and Select all / Clear. It says plainly which facts are
- * always sent and that the customer, address and budget never are. Where the
- * path carries a submission deadline, that is set on this same screen, so one
- * confirmation raises the RFQ.
+ * with a running count and Select all / Clear. It also lists which core facts
+ * are always sent. Where the path carries a submission deadline, that is set on
+ * this same screen, so one confirmation raises the RFQ.
  *
  * Only the ticked keys are handed to `onConfirm`; the backend still owns the
  * allow-list and re-checks them.
@@ -208,7 +207,7 @@ export function RfqFieldsScreen({
     }
   }
 
-  const sectionTitle = "text-[12px] font-semibold text-slate-600";
+  const sectionTitle = "enq-form-section-title";
 
   return (
     <Dialog
@@ -216,66 +215,76 @@ export function RfqFieldsScreen({
       onOpenChange={(next) => {
         if (!next && !pending) onClose();
       }}
-      title={title}
-      description={lineLabel}
-      className="sm:h-[min(780px,90vh)] sm:max-w-[980px] sm:rounded-lg"
-      bodyClassName="overflow-hidden p-0 sm:p-0"
+      title={
+        <span className="block">
+          <span className="block font-mono text-[13px] font-medium tracking-[0.12em] text-slate-500 uppercase">
+            RFQ details
+          </span>
+          <span className="enq-serif mt-1 block text-[22px] leading-tight font-semibold text-white">
+            {title}
+          </span>
+        </span>
+      }
+      description={
+        lineLabel ? <span className="text-[14px] text-slate-500">{lineLabel}</span> : undefined
+      }
+      className="sm:h-[min(700px,86vh)] sm:max-w-[960px] sm:rounded-2xl"
+      bodyClassName="!p-0 lg:!overflow-y-hidden"
       footer={
         outcome ? (
           outcomeFooter
         ) : (
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[13px] text-slate-600" aria-live="polite">
-            {ready
-              ? total === 0
-                ? "Only the core requirement will be sent."
-                : selectedCount === 0
-                  ? "No optional fields ticked — only the core requirement will be sent."
-                  : `${selectedCount} optional field${selectedCount === 1 ? "" : "s"} will be sent.`
-              : ""}
-          </p>
-          <div className="flex gap-2 sm:justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={pending}
-              className="btn-secondary flex-1 !py-1.5 !text-[13px] sm:flex-none"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={confirm}
-              disabled={!canConfirm}
-              className="btn-primary flex-1 !py-1.5 !text-[13px] sm:flex-none"
-            >
-              {pending ? <Spinner /> : null}
-              {pending ? "Creating…" : confirmLabel}
-            </button>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[14px] text-slate-500" aria-live="polite">
+              {ready
+                ? total === 0
+                  ? "Only the core requirement will be sent."
+                  : selectedCount === 0
+                    ? "No optional fields ticked — only the core requirement will be sent."
+                    : `${selectedCount} optional field${selectedCount === 1 ? "" : "s"} will be sent.`
+                : ""}
+            </p>
+            <div className="flex gap-2 sm:justify-end">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={pending}
+                className="btn-secondary flex-1 !py-2 !text-[14px] sm:flex-none"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirm}
+                disabled={!canConfirm}
+                className="btn-primary flex-1 !py-2 !text-[14px] sm:flex-none"
+              >
+                {pending ? <Spinner /> : null}
+                {pending ? "Creating…" : confirmLabel}
+              </button>
+            </div>
           </div>
-        </div>
         )
       }
     >
-      {/* Two panes on a desktop: the RFQ's own settings on the left, the field
-          table on the right, each scrolling on its own. One column on a phone. */}
       {outcome ? (
-        <div className="h-full overflow-y-auto px-4 py-4 sm:px-6">{outcome}</div>
+        <div className="px-4 py-4 sm:px-6">{outcome}</div>
       ) : (
-      <div className="h-full overflow-y-auto lg:overflow-hidden">
+        /* Left rail: the RFQ's own settings. Right: the fields being copied. */
         <div className="grid lg:h-full lg:grid-cols-[320px_minmax(0,1fr)]">
-          {/* ------------------------------------------------ settings pane */}
-          <div className="space-y-5 border-b border-ink-800 bg-ink-950 px-4 py-4 sm:px-6 lg:overflow-y-auto lg:border-r lg:border-b-0">
+          <div className="space-y-5 border-b border-ink-800 bg-ink-950 px-4 py-4 sm:px-5 lg:overflow-y-auto lg:border-r lg:border-b-0">
             {error ? <Alert title={errorTitle}>{error}</Alert> : null}
 
-            {extra}
+            {extra ? <div className="border-b border-ink-800 pb-4">{extra}</div> : null}
 
             {hasDeadline && status ? (
               <section aria-label="Submission deadline">
-                <label htmlFor={deadlineId} className={cn(sectionTitle, "flex items-center gap-1.5")}>
-                  <CalendarClock className="size-3.5" aria-hidden />
-                  Submission deadline
-                </label>
+                <div className="enq-form-section-head">
+                  <label htmlFor={deadlineId} className={cn(sectionTitle, "flex items-center gap-2")}>
+                    <CalendarClock className="size-4" aria-hidden />
+                    Submission deadline
+                  </label>
+                </div>
                 <input
                   id={deadlineId}
                   type="date"
@@ -285,9 +294,9 @@ export function RfqFieldsScreen({
                   aria-invalid={status.bad}
                   aria-describedby={deadlineHintId}
                   onChange={(event) => onDeadline(event.target.value)}
-                  className="field-input mt-1.5 h-9 py-0 text-[13px]"
+                  className="field-input h-9 w-full px-3 py-0 text-[14px]"
                 />
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Deadline presets">
                   {DEADLINE_PRESETS.map((days) => {
                     const value = addDays(today, days);
                     const active = deadline === value;
@@ -299,10 +308,10 @@ export function RfqFieldsScreen({
                         disabled={frozen}
                         onClick={() => onDeadline(value)}
                         className={cn(
-                          "rounded-md border px-2.5 py-1 text-[12px] font-medium transition-colors disabled:opacity-50",
+                          "rounded-full px-2.5 py-1.5 text-[13px] font-medium transition-colors disabled:opacity-50",
                           active
-                            ? "border-accent-500 bg-accent-500/10 text-accent-400"
-                            : "border-ink-800 bg-ink-900 text-slate-600 hover:border-ink-700 hover:text-white",
+                            ? "bg-white text-ink-950"
+                            : "border border-ink-700 text-slate-500 hover:border-ink-600 hover:text-white",
                         )}
                       >
                         +{days} days
@@ -312,19 +321,19 @@ export function RfqFieldsScreen({
                 </div>
                 <p
                   id={deadlineHintId}
-                  className={cn("mt-1.5 text-[12px]", status.bad ? "text-red-500" : "text-slate-600")}
+                  className={cn("mt-2 text-[14px]", status.bad ? "text-red-500" : "text-slate-500")}
                 >
                   {status.text}
                 </p>
               </section>
             ) : null}
 
-            <section aria-label="Remark" className="min-w-0">
-              <div className="flex items-baseline justify-between gap-2">
+            <section aria-label="Note to vendors" className="min-w-0">
+              <div className="enq-form-section-head">
                 <label htmlFor={remarkId} className={sectionTitle}>
-                  Remark <span className="font-normal">(optional)</span>
+                  Note to vendors
                 </label>
-                <span className="text-[12px] text-slate-500 tabular-nums">
+                <span className="font-mono text-[13px] text-slate-600 tabular-nums">
                   {remark.length}/{REMARK_MAX}
                 </span>
               </div>
@@ -336,68 +345,46 @@ export function RfqFieldsScreen({
                 disabled={frozen}
                 placeholder="Anything else the vendors should know"
                 onChange={(event) => setRemarkState({ session, text: event.target.value })}
-                className="field-input mt-1.5 resize-y text-[13px]"
+                className="field-input min-h-[80px] w-full resize-y px-3 py-2 text-[14px]"
               />
-              <p className="mt-1 text-[12px] text-slate-500">
-                Shown to vendors. Don&rsquo;t include the customer&rsquo;s name, address or budget.
-              </p>
+              <p className="mt-1.5 text-[14px] leading-5 text-slate-500">Shown to vendors.</p>
             </section>
 
-            <section aria-label="Always sent">
+            <section aria-label="Always sent" className="border-t border-ink-800 pt-4">
               <h3 className={sectionTitle}>Always sent</h3>
-              <ul className="mt-1.5 space-y-1">
+              <ul className="mt-2 space-y-1.5 border-t border-ink-800 pt-2">
                 {alwaysSent(line).map((item) => (
-                  <li key={item.label} className="flex items-start gap-2 text-[13px]">
+                  <li key={item.label} className="flex items-start gap-2 text-[14px]">
                     <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" aria-hidden />
-                    <span className="min-w-0 break-words text-slate-800">
+                    <span className="min-w-0 break-words text-slate-600">
                       {item.label}
-                      {item.value ? <span className="text-slate-500"> · {item.value}</span> : null}
+                      {item.value ? <span className="text-slate-700"> · {item.value}</span> : null}
                     </span>
                   </li>
                 ))}
               </ul>
             </section>
-
-            <section aria-label="Never sent">
-              <h3 className={sectionTitle}>Never sent</h3>
-              <ul className="mt-1.5 space-y-1">
-                {["Customer name", "Customer address", "Rental budget"].map((label) => (
-                  <li key={label} className="flex items-start gap-2 text-[13px]">
-                    <EyeOff className="mt-0.5 size-3.5 shrink-0 text-slate-500" aria-hidden />
-                    <span className="text-slate-800">{label}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-slate-500">
-                These stay on the enquiry whatever you tick.
-              </p>
-            </section>
           </div>
 
-          {/* ------------------------------------------------ field table */}
           <section
             aria-label="Fields to send in the RFQ"
-            className="min-w-0 bg-ink-900 lg:overflow-y-auto"
+            className="min-w-0 bg-ink-900 px-4 py-4 sm:px-6 lg:overflow-y-auto"
           >
-            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 bg-ink-900 px-4 py-2.5 sm:px-6">
-              <div className="flex items-center gap-2">
-                <h3 className="text-[14px] font-semibold text-white">Fields to send</h3>
-                {ready && total > 0 ? (
+            <div className="enq-form-section-head border-b border-ink-800 pb-3">
+              <h3 className={sectionTitle}>Fields to send</h3>
+              {ready && total > 0 ? (
+                <div className="flex items-center gap-3">
                   <span
-                    className="rounded-full bg-ink-800 px-2 py-px text-[12px] font-medium text-slate-600 tabular-nums"
+                    className="font-mono text-[13px] text-slate-600 tabular-nums"
                     aria-live="polite"
                   >
                     {selectedCount} of {total}
                   </span>
-                ) : null}
-              </div>
-              {ready && total > 0 ? (
-                <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={reset}
                     disabled={frozen || selectedCount === total}
-                    className="rounded-md px-2 py-1 text-[13px] font-medium text-accent-400 transition-colors hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="text-[14px] font-medium text-accent-400 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Select all
                   </button>
@@ -405,7 +392,7 @@ export function RfqFieldsScreen({
                     type="button"
                     onClick={clearAll}
                     disabled={frozen || selectedCount === 0}
-                    className="rounded-md px-2 py-1 text-[13px] font-medium text-accent-400 transition-colors hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="text-[14px] font-medium text-accent-400 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Clear
                   </button>
@@ -414,95 +401,92 @@ export function RfqFieldsScreen({
             </div>
 
             {selection.error ? (
-              <div className="p-4 sm:px-6">
-                <Alert title="Could not load this line">
-                  Check your connection and try again.
-                  <button
-                    type="button"
-                    onClick={selection.retry}
-                    className="mt-1 block font-medium underline underline-offset-2"
-                  >
-                    Retry
-                  </button>
-                </Alert>
-              </div>
+              <Alert title="Could not load this line">
+                Check your connection and try again.
+                <button
+                  type="button"
+                  onClick={selection.retry}
+                  className="mt-1 block font-medium underline underline-offset-2"
+                >
+                  Retry
+                </button>
+              </Alert>
             ) : selection.loading ? (
-              <p className="flex items-center gap-2 px-6 py-6 text-[13px] text-slate-600" role="status">
+              <p className="flex items-center gap-2 py-4 text-[14px] text-slate-600" role="status">
                 <Spinner /> Loading the line&rsquo;s fields…
               </p>
             ) : !line ? (
-              <p className="px-6 py-6 text-[13px] text-slate-600">Choose a line to see its fields.</p>
+              <p className="py-4 text-[14px] text-slate-600">Choose a line to see its fields.</p>
             ) : total === 0 ? (
-              <p className="px-6 py-6 text-[13px] text-slate-600">
+              <p className="py-4 text-[14px] text-slate-600">
                 This line has no optional fields filled in, so only the core requirement will be
                 sent.
               </p>
             ) : (
-              <>
-                <p className="px-4 pt-3 text-[12px] text-slate-500 sm:px-6">
-                  Only the fields you tick are copied into the RFQ and shown to vendors.
-                </p>
-                <div className="pb-2">
-                  {groups.map((group) => {
-                    const groupSelected = group.fields.filter((f) => selectedSet.has(f.key)).length;
-                    const allOn = groupSelected === group.fields.length;
-                    return (
-                      <div key={group.group} role="group" aria-label={group.group}>
-                        <label className="mt-2 flex cursor-pointer items-center gap-3 border-y border-ink-800 bg-ink-950 px-4 py-1.5 sm:px-6">
-                          <input
-                            type="checkbox"
-                            checked={allOn}
-                            ref={(el) => {
-                              if (el) el.indeterminate = groupSelected > 0 && !allOn;
-                            }}
-                            disabled={frozen}
-                            onChange={() => toggleGroup(group.fields)}
-                            aria-label={`Select every field in ${group.group}`}
-                            className="size-4 shrink-0 accent-accent-500"
-                          />
-                          <span className="flex-1 text-[12px] font-semibold text-slate-700">
-                            {group.group}
-                          </span>
-                          <span className="text-[12px] text-slate-500 tabular-nums">
-                            {groupSelected}/{group.fields.length}
-                          </span>
-                        </label>
-                        <div className="divide-y divide-ink-800">
-                          {group.fields.map((field) => {
-                            const checked = selectedSet.has(field.key);
-                            return (
-                              <label
-                                key={field.key}
-                                className={cn(
-                                  "grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 px-4 py-2 text-[13px] transition-colors hover:bg-ink-850 sm:grid-cols-[auto_200px_minmax(0,1fr)] sm:px-6",
-                                  checked && "bg-accent-500/[0.05]",
-                                  frozen && "cursor-not-allowed opacity-60",
-                                )}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  disabled={frozen}
-                                  onChange={() => toggle(field.key)}
-                                  className="mt-0.5 size-4 shrink-0 accent-accent-500"
-                                />
+              <div className="space-y-2 pt-3">
+                {groups.map((group) => {
+                  const groupSelected = group.fields.filter((f) => selectedSet.has(f.key)).length;
+                  const allOn = groupSelected === group.fields.length;
+                  return (
+                    <div
+                      key={group.group}
+                      role="group"
+                      aria-label={group.group}
+                      className="border-t border-ink-800 pt-2 first:border-t-0 first:pt-0"
+                    >
+                      <label className="flex cursor-pointer items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={allOn}
+                          ref={(el) => {
+                            if (el) el.indeterminate = groupSelected > 0 && !allOn;
+                          }}
+                          disabled={frozen}
+                          onChange={() => toggleGroup(group.fields)}
+                          aria-label={`Select every field in ${group.group}`}
+                          className="size-4 shrink-0 accent-accent-500"
+                        />
+                        <span className="text-[14px] font-medium text-white">{group.group}</span>
+                        <span className="ml-auto font-mono text-[13px] text-slate-600 tabular-nums">
+                          {groupSelected}/{group.fields.length}
+                        </span>
+                      </label>
+                      <div className="mt-1 space-y-0.5 pl-6">
+                        {group.fields.map((field) => {
+                          const checked = selectedSet.has(field.key);
+                          return (
+                            <label
+                              key={field.key}
+                              className={cn(
+                                "flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-[14px] leading-5 transition-colors hover:bg-ink-850",
+                                checked && "bg-accent-500/[0.05]",
+                                frozen && "cursor-not-allowed opacity-60",
+                              )}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                disabled={frozen}
+                                onChange={() => toggle(field.key)}
+                                className="mt-0.5 size-4 shrink-0 accent-accent-500"
+                              />
+                              <span className="min-w-0 flex-1 break-words">
                                 <span className="font-medium text-slate-800">{field.label}</span>
-                                <span className="col-start-2 break-words whitespace-pre-line text-slate-600 sm:col-start-3">
-                                  {field.value}
-                                </span>
-                              </label>
-                            );
-                          })}
-                        </div>
+                                {field.value ? (
+                                  <span className="ml-1.5 text-slate-600">{field.value}</span>
+                                ) : null}
+                              </span>
+                            </label>
+                          );
+                        })}
                       </div>
-                    );
-                  })}
-                </div>
-              </>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </section>
         </div>
-      </div>
       )}
     </Dialog>
   );

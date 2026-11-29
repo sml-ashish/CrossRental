@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 
-export type QuoteMarkStatus = "UNDER_REVIEW" | "SHORTLISTED" | "REJECTED";
+export type QuoteMarkStatus = "REJECTED";
 
 export interface MarkQuotationInput {
   status: QuoteMarkStatus;

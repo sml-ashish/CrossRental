@@ -43,8 +43,6 @@ import { SendBar, type SelectedVendor } from "./send-rail";
 
 export interface SendOutcome {
   sent: number;
-  failed: number;
-  failures: Array<{ vendorName: string; error: string }>;
 }
 
 const MODE_KEY = "sml.rfq.picker.mode";
@@ -53,7 +51,7 @@ function PickerSkeleton() {
   return (
     <div className="space-y-3">
       <Skeleton className="h-9 w-64" />
-      <div className="space-y-2 rounded-xl border border-ink-800 p-4">
+      <div className="space-y-2 rounded-lg border border-ink-800 p-4">
         {[0, 1, 2, 3, 4].map((row) => (
           <div key={row} className="flex gap-3">
             <Skeleton className="size-4" />
@@ -143,17 +141,7 @@ export function VendorPickerSection({
     // Email is the only channel RFQs go out on.
     mutationFn: () => sendRfq(rfq.id, selected, ["EMAIL"], selectedCranes),
     onSuccess: (result) => {
-      const { sent, failed, results } = result.result;
-      onSent({
-        sent,
-        failed,
-        failures: results
-          .filter((entry) => entry.status === "FAILED" || entry.error)
-          .map((entry) => ({
-            vendorName: nameById.get(entry.vendorId) ?? "A vendor",
-            error: entry.error ?? "The email could not be delivered.",
-          })),
-      });
+      onSent({ sent: result.result.sent });
       setSelected([]);
       setSelectedCranes([]);
       setTouched(true);
@@ -357,7 +345,7 @@ export function VendorPickerSection({
               </Alert>
             </div>
           ) : (
-            <ul className="mt-3 divide-y divide-ink-800 overflow-hidden rounded-xl border border-ink-800 bg-ink-900">
+            <ul className="mt-3 divide-y divide-ink-800 overflow-hidden rounded-lg border border-ink-800 bg-ink-900">
               {approvedGroups.map(({ vendor, hasCrane, sendable }) => {
                 const already = alreadySent.includes(vendor.id);
                 const checked = selected.includes(vendor.id);
@@ -428,7 +416,7 @@ export function VendorPickerSection({
           {notice ? <p className="text-[14px] text-slate-500">{notice}</p> : null}
 
           {topRows.length === 0 ? (
-            <div className="rounded-xl border border-ink-800 bg-ink-900 px-4 py-5">
+            <div className="rounded-lg border border-ink-800 bg-ink-900 px-4 py-5">
               <p className="text-[15px] text-slate-700">
                 {mode === "technical"
                   ? `No approved vendor has a crane of this type with ${rfq.capacityT} t or more.`

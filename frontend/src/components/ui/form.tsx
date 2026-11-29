@@ -34,9 +34,9 @@ export function Field({
         {required ? <span className="ml-0.5 text-red-600">*</span> : null}
       </label>
       {children}
-      {hint && !error ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      {hint && !error ? <p className="mt-1 text-[13px] text-slate-500">{hint}</p> : null}
       {error ? (
-        <p id={`${htmlFor}-error`} className="mt-1 text-xs font-medium text-red-600">
+        <p id={`${htmlFor}-error`} className="mt-1 text-[13px] font-medium text-red-600">
           {error}
         </p>
       ) : null}
@@ -57,6 +57,7 @@ export function TextInput({
   className,
   autoComplete,
   inputMode,
+  min,
 }: {
   id: string;
   value: string;
@@ -71,6 +72,7 @@ export function TextInput({
   className?: string;
   autoComplete?: string;
   inputMode?: "text" | "numeric" | "decimal" | "tel" | "email";
+  min?: string;
 }) {
   return (
     <input
@@ -84,6 +86,7 @@ export function TextInput({
       disabled={disabled}
       autoComplete={autoComplete}
       inputMode={inputMode}
+      min={min}
       aria-invalid={invalid || undefined}
       aria-describedby={invalid ? `${id}-error` : undefined}
       className={cn("field-input", invalid && "border-red-300 focus:border-red-400", className)}

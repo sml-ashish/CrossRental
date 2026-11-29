@@ -19,6 +19,7 @@ export function Dialog({
   children,
   footer,
   className,
+  viewportClassName,
   bodyClassName,
   closeLabel = "Close dialog",
 }: {
@@ -30,6 +31,7 @@ export function Dialog({
   /** Pinned below the scrolling body, for the screen's own footer links. */
   footer?: ReactNode;
   className?: string;
+  viewportClassName?: string;
   bodyClassName?: string;
   closeLabel?: string;
 }) {
@@ -37,7 +39,12 @@ export function Dialog({
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-[1px]" />
-        <BaseDialog.Viewport className="fixed inset-0 z-[81] flex items-end justify-center overflow-y-auto sm:items-center sm:p-4">
+        <BaseDialog.Viewport
+          className={cn(
+            "fixed inset-0 z-[81] flex items-end justify-center overflow-y-auto sm:items-center sm:p-4",
+            viewportClassName,
+          )}
+        >
           <BaseDialog.Popup
             className={cn(
               "relative flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden border-ink-800 bg-ink-900 text-neutral-200 shadow-2xl outline-none",

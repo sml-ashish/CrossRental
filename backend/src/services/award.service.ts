@@ -19,6 +19,7 @@ import type { AuthedRequest } from "../middleware/auth";
 import { awardQuotationSchema, type AwardQuotationInput } from "../validation/awardFields";
 import {
   CraneStatus,
+  NegotiationStatus,
   QuotationStatus,
   ReservationStatus,
   ReservationType,
@@ -51,7 +52,7 @@ import {
  * - **Awards are partial until the quantity is met.** The RFQ's `quantity` is
  *   how many cranes the requirement is for, so one award on a quantity-2 RFQ
  *   leaves the other quotations open; only the award that reaches the quantity
- *   sets the remaining latest Submitted quotations to Not Awarded and closes the
+ *   sets the remaining latest quotations to Rejected and closes the
  *   RFQ.
  *
  * Emails and audit entries follow the transaction. A failed email is logged and
@@ -163,11 +164,7 @@ function assertAwardable(quotation: AwardableQuotation) {
       `This quotation is superseded by version ${quotation.version + 1} or later. Award the latest version.`,
     );
   }
-  if (
-    quotation.status !== QuotationStatus.SUBMITTED &&
-    quotation.status !== QuotationStatus.UNDER_REVIEW &&
-    quotation.status !== QuotationStatus.SHORTLISTED
-  ) {
+  if (quotation.status !== QuotationStatus.SUBMITTED) {
     throw AppError.conflict(
       `This quotation is ${quotation.status.toLowerCase().replace(/_/g, " ")} and cannot be awarded.`,
     );
@@ -175,7 +172,7 @@ function assertAwardable(quotation: AwardableQuotation) {
   if (quotation.rfq.status === RfqStatus.CANCELLED) {
     throw AppError.conflict("This RFQ was cancelled and cannot be awarded");
   }
-  if (quotation.rfq.status === RfqStatus.CLOSED) {
+  if (quotation.rfq.status === RfqStatus.FINALISED) {
     throw AppError.conflict("This RFQ has already been finalised");
   }
   if (!quotation.crane.isActive) {
@@ -198,6 +195,30 @@ function assertAwardable(quotation: AwardableQuotation) {
   }
 }
 
+/**
+ * An open counter-offer means SML has not finished negotiating this crane.
+ * Awarding the standing quotation underneath it would silently cancel the
+ * thread, so the caller must accept, reject or let it expire first.
+ */
+async function assertNoOpenNegotiation(quotation: AwardableQuotation): Promise<void> {
+  const thread = await prisma.quotationNegotiation.findFirst({
+    where: {
+      rfqId: quotation.rfqId,
+      vendorId: quotation.vendorId,
+      craneId: quotation.craneId,
+      status: {
+        in: [NegotiationStatus.AWAITING_VENDOR, NegotiationStatus.AWAITING_SML],
+      },
+    },
+    select: { status: true },
+  });
+  if (thread) {
+    throw AppError.conflict(
+      "This crane has an open negotiation. Resolve it in the Negotiations tab before awarding.",
+    );
+  }
+}
+
 export interface AwardResult {
   awarded: true;
   quotationId: string;
@@ -211,9 +232,9 @@ export interface AwardResult {
   quantity: number;
   awardedCount: number;
   rfqClosed: boolean;
-  notAwardedCount: number;
+  rejectedCount: number;
   notifiedAwarded: number;
-  notifiedNotAwarded: number;
+  notifiedRejected: number;
 }
 
 export async function awardQuotation(
@@ -241,6 +262,7 @@ export async function awardQuotation(
 
   const quotation = await loadAwardableQuotation(rfqId, quotationId);
   assertAwardable(quotation);
+  await assertNoOpenNegotiation(quotation);
 
   const settings = await getSettings();
   const dayBasis: DayBasisContext = {
@@ -265,7 +287,7 @@ export async function awardQuotation(
   }
 
   const alreadyAwarded = await prisma.quotation.count({
-    where: { rfqId, status: QuotationStatus.SELECTED },
+    where: { rfqId, status: QuotationStatus.AWARDED },
   });
   const quantity = quotation.rfq.quantity;
   if (alreadyAwarded >= quantity) {
@@ -281,7 +303,7 @@ export async function awardQuotation(
     vendorId: actor.vendorId,
   } as AuthedRequest["user"];
 
-  // Not-awarded covers every *live* quotation on the RFQ: superseded versions
+  // Rejected covers every *live* quotation on the RFQ: superseded versions
   // and withdrawn ones stay as they are, because their vendor already knows
   // their state and rewriting it would contradict what the history shows. Only
   // read when closing, since a partial award leaves them open.
@@ -294,11 +316,9 @@ export async function awardQuotation(
           status: {
             in: [
               QuotationStatus.SUBMITTED,
-              QuotationStatus.UNDER_REVIEW,
-              QuotationStatus.SHORTLISTED,
-              // A quotation the CR team rejected internally is still a live
-              // offer to the vendor; on close it must become Not Awarded rather
-              // than linger as a mark the vendor would read as Submitted.
+              // A quotation already marked Rejected is still a live offer;
+              // on close it keeps the same outcome rather than gaining a second
+              // label for the same result.
               QuotationStatus.REJECTED,
             ],
           },
@@ -320,14 +340,14 @@ export async function awardQuotation(
   const emailsByVendor = new Map(recipients.map((r) => [r.vendorId, r.emails]));
 
   let reservationId = "";
-  /** Recipients moved from Pending to Finalised by this closing award. */
-  let finalisedRecipients = 0;
+  /** Recipients moved from Pending to Closed by this closing award. */
+  let closedRecipients = 0;
   try {
     await prisma.$transaction(async (tx) => {
       await tx.quotation.update({
         where: { id: quotation.id },
         data: {
-          status: QuotationStatus.SELECTED,
+          status: QuotationStatus.AWARDED,
           statusReasonCode: input.reasonCode,
           statusReasonText: input.reason,
           statusChangedAt: new Date(),
@@ -371,25 +391,25 @@ export async function awardQuotation(
         if (liveOthers.length > 0) {
           await tx.quotation.updateMany({
             where: { id: { in: liveOthers.map((q) => q.id) } },
-            data: { status: QuotationStatus.NOT_AWARDED },
+            data: { status: QuotationStatus.REJECTED },
           });
         }
 
         // A vendor who never quoted has no quotation row to carry the outcome,
         // so the recipient row is the only place it can live. Left PENDING it
         // would keep reading "Awaiting your quote" and stay in that vendor's
-        // to-do list even though the RFQ is finalised. Only PENDING moves: a
+        // to-do list even though the RFQ is closed. Only PENDING moves: a
         // vendor who did quote keeps QUOTED, and their quotation already says
-        // Not Awarded.
-        const finalised = await tx.rfqVendorRecipient.updateMany({
+        // Rejected.
+        const closed = await tx.rfqVendorRecipient.updateMany({
           where: { rfqId, responseStatus: ResponseStatus.PENDING },
-          data: { responseStatus: ResponseStatus.FINALISED },
+          data: { responseStatus: ResponseStatus.CLOSED },
         });
-        finalisedRecipients = finalised.count;
+        closedRecipients = closed.count;
 
         await tx.rfq.update({
           where: { id: rfqId },
-          data: { status: RfqStatus.CLOSED },
+          data: { status: RfqStatus.FINALISED },
         });
       }
     });
@@ -435,7 +455,7 @@ export async function awardQuotation(
     action: "award",
     oldValue: { status: quotation.status, version: quotation.version },
     newValue: {
-      status: QuotationStatus.SELECTED,
+      status: QuotationStatus.AWARDED,
       craneId: quotation.craneId,
       reservationId,
       reservationStart: window.start.toISOString(),
@@ -445,9 +465,9 @@ export async function awardQuotation(
       awardedCount,
       quantity,
       partial: !closing,
-      rfqStatus: closing ? RfqStatus.CLOSED : quotation.rfq.status,
+      rfqStatus: closing ? RfqStatus.FINALISED : quotation.rfq.status,
       notAwarded: liveOthers.map((q) => q.id),
-      finalisedRecipients,
+      closedRecipients,
       reason: input.reason ?? null,
       reasonCode: input.reasonCode ?? null,
     },
@@ -489,12 +509,12 @@ export async function awardQuotation(
   // Whichever vendor the RFQ was dispatched to, whichever address received the
   // enquiry receives the outcome — the same fail-per-address tolerance the
   // dispatch loop uses. Only a closing award has an outcome to tell the others.
-  let notifiedNotAwarded = 0;
+  let notifiedRejected = 0;
   for (const other of liveOthers) {
     for (const address of emailsByVendor.get(other.vendorId) ?? []) {
       await sendTemplate({
         to: address,
-        template: "quotation_not_awarded",
+        template: "quotation_rejected",
         entity: "quotation",
         entityId: other.id,
         vars: {
@@ -506,10 +526,10 @@ export async function awardQuotation(
         },
       })
         .then((r) => {
-          if (r.sent) notifiedNotAwarded += 1;
+          if (r.sent) notifiedRejected += 1;
         })
         .catch((err) =>
-          console.error("[award] not-awarded email failed", err),
+          console.error("[award] rejected email failed", err),
         );
     }
   }
@@ -526,8 +546,8 @@ export async function awardQuotation(
     quantity,
     awardedCount,
     rfqClosed: closing,
-    notAwardedCount: liveOthers.length,
+    rejectedCount: liveOthers.length,
     notifiedAwarded,
-    notifiedNotAwarded,
+    notifiedRejected,
   };
 }

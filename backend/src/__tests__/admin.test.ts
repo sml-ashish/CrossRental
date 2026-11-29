@@ -54,7 +54,6 @@ describe("admin dashboard (P0 B1)", () => {
     expect(res.status).toBe(200);
     expect(res.body.dashboard.counts).toEqual({
       awaitingApproval: 0,
-      rfqsWithFailures: 0,
       cranesStale: 0,
       cranesUnverified: 0,
       cranesLapsed: 0,
@@ -64,40 +63,13 @@ describe("admin dashboard (P0 B1)", () => {
     });
   });
 
-  it("counts each of the five conditions", async () => {
+  it("counts each dashboard condition", async () => {
     const { fixtures, token } = await adminToken();
 
     // A registration waiting on a decision.
     await appPrisma.vendor.update({
       where: { id: fixtures.vendorA.vendorId },
       data: { onboardingStatus: "SUBMITTED", approvedAt: null },
-    });
-
-    // An RFQ with a failed delivery.
-    await appPrisma.rfq.create({
-      data: {
-        rfqNumber: "SP/TEST/0001",
-        enquiryNo: "ENQ-1",
-        lineNo: "10",
-        craneType: "CRAWLER",
-        capacityT: 100,
-        siteLocation: "Ahmedabad",
-        siteStateCode: "GJ",
-        requiredStartDate: new Date(),
-        durationValue: 1,
-        durationUnit: "MONTHS",
-        submissionDeadline: new Date(Date.now() + 86_400_000),
-        createdById: fixtures.adminId,
-        recipients: {
-          create: [
-            {
-              vendorId: fixtures.vendorB.vendorId,
-              emails: ["ops@vendor.test"],
-              emailDeliveryStatus: "FAILED",
-            },
-          ],
-        },
-      },
     });
 
     // Vendor A's crane is stale (untouched for 61 days).
@@ -122,7 +94,6 @@ describe("admin dashboard (P0 B1)", () => {
     expect(res.status).toBe(200);
     expect(res.body.dashboard.counts).toEqual({
       awaitingApproval: 1,
-      rfqsWithFailures: 1,
       cranesStale: 1,
       cranesUnverified: 1,
       cranesLapsed: 1,

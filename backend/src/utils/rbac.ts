@@ -39,8 +39,8 @@ export type Capability =
   // Counter-quote / negotiation: both internal roles that can award may also
   // counter, accept a vendor counter, reject and log an offline vendor offer.
   | "quotation:counter"
-  // P3: marking a quotation Under Review / Shortlisted / Rejected in the
-  // comparison screen. Held by both internal roles; the award is separate.
+  // P3: marking a quotation Rejected in the comparison screen. Held by
+  // both internal roles; the award is separate.
   | "quotation:review"
   | "fleet:view_all"
   | "fleet:edit_own"

@@ -17,12 +17,19 @@ import {
   CRANE_STATUS_LABELS,
   isBusyStatus,
   type CraneForm,
+  type CraneStatus,
   type LocationSuggestion,
 } from "@/lib/fleet";
 import { Alert } from "@/components/ui/alert";
-import { PageHeader } from "@/components/ui/page-header";
+import {
+  FormMeta,
+  FormNotice,
+  FormSection,
+  FormShell,
+  FormStatusShell,
+} from "@/components/ui/form-sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { Field, Section, Select, TextArea, TextInput } from "@/components/ui/form";
+import { Field, Select, TextArea, TextInput } from "@/components/ui/form";
 
 /**
  * Add and edit a crane (brief 5.2, 6.1-6.3).
@@ -36,6 +43,9 @@ import { Field, Section, Select, TextArea, TextInput } from "@/components/ui/for
  * Hired are set by SML when a contract is signed, so they are not choices here
  * — an edit of such a crane is blocked by the backend, and this screen does not
  * pretend otherwise.
+ *
+ * The page is one ruled worksheet, shared with the enquiry form: no nested
+ * panels, no stacked cards — just sections on a single sheet.
  */
 
 const LENGTH_HINT = "Metres. Leave blank or enter NA if this crane has none.";
@@ -60,7 +70,7 @@ export function CraneFormPage() {
   const { craneId } = useParams({ strict: false }) as { craneId?: string };
   const search = useSearch({ strict: false }) as {
     duplicate?: string;
-    /** Brief D1: an SML user writes this vendor's fleet on their behalf. */
+    /** Brief D1: an SML user adds a crane to a chosen vendor's fleet. */
     vendorId?: string;
   };
   const onBehalfVendorId = search.vendorId;
@@ -110,10 +120,22 @@ export function CraneFormPage() {
         make: prefill.make ?? "",
         model: prefill.model ?? "",
         yom: prefill.yom === undefined ? "" : String(prefill.yom),
-        mainBoomM: prefill.mainBoomM === null || prefill.mainBoomM === undefined ? "" : String(prefill.mainBoomM),
-        fixedJibM: prefill.fixedJibM === null || prefill.fixedJibM === undefined ? "" : String(prefill.fixedJibM),
-        luffingJibM: prefill.luffingJibM === null || prefill.luffingJibM === undefined ? "" : String(prefill.luffingJibM),
-        windJibM: prefill.windJibM === null || prefill.windJibM === undefined ? "" : String(prefill.windJibM),
+        mainBoomM:
+          prefill.mainBoomM === null || prefill.mainBoomM === undefined
+            ? ""
+            : String(prefill.mainBoomM),
+        fixedJibM:
+          prefill.fixedJibM === null || prefill.fixedJibM === undefined
+            ? ""
+            : String(prefill.fixedJibM),
+        luffingJibM:
+          prefill.luffingJibM === null || prefill.luffingJibM === undefined
+            ? ""
+            : String(prefill.luffingJibM),
+        windJibM:
+          prefill.windJibM === null || prefill.windJibM === undefined
+            ? ""
+            : String(prefill.windJibM),
         // Never carried over: a copy needs its own registration number.
         serialRegistrationNo: "",
         pincode: prefill.pincode ?? "",
@@ -130,12 +152,11 @@ export function CraneFormPage() {
       // On edit, only Engaged and Deployed assert a date and only Available clears
       // it; Under Maintenance must omit the field so the date already on the
       // crane stays.
-      const editAvailableFrom =
-        isBusyStatus(form.currentStatus)
-          ? availableFrom
-          : form.currentStatus === "AVAILABLE"
-            ? null
-            : undefined;
+      const editAvailableFrom = isBusyStatus(form.currentStatus)
+        ? availableFrom
+        : form.currentStatus === "AVAILABLE"
+          ? null
+          : undefined;
       if (isEdit) {
         return updateCrane(craneId as string, form, { availableFrom: editAvailableFrom }).then(
           (result) => ({ ...result, chartCopyFailed: false }),
@@ -197,7 +218,10 @@ export function CraneFormPage() {
     [isEdit],
   );
 
-  const craneTypeOptions = (reference.data?.craneTypes ?? []).map((c) => ({ value: c.code, label: c.name }));
+  const craneTypeOptions = (reference.data?.craneTypes ?? []).map((c) => ({
+    value: c.code,
+    label: c.name,
+  }));
   const stateOptions = (reference.data?.states ?? []).map((s) => ({ value: s.code, label: s.name }));
 
   const set = <K extends keyof CraneForm>(key: K, value: CraneForm[K]) => {
@@ -211,321 +235,396 @@ export function CraneFormPage() {
   };
 
   const loading = (isEdit && existing.isLoading) || (duplicateOf ? duplicate.isLoading : false);
-  const locked = Boolean(existing.data && (existing.data.crane.currentStatus === "BOOKED" || existing.data.crane.currentStatus === "HIRED"));
+  const locked = Boolean(
+    existing.data &&
+      (existing.data.crane.currentStatus === "BOOKED" ||
+        existing.data.crane.currentStatus === "HIRED"),
+  );
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 py-10 text-sm text-slate-500" role="status">
-        <Spinner /> Loading crane
-      </div>
+      <FormStatusShell>
+        <div className="enq-card mx-auto flex min-h-[240px] w-full items-center justify-center gap-2 text-[15px] text-slate-500">
+          <Spinner /> Loading crane
+        </div>
+      </FormStatusShell>
     );
   }
 
   if (isEdit && existing.isError) {
-    return <Alert tone="error">{existing.error instanceof Error ? existing.error.message : "Not found."}</Alert>;
+    return (
+      <FormStatusShell>
+        <div className="enq-card p-5">
+          <Alert tone="error">
+            {existing.error instanceof Error ? existing.error.message : "Not found."}
+          </Alert>
+        </div>
+      </FormStatusShell>
+    );
   }
 
   return (
-    <div className="space-y-5">
-      <PageHeader
-        title={isEdit ? "Edit crane" : duplicateOf ? "Add a similar crane" : "Add a crane"}
-        description={
-          <>
-            Fields marked <span className="text-red-600">*</span> are required. The serial or
-            registration number must be the one on the crane&apos;s registration certificate.
-          </>
-        }
-      />
-
-      {formError ? <Alert tone="error">{formError}</Alert> : null}
-
+    <FormShell
+      title={isEdit ? "Edit crane" : duplicateOf ? "Add a similar crane" : "Add a crane"}
+      description={
+        <>
+          Fields marked <span className="text-red-600">*</span> are required. The serial or
+          registration number must be the one on the crane&apos;s registration certificate.
+        </>
+      }
+      meta={
+        <>
+          <FormMeta>{isEdit ? "Editing" : duplicateOf ? "Copy" : "New record"}</FormMeta>
+          {isEdit && existing.data ? (
+            <FormMeta mono>{existing.data.crane.serialRegistrationNo}</FormMeta>
+          ) : null}
+          {form.currentStatus ? (
+            <FormMeta>
+              {CRANE_STATUS_LABELS[form.currentStatus as CraneStatus] ?? form.currentStatus}
+            </FormMeta>
+          ) : null}
+        </>
+      }
+      error={formError}
+      onSubmit={(event) => {
+        event.preventDefault();
+        setFormError(null);
+        save.mutate();
+      }}
+      submitLabel={save.isPending ? "Saving…" : isEdit ? "Save changes" : "Add crane"}
+      saving={save.isPending}
+      secondary={
+        <button
+          type="button"
+          className="btn-secondary !py-2"
+          onClick={() =>
+            onBehalfVendorId
+              ? void navigate({
+                  to: "/app/vendors/$vendorId",
+                  params: { vendorId: onBehalfVendorId },
+                })
+              : void navigate({ to: "/app/fleet" })
+          }
+          disabled={save.isPending}
+        >
+          Cancel
+        </button>
+      }
+      note={
+        locked
+          ? "This crane is on an SML contract. Its status is managed by SML; all other details can still be corrected."
+          : isEdit
+            ? "Changes take effect as soon as this crane is saved."
+            : undefined
+      }
+    >
       {duplicateOf ? (
-        <Alert tone="info" title="Copied from an existing crane">
+        <FormNotice title="Copied from an existing crane">
           This is a new record. Check every field and give it its own serial or registration number.
           {duplicate.data?.prefill.loadChart
             ? ` The load chart (${duplicate.data.prefill.loadChart.fileName}) will be copied to the new crane when you save.`
             : ""}
-        </Alert>
+        </FormNotice>
       ) : null}
 
       {onBehalfVendorId ? (
-        <Alert tone="info" title="Updating on the vendor's behalf">
+        <FormNotice title="Updating on the vendor's behalf">
           This change is recorded as made by SML on the vendor&apos;s behalf, and the vendor is
           notified on their dashboard and by email.
-        </Alert>
+        </FormNotice>
       ) : null}
 
       {locked ? (
-        <Alert tone="info" title="This crane is on an SML contract">
-          Its status is managed by SML and cannot be changed here. The rest of the details can still be
-          corrected.
-        </Alert>
+        <FormNotice title="This crane is on an SML contract">
+          Its status is managed by SML and cannot be changed here. The rest of the details can still
+          be corrected.
+        </FormNotice>
       ) : null}
 
-      <form
-        className="space-y-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setFormError(null);
-          save.mutate();
-        }}
-        noValidate
-      >
-        <Section title="Identification" description="What this crane is and which crane it is.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Type of crane"
-              htmlFor="typeOfCraneCode"
-              required
-              error={fieldErrors.typeOfCraneCode}
-            >
-              <Select
-                id="typeOfCraneCode"
-                value={form.typeOfCraneCode}
-                onChange={(v) => set("typeOfCraneCode", v)}
-                options={craneTypeOptions}
-                placeholder="Select a type"
-                invalid={Boolean(fieldErrors.typeOfCraneCode)}
-              />
-            </Field>
+      <FormSection title="Identification" aside="Type and registration">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Type of crane"
+            htmlFor="typeOfCraneCode"
+            required
+            error={fieldErrors.typeOfCraneCode}
+          >
+            <Select
+              id="typeOfCraneCode"
+              value={form.typeOfCraneCode}
+              onChange={(v) => set("typeOfCraneCode", v)}
+              options={craneTypeOptions}
+              placeholder="Select a type"
+              invalid={Boolean(fieldErrors.typeOfCraneCode)}
+            />
+          </Field>
 
+          <Field
+            label="Serial / registration number"
+            htmlFor="serialRegistrationNo"
+            required
+            error={fieldErrors.serialRegistrationNo}
+            hint="Must be unique among your active cranes. “NA” is not accepted."
+          >
+            <TextInput
+              id="serialRegistrationNo"
+              value={form.serialRegistrationNo}
+              onChange={(v) => set("serialRegistrationNo", v)}
+              invalid={Boolean(fieldErrors.serialRegistrationNo)}
+            />
+          </Field>
+
+          <Field label="Make" htmlFor="make" required error={fieldErrors.make}>
+            <TextInput
+              id="make"
+              value={form.make}
+              onChange={(v) => set("make", v)}
+              invalid={Boolean(fieldErrors.make)}
+            />
+          </Field>
+
+          <Field label="Model" htmlFor="model" required error={fieldErrors.model}>
+            <TextInput
+              id="model"
+              value={form.model}
+              onChange={(v) => set("model", v)}
+              invalid={Boolean(fieldErrors.model)}
+            />
+          </Field>
+
+          <Field
+            label="Year of manufacture"
+            htmlFor="yom"
+            required
+            error={fieldErrors.yom}
+            hint="Four digits."
+          >
+            <TextInput
+              id="yom"
+              value={form.yom}
+              onChange={(v) => set("yom", v)}
+              inputMode="numeric"
+              placeholder="2021"
+              invalid={Boolean(fieldErrors.yom)}
+            />
+          </Field>
+
+          <Field
+            label="Capacity"
+            htmlFor="capacityT"
+            required
+            error={fieldErrors.capacityT}
+            hint="Tonnes."
+          >
+            <TextInput
+              id="capacityT"
+              value={form.capacityT}
+              onChange={(v) => set("capacityT", v)}
+              inputMode="numeric"
+              placeholder="120"
+              invalid={Boolean(fieldErrors.capacityT)}
+            />
+          </Field>
+        </div>
+      </FormSection>
+
+      <FormSection title="Location" aside="Where this crane is based">
+        <MapLink
+          onSuggestion={(suggestion) => {
+            // Only overwrite what the link actually resolved. A missing piece
+            // is left as the vendor typed it, not blanked out.
+            if (suggestion.currentLocation) set("currentLocation", suggestion.currentLocation);
+            if (suggestion.stateCode) set("stateCode", suggestion.stateCode);
+            if (suggestion.pincode) set("pincode", suggestion.pincode);
+            if (suggestion.latitude !== null) set("latitude", String(suggestion.latitude));
+            if (suggestion.longitude !== null) set("longitude", String(suggestion.longitude));
+          }}
+        />
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+          <Field label="State" htmlFor="stateCode" required error={fieldErrors.stateCode}>
+            <Select
+              id="stateCode"
+              value={form.stateCode}
+              onChange={(v) => set("stateCode", v)}
+              options={stateOptions}
+              placeholder="Select a state"
+              invalid={Boolean(fieldErrors.stateCode)}
+            />
+          </Field>
+
+          <Field
+            label="City"
+            htmlFor="currentLocation"
+            required
+            error={fieldErrors.currentLocation}
+            hint="City where this crane is based."
+          >
+            <TextInput
+              id="currentLocation"
+              value={form.currentLocation}
+              onChange={(v) => set("currentLocation", v)}
+              placeholder="e.g. Ahmedabad"
+              invalid={Boolean(fieldErrors.currentLocation)}
+            />
+          </Field>
+
+          <Field
+            label="Pincode"
+            htmlFor="pincode"
+            error={fieldErrors.pincode}
+            hint="Six digits. Optional, but improves the map pin."
+          >
+            <TextInput
+              id="pincode"
+              value={form.pincode}
+              onChange={(v) => set("pincode", v)}
+              inputMode="numeric"
+              placeholder="380015"
+              invalid={Boolean(fieldErrors.pincode)}
+            />
+          </Field>
+        </div>
+
+        <Coordinates
+          latitude={form.latitude}
+          longitude={form.longitude}
+          error={fieldErrors.latitude ?? fieldErrors.longitude}
+          onChange={(lat, lng) => {
+            set("latitude", lat);
+            set("longitude", lng);
+          }}
+        />
+      </FormSection>
+
+      <FormSection title="Configuration" aside="Boom and jib lengths">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Main boom (m)" htmlFor="mainBoomM" required error={fieldErrors.mainBoomM}>
+            <TextInput
+              id="mainBoomM"
+              value={form.mainBoomM}
+              onChange={(v) => set("mainBoomM", v)}
+              inputMode="numeric"
+              invalid={Boolean(fieldErrors.mainBoomM)}
+            />
+          </Field>
+          <Field
+            label="Fixed jib (m)"
+            htmlFor="fixedJibM"
+            error={fieldErrors.fixedJibM}
+            hint={LENGTH_HINT}
+          >
+            <TextInput
+              id="fixedJibM"
+              value={form.fixedJibM}
+              onChange={(v) => set("fixedJibM", v)}
+              inputMode="numeric"
+            />
+          </Field>
+          <Field
+            label="Luffing jib (m)"
+            htmlFor="luffingJibM"
+            error={fieldErrors.luffingJibM}
+            hint={LENGTH_HINT}
+          >
+            <TextInput
+              id="luffingJibM"
+              value={form.luffingJibM}
+              onChange={(v) => set("luffingJibM", v)}
+              inputMode="numeric"
+            />
+          </Field>
+          <Field
+            label="Wind jib (m)"
+            htmlFor="windJibM"
+            error={fieldErrors.windJibM}
+            hint={LENGTH_HINT}
+          >
+            <TextInput
+              id="windJibM"
+              value={form.windJibM}
+              onChange={(v) => set("windJibM", v)}
+              inputMode="numeric"
+            />
+          </Field>
+        </div>
+      </FormSection>
+
+      <FormSection title="Availability" aside="Deployment">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Status"
+            htmlFor="currentStatus"
+            required
+            error={fieldErrors.currentStatus}
+            hint={
+              locked
+                ? "Managed by SML for this crane."
+                : form.currentStatus === "DEPLOYED"
+                  ? "On save, the location becomes the job site of the enquiry this crane is booked for."
+                  : undefined
+            }
+          >
+            <Select
+              id="currentStatus"
+              value={form.currentStatus}
+              onChange={(v) => set("currentStatus", v)}
+              options={statusOptions}
+              disabled={locked}
+              invalid={Boolean(fieldErrors.currentStatus)}
+            />
+          </Field>
+
+          {needsAvailableFrom(form) ? (
             <Field
-              label="Serial / registration number"
-              htmlFor="serialRegistrationNo"
+              label="Available from"
+              htmlFor="availableFrom"
               required
-              error={fieldErrors.serialRegistrationNo}
-              hint="Must be unique among your active cranes. “NA” is not accepted."
+              error={fieldErrors.availableFrom}
+              hint="The date this crane becomes free. Today or later."
             >
               <TextInput
-                id="serialRegistrationNo"
-                value={form.serialRegistrationNo}
-                onChange={(v) => set("serialRegistrationNo", v)}
-                invalid={Boolean(fieldErrors.serialRegistrationNo)}
+                id="availableFrom"
+                type="date"
+                value={availableFrom}
+                onChange={setAvailableFrom}
+                invalid={Boolean(fieldErrors.availableFrom)}
               />
             </Field>
+          ) : null}
 
-            <Field label="Make" htmlFor="make" required error={fieldErrors.make}>
-              <TextInput id="make" value={form.make} onChange={(v) => set("make", v)} invalid={Boolean(fieldErrors.make)} />
-            </Field>
-
-            <Field label="Model" htmlFor="model" required error={fieldErrors.model}>
-              <TextInput id="model" value={form.model} onChange={(v) => set("model", v)} invalid={Boolean(fieldErrors.model)} />
-            </Field>
-
+          {needsExpectedReadyDate(form) ? (
             <Field
-              label="Year of manufacture"
-              htmlFor="yom"
-              required
-              error={fieldErrors.yom}
-              hint="Four digits."
+              label="Expected ready date"
+              htmlFor="expectedReadyDate"
+              error={fieldErrors.expectedReadyDate}
+              hint="When this crane is expected back from maintenance. Optional."
             >
               <TextInput
-                id="yom"
-                value={form.yom}
-                onChange={(v) => set("yom", v)}
-                inputMode="numeric"
-                placeholder="2021"
-                invalid={Boolean(fieldErrors.yom)}
+                id="expectedReadyDate"
+                type="date"
+                value={form.expectedReadyDate}
+                onChange={(v) => set("expectedReadyDate", v)}
+                invalid={Boolean(fieldErrors.expectedReadyDate)}
               />
             </Field>
+          ) : null}
 
-            <Field
-              label="Capacity"
-              htmlFor="capacityT"
-              required
-              error={fieldErrors.capacityT}
-              hint="Tonnes."
-            >
-              <TextInput
-                id="capacityT"
-                value={form.capacityT}
-                onChange={(v) => set("capacityT", v)}
-                inputMode="numeric"
-                placeholder="120"
-                invalid={Boolean(fieldErrors.capacityT)}
-              />
-            </Field>
-          </div>
-        </Section>
-
-        <Section title="Location" description="Used to place this crane on a map and to measure distance to a job site.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Current location"
-              htmlFor="currentLocation"
-              required
-              error={fieldErrors.currentLocation}
-              className="sm:col-span-2"
-              hint="Yard, site or city. Be specific — this is what a buyer sees."
-            >
-              <TextInput
-                id="currentLocation"
-                value={form.currentLocation}
-                onChange={(v) => set("currentLocation", v)}
-                placeholder="e.g. Ahmedabad Yard"
-                invalid={Boolean(fieldErrors.currentLocation)}
-              />
-            </Field>
-
-            <Field label="State" htmlFor="stateCode" required error={fieldErrors.stateCode}>
-              <Select
-                id="stateCode"
-                value={form.stateCode}
-                onChange={(v) => set("stateCode", v)}
-                options={stateOptions}
-                placeholder="Select a state"
-                invalid={Boolean(fieldErrors.stateCode)}
-              />
-            </Field>
-
-            <Field label="Pincode" htmlFor="pincode" error={fieldErrors.pincode} hint="Six digits. Optional, but improves the map pin.">
-              <TextInput
-                id="pincode"
-                value={form.pincode}
-                onChange={(v) => set("pincode", v)}
-                inputMode="numeric"
-                placeholder="380015"
-                invalid={Boolean(fieldErrors.pincode)}
-              />
-            </Field>
-          </div>
-
-          <MapPin
-            latitude={form.latitude}
-            longitude={form.longitude}
-            error={fieldErrors.latitude ?? fieldErrors.longitude}
-            onChange={(lat, lng) => {
-              set("latitude", lat);
-              set("longitude", lng);
-            }}
-            onSuggestion={(suggestion) => {
-              // Only overwrite what the link actually resolved. A missing piece
-              // is left as the vendor typed it, not blanked out.
-              if (suggestion.currentLocation) set("currentLocation", suggestion.currentLocation);
-              if (suggestion.stateCode) set("stateCode", suggestion.stateCode);
-              if (suggestion.pincode) set("pincode", suggestion.pincode);
-              if (suggestion.latitude !== null) set("latitude", String(suggestion.latitude));
-              if (suggestion.longitude !== null) set("longitude", String(suggestion.longitude));
-            }}
-          />
-        </Section>
-
-        <Section title="Configuration" description="Boom and jib lengths. Blank or NA where the crane has none.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Main boom (m)" htmlFor="mainBoomM" required error={fieldErrors.mainBoomM}>
-              <TextInput
-                id="mainBoomM"
-                value={form.mainBoomM}
-                onChange={(v) => set("mainBoomM", v)}
-                inputMode="numeric"
-                invalid={Boolean(fieldErrors.mainBoomM)}
-              />
-            </Field>
-            <Field label="Fixed jib (m)" htmlFor="fixedJibM" error={fieldErrors.fixedJibM} hint={LENGTH_HINT}>
-              <TextInput id="fixedJibM" value={form.fixedJibM} onChange={(v) => set("fixedJibM", v)} inputMode="numeric" />
-            </Field>
-            <Field label="Luffing jib (m)" htmlFor="luffingJibM" error={fieldErrors.luffingJibM} hint={LENGTH_HINT}>
-              <TextInput id="luffingJibM" value={form.luffingJibM} onChange={(v) => set("luffingJibM", v)} inputMode="numeric" />
-            </Field>
-            <Field label="Wind jib (m)" htmlFor="windJibM" error={fieldErrors.windJibM} hint={LENGTH_HINT}>
-              <TextInput id="windJibM" value={form.windJibM} onChange={(v) => set("windJibM", v)} inputMode="numeric" />
-            </Field>
-          </div>
-        </Section>
-
-        <Section title="Availability" description="What SML should know about deploying this crane.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Status"
-              htmlFor="currentStatus"
-              required
-              error={fieldErrors.currentStatus}
-              hint={
-                locked
-                  ? "Managed by SML for this crane."
-                  : form.currentStatus === "DEPLOYED"
-                    ? "On save, the location becomes the job site of the enquiry this crane is booked for."
-                    : undefined
-              }
-            >
-              <Select
-                id="currentStatus"
-                value={form.currentStatus}
-                onChange={(v) => set("currentStatus", v)}
-                options={statusOptions}
-                disabled={locked}
-                invalid={Boolean(fieldErrors.currentStatus)}
-              />
-            </Field>
-
-            {needsAvailableFrom(form) ? (
-              <Field
-                label="Available from"
-                htmlFor="availableFrom"
-                required
-                error={fieldErrors.availableFrom}
-                hint="The date this crane becomes free. Today or later."
-              >
-                <TextInput
-                  id="availableFrom"
-                  type="date"
-                  value={availableFrom}
-                  onChange={setAvailableFrom}
-                  invalid={Boolean(fieldErrors.availableFrom)}
-                />
-              </Field>
-            ) : null}
-
-            {needsExpectedReadyDate(form) ? (
-              <Field
-                label="Expected ready date"
-                htmlFor="expectedReadyDate"
-                error={fieldErrors.expectedReadyDate}
-                hint="When this crane is expected back from maintenance. Optional."
-              >
-                <TextInput
-                  id="expectedReadyDate"
-                  type="date"
-                  value={form.expectedReadyDate}
-                  onChange={(v) => set("expectedReadyDate", v)}
-                  invalid={Boolean(fieldErrors.expectedReadyDate)}
-                />
-              </Field>
-            ) : null}
-          </div>
-
-          <Field label="Remarks" htmlFor="remarks" error={fieldErrors.remarks}>
+          <Field
+            label="Remarks"
+            htmlFor="remarks"
+            error={fieldErrors.remarks}
+            className="sm:col-span-2"
+          >
             <TextArea
               id="remarks"
               value={form.remarks}
               onChange={(v) => set("remarks", v)}
-              placeholder="Anything SML should know about this crane"
             />
           </Field>
-        </Section>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className="btn-primary" disabled={save.isPending}>
-            {save.isPending ? "Saving…" : isEdit ? "Save changes" : "Add crane"}
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() =>
-              onBehalfVendorId
-                ? void navigate({
-                    to: "/app/vendors/$vendorId",
-                    params: { vendorId: onBehalfVendorId },
-                  })
-                : void navigate({ to: "/app/fleet" })
-            }
-            disabled={save.isPending}
-          >
-            Cancel
-          </button>
         </div>
-      </form>
-    </div>
+      </FormSection>
+    </FormShell>
   );
 }
 
@@ -537,25 +636,16 @@ function withAvailableFrom(form: CraneForm, availableFrom: string) {
 }
 
 /**
- * Map pin and "fill from link" (brief 6.3).
+ * "Fill from link" (brief 6.3).
  *
  * Brief open item 1 puts the map provider on hold, so this deliberately renders
- * no map, no tiles and no third-party script. Instead the vendor can paste the
- * Google Maps share link for the crane's location and the backend fills what
- * the link knows — location, state, pincode and pin. The coordinates remain
- * editable by hand, which is the fallback when a link is short or broken.
+ * no map, no tiles and no third-party script. The vendor pastes the Google Maps
+ * share link and the backend fills what the link knows — location, state,
+ * pincode and pin.
  */
-function MapPin({
-  latitude,
-  longitude,
-  error,
-  onChange,
+function MapLink({
   onSuggestion,
 }: {
-  latitude: string;
-  longitude: string;
-  error?: string;
-  onChange: (latitude: string, longitude: string) => void;
   onSuggestion: (suggestion: LocationSuggestion) => void;
 }) {
   const [link, setLink] = useState("");
@@ -576,40 +666,42 @@ function MapPin({
   });
 
   return (
-    <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4">
-      <p className="text-sm font-medium text-slate-800">Map pin</p>
-      <p className="mt-1 text-xs text-slate-500">
-        An interactive map is not connected yet — the map provider decision is on hold. Paste the
-        Google Maps share link for this crane and we will fill the location, state, pincode and pin
-        where the link knows them. You can still enter or correct the coordinates by hand.
+    <div className="enq-form-group">
+      <p className="enq-form-group-title">Map pin</p>
+      <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-slate-500">
+        Paste the Google Maps share link for this crane and we will fill the state, city, pincode
+        and pin where the link knows them.
       </p>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+      <div className="mt-4">
         <Field
           label="Google Maps link"
           htmlFor="googleMapsLink"
           hint="Open the crane's location in Google Maps, choose Share, and paste the link here."
         >
-          <TextInput
-            id="googleMapsLink"
-            value={link}
-            onChange={(value) => {
-              setLink(value);
-              // The previous result belongs to the previous link.
-              setNote(null);
-              setFailed(false);
-            }}
-            placeholder="https://maps.app.goo.gl/…"
-          />
+          <div className="flex items-stretch gap-3">
+            <TextInput
+              id="googleMapsLink"
+              value={link}
+              onChange={(value) => {
+                setLink(value);
+                // The previous result belongs to the previous link.
+                setNote(null);
+                setFailed(false);
+              }}
+              placeholder="https://maps.app.goo.gl/…"
+              className="min-w-0 flex-1"
+            />
+            <button
+              type="button"
+              className="btn-secondary shrink-0 !py-2.5"
+              onClick={() => fill.mutate()}
+              disabled={fill.isPending || link.trim() === ""}
+            >
+              {fill.isPending ? "Reading…" : "Fill from link"}
+            </button>
+          </div>
         </Field>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => fill.mutate()}
-          disabled={fill.isPending || link.trim() === ""}
-        >
-          {fill.isPending ? "Reading…" : "Fill from link"}
-        </button>
       </div>
 
       {note ? (
@@ -617,13 +709,41 @@ function MapPin({
           <Alert tone={failed ? "error" : "info"}>{note}</Alert>
         </div>
       ) : null}
+    </div>
+  );
+}
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+function Coordinates({
+  latitude,
+  longitude,
+  error,
+  onChange,
+}: {
+  latitude: string;
+  longitude: string;
+  error?: string;
+  onChange: (latitude: string, longitude: string) => void;
+}) {
+  return (
+    <div className="mt-5 border-t border-ink-800 pt-5">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Latitude" htmlFor="latitude" error={error} hint="Between 6 and 38.">
-          <TextInput id="latitude" value={latitude} onChange={(v) => onChange(v, longitude)} inputMode="decimal" invalid={Boolean(error)} />
+          <TextInput
+            id="latitude"
+            value={latitude}
+            onChange={(v) => onChange(v, longitude)}
+            inputMode="decimal"
+            invalid={Boolean(error)}
+          />
         </Field>
         <Field label="Longitude" htmlFor="longitude" error={error} hint="Between 68 and 98.">
-          <TextInput id="longitude" value={longitude} onChange={(v) => onChange(latitude, v)} inputMode="decimal" invalid={Boolean(error)} />
+          <TextInput
+            id="longitude"
+            value={longitude}
+            onChange={(v) => onChange(latitude, v)}
+            inputMode="decimal"
+            invalid={Boolean(error)}
+          />
         </Field>
       </div>
     </div>

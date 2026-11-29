@@ -160,7 +160,7 @@ export function OfferFieldsForm({
         disabled={disableTerms}
       />
       {errorFor?.("availabilityConfirmed") ? (
-        <p className="text-xs font-medium text-red-600">
+        <p className="text-[13px] font-medium text-red-600">
           {errorFor("availabilityConfirmed")}
         </p>
       ) : null}

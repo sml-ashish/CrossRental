@@ -267,8 +267,8 @@ Rules enforced on the server, because a UI-only rule is not a rule:
   (`/api/vendor/rfqs`), described below.
 - **Only approved vendors with an active user can be picked**, and that is
   re-checked at send time rather than trusted from the picker.
-- **One bounced mailbox does not sink the RFQ.** A failed delivery is recorded
-  against that recipient and logged, and everyone else still receives theirs.
+- **One bounced mailbox does not sink the RFQ.** Each message outcome is logged
+  in `EmailLog`, and everyone else still receives theirs.
 - **Cranes are filtered on type, capacity, status and vendor approval.**
   Capacity matches "at least", not "exactly" — an RFQ for 100 t can be answered by
   a 250 t crane. An `ENGAGED` crane qualifies only if its release date is on or
@@ -296,7 +296,7 @@ Extending a deadline notifies recipients who are still `Pending` and *revives*
 those the expiry sweep sent to `Expired` back to `Pending` (brief C1) — the sweep
 only ever expires recipients who never responded, so a later deadline hands them
 their window back instead of dead-lettering them over a date sales has since
-moved. A recipient who declined stays declined, and one who quoted stays quoted.
+moved. A recipient who quoted stays quoted.
 The automatic reminder fires inside the smaller of the configured lead time and
 half the RFQ's send-to-deadline window, and is suppressed entirely when that
 window is shorter than `RFQ_REMINDER_MIN_WINDOW_HOURS` (default 4) — a vendor
@@ -329,7 +329,6 @@ a vendor's name.
 | `POST` | `/api/vendor/rfqs/:rfqId/quotations/preview` | Live total and warnings, stores nothing |
 | `POST` | `/api/vendor/rfqs/:rfqId/quotations` | Submit (optional `loadChart` file) |
 | `GET` | `/api/vendor/rfqs/:rfqId/quotations` | Every version, grouped into per-crane series |
-| `POST` | `/api/vendor/rfqs/:rfqId/decline` | Decline the RFQ |
 | `POST` | `/api/vendor/rfqs/quotations/:id/revisions` | Revise into a new version |
 | `POST` | `/api/vendor/rfqs/quotations/:id/withdraw` | Withdraw the latest version |
 | `GET` | `/api/vendor/rfqs/quotations/:id/attachments` | File names and sizes on a quotation (metadata only) |
@@ -427,16 +426,16 @@ When SML decides, an admin marks one quotation the winner:
 POST /api/rfqs/:rfqId/quotations/:quotationId/award     (admin only)
 ```
 
-One act, in a transaction: the selected quotation becomes `SELECTED` and the
+One act, in a transaction: the awarded quotation becomes `AWARDED` and the
 winning crane gets a dated **`BOOKED` reservation** (brief 5.3/6.1 — the booking
 is a reservation now, not a status flag; Booked/Hired are derived from it). The
 window comes from the RFQ's start date and duration, or from the explicit dates
 the admin enters when the start date is TBC. On the award that reaches the RFQ's
-`quantity`, every other **live** quotation becomes `NOT_AWARDED` (superseded and
+`quantity`, every other **live** quotation becomes `REJECTED` (superseded and
 withdrawn versions are left alone — their vendor already knows that state and
 rewriting it would contradict the history) and the RFQ is finalised.
 `quotation_awarded` goes to the winner — with the reserved period — and
-`quotation_not_awarded` to everyone passed over, each with the optional free-text
+`quotation_rejected` to everyone passed over, each with the optional free-text
 reason the admin typed, rendered through the same escaping as every other free
 text in mail.
 
@@ -460,11 +459,11 @@ useful if it leads somewhere, the rows behind it:
   are Booked or Hired (bookings are SML's doing; the vendor sees, cannot set).
 - **Cranes due for an update** — the `statusUpdatedAt` staleness window from
   `app_settings`, each row linking into the crane's edit screen.
-- **The RFQ side** — open, awaiting-your-quote, awarded and not-awarded counts,
+- **The RFQ side** — open, awaiting-your-quote, awarded and rejected counts,
   with the ten nearest-deadline RFQs listed, overdue rows colored red at the top
   rather than hidden.
 - **Quotation counters** — series submitted (a version rollout counts once),
-  awarded and not awarded.
+  awarded and rejected.
 
 ### The reminder sweeps (brief 6.5)
 
@@ -489,7 +488,7 @@ outcome, vendor dashboard and the reminder sweeps) and **M8** (hardening) are
 complete. On top of the milestones, the revised brief's rework phases A–E are
 built: the SAP-aligned fields and admin settings (A), the dated reservation
 entity and derived Booked/Hired (B), the RFQ lifecycle fixes — deadline-extension
-revival, reminder timing, TBC start date, decline notes (C), on-behalf fleet
+revival, reminder timing, TBC start date (C), on-behalf fleet
 updates, the inline quotation crane add, the SAP vendor creation sheet with
 admin-editable office-use master lists, and `expected_ready_date` (D), and the
 access-isolation, upload, rate-limit, masking, geocoding/email-failure and
@@ -533,7 +532,7 @@ customer-identity or budget key is present.
 
 The vendor flow was additionally walked end to end against a running server with
 a seeded database — vendor sign-in, inbox, detail, preview, multipart submission
-with a load chart, revision, withdrawal, reinstatement, history, decline and
+with a load chart, revision, withdrawal, reinstatement, history and
 cross-vendor isolation — checking that every field the frontend reads is actually
 present in each response. That walkthrough is what caught the inbox reporting an
 arbitrary total for a multi-crane RFQ (it was ordered by version number, so two

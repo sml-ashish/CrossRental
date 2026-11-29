@@ -68,7 +68,7 @@ export async function salesAlerts(): Promise<AlertItem[]> {
         rfq: {
           sentAt: { not: null, lt: slaBefore },
           submissionDeadline: { gt: now },
-          status: "SENT",
+          status: { in: ["AWAITING_QUOTES", "QUOTES_RECEIVED"] },
         },
       },
       select: {
@@ -85,7 +85,7 @@ export async function salesAlerts(): Promise<AlertItem[]> {
     prisma.quotation.findMany({
       where: {
         isLatest: true,
-        status: { in: ["SUBMITTED", "UNDER_REVIEW", "SHORTLISTED"] },
+        status: "SUBMITTED",
         validityDate: { gte: now, lte: expiryBefore },
       },
       select: {
@@ -100,8 +100,7 @@ export async function salesAlerts(): Promise<AlertItem[]> {
     }),
 
     // (c) A line whose RFQs have been out past the SLA with no vendor having
-    // quoted or declined. A DECLINED response is still a response; only silence
-    // is the alert.
+    // quoted. Only silence is the alert.
     prisma.enquiryLineItem.findMany({
       where: {
         trailStatus: { in: ["RFQ_SENT", "AWAITING_QUOTES"] },
@@ -109,7 +108,7 @@ export async function salesAlerts(): Promise<AlertItem[]> {
           some: {
             sentAt: { not: null, lt: slaBefore },
             recipients: {
-              none: { responseStatus: { in: ["QUOTED", "DECLINED"] } },
+              none: { responseStatus: "QUOTED" },
             },
           },
         },
@@ -179,7 +178,7 @@ export async function salesAlerts(): Promise<AlertItem[]> {
       kind: "NO_VENDOR_RESPONSE",
       tone: "error",
       title: `Line ${row.lineNo} on ${row.enquiry.enquiryNo} has no vendor responses`,
-      detail: "No vendor has quoted or declined despite the RFQ being sent.",
+      detail: "No vendor has quoted despite the RFQ being sent.",
       to: `/app/enquiries/lines/${row.id}`,
     });
   }

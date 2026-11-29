@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, MoreHorizontal, Moon, Sun, UserPlus, X } from "lucide-react";
+import { CalendarClock, Pencil, UserPlus, X } from "lucide-react";
 import {
-  DELIVERY_LABELS,
   RESPONSE_LABELS,
   ROLLUPE_STATUS_LABELS,
   awardQuotation,
@@ -22,17 +21,23 @@ import {
 } from "@/lib/rfqs";
 import { Alert } from "@/components/ui/alert";
 import { Badge, StatusBadge } from "@/components/ui/badge";
-import { PageHeader } from "@/components/ui/page-header";
+import { Dialog } from "@/components/ui/dialog";
+import { Menu } from "@/components/ui/menu";
+import { PageBackButton } from "@/components/ui/page-back-button";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import { Tabs } from "@/components/ui/tabs";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/data-table";
-import { Field, ReadOnlyValue, Section, TextArea, TextInput } from "@/components/ui/form";
+import { Field, TextArea, TextInput } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
+import { Toast } from "@/components/ui/toast";
 import { RFQ_STATUS_LABELS } from "@/lib/rfqs";
 import { extraTermRows } from "@/lib/quotations";
-import { deadlineCountdown, statusTone } from "@/lib/rfq-display";
+import { deadlineCountdown, deadlineRelative } from "@/lib/rfq-display";
 import { formatCalendarDate, formatDate, formatDateTime } from "@/lib/format";
 import { cityOf, craneTypeLabel, siteLabel, titleCase } from "@/lib/format";
-import { deadlineRelative } from "@/lib/rfq-display";
 import { cn } from "@/lib/cn";
+import { enquiryPageClass } from "@/lib/enquiryLayout";
+import { useTheme } from "@/lib/theme";
 import { loadRfqReplies } from "@/lib/replies";
 import { useAuth } from "@/lib/auth";
 import { getRfqNegotiations, type NegotiationThread } from "@/lib/negotiations";
@@ -94,49 +99,126 @@ const DETAIL_TABS: Array<{ value: DetailTab; label: string }> = [
   { value: "audit", label: "Audit trail" },
 ];
 
-/** Status reads as a dot and a word, the same as it does in the list. */
-function StatusWord({ status }: { status: RfqStatus }) {
-  const tone = statusTone(status);
+/** One status word, with the same dot-and-word treatment as the other workspaces. */
+const RFQ_PILL_TONES: Record<RfqStatus, StatusPillTone> = {
+  DRAFT: "neutral",
+  AWAITING_QUOTES: "blue",
+  QUOTES_RECEIVED: "blue",
+  FINALISED: "emerald",
+  CANCELLED: "muted",
+};
+
+function statusDescription(status: RfqStatus): string | null {
+  if (status === "CANCELLED") return "Reminders are switched off because this RFQ was cancelled.";
+  if (status === "FINALISED")
+    return "Reminders are switched off because this RFQ is finalised.";
+  return null;
+}
+
+/** A ruled block inside the single RFQ workspace panel. */
+function WorkspaceSection({
+  index,
+  title,
+  description,
+  actions,
+  children,
+  id,
+}: {
+  index: string;
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+  children: ReactNode;
+  id?: string;
+}) {
   return (
-    <span className="inline-flex items-center gap-2">
-      <span className={cn("size-1.5 rounded-full", tone.dot)} aria-hidden />
-      <span className={cn("text-[15px] font-medium", tone.text)}>
-        {RFQ_STATUS_LABELS[status]}
-      </span>
-    </span>
+    <section id={id} className="scroll-mt-40 border-t border-ink-800 px-4 py-5 first:border-t-0 sm:px-6">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 items-baseline gap-2.5">
+          <span className="font-mono text-[13px] text-slate-500">{index}</span>
+          <h2 className="text-[15px] font-semibold text-white">{title}</h2>
+        </div>
+        {description || actions ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {description ? <p className="text-[13px] text-slate-500">{description}</p> : null}
+            {actions}
+          </div>
+        ) : null}
+      </div>
+      {children}
+    </section>
   );
 }
 
-type RfqTheme = "light" | "dark";
-const THEME_KEY = "crossrentel.rfq.theme";
+/** Fact cells: label above value, hairline grid, no nested card. */
+function FactGrid({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <dl
+      className={cn(
+        "grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-800 bg-ink-800 sm:grid-cols-3 lg:grid-cols-4",
+        className,
+      )}
+    >
+      {children}
+    </dl>
+  );
+}
 
-/**
- * Light / dark for this screen. Dark stays the default so nobody's screen
- * changes under them; the choice is remembered per browser, and a browser that
- * blocks storage simply starts dark each time.
- */
-function useRfqTheme(): [RfqTheme, () => void] {
-  const [theme, setTheme] = useState<RfqTheme>(() => {
-    try {
-      return window.localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
-    } catch {
-      return "dark";
-    }
-  });
+function Fact({
+  label,
+  value,
+  mono,
+  wide,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  wide?: boolean;
+}) {
+  return (
+    <div className={cn("min-w-0 bg-ink-900 px-3.5 py-2.5", wide && "sm:col-span-2")}>
+      <dt className="enq-label">{label}</dt>
+      <dd className={cn("enq-value", mono && "enq-value-mono")}>{value || "—"}</dd>
+    </div>
+  );
+}
 
-  const toggle = () => {
-    setTheme((current) => {
-      const next: RfqTheme = current === "light" ? "dark" : "light";
-      try {
-        window.localStorage.setItem(THEME_KEY, next);
-      } catch {
-        /* unsaved is fine */
-      }
-      return next;
-    });
-  };
-
-  return [theme, toggle];
+/** One inline fact in the overview summary — no card, just label and value. */
+function Metric({
+  label,
+  value,
+  note,
+  tone,
+  title,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  tone?: "amber" | "red" | "emerald";
+  title?: string;
+}) {
+  return (
+    <div className="inline-flex min-w-0 items-baseline gap-2" title={title}>
+      <span className="enq-label">{label}</span>
+      <span className="enq-value tabular-nums">{value}</span>
+      {note ? (
+        <span
+          className={cn(
+            "text-[13px]",
+            tone === "amber"
+              ? "font-medium text-amber-600"
+              : tone === "red"
+                ? "font-medium text-red-600"
+                : tone === "emerald"
+                  ? "font-medium text-emerald-600"
+                  : "text-slate-500",
+          )}
+        >
+          {note}
+        </span>
+      ) : null}
+    </div>
+  );
 }
 
 // The picker always recommends from the technical list now; distance is a sort
@@ -158,7 +240,7 @@ function InternalRfqDetailPage() {
   // The picker's ranking is remembered per browser; the shortlist is not, so a
   // stale selection can never be sent days later by accident.
   const [mode, setMode] = useState<CandidateMode>(readStoredMode);
-  const [theme, toggleTheme] = useRfqTheme();
+  const { theme } = useTheme();
   const [addingVendors, setAddingVendors] = useState(false);
   const [actionForm, setActionForm] = useState<"cancel" | "extend" | null>(null);
   const [outcome, setOutcome] = useState<SendOutcome | null>(null);
@@ -173,7 +255,10 @@ function InternalRfqDetailPage() {
 
   const isDraft = rfq?.status === "DRAFT";
   const isCancelled = rfq?.status === "CANCELLED";
-  const isSent = rfq?.status === "SENT";
+  // Quotes received is still an open RFQ: pending vendors can reply and SML can
+  // extend or negotiate until the RFQ is closed or cancelled.
+  const isOpen =
+    rfq?.status === "AWAITING_QUOTES" || rfq?.status === "QUOTES_RECEIVED";
 
   // Sending is gated by the same capability the server checks (`rfq:dispatch`),
   // not by the role name: an admin holds it as an override, and a management
@@ -196,13 +281,18 @@ function InternalRfqDetailPage() {
   const negotiations = useQuery({
     queryKey: ["rfq-negotiations", rfqId],
     queryFn: () => getRfqNegotiations(rfqId),
-    enabled: Boolean(rfq) && isSent,
+    enabled: Boolean(rfq) && isOpen,
   });
   const negotiationThreads: NegotiationThread[] = negotiations.data?.negotiations ?? [];
-  const negotiatingQuotationIds = new Set(
+  const craneKey = (thread: Pick<NegotiationThread, "vendorId" | "craneId">) =>
+    `${thread.vendorId}:${thread.craneId}`;
+  const openNegotiationCraneKeys = new Set(
     negotiationThreads
       .filter((thread) => ["AWAITING_VENDOR", "AWAITING_SML"].includes(thread.status))
-      .map((thread) => thread.baseQuotation.quotationId),
+      .map(craneKey),
+  );
+  const agreedNegotiationCraneKeys = new Set(
+    negotiationThreads.filter((thread) => thread.status === "AGREED").map(craneKey),
   );
 
   // The same query the picker reads, owned here so the Vendors tab can say how
@@ -234,25 +324,14 @@ function InternalRfqDetailPage() {
     });
   };
 
-  const tabBadge = (entry: DetailTab): string | null => {
-    if (!rfq) return null;
+  const tabCount = (entry: DetailTab): number | undefined => {
+    if (!rfq) return undefined;
     if (entry === "vendors") {
-      if (isDraft) return candidateCount > 0 ? `${candidateCount} available` : null;
-      return rfq.recipients.length > 0 ? String(rfq.recipients.length) : null;
+      return isDraft ? candidateCount || undefined : rfq.recipients.length || undefined;
     }
-    if (entry === "quotations") {
-      return rfq.quotations.length > 0 ? String(rfq.quotations.length) : null;
-    }
-    if (entry === "negotiations") {
-      if (negotiationThreads.length === 0) return null;
-      const awaiting = negotiationThreads.filter(
-        (thread) => thread.status === "AWAITING_SML",
-      ).length;
-      return awaiting > 0
-        ? `${negotiationThreads.length} · ${awaiting} need a reply`
-        : String(negotiationThreads.length);
-    }
-    return null;
+    if (entry === "quotations") return rfq.quotations.length || undefined;
+    if (entry === "negotiations") return negotiationThreads.length || undefined;
+    return undefined;
   };
 
   const deadlinePassed = rfq
@@ -265,10 +344,7 @@ function InternalRfqDetailPage() {
     : null;
 
   const responded = rfq
-    ? rfq.recipients.filter(
-        (recipient) =>
-          recipient.responseStatus === "QUOTED" || recipient.responseStatus === "DECLINED",
-      ).length
+    ? rfq.recipients.filter((recipient) => recipient.responseStatus === "QUOTED").length
     : 0;
 
   function handleSent(result: SendOutcome) {
@@ -286,199 +362,198 @@ function InternalRfqDetailPage() {
   }
 
   return (
-    // The wrapper bleeds to the edges of the page so the light theme paints the
-    // whole canvas, not just the column. The app bar above keeps its own chrome.
-    <div
-      className={cn(
-        "-mx-4 -my-6 min-h-[calc(100dvh-3rem)] bg-slate-50 px-4 py-6 text-slate-700 sm:-mx-6 sm:px-6",
-        theme === "light" ? "theme-light" : "theme-dark",
-      )}
-    >
-      <div className="mx-auto w-full max-w-[1360px] space-y-4 pb-6">
-        <PageHeader
-          back={{ to: "/app/rfqs", label: "Back" }}
-          title={rfq?.rfqNumber ?? "RFQ"}
-          mono
-          titleClassName="text-2xl"
-          description={
-            rfq ? (
-              <>
+    <div className={enquiryPageClass(theme)}>
+      {/* ---------------------------------------------------- slim header */}
+      <header className="pb-4">
+        <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-3">
+          <PageBackButton className="text-slate-400 hover:text-white" />
+          {rfq ? (
+            <RfqHeaderActions
+              rfqId={rfqId}
+              isDraft={isDraft}
+              isOpen={isOpen}
+              isCancelled={isCancelled}
+              onCancel={() => setActionForm(actionForm === "cancel" ? null : "cancel")}
+              onExtend={() => setActionForm(actionForm === "extend" ? null : "extend")}
+              onAudit={() => setTab("audit")}
+            />
+          ) : null}
+        </div>
+
+        {rfq ? (
+          <div className="mx-auto mt-3 flex w-full max-w-[1400px] flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div className="min-w-0">
+              <p className="font-mono text-[13px] tracking-[0.12em] text-slate-500 uppercase">
+                Request for quotation
+              </p>
+              <h1 className="enq-serif enq-value-mono mt-1 text-[30px] leading-tight font-semibold text-white">
+                {rfq.rfqNumber}
+              </h1>
+              <p className="mt-1.5 text-[15px] text-slate-500">
                 {craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} · {rfq.capacityT} t
                 {rfq.capacityRule === "AT_LEAST" ? "+" : ""} · qty {rfq.quantity} · {cityOf(rfq)}
                 {rfq.siteState ? `, ${titleCase(rfq.siteState.name)}` : ""}
-              </>
-            ) : undefined
-          }
-          meta={
-            rfq ? (
-              <>
-                <StatusWord status={rfq.status} />
-                {rfq.rollupStatus ? (
-                  <span className="text-[15px] text-slate-500">
-                    {ROLLUPE_STATUS_LABELS[rfq.rollupStatus]}
-                  </span>
-                ) : null}
-                <span aria-hidden className="text-slate-400">
-                  ·
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill tone={RFQ_PILL_TONES[rfq.status]}>
+                {RFQ_STATUS_LABELS[rfq.status]}
+              </StatusPill>
+              {rfq.status === "AWAITING_QUOTES" &&
+              rfq.rollupStatus === "QUOTES_RECEIVED" ? (
+                <span className="rounded-full border border-ink-800 bg-ink-850 px-2.5 py-1 text-[13px] font-medium text-slate-600">
+                  {ROLLUPE_STATUS_LABELS[rfq.rollupStatus]}
                 </span>
-                <span className="text-[15px] text-slate-500">
-                  Created {dayMonth(rfq.createdAt)} by{" "}
-                  {rfq.createdBy?.fullName ?? rfq.createdBy?.email ?? "—"}
-                </span>
-              </>
-            ) : null
-          }
-          actions={
-            rfq ? (
-              <RfqHeaderActions
-                rfqId={rfqId}
-                isDraft={isDraft}
-                isSent={isSent}
-                isCancelled={isCancelled}
-                onCancel={() => setActionForm(actionForm === "cancel" ? null : "cancel")}
-                onExtend={() => setActionForm(actionForm === "extend" ? null : "extend")}
-                onAudit={() => setTab("audit")}
-              />
-            ) : null
-          }
-        />
+              ) : null}
+              <span className="font-mono text-[13px] text-slate-500">
+                Created {dayMonth(rfq.createdAt)} ·{" "}
+                {rfq.createdBy?.fullName ?? rfq.createdBy?.email ?? "—"}
+              </span>
+            </div>
+          </div>
+        ) : null}
+      </header>
 
-        {rfq ? (
-          <NextStepBanner
+      {/* Action forms live in one dialog instead of wedging panels into the page. */}
+      <Dialog
+        open={actionForm !== null}
+        onOpenChange={(open) => {
+          if (!open) setActionForm(null);
+        }}
+        title={
+          <span className="block">
+            <span className="block font-mono text-[13px] font-medium tracking-[0.12em] text-slate-500 uppercase">
+              RFQ action
+            </span>
+            <span className="enq-serif mt-1 block text-[22px] leading-tight font-semibold text-white">
+              {actionForm === "cancel" ? "Cancel this RFQ" : "Extend submission deadline"}
+            </span>
+          </span>
+        }
+        description={
+          actionForm === "cancel"
+            ? "Every recipient is told. This cannot be undone."
+            : "Pending recipients are emailed about the new deadline."
+        }
+        className="sm:max-w-[560px]"
+      >
+        {actionForm === "cancel" ? (
+          <CancelForm
             rfqId={rfqId}
-            status={rfq.status}
-            isDraft={isDraft}
-            deadline={rfq.submissionDeadline}
-            deadlinePassed={deadlinePassed}
-            relative={relative}
-            recipientCount={rfq.recipients.length}
-            responded={responded}
-            quotationCount={rfq.quotations.length}
-            cancelReason={rfq.cancelReason}
-            onGoTo={setTab}
+            onDone={() => {
+              setActionForm(null);
+              invalidate();
+            }}
+          />
+        ) : actionForm === "extend" ? (
+          <ExtendDeadlineForm
+            rfqId={rfqId}
+            onDone={() => {
+              setActionForm(null);
+              invalidate();
+            }}
           />
         ) : null}
+      </Dialog>
 
-        {actionForm === "cancel" ? (
-          <div className="ml-auto max-w-xl">
-            <CancelForm
-              rfqId={rfqId}
-              onDone={() => {
-                setActionForm(null);
-                invalidate();
-              }}
-            />
-          </div>
-        ) : null}
-        {actionForm === "extend" ? (
-          <div className="ml-auto max-w-xl">
-            <ExtendDeadlineForm
-              rfqId={rfqId}
-              onDone={() => {
-                setActionForm(null);
-                invalidate();
-              }}
-            />
-          </div>
-        ) : null}
-
+      <div className="mx-auto w-full max-w-[1400px] space-y-4">
         {detail.isLoading ? (
-          <div className="flex items-center gap-2 text-sm text-slate-500">
+          <div className="enq-card flex items-center gap-2 px-5 py-10 text-[14px] text-slate-500">
             <Spinner /> Loading the RFQ
           </div>
         ) : detail.error ? (
           <Alert title="Could not load this RFQ">{(detail.error as Error).message}</Alert>
         ) : !rfq ? null : (
           <>
-            <div className="sticky top-[49px] z-20 bg-slate-50 pt-1">
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-                title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-                className="absolute right-0 bottom-1.5 z-10 inline-flex size-8 items-center justify-center rounded-lg border border-ink-800 bg-ink-850 text-slate-600 transition-colors hover:border-ink-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
-              >
-                {theme === "light" ? (
-                  <Moon className="size-4" aria-hidden />
-                ) : (
-                  <Sun className="size-4" aria-hidden />
-                )}
-              </button>
-              <div
-                role="tablist"
-                aria-label="RFQ sections"
-                className="mr-12 inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-ink-800 bg-ink-850 p-1"
-              >
-                {DETAIL_TABS.map((entry) => {
-                  const active = tab === entry.value;
-                  const badge = tabBadge(entry.value);
-                  return (
-                    <button
-                      key={entry.value}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setTab(entry.value)}
-                      className={cn(
-                        "inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-[15px] whitespace-nowrap transition-colors duration-150",
-                        active
-                          ? "bg-ink-900 font-medium text-slate-900 shadow-sm ring-1 ring-ink-800"
-                          : "text-slate-500 hover:text-slate-900",
-                      )}
-                    >
-                      {entry.label}
-                      {badge ? (
-                        <span
-                          className={cn(
-                            "rounded-full px-1.5 text-[12px] font-medium tabular-nums",
-                            active ? "bg-ink-800 text-slate-700" : "bg-ink-800/70 text-slate-500",
-                          )}
-                        >
-                          {badge}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="sticky top-[49px] z-20 -mx-1 bg-ink-950/95 px-1 backdrop-blur">
+              <Tabs
+                value={tab}
+                onChange={setTab}
+                label="RFQ sections"
+                idPrefix="rfq-tab"
+                className="w-full justify-start"
+                tabs={DETAIL_TABS.map((entry) => ({
+                  ...entry,
+                  count: tabCount(entry.value),
+                }))}
+              />
             </div>
 
             {/* Every section stays mounted so a half-made vendor selection is not
                 thrown away by looking at the quotes and coming back. */}
-            <div className="space-y-5">
-              <div className={cn("space-y-5", tab !== "overview" && "hidden")}>
-                <Section title="Requirement">
-                  <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <ReadOnlyValue label="Crane" value={craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} />
-                    <ReadOnlyValue
+            <div className="enq-card overflow-hidden">
+              <div
+                role="tabpanel"
+                id="rfq-tab-panel-overview"
+                aria-labelledby="rfq-tab-overview"
+                className={cn(tab !== "overview" && "hidden")}
+              >
+                <div className="flex flex-wrap items-baseline gap-x-7 gap-y-2 border-b border-ink-800 px-4 py-3 sm:px-6">
+                  <Metric label="Invited" value={String(rfq.recipients.length)} />
+                  <Metric
+                    label="Responded"
+                    value={`${responded}/${rfq.recipients.length}`}
+                    note={rfq.recipients.length === 0 ? "No invitations sent" : undefined}
+                  />
+                  <Metric
+                    label="Quotations"
+                    value={String(rfq.quotations.length)}
+                    note={rfq.quotations.length > 0 ? "Ready to review" : undefined}
+                    tone={rfq.quotations.length > 0 ? "emerald" : undefined}
+                  />
+                  <Metric
+                    label="Submission deadline"
+                    value={formatDeadline(rfq.submissionDeadline)}
+                    note={relative?.label}
+                    title={formatDeadlineExact(rfq.submissionDeadline)}
+                    tone={
+                      relative?.tone === "overdue"
+                        ? "red"
+                        : relative?.tone === "soon"
+                          ? "amber"
+                          : undefined
+                    }
+                  />
+                </div>
+
+                <WorkspaceSection
+                  index="01"
+                  title="Requirement"
+                  description="Frozen once the RFQ is sent."
+                >
+                  <FactGrid>
+                    <Fact
+                      label="Crane"
+                      value={craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)}
+                    />
+                    <Fact
                       label="Capacity"
                       value={`${rfq.capacityT} t (${rfq.capacityRule === "EXACT" ? "exact" : "at least"}) × ${rfq.quantity}`}
                     />
-                    <ReadOnlyValue label="Job site" value={siteLabel(rfq)} />
-                    <ReadOnlyValue
+                    <Fact label="Job site" value={siteLabel(rfq)} />
+                    <Fact
                       label="Start"
                       value={
-                        rfq.startDateTbc ? "To be confirmed" : formatCalendarDate(rfq.requiredStartDate)
+                        rfq.startDateTbc
+                          ? "To be confirmed"
+                          : formatCalendarDate(rfq.requiredStartDate)
                       }
                     />
-                    <ReadOnlyValue
+                    <Fact
                       label="Duration"
                       value={`${rfq.durationValue} ${rfq.durationUnit === "MONTHS" ? "month(s)" : "day(s)"}`}
                     />
-                    <ReadOnlyValue
-                      label="Submission deadline"
+                    <Fact
+                      label="Deadline"
                       value={`${formatDeadline(rfq.submissionDeadline)} ${DEADLINE_ZONE_LABEL}`}
                     />
-                  </dl>
-                  {requirementExtras(rfq).length > 0 ? (
-                    <dl className="grid gap-4 border-t border-ink-800 pt-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {requirementExtras(rfq).map(([label, value]) => (
-                        <ReadOnlyValue key={label} label={label} value={value} />
-                      ))}
-                    </dl>
-                  ) : null}
-                  <p className="border-t border-ink-800 pt-3 text-[14px] text-slate-500">
-                    Enquiry{" "}
+                    {requirementExtras(rfq).map(([label, value]) => (
+                      <Fact key={label} label={label} value={value} />
+                    ))}
+                  </FactGrid>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink-800 pt-3 text-[14px] text-slate-500">
+                    <span>Enquiry</span>
                     <Link
                       to="/app/enquiries"
                       search={{ q: rfq.enquiryNo }}
@@ -487,131 +562,192 @@ function InternalRfqDetailPage() {
                       {rfq.enquiryNo}/{rfq.lineNo}
                     </Link>
                     {rfq.enquiryLineId ? (
-                      <>
-                        {" · "}
-                        <Link
-                          to="/app/enquiries/lines/$lineId/edit"
-                          params={{ lineId: rfq.enquiryLineId }}
-                          className="font-medium text-accent-400 underline-offset-2 hover:text-accent-500 hover:underline"
-                        >
-                          Open line item
-                        </Link>
-                      </>
+                      <Link
+                        to="/app/enquiries/lines/$lineId/edit"
+                        params={{ lineId: rfq.enquiryLineId }}
+                        className="font-medium text-accent-400 underline-offset-2 hover:text-accent-500 hover:underline"
+                      >
+                        Open line item
+                      </Link>
                     ) : null}
-                    {" · "}
-                    {rfq.sentAt ? `Sent ${formatDateTime(rfq.sentAt)}` : "Not sent yet"}
-                  </p>
-                </Section>
+                    <span>·</span>
+                    <span>{rfq.sentAt ? `Sent ${formatDateTime(rfq.sentAt)}` : "Not sent yet"}</span>
+                  </div>
+                </WorkspaceSection>
 
                 <CommercialTerms rfq={rfq} />
               </div>
 
-              <div className={cn("space-y-5", tab !== "vendors" && "hidden")}>
+              <div
+                role="tabpanel"
+                id="rfq-tab-panel-vendors"
+                aria-labelledby="rfq-tab-vendors"
+                className={cn(tab !== "vendors" && "hidden")}
+              >
                 {showPicker ? (
-                  <VendorPickerSection
-                    rfq={rfq}
-                    alreadySent={rfq.recipients.map((recipient) => recipient.vendorId)}
-                    disabled={isCancelled}
-                    sendBlockedReason={
-                      canDispatch ? null : "Your account cannot send RFQs."
-                    }
-                    mode={mode}
-                    onModeChange={setMode}
-                    candidates={candidates}
-                    onSent={handleSent}
-                  />
+                  <WorkspaceSection
+                    index="02"
+                    title="Choose vendors"
+                    description="Tick the cranes you want invited, then send by email."
+                  >
+                    <VendorPickerSection
+                      rfq={rfq}
+                      alreadySent={rfq.recipients.map((recipient) => recipient.vendorId)}
+                      disabled={isCancelled}
+                      sendBlockedReason={canDispatch ? null : "Your account cannot send RFQs."}
+                      mode={mode}
+                      onModeChange={setMode}
+                      candidates={candidates}
+                      onSent={handleSent}
+                    />
+                  </WorkspaceSection>
                 ) : null}
 
                 {outcome ? (
-                  <Alert
-                    tone={outcome.failed > 0 ? "info" : "success"}
-                    title={`Sent to ${outcome.sent} vendor${outcome.sent === 1 ? "" : "s"}`}
-                  >
-                    {outcome.failed > 0 ? (
-                      <>
-                        {outcome.failed} could not be delivered:
-                        <ul className="mt-1 list-disc space-y-0.5 pl-4">
-                          {outcome.failures.map((failure) => (
-                            <li key={`${failure.vendorName}-${failure.error}`}>
-                              {failure.vendorName} — {failure.error}
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    ) : (
-                      "Every selected vendor was emailed."
-                    )}
-                  </Alert>
+                  <div className="border-b border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 text-[14px] text-emerald-700 sm:px-6">
+                    <p className="font-medium">
+                      Sent to {outcome.sent} vendor{outcome.sent === 1 ? "" : "s"}
+                    </p>
+                    <p className="mt-0.5 text-slate-600">The vendors can now quote from their portal.</p>
+                  </div>
                 ) : null}
 
-                <RecipientsSection
-                  rfqId={rfqId}
-                  status={rfq.status}
-                  recipients={rfq.recipients}
-                  onDone={invalidate}
-                  canAddMore={isSent && deadlinePassed === false}
-                  adding={addingVendors}
-                  onAddMore={() => {
-                    setAddingVendors(true);
-                    setOutcome(null);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  onStopAdding={() => setAddingVendors(false)}
-                />
+                <WorkspaceSection
+                  id="rfq-recipients"
+                  index="03"
+                  title="Recipients"
+                  description={statusDescription(rfq.status) ?? "Responses from each vendor."}
+                  actions={
+                    isOpen && deadlinePassed === false ? (
+                      addingVendors ? (
+                        <button
+                          type="button"
+                          className="btn-secondary !py-1.5 !text-[14px]"
+                          onClick={() => setAddingVendors(false)}
+                        >
+                          Stop adding
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn-secondary !py-1.5 !text-[14px]"
+                          onClick={() => {
+                            setAddingVendors(true);
+                            setOutcome(null);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                        >
+                          <UserPlus className="size-4" aria-hidden />
+                          Send to more vendors
+                        </button>
+                      )
+                    ) : null
+                  }
+                >
+                  <RecipientsSection
+                    rfqId={rfqId}
+                    status={rfq.status}
+                    recipients={rfq.recipients}
+                    onDone={invalidate}
+                  />
+                </WorkspaceSection>
               </div>
 
-              <div className={cn("space-y-5", tab !== "audit" && "hidden")}>
-                <AuditTrailSection rfqId={rfqId} active={tab === "audit"} />
+              <div
+                role="tabpanel"
+                id="rfq-tab-panel-replies"
+                aria-labelledby="rfq-tab-replies"
+                className={cn(tab !== "replies" && "hidden")}
+              >
+                <WorkspaceSection
+                  index="04"
+                  title="Inbound replies"
+                  description="Email answers matched to this RFQ, as they arrive."
+                >
+                  <InboundRepliesSection rfqId={rfqId} />
+                </WorkspaceSection>
               </div>
 
-              <div className={cn("space-y-5", tab !== "replies" && "hidden")}>
-                <InboundRepliesSection rfqId={rfqId} />
-              </div>
-
-              <div className={cn("space-y-5", tab !== "negotiations" && "hidden")}>
-                <NegotiationsSection
-                  rfqId={rfqId}
-                  negotiations={negotiationThreads}
-                  loading={negotiations.isLoading}
-                  canCounter={canCounter}
-                  closed={isCancelled || rfq.status === "CLOSED"}
-                  deadlinePassed={deadlinePassed}
-                  submissionDeadline={rfq.submissionDeadline}
-                  onDone={invalidate}
-                  onStartCounter={() => {
-                    setTab("quotations");
-                    // The quotations panel is hidden until React applies the new
-                    // tab, so let it mount before scrolling to the list.
-                    window.setTimeout(() => {
-                      const reduced = window.matchMedia(
-                        "(prefers-reduced-motion: reduce)",
-                      ).matches;
-                      document
-                        .getElementById("rfq-quotations-list")
-                        ?.scrollIntoView({
-                          block: "start",
-                          behavior: reduced ? "auto" : "smooth",
-                        });
-                    }, 50);
-                  }}
-                />
-              </div>
-
-              <div className={cn("space-y-5", tab !== "quotations" && "hidden")}>
-                <div id="rfq-quotations-list">
+              <div
+                role="tabpanel"
+                id="rfq-tab-panel-quotations"
+                aria-labelledby="rfq-tab-quotations"
+                className={cn(tab !== "quotations" && "hidden")}
+              >
+                <WorkspaceSection
+                  id="rfq-quotations-list"
+                  index="05"
+                  title="Quotations"
+                  description="Current offers first, lowest total on top."
+                >
                   <QuotationsSection
                     rfqId={rfqId}
                     quotations={rfq.quotations}
                     canAward={canAward}
                     canCounter={canCounter}
-                    negotiatingQuotationIds={negotiatingQuotationIds}
-                    closed={isCancelled || rfq.status === "CLOSED"}
+                    openNegotiationCraneKeys={openNegotiationCraneKeys}
+                    agreedNegotiationCraneKeys={agreedNegotiationCraneKeys}
+                    closed={isCancelled || rfq.status === "FINALISED"}
                     deadlinePassed={deadlinePassed}
+                    submissionDeadline={rfq.submissionDeadline}
                     startDateTbc={rfq.startDateTbc}
                     defaultStartDate={rfq.requiredStartDate?.slice(0, 10) ?? ""}
                     onDone={invalidate}
                   />
-                </div>
+                </WorkspaceSection>
+              </div>
+
+              <div
+                role="tabpanel"
+                id="rfq-tab-panel-negotiations"
+                aria-labelledby="rfq-tab-negotiations"
+                className={cn(tab !== "negotiations" && "hidden")}
+              >
+                <WorkspaceSection
+                  index="06"
+                  title="Negotiations"
+                  description="Counter-offers, vendor replies and agreed terms."
+                >
+                  <NegotiationsSection
+                    rfqId={rfqId}
+                    negotiations={negotiationThreads}
+                    loading={negotiations.isLoading}
+                    canCounter={canCounter}
+                    closed={isCancelled || rfq.status === "FINALISED"}
+                    deadlinePassed={deadlinePassed}
+                    submissionDeadline={rfq.submissionDeadline}
+                    onDone={invalidate}
+                    onStartCounter={() => {
+                      setTab("quotations");
+                      window.setTimeout(() => {
+                        const reduced = window.matchMedia(
+                          "(prefers-reduced-motion: reduce)",
+                        ).matches;
+                        document
+                          .getElementById("rfq-quotations-list")
+                          ?.scrollIntoView({
+                            block: "start",
+                            behavior: reduced ? "auto" : "smooth",
+                          });
+                      }, 50);
+                    }}
+                  />
+                </WorkspaceSection>
+              </div>
+
+              <div
+                role="tabpanel"
+                id="rfq-tab-panel-audit"
+                aria-labelledby="rfq-tab-audit"
+                className={cn(tab !== "audit" && "hidden")}
+              >
+                <WorkspaceSection
+                  index="07"
+                  title="Audit trail"
+                  description="Every action on this RFQ, newest first."
+                >
+                  <AuditTrailSection rfqId={rfqId} active={tab === "audit"} />
+                </WorkspaceSection>
               </div>
             </div>
           </>
@@ -619,6 +755,7 @@ function InternalRfqDetailPage() {
       </div>
     </div>
   );
+
 }
 
 // --- summary ---------------------------------------------------------------
@@ -643,117 +780,6 @@ function requirementExtras(rfq: RfqView): Array<[string, string]> {
     ["Pincode", rfq.sitePincode],
   ];
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
-}
-
-/**
- * Where this RFQ stands and what to do about it: one headline, one button, and
- * four counters that double as shortcuts to the matching section.
- */
-function NextStepBanner({
-  rfqId,
-  status,
-  isDraft,
-  deadline,
-  deadlinePassed,
-  relative,
-  recipientCount,
-  responded,
-  quotationCount,
-  cancelReason,
-  onGoTo,
-}: {
-  rfqId: string;
-  status: RfqStatus;
-  isDraft: boolean;
-  deadline: string;
-  deadlinePassed: boolean;
-  relative: { label: string; tone: string } | null;
-  recipientCount: number;
-  responded: number;
-  quotationCount: number;
-  cancelReason: string | null;
-  onGoTo: (tab: DetailTab) => void;
-}) {
-  let title: string;
-  let body: string;
-  let dot = "bg-amber-500";
-  let action: { label: string; tab: DetailTab } | null = null;
-
-  if (status === "CANCELLED") {
-    title = "This RFQ was cancelled";
-    body = cancelReason ?? "No further action is needed.";
-    dot = "bg-slate-500";
-  } else if (status === "CLOSED") {
-    title = "Awarded";
-    body = "A quotation was awarded and every vendor has been told.";
-    dot = "bg-emerald-500";
-    action = { label: "View quotations", tab: "quotations" };
-  } else if (isDraft) {
-    title = "Ready to choose vendors";
-    body = deadlinePassed
-      ? "The deadline has passed. Edit the draft before sending."
-      : "Pick who should receive this RFQ, then send it.";
-    dot = deadlinePassed ? "bg-red-500" : "bg-amber-500";
-    action = { label: "Choose vendors", tab: "vendors" };
-  } else if (quotationCount > 0) {
-    title = `${quotationCount} quotation${quotationCount === 1 ? "" : "s"} ready to review`;
-    body = `${responded} of ${recipientCount} vendors have responded.`;
-    dot = "bg-emerald-500";
-    action = { label: "Review quotations", tab: "quotations" };
-  } else {
-    title = "Waiting for vendors to reply";
-    body = `${responded} of ${recipientCount} vendors have responded.`;
-    action = { label: "See vendors", tab: "vendors" };
-  }
-
-  const overdue = relative?.tone === "overdue";
-  const soon = relative?.tone === "soon";
-
-  return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink-800 bg-ink-900 px-5 py-4 shadow-sm">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className={cn("size-2.5 shrink-0 rounded-full", dot)} aria-hidden />
-          <div className="min-w-0">
-            <p className="text-[18px] font-semibold tracking-tight text-slate-900">{title}</p>
-            <p className="text-[15px] text-slate-500">{body}</p>
-            {status === "CANCELLED" ? null : (
-              <p
-                title={formatDeadlineExact(deadline)}
-                className={cn(
-                  "mt-0.5 text-[14px]",
-                  overdue
-                    ? "font-medium text-red-500"
-                    : soon
-                      ? "font-medium text-amber-500"
-                      : "text-slate-500",
-                )}
-              >
-                Deadline {formatDeadline(deadline)} · {relative?.label}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {isDraft ? (
-            <Link to="/app/rfqs/$rfqId/edit" params={{ rfqId }} className="btn-secondary px-3.5 py-2 text-[15px]">
-              Edit draft
-            </Link>
-          ) : null}
-          {action ? (
-            <button
-              type="button"
-              className="btn-primary px-4 py-2 text-[15px]"
-              onClick={() => onGoTo(action.tab)}
-            >
-              {action.label}
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-    </section>
-  );
 }
 
 /** Commercial terms: only what was filled in, collapsed until wanted. */
@@ -784,27 +810,30 @@ function CommercialTerms({ rfq }: { rfq: RfqView }) {
   const hasContact = Boolean(rfq.smlContactName || rfq.smlContactMobile || rfq.smlContactEmail);
 
   return (
-    <details className="card group overflow-hidden" open={filled.length > 0 && filled.length <= 4}>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3">
-        <span className="text-sm font-semibold text-slate-900">Commercial terms</span>
-        <span className="text-[14px] text-slate-500">
+    <details className="border-t border-ink-800" open={filled.length > 0 && filled.length <= 4}>
+      <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-5 sm:px-6 [&::-webkit-details-marker]:hidden">
+        <span className="flex items-baseline gap-2.5">
+          <span className="font-mono text-[13px] text-slate-500">02</span>
+          <span className="text-[15px] font-semibold text-white">Commercial terms</span>
+        </span>
+        <span className="text-[13px] text-slate-500">
           {filled.length === 0 ? "None specified" : `${filled.length} specified`}
         </span>
       </summary>
-      <div className="space-y-4 border-t border-ink-800 p-4">
+      <div className="space-y-4 border-t border-ink-800 px-4 py-5 sm:px-6">
         {filled.length > 0 ? (
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <FactGrid>
             {filled.map(([label, value]) => (
-              <ReadOnlyValue key={label} label={label} value={value} />
+              <Fact key={label} label={label} value={value} />
             ))}
-          </dl>
+          </FactGrid>
         ) : (
-          <p className="text-sm text-slate-500">No commercial terms were added to this RFQ.</p>
+          <p className="text-[14px] text-slate-500">No commercial terms were added to this RFQ.</p>
         )}
         {hasContact ? (
           <div className="border-t border-ink-800 pt-3">
-            <p className="text-xs font-medium text-slate-500">SML contact</p>
-            <p className="mt-0.5 text-sm text-slate-900">
+            <p className="enq-label">SML contact</p>
+            <p className="enq-value">
               {[rfq.smlContactName, rfq.smlContactMobile, rfq.smlContactEmail]
                 .filter(Boolean)
                 .join(" · ")}
@@ -813,8 +842,8 @@ function CommercialTerms({ rfq }: { rfq: RfqView }) {
         ) : null}
         {rfq.attachments.length > 0 ? (
           <div className="border-t border-ink-800 pt-3">
-            <p className="text-xs font-medium text-slate-500">Attachments</p>
-            <ul className="mt-1 space-y-0.5 text-sm text-slate-700">
+            <p className="enq-label">Attachments</p>
+            <ul className="mt-1 space-y-0.5 text-[14px] text-slate-700">
               {rfq.attachments.map((file) => (
                 <li key={file.id}>{file.fileName}</li>
               ))}
@@ -964,12 +993,6 @@ function describeAudit(
     }
     case "viewed":
       return { title: `${vendor} opened the RFQ`, tone: "neutral" };
-    case "decline":
-      return {
-        title: `${vendor} declined`,
-        detail: [asString(value.reason), asString(value.note)].filter(Boolean).join(" · ") || undefined,
-        tone: "bad",
-      };
     case "remind": {
       const ids = Array.isArray(value.vendorIds) ? (value.vendorIds as string[]) : [];
       return {
@@ -1030,18 +1053,15 @@ function AuditTrailSection({ rfqId, active }: { rfqId: string; active: boolean }
   } as const;
 
   return (
-    <Section
-      title="Audit trail"
-      description="Every action on this RFQ, newest first: who did it and when."
-    >
+    <>
       {audit.isLoading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
+        <div className="flex items-center gap-2 text-[14px] text-slate-500">
           <Spinner /> Loading the audit trail
         </div>
       ) : audit.error ? (
         <Alert title="Could not load the audit trail">{(audit.error as Error).message}</Alert>
       ) : events.length === 0 ? (
-        <p className="text-sm text-slate-500">Nothing has been recorded for this RFQ yet.</p>
+        <p className="text-[14px] text-slate-500">Nothing has been recorded for this RFQ yet.</p>
       ) : (
         <ol className="relative space-y-0 border-l border-ink-800 pl-6">
           {events.map((event) => {
@@ -1069,25 +1089,20 @@ function AuditTrailSection({ rfqId, active }: { rfqId: string; active: boolean }
           })}
         </ol>
       )}
-    </Section>
+    </>
   );
 }
 
 // --- actions ---------------------------------------------------------------
 
 /**
- * The RFQ's quiet actions.
- *
- * Sending is the only button on this screen that should look like a button, so
- * everything that changes an RFQ that has already gone out lives behind a menu,
- * each with its own confirmation. A draft gets "Edit draft" instead of "Extend
- * deadline": a deadline that has not been promised to anyone is edited, not
- * extended.
+ * The RFQ's page-level actions. A draft gets an explicit edit button; the rest
+ * stay behind one menu so the header remains a quiet place to start reading.
  */
 function RfqHeaderActions({
   rfqId,
   isDraft,
-  isSent,
+  isOpen,
   isCancelled,
   onCancel,
   onExtend,
@@ -1095,86 +1110,49 @@ function RfqHeaderActions({
 }: {
   rfqId: string;
   isDraft: boolean;
-  isSent: boolean;
+  isOpen: boolean;
   isCancelled: boolean;
   onCancel: () => void;
   onExtend: () => void;
   onAudit: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const menu = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: MouseEvent) => {
-      if (!menu.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  const quiet =
-    "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[15px] font-medium text-slate-500 transition-colors hover:bg-ink-850 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
-
   return (
-    <div className="flex flex-wrap items-center justify-end gap-0.5">
+    <div className="flex items-center gap-2">
       {isDraft ? (
-        <Link to="/app/rfqs/$rfqId/edit" params={{ rfqId }} className={quiet}>
+        <Link
+          to="/app/rfqs/$rfqId/edit"
+          params={{ rfqId }}
+          className="btn-secondary !py-1.5 !text-[14px]"
+        >
+          <Pencil className="size-4" aria-hidden />
           Edit draft
         </Link>
       ) : null}
-
-      {isSent ? (
-        <button type="button" className={quiet} onClick={onExtend}>
-          <CalendarClock className="size-3.5" aria-hidden />
-          Extend deadline
-        </button>
-      ) : null}
-
-      <button type="button" className={quiet} onClick={onAudit}>
-        Audit trail
-      </button>
-
-      {isCancelled ? null : (
-        <div ref={menu} className="relative">
-          <button
-            type="button"
-            className={quiet}
-            aria-label="More RFQ actions"
-            aria-haspopup="menu"
-            aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
-          >
-            <MoreHorizontal className="size-4" aria-hidden />
-          </button>
-          {open ? (
-            <div
-              role="menu"
-              aria-label="RFQ actions"
-              className="absolute right-0 z-30 mt-1 w-44 rounded-lg border border-ink-800 bg-ink-900 p-1 shadow-xl"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[15px] text-red-500 transition-colors hover:bg-red-500/10"
-                onClick={() => {
-                  setOpen(false);
-                  onCancel();
-                }}
-              >
-                Cancel RFQ
-              </button>
-            </div>
-          ) : null}
-        </div>
-      )}
+      <Menu
+        label="RFQ actions"
+        items={[
+          ...(isOpen
+            ? [
+                {
+                  label: "Extend deadline",
+                  icon: <CalendarClock className="size-4" aria-hidden />,
+                  onSelect: onExtend,
+                },
+              ]
+            : []),
+          { label: "Audit trail", onSelect: onAudit },
+          ...(isCancelled
+            ? []
+            : [
+                {
+                  label: "Cancel RFQ",
+                  icon: <X className="size-4" aria-hidden />,
+                  tone: "danger" as const,
+                  onSelect: onCancel,
+                },
+              ]),
+        ]}
+      />
     </div>
   );
 }
@@ -1189,42 +1167,48 @@ function ExtendDeadlineForm({ rfqId, onDone }: { rfqId: string; onDone: () => vo
   });
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-      <p className="text-xs text-slate-600">
-        Pending recipients are emailed about the new deadline. Only a later date is
-        accepted — to move a deadline forward in time, cancel the RFQ instead.
+    <form
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        extend.mutate();
+      }}
+    >
+      <p className="rounded-lg border border-ink-800 bg-ink-950 px-3 py-2.5 text-[14px] leading-5 text-slate-500">
+        Only a later date is accepted. To move a deadline forward, cancel the RFQ instead.
       </p>
-      <form
-        className="mt-3 space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          extend.mutate();
-        }}
-      >
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="New deadline" htmlFor="extend-deadline" required>
-            <TextInput
-              id="extend-deadline"
-              type="datetime-local"
-              value={deadline}
-              onChange={setDeadline}
-            />
-          </Field>
-          <Field label="Reason" htmlFor="extend-reason" hint="Included in the email.">
-            <TextInput id="extend-reason" value={reason} onChange={setReason} />
-          </Field>
-        </div>
-        {extend.isError ? <Alert title="Not extended">{(extend.error as Error).message}</Alert> : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="New deadline" htmlFor="extend-deadline" required>
+          <TextInput
+            id="extend-deadline"
+            type="datetime-local"
+            value={deadline}
+            onChange={setDeadline}
+          />
+        </Field>
+        <Field label="Reason" htmlFor="extend-reason" hint="Included in the email.">
+          <TextInput id="extend-reason" value={reason} onChange={setReason} />
+        </Field>
+      </div>
+      {extend.isError ? <Alert title="Not extended">{(extend.error as Error).message}</Alert> : null}
+      <div className="flex items-center justify-end gap-2 border-t border-ink-800 pt-4">
+        <button
+          type="button"
+          className="btn-secondary !py-2 !text-[14px]"
+          onClick={onDone}
+        >
+          Keep current deadline
+        </button>
         <button
           type="submit"
-          className="btn-primary px-4 py-2 text-sm"
+          className="btn-primary !py-2 !text-[14px]"
           disabled={extend.isPending || deadline === ""}
         >
           {extend.isPending ? <Spinner /> : null}
           Extend and notify
         </button>
-      </form>
-    </div>
+      </div>
+    </form>
   );
 }
 
@@ -1237,41 +1221,46 @@ function CancelForm({ rfqId, onDone }: { rfqId: string; onDone: () => void }) {
   });
 
   return (
-    <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-      <p className="text-xs text-red-800">
-        Cancelling tells every recipient who has not yet declined. This is recorded and
-        cannot be undone.
+    <form
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        cancel.mutate();
+      }}
+    >
+      <p className="rounded-lg border border-red-500/25 bg-red-500/[0.06] px-3 py-2.5 text-[14px] leading-5 text-red-700">
+        Cancelling tells every recipient. This is recorded and cannot be undone.
       </p>
-      <form
-        className="mt-3 space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          cancel.mutate();
-        }}
-      >
-        <Field label="Reason" htmlFor="cancel-reason" required>
-          <TextArea id="cancel-reason" value={reason} onChange={setReason} />
-        </Field>
-        {cancel.isError ? <Alert title="Not cancelled">{(cancel.error as Error).message}</Alert> : null}
+      <Field label="Reason" htmlFor="cancel-reason" required>
+        <TextArea id="cancel-reason" value={reason} onChange={setReason} rows={3} />
+      </Field>
+      {cancel.isError ? <Alert title="Not cancelled">{(cancel.error as Error).message}</Alert> : null}
+      <div className="flex items-center justify-end gap-2 border-t border-ink-800 pt-4">
+        <button
+          type="button"
+          className="btn-secondary !py-2 !text-[14px]"
+          onClick={onDone}
+        >
+          Keep RFQ
+        </button>
         <button
           type="submit"
-          className="btn-primary px-4 py-2 text-sm"
+          className="btn-primary !py-2 !text-[14px]"
           disabled={cancel.isPending || reason.trim().length < 3}
         >
           {cancel.isPending ? <Spinner /> : null}
           Cancel this RFQ
         </button>
-      </form>
-    </div>
+      </div>
+    </form>
   );
 }
 
 // --- recipients and quotations --------------------------------------------
 
 /**
- * Delivery and response read as a dot and its word. Colour never carries the
- * meaning on its own, which matters on a screen where red means "this vendor was
- * never reached" and amber means "still waiting".
+ * A response reads as a dot and its word. Colour never carries the meaning on
+ * its own — the label is always present.
  */
 function ToneWord({ tone, label }: { tone: { dot: string; text: string }; label: string }) {
   return (
@@ -1282,18 +1271,11 @@ function ToneWord({ tone, label }: { tone: { dot: string; text: string }; label:
   );
 }
 
-const DELIVERY_TONES: Record<string, { dot: string; text: string }> = {
-  SENT: { dot: "bg-emerald-500", text: "text-emerald-600" },
-  QUEUED: { dot: "bg-amber-500", text: "text-amber-600" },
-  FAILED: { dot: "bg-red-500", text: "text-red-600" },
-};
-
 const RESPONSE_TONES: Record<string, { dot: string; text: string }> = {
   QUOTED: { dot: "bg-emerald-500", text: "text-emerald-600" },
   PENDING: { dot: "bg-amber-500", text: "text-amber-600" },
-  DECLINED: { dot: "bg-red-500", text: "text-red-600" },
   EXPIRED: { dot: "bg-slate-500", text: "text-slate-500" },
-  FINALISED: { dot: "bg-slate-500", text: "text-slate-500" },
+  CLOSED: { dot: "bg-slate-500", text: "text-slate-500" },
 };
 
 const NEUTRAL_TONE = { dot: "bg-slate-500", text: "text-slate-500" };
@@ -1301,28 +1283,19 @@ const NEUTRAL_TONE = { dot: "bg-slate-500", text: "text-slate-500" };
 /**
  * Who has the RFQ, and what has come back.
  *
- * This is the tracking half of the Vendors tab. It is only about delivery and
- * response: the commercial comparison lives under Quotations, so nothing here
- * repeats a rate.
+ * This is the tracking half of the Vendors tab. It is only about responses: the
+ * commercial comparison lives under Quotations, so nothing here repeats a rate.
  */
 function RecipientsSection({
   rfqId,
   status,
   recipients,
   onDone,
-  canAddMore,
-  adding,
-  onAddMore,
-  onStopAdding,
 }: {
   rfqId: string;
   status: string;
   recipients: RfqRecipient[];
   onDone: () => void;
-  canAddMore: boolean;
-  adding: boolean;
-  onAddMore: () => void;
-  onStopAdding: () => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -1340,37 +1313,13 @@ function RecipientsSection({
   const pending = recipients.filter((recipient) => recipient.responseStatus === "PENDING");
 
   // A cancelled RFQ has nothing to chase, and the backend refuses the call
-  // outright; a closed one has already been awarded. Offering the button would
+  // outright; a finalised one has already been awarded. Offering the button would
   // only produce an error (or a pointless mail), so it is removed rather than
   // left to fail.
-  const remindersOff = status === "CANCELLED" || status === "CLOSED";
+  const remindersOff = status === "CANCELLED" || status === "FINALISED";
 
   return (
-    <Section
-      id="rfq-recipients"
-      title="Recipients"
-      description={
-        status === "CANCELLED"
-          ? "Delivery and response status per vendor. This RFQ was cancelled, so reminders are switched off."
-          : status === "CLOSED"
-            ? "Delivery and response status per vendor. This RFQ is closed, so reminders are switched off."
-            : "Delivery and response status per vendor. A failed delivery means the vendor was never reached."
-      }
-      actions={
-        canAddMore ? (
-          adding ? (
-            <button type="button" className="btn-secondary px-3 py-1.5 text-[15px]" onClick={onStopAdding}>
-              Stop adding
-            </button>
-          ) : (
-            <button type="button" className="btn-secondary px-3 py-1.5 text-[15px]" onClick={onAddMore}>
-              <UserPlus className="size-3.5" aria-hidden />
-              Send to more vendors
-            </button>
-          )
-        ) : null
-      }
-    >
+    <>
       {recipients.length === 0 ? (
         <p className="text-sm text-slate-500">
           Nobody has been sent this RFQ yet. Pick vendors above and send.
@@ -1389,7 +1338,7 @@ function RecipientsSection({
                 Remind all pending ({pending.length})
               </button>
               {remindAll.isError ? (
-                <span className="text-xs text-red-600">{(remindAll.error as Error).message}</span>
+                <span className="text-[13px] text-red-600">{(remindAll.error as Error).message}</span>
               ) : null}
             </div>
           ) : null}
@@ -1399,7 +1348,6 @@ function RecipientsSection({
               <THead>
                 <tr>
                   <TH>Vendor</TH>
-                  <TH>Email</TH>
                   <TH>Response</TH>
                   <TH>First viewed</TH>
                   <TH>Reminders</TH>
@@ -1417,7 +1365,7 @@ function RecipientsSection({
                       >
                         {recipient.vendorName}
                       </Link>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="mt-0.5 text-[13px] text-slate-500">
                         {recipient.emails.length > 0
                           ? recipient.emails.join(", ")
                           : "No email on file"}
@@ -1425,38 +1373,19 @@ function RecipientsSection({
                     </TD>
                     <TD>
                       <ToneWord
-                        tone={DELIVERY_TONES[recipient.emailDeliveryStatus] ?? NEUTRAL_TONE}
-                        label={DELIVERY_LABELS[recipient.emailDeliveryStatus] ?? recipient.emailDeliveryStatus}
-                      />
-                      {recipient.emailDeliveryError ? (
-                        <p className="mt-1 text-[14px] text-red-600">
-                          {recipient.emailDeliveryError}
-                        </p>
-                      ) : null}
-                    </TD>
-                    <TD>
-                      <ToneWord
                         tone={RESPONSE_TONES[recipient.responseStatus] ?? NEUTRAL_TONE}
                         label={RESPONSE_LABELS[recipient.responseStatus] ?? recipient.responseStatus}
                       />
-                      {recipient.responseStatus === "DECLINED" ? (
-                        <div className="mt-1 text-xs text-slate-500">
-                          {recipient.declineReason ? <p>{recipient.declineReason}</p> : null}
-                          {recipient.declineNote ? (
-                            <p className="mt-0.5 whitespace-pre-line">{recipient.declineNote}</p>
-                          ) : null}
-                        </div>
-                      ) : null}
                       {recipient.respondedAt ? (
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-[13px] text-slate-500">
                           {formatDate(recipient.respondedAt)}
                         </p>
                       ) : null}
                     </TD>
-                    <TD className="text-xs text-slate-600">
+                    <TD className="text-[13px] text-slate-600">
                       {recipient.firstViewedAt ? formatDate(recipient.firstViewedAt) : "Not opened"}
                     </TD>
-                    <TD className="text-xs text-slate-600">
+                    <TD className="text-[13px] text-slate-600">
                       <span className="tabular-nums">{recipient.reminderCount}</span>
                       {recipient.lastReminderAt ? (
                         <p className="text-slate-500">Last {formatDate(recipient.lastReminderAt)}</p>
@@ -1466,7 +1395,7 @@ function RecipientsSection({
                       {!remindersOff && recipient.responseStatus === "PENDING" ? (
                         <button
                           type="button"
-                          className="btn-secondary px-2.5 py-1.5 text-xs"
+                          className="btn-secondary px-2.5 py-1.5 text-[13px]"
                           onClick={() => {
                             setBusy(recipient.recipientId);
                             remind.mutate(recipient.recipientId);
@@ -1485,7 +1414,7 @@ function RecipientsSection({
           </div>
         </>
       )}
-    </Section>
+    </>
   );
 }
 
@@ -1498,90 +1427,84 @@ function InboundRepliesSection({ rfqId }: { rfqId: string }) {
   const pending = replies.data?.replies.filter((reply) => reply.status === "PENDING").length ?? 0;
 
   return (
-    <Section
-      title="Inbound replies"
-      description="Every email reply for this RFQ is shown here as it arrives."
-    >
+    <>
       {replies.isLoading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
+        <div className="flex items-center gap-2 text-[14px] text-slate-500">
           <Spinner /> Loading replies
         </div>
       ) : replies.error ? (
         <Alert tone="error">{(replies.error as Error).message}</Alert>
       ) : (replies.data?.replies.length ?? 0) === 0 ? (
-        <p className="text-sm text-slate-500">
-          No replies yet. Email answers from the invited vendors appear here once they are
-          matched to this RFQ.
+        <p className="text-[14px] text-slate-500">
+          No replies yet. Email answers from the invited vendors appear here once they are matched to
+          this RFQ.
         </p>
       ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center gap-3">
             <Badge tone={pending > 0 ? "amber" : "neutral"}>{pending} pending</Badge>
-            <span className="text-xs text-slate-500">
+            <span className="text-[13px] text-slate-500">
               {replies.data?.replies.length} repl
               {(replies.data?.replies.length ?? 0) === 1 ? "y" : "ies"} in this conversation
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="divide-y divide-ink-800 border-y border-ink-800">
             {replies.data?.replies.map((reply) => (
-              <article key={reply.id} className="overflow-hidden rounded-lg border border-slate-200">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+              <article key={reply.id} className="py-4 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-800">
+                    <p className="text-[15px] font-medium text-slate-900">
                       {reply.vendor?.name ?? reply.fromAddress}
                     </p>
-                    <p className="text-xs text-slate-500">
-                      {reply.subject ?? "No subject"} ·{" "}
-                      Email ·{" "}
+                    <p className="mt-0.5 text-[13px] text-slate-500">
+                      {reply.subject ?? "No subject"} · Email ·{" "}
                       {new Date(reply.receivedAt).toLocaleString("en-IN")}
                     </p>
                   </div>
                   <StatusBadge status={reply.status} />
                 </div>
-                <div className="space-y-3 px-4 py-3">
-                  <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800">
-                    {reply.bodyText}
-                  </pre>
-                  <dl className="grid gap-3 border-t border-ink-800 pt-3 sm:grid-cols-3">
-                    <ReadOnlyValue
-                      label="Quoted rate"
-                      value={
-                        reply.parsedRentalRate === null
-                          ? "—"
-                          : `${reply.parsedRentalRate.toLocaleString("en-IN")} ${
-                              reply.parsedRateBasis?.replaceAll("_", " ").toLowerCase() ?? ""
-                            }`
-                      }
-                    />
-                    <ReadOnlyValue
-                      label="Validity"
-                      value={
-                        reply.parsedValidityDate
-                          ? new Date(reply.parsedValidityDate).toLocaleDateString("en-IN")
-                          : "—"
-                      }
-                    />
-                    <ReadOnlyValue
-                      label="Crane"
-                      value={reply.crane?.serialRegistrationNo ?? "Not matched"}
-                    />
-                  </dl>
-                  {reply.parseNote ? (
-                    <p className="text-xs text-amber-700">{reply.parseNote}</p>
-                  ) : null}
-                  {reply.convertedQuotationId ? (
-                    <p className="text-xs text-emerald-700">
-                      Converted to quotation {reply.convertedQuotationId.slice(0, 8)}.
-                    </p>
-                  ) : null}
-                </div>
+                <pre className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap font-sans text-[14px] leading-6 text-slate-700">
+                  {reply.bodyText}
+                </pre>
+                <FactGrid className="mt-3 sm:grid-cols-3 lg:grid-cols-3">
+                  <Fact
+                    label="Quoted rate"
+                    value={
+                      reply.parsedRentalRate === null
+                        ? "—"
+                        : `${reply.parsedRentalRate.toLocaleString("en-IN")} ${
+                            reply.parsedRateBasis?.replaceAll("_", " ").toLowerCase() ?? ""
+                          }`
+                    }
+                  />
+                  <Fact
+                    label="Validity"
+                    value={
+                      reply.parsedValidityDate
+                        ? new Date(reply.parsedValidityDate).toLocaleDateString("en-IN")
+                        : "—"
+                    }
+                  />
+                  <Fact
+                    label="Crane"
+                    value={reply.crane?.serialRegistrationNo ?? "Not matched"}
+                  />
+                </FactGrid>
+                {reply.parseNote ? (
+                  <p className="mt-2 text-[13px] text-amber-700">{reply.parseNote}</p>
+                ) : null}
+                {reply.convertedQuotationId ? (
+                  <p className="mt-2 text-[13px] text-emerald-700">
+                    Converted to quotation {reply.convertedQuotationId.slice(0, 8)}.
+                  </p>
+                ) : null}
               </article>
             ))}
           </div>
-        </>
+        </div>
       )}
-    </Section>
+    </>
   );
 }
 
@@ -1611,9 +1534,11 @@ function QuotationsSection({
   quotations,
   canAward,
   canCounter,
-  negotiatingQuotationIds,
+  openNegotiationCraneKeys,
+  agreedNegotiationCraneKeys,
   closed,
   deadlinePassed,
+  submissionDeadline,
   startDateTbc,
   defaultStartDate,
   onDone,
@@ -1622,15 +1547,19 @@ function QuotationsSection({
   quotations: ReceivedQuotation[];
   canAward: boolean;
   canCounter: boolean;
-  negotiatingQuotationIds: Set<string>;
+  openNegotiationCraneKeys: Set<string>;
+  agreedNegotiationCraneKeys: Set<string>;
   closed: boolean;
   deadlinePassed: boolean;
+  submissionDeadline: string;
   startDateTbc: boolean;
   defaultStartDate: string;
   onDone: () => void;
 }) {
   const [awarding, setAwarding] = useState<ReceivedQuotation | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [blockedToast, setBlockedToast] = useState<string | null>(null);
+  const closeBlockedToast = useCallback(() => setBlockedToast(null), []);
 
   // Current offers first, cheapest on top; superseded versions sink to the end.
   const sorted = [...quotations].sort((left, right) => {
@@ -1638,39 +1567,65 @@ function QuotationsSection({
     return left.totalQuotedValue - right.totalQuotedValue;
   });
   const current = sorted.filter((quotation) => quotation.isLatest);
-  const lowestId =
-    current.length > 1 ? current[0]?.quotationId : null;
+  const lowestId = current.length > 1 ? current[0]?.quotationId : null;
   const superseded = sorted.filter((quotation) => !quotation.isLatest);
 
   const renderActions = (quotation: ReceivedQuotation) => {
     const awardable = quotation.isLatest && quotation.status === "SUBMITTED";
+    const key = `${quotation.vendorId}:${quotation.craneId}`;
+    const openNegotiation = openNegotiationCraneKeys.has(key);
+    const agreedNegotiation = agreedNegotiationCraneKeys.has(key);
+    const awardBlockedReason = !awardable
+      ? "Only the latest Submitted version can be awarded"
+      : openNegotiation
+        ? "Resolve the open negotiation in the Negotiations tab before awarding"
+        : null;
     return (
       <>
         {canCounter && !closed && !deadlinePassed ? (
           <CounterButton
             rfqId={rfqId}
             quotation={quotation}
-            disabled={!awardable || negotiatingQuotationIds.has(quotation.quotationId)}
+            submissionDeadline={submissionDeadline}
+            disabled={!awardable || openNegotiation || agreedNegotiation}
             disabledReason={
-              negotiatingQuotationIds.has(quotation.quotationId)
-                ? "This quotation already has an open negotiation — respond in Negotiations above"
-                : undefined
+              openNegotiation
+                ? "This crane already has an open negotiation — respond in the Negotiations tab"
+                : agreedNegotiation
+                  ? "Terms were agreed in the Negotiations tab — award the agreed quotation instead"
+                  : undefined
             }
-            onDone={onDone}
+            onBlocked={(reason) => {
+              setNotice(null);
+              setBlockedToast(reason);
+            }}
+            onDone={() => {
+              setBlockedToast(null);
+              onDone();
+            }}
           />
         ) : null}
         {canAward && !closed ? (
           <button
             type="button"
-            className="btn-primary px-4 py-2 text-[15px]"
-            disabled={!awardable}
-            title={awardable ? undefined : "Only the latest Submitted version can be awarded"}
+            className={cn(
+              "btn-primary !py-2 !text-[14px]",
+              awardBlockedReason && "cursor-not-allowed opacity-50",
+            )}
+            aria-disabled={Boolean(awardBlockedReason)}
+            title={awardBlockedReason ? `Blocked — ${awardBlockedReason}` : undefined}
             onClick={() => {
+              if (awardBlockedReason) {
+                setNotice(null);
+                setBlockedToast(awardBlockedReason);
+                return;
+              }
               setNotice(null);
+              setBlockedToast(null);
               setAwarding(quotation);
             }}
           >
-            Award this quotation
+            Award quotation
           </button>
         ) : null}
       </>
@@ -1686,22 +1641,18 @@ function QuotationsSection({
       ) : null}
 
       {quotations.length === 0 ? (
-        <div className="card px-6 py-12 text-center">
-          <p className="text-[16px] font-medium text-slate-900">No quotations yet</p>
-          <p className="mt-1 text-sm text-slate-500">
+        <div className="border-y border-ink-800 py-8 text-center">
+          <p className="text-[16px] font-medium text-white">No quotations yet</p>
+          <p className="mt-1 text-[14px] text-slate-500">
             They appear here as vendors submit them.
           </p>
         </div>
       ) : (
-        <>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[17px] font-semibold text-slate-900">
-              {current.length} quotation{current.length === 1 ? "" : "s"}
-              <span className="ml-2 text-[14px] font-normal text-slate-500">
-                {closed ? "This RFQ is finalised." : "Lowest total first."}
-              </span>
-            </h2>
-          </div>
+        <div className="space-y-3">
+          <p className="text-[13px] text-slate-500">
+            {current.length} current quotation{current.length === 1 ? "" : "s"} ·{" "}
+            {closed ? "This RFQ is finalised." : "Lowest total first."}
+          </p>
 
           {current.length > 0 ? (
             <QuoteComparisonTable
@@ -1713,15 +1664,15 @@ function QuotationsSection({
           ) : null}
 
           {superseded.length > 0 ? (
-            <details className="group">
-              <summary className="cursor-pointer text-[14px] font-medium text-slate-500 hover:text-slate-900">
+            <details className="group border-t border-ink-800 pt-3">
+              <summary className="cursor-pointer text-[14px] font-medium text-slate-500 hover:text-white">
                 Superseded versions ({superseded.length})
                 <span className="ml-2 text-[13px] font-normal text-slate-500">
                   Older quotes kept for the record — only the latest version can be countered or
                   awarded.
                 </span>
               </summary>
-              <div className="mt-2">
+              <div className="mt-3">
                 <QuoteComparisonTable
                   quotations={superseded}
                   lowestId={null}
@@ -1732,8 +1683,16 @@ function QuotationsSection({
               </div>
             </details>
           ) : null}
-        </>
+        </div>
       )}
+
+      {blockedToast ? (
+        <Toast
+          title="Action blocked"
+          message={blockedToast}
+          onClose={closeBlockedToast}
+        />
+      ) : null}
 
       {awarding ? (
         <AwardDialog
@@ -1744,6 +1703,7 @@ function QuotationsSection({
           onClose={() => setAwarding(null)}
           onDone={(message) => {
             setAwarding(null);
+            setBlockedToast(null);
             setNotice(message);
             onDone();
           }}
@@ -1754,9 +1714,9 @@ function QuotationsSection({
 }
 
 /**
- * Awarding is final, so it gets its own confirmation instead of a form wedged
- * into a table cell. Rendered inside the page (not a portal) so it follows this
- * screen's light/dark choice.
+ * Awarding is final, so it gets its own dialog rather than a form wedged into
+ * a table cell. The shared shell keeps focus in the dialog and makes Escape and
+ * the backdrop behave the same as every other action on this screen.
  */
 function AwardDialog({
   rfqId,
@@ -1777,14 +1737,6 @@ function AwardDialog({
   const [startDate, setStartDate] = useState(startDateTbc ? defaultStartDate : "");
   const [endDate, setEndDate] = useState("");
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const award = useMutation({
     mutationFn: () =>
       awardQuotation(rfqId, quotation.quotationId, {
@@ -1794,9 +1746,9 @@ function AwardDialog({
     onSuccess: (result) => {
       const detail = result.result.partial
         ? `Partial award (${result.result.awardedCount} of ${result.result.quantity}); the other quotations stay open.`
-        : `${result.result.notAwardedCount} other quotation(s) marked Not Awarded and the RFQ finalised.`;
+        : `${result.result.rejectedCount} other quotation(s) marked Rejected and the RFQ finalised.`;
       onDone(
-        `${detail} ${result.result.notifiedAwarded} award email(s) and ${result.result.notifiedNotAwarded} not-awarded email(s) sent.`,
+        `${detail} ${result.result.notifiedAwarded} award email(s) and ${result.result.notifiedRejected} rejection email(s) sent.`,
       );
     },
   });
@@ -1804,72 +1756,35 @@ function AwardDialog({
   const datesMissing = startDateTbc && (startDate === "" || endDate === "");
 
   return (
-    <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="award-title"
-        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-ink-800 bg-ink-900 shadow-2xl sm:max-w-lg sm:rounded-2xl"
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-ink-800 px-6 py-4">
-          <div className="min-w-0">
-            <h2 id="award-title" className="text-[18px] font-semibold text-slate-900">
-              Award to {quotation.vendorName}
-            </h2>
-            <p className="mt-0.5 text-[14px] text-slate-500">
-              {quotation.craneDescription} · ₹{money(quotation.totalQuotedValue)}{" "}
-              {quotation.taxBasis === "INCLUSIVE_OF_GST" ? "incl. GST" : "excl. GST"}
-            </p>
-          </div>
+      title={
+        <span className="block">
+          <span className="block font-mono text-[13px] font-medium tracking-[0.12em] text-slate-500 uppercase">
+            Final decision
+          </span>
+          <span className="enq-serif mt-1 block text-[22px] leading-tight font-semibold text-white">
+            Award to {quotation.vendorName}
+          </span>
+        </span>
+      }
+      description={`${quotation.craneDescription} · ₹${money(quotation.totalQuotedValue)} ${quotation.taxBasis === "INCLUSIVE_OF_GST" ? "incl. GST" : "excl. GST"}`}
+      className="sm:max-w-[620px]"
+      footer={
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
-            aria-label="Close"
+            className="btn-secondary !py-2 !text-[14px]"
             onClick={onClose}
-            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink-800 bg-ink-850 text-slate-500 hover:text-slate-900"
           >
-            <X className="size-4" aria-hidden />
-          </button>
-        </div>
-
-        <div className="space-y-4 overflow-y-auto px-6 py-5">
-          <ul className="space-y-1.5 text-[15px] text-slate-600">
-            <li>• Reserves the crane for the requirement window</li>
-            <li>• Emails the vendor about the award</li>
-            <li>• Other quotations stay open until the full quantity is awarded</li>
-          </ul>
-
-          {startDateTbc ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Reservation start" htmlFor="award-start" required>
-                <TextInput id="award-start" type="date" value={startDate} onChange={setStartDate} />
-              </Field>
-              <Field label="Reservation end" htmlFor="award-end" required>
-                <TextInput id="award-end" type="date" value={endDate} onChange={setEndDate} />
-              </Field>
-            </div>
-          ) : null}
-
-          <Field label="Remarks" htmlFor="award-reason" hint="Optional. Included in the emails.">
-            <TextArea id="award-reason" value={reason} onChange={setReason} rows={2} />
-          </Field>
-
-          {award.isError ? (
-            <Alert title="Not awarded">{(award.error as Error).message}</Alert>
-          ) : null}
-        </div>
-
-        <div className="flex items-center justify-end gap-2 border-t border-ink-800 bg-ink-850 px-6 py-3">
-          <button type="button" className="btn-secondary px-4 py-2 text-[15px]" onClick={onClose}>
             Cancel
           </button>
           <button
             type="button"
-            className="btn-primary px-4 py-2 text-[15px]"
+            className="btn-primary !py-2 !text-[14px]"
             onClick={() => award.mutate()}
             disabled={award.isPending || datesMissing}
           >
@@ -1877,7 +1792,34 @@ function AwardDialog({
             Confirm award
           </button>
         </div>
+      }
+    >
+      <div className="space-y-4">
+        <ul className="space-y-1.5 text-[14px] leading-5 text-slate-500">
+          <li>• Reserves the crane for the requirement window.</li>
+          <li>• Emails the vendor about the award.</li>
+          <li>• Other quotations stay open until the full quantity is awarded.</li>
+        </ul>
+
+        {startDateTbc ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Reservation start" htmlFor="award-start" required>
+              <TextInput id="award-start" type="date" value={startDate} onChange={setStartDate} />
+            </Field>
+            <Field label="Reservation end" htmlFor="award-end" required>
+              <TextInput id="award-end" type="date" value={endDate} onChange={setEndDate} />
+            </Field>
+          </div>
+        ) : null}
+
+        <Field label="Remarks" htmlFor="award-reason" hint="Optional. Included in the emails.">
+          <TextArea id="award-reason" value={reason} onChange={setReason} rows={2} />
+        </Field>
+
+        {award.isError ? (
+          <Alert title="Award failed">{(award.error as Error).message}</Alert>
+        ) : null}
       </div>
-    </div>
+    </Dialog>
   );
 }

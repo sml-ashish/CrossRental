@@ -1,10 +1,18 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  CalendarDays,
+  Check,
   ChevronDown,
+  CircleAlert,
+  CircleCheck,
   Compass,
+  FileText,
+  Inbox,
+  Layers,
   ListPlus,
+  MapPin,
   Pencil,
   Plus,
   TriangleAlert,
@@ -13,40 +21,47 @@ import {
 import {
   cancelLine,
   createRfqFromLine,
+  ENQUIRY_STATUS_LABELS,
   getEnquiry,
   LINE_STATUS_TONES,
+  LINE_STEPS,
   lineStatusOf,
   type EnquiryDetail,
   type EnquiryLine,
+  type EnquiryOverallStatus,
 } from "@/lib/enquiries";
 import { getBookingCalendar, type CalendarCrane } from "@/lib/calendar";
 import { listRfqs } from "@/lib/rfqs";
 import { classifyRange } from "@/lib/availability";
 import {
   addDays,
+  enquiryOverview,
   formatLongDate,
-  liftSummary,
   lineActions,
-  lineFacts,
+  lineKeyFacts,
   lineRfqFacts,
   lineShort,
   lineStage,
+  lineTags,
   lineTitle,
-  lineUrgency,
   lineWindow,
   plural,
   requirementGroups,
   rfqSentence,
   siteCity,
+  siteLine,
   summariseRfqs,
   todayDay,
+  type EnquiryOverview,
   type LineActionDescriptor,
   type LineRfqSummary,
 } from "@/lib/enquiryDetail";
+import { formatDateTime } from "@/lib/format";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { EnquiryBulkLines } from "@/components/enquiry-bulk-lines";
 import { Alert } from "@/components/ui/alert";
+import { Dialog } from "@/components/ui/dialog";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { RfqFieldsScreen } from "@/components/rfq-fields-screen";
 import type { RfqLineFieldKey } from "@/lib/rfqLineFields";
@@ -55,6 +70,7 @@ import { Menu } from "@/components/ui/menu";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTheme } from "@/lib/theme";
+import { enquiryPageClass } from "@/lib/enquiryLayout";
 
 /**
  * Enquiry detail (P1).
@@ -86,7 +102,7 @@ function discoverySearch(enquiry: EnquiryDetail, line: EnquiryLine) {
   };
 }
 
-function availabilitySearch(enquiry: EnquiryDetail, line: EnquiryLine) {
+function availabilitySearch(line: EnquiryLine) {
   const window = lineWindow(line);
   const from = window?.from ?? todayDay();
   return {
@@ -94,7 +110,6 @@ function availabilitySearch(enquiry: EnquiryDetail, line: EnquiryLine) {
     to: window?.to ?? addDays(from, 29),
     ...(line.craneTypeCode ? { type: line.craneTypeCode } : {}),
     ...(line.capacityT !== null ? { min: line.capacityT } : {}),
-    ...(enquiry.siteStateCode ? { state: enquiry.siteStateCode } : {}),
   };
 }
 
@@ -253,17 +268,19 @@ export function EnquiryDetailPage() {
 
   const data = enquiry.data.enquiry;
   const city = siteCity(data);
+  const overview = enquiryOverview(data, rfqRows);
+  const cancelTarget = data.lines.find((line) => line.id === cancelFor) ?? null;
 
   return (
-    <div className={pageClass(theme)}>
+    <div className={enquiryPageClass(theme)}>
       {/* ------------------------------------------------ slim header */}
-      <header className="border-b border-ink-800 bg-ink-900 px-4 py-3 sm:px-6">
+      <header className="pb-4">
         <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-3">
           <PageBackButton className="text-slate-400 hover:text-white" />
           <Link
             to="/app/enquiries/$enquiryId/edit"
             params={{ enquiryId: data.id }}
-            className="btn-secondary !py-1.5 !text-[13px]"
+            className="btn-secondary !py-1.5 !text-[14px]"
           >
             <Pencil className="size-4" aria-hidden />
             Edit enquiry
@@ -271,310 +288,420 @@ export function EnquiryDetailPage() {
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[1400px] space-y-4 px-4 py-5 sm:px-6">
+      <div className="mx-auto w-full max-w-[1400px] space-y-4">
         {error ? <Alert tone="error">{error}</Alert> : null}
 
+        {/* ================================ enquiry overview (above the lines) */}
+        <EnquiryOverviewCard enquiry={data} overview={overview} />
+
         {/* =========================================== requirements */}
-        <div className="space-y-4">
+        <div className="space-y-3">
+          <div className="flex items-baseline justify-between gap-3 px-1">
+            <h2 className="text-[14px] font-medium tracking-[0.1em] text-slate-400 uppercase">
+              Crane requirements
+            </h2>
+            {data.lines.length > 0 ? (
+              <p className="text-[14px] text-slate-500">
+                {data.lines.length} {plural(data.lines.length, "line")}
+              </p>
+            ) : null}
+          </div>
+
+          {data.lines.length === 0 ? (
             <section
               className="overflow-hidden rounded-lg border border-ink-800 bg-ink-900"
               aria-label="Crane requirements"
             >
-              {data.lines.length === 0 ? (
-                <EmptyState
-                  icon={<ListPlus className="size-4" aria-hidden />}
-                  title="No lines yet"
-                  description="Add the cranes this enquiry needs, then raise an RFQ from each line."
-                  action={
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      <Link
-                        to="/app/enquiries/$enquiryId/lines/new"
-                        params={{ enquiryId: data.id }}
-                        className="btn-primary"
-                      >
-                        <Plus className="size-4" aria-hidden />
-                        Add line
-                      </Link>
-                      <EnquiryBulkLines enquiryId={data.id} enquiryNo={data.enquiryNo} />
-                    </div>
-                  }
-                />
-              ) : (
-                <div className="divide-y divide-ink-800">
-                  {data.lines.map((line) => {
-                    const summary = summaries[line.id];
-                    const facts = lineRfqFacts(line, summary);
-                    const stage = lineStage(line);
-                    const status = lineStatusOf(line);
-                    const actions = lineActions(line, facts);
-                    const urgency = lineUrgency(line, facts.hasRfq);
-                    const sentence = rfqSentence(facts);
-                    const lift = liftSummary(line);
-                    const groups = requirementGroups(line);
-                    const window = lineWindow(line);
-                    const hint = hints.data?.[line.id];
+              <EmptyState
+                icon={<ListPlus className="size-4" aria-hidden />}
+                title="No lines yet"
+                description="Add the cranes this enquiry needs, then raise an RFQ from each line."
+                action={
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Link
+                      to="/app/enquiries/$enquiryId/lines/new"
+                      params={{ enquiryId: data.id }}
+                      className="btn-primary"
+                    >
+                      <Plus className="size-4" aria-hidden />
+                      Add line
+                    </Link>
+                    <EnquiryBulkLines enquiryId={data.id} enquiryNo={data.enquiryNo} />
+                  </div>
+                }
+              />
+            </section>
+          ) : (
+            <div className="space-y-3" role="list" aria-label="Crane requirements">
+              {data.lines.map((line) => {
+                const summary = summaries[line.id];
+                const facts = lineRfqFacts(line, summary);
+                const stage = lineStage(line);
+                const status = lineStatusOf(line);
+                const actions = lineActions(line, facts);
+                const sentence = rfqSentence(facts);
+                const keyFacts = lineKeyFacts(line, city, facts.hasRfq);
+                const tags = lineTags(line);
+                const groups = requirementGroups(line);
+                const window = lineWindow(line);
+                const hint = hints.data?.[line.id];
 
-                    return (
-                      <article
-                        key={line.id}
-                        id={`line-${line.id}`}
-                        aria-labelledby={`line-title-${line.id}`}
-                        className={cn("scroll-mt-40", stage.cancelled && "opacity-60")}
-                      >
-                        <div className="px-5 pt-4 pb-4 sm:px-6">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 space-y-0.5">
-                              <h3
-                                id={`line-title-${line.id}`}
-                                className="text-[15px] leading-snug font-semibold text-white"
-                              >
-                                {lineTitle(line)}
-                              </h3>
-                              <p className="text-[13px] text-slate-600">{lineFacts(line, city)}</p>
-                              {lift ? <p className="text-[13px] text-slate-600">{lift}</p> : null}
-                              {urgency ? (
-                                <p
-                                  className={cn(
-                                    "inline-flex items-center gap-1 text-[13px] font-medium",
-                                    urgency.tone === "amber"
-                                      ? "text-amber-600"
-                                      : urgency.tone === "red"
-                                        ? "text-red-600"
-                                        : "text-slate-500",
-                                  )}
-                                >
-                                  {urgency.tone !== "muted" ? (
-                                    <TriangleAlert className="size-3.5" aria-hidden />
-                                  ) : null}
-                                  {urgency.text}
-                                </p>
-                              ) : null}
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-2">
-                              <StatusPill tone={LINE_STATUS_TONES[status]}>{status}</StatusPill>
-                              {!stage.cancelled && status !== "Booked" ? (
-                              <Menu
-                                label={`Actions for Line ${line.lineNo}`}
-                                items={[
-                                  {
-                                    label: "Edit line",
-                                    icon: <Pencil className="size-4" aria-hidden />,
-                                    onSelect: () =>
-                                      void navigate({
-                                        to: "/app/enquiries/lines/$lineId/edit",
-                                        params: { lineId: line.id },
-                                      }),
-                                  },
-                                  {
-                                    label: "Cancel line",
-                                    icon: <X className="size-4" aria-hidden />,
-                                    tone: "danger",
-                                    onSelect: () => {
-                                      setCancelFor(line.id);
-                                      setReason("");
-                                      setRfqFor(null);
-                                    },
-                                  },
-                                ]}
-                              />
-                            ) : null}
-                            </div>
-                          </div>
-
-                          {line.applicationDescription ? (
-                            <p
-                              className="mt-2 max-w-2xl truncate text-[13px] text-slate-700"
-                              title={line.applicationDescription}
+                return (
+                  <article
+                    key={line.id}
+                    id={`line-${line.id}`}
+                    role="listitem"
+                    aria-labelledby={`line-title-${line.id}`}
+                    className={cn(
+                      "scroll-mt-40 overflow-hidden rounded-lg border border-ink-800 bg-ink-900",
+                      stage.cancelled && "opacity-60",
+                    )}
+                  >
+                    <div className="space-y-4 px-5 pt-4 pb-4 sm:px-6">
+                      {/* title row */}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span
+                            className="mt-0.5 inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md border border-ink-700 bg-ink-950 px-1.5 text-[13px] font-semibold text-slate-700"
+                            aria-hidden
+                          >
+                            {line.lineNo}
+                          </span>
+                          <div className="min-w-0">
+                            <h3
+                              id={`line-title-${line.id}`}
+                              className="text-[16px] leading-snug font-semibold text-white"
                             >
-                              {line.applicationDescription}
+                              {lineTitle(line)}
+                            </h3>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[14px] text-slate-600">
+                              <MapPin className="size-3.5 shrink-0" aria-hidden />
+                              <span>{city}</span>
+                              {tags.map((tag) => (
+                                <span key={tag} className="inline-flex items-center gap-1.5">
+                                  <span aria-hidden>·</span>
+                                  {tag}
+                                </span>
+                              ))}
                             </p>
-                          ) : null}
-
-                          {hint !== undefined && window ? (
-                            <p className="mt-2 text-[13px] text-slate-600">
-                              {hint > 0
-                                ? `${hint} ${plural(hint, "crane")} match and ${
-                                    hint === 1 ? "is" : "are"
-                                  } free from ${formatLongDate(window.from)}`
-                                : `No matching cranes are free from ${formatLongDate(window.from)}`}
-                              {" · "}
-                              <Link
-                                to="/app/bookings"
-                                search={availabilitySearch(data, line)}
-                                className="font-medium text-accent-400 transition-colors hover:text-accent-300"
-                              >
-                                Check availability
-                              </Link>
-                            </p>
-                          ) : null}
-
-                          {stage.cancelled ? (
-                            <p className="mt-2 flex items-start gap-1.5 text-[13px] text-slate-600">
-                              <X className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                              <span>
-                                Cancelled on {formatLongDate(line.cancelledAt)}
-                                {line.cancelReason ? `: ${line.cancelReason}` : ""}
-                              </span>
-                            </p>
-                          ) : null}
-
-                          {cancelFor === line.id ? (
-                            <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
-                              <label htmlFor={`reason-${line.id}`} className="field-label">
-                                Why is this line being cancelled?
-                              </label>
-                              <textarea
-                                id={`reason-${line.id}`}
-                                value={reason}
-                                onChange={(event) => setReason(event.target.value)}
-                                rows={2}
-                                className="field-input mt-1 resize-y"
-                              />
-                              <div className="mt-2 flex flex-wrap gap-2">
-                                <button
-                                  type="button"
-                                  className="btn-primary !py-1.5 !text-[13px]"
-                                  disabled={busy || reason.trim().length < 3}
-                                  onClick={() => void run(() => cancelLine(line.id, reason.trim()))}
-                                >
-                                  Cancel line
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn-secondary !py-1.5 !text-[13px]"
-                                  onClick={() => setCancelFor(null)}
-                                >
-                                  Keep line
-                                </button>
-                              </div>
-                            </div>
-                          ) : null}
-
-                          {groups.length > 0 ? (
-                            <details className="group mt-3">
-                              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium text-slate-600 transition-colors hover:text-white [&::-webkit-details-marker]:hidden">
-                                <ChevronDown
-                                  className="size-3.5 transition-transform group-open:rotate-180"
-                                  aria-hidden
-                                />
-                                All requirements
-                              </summary>
-                              <div className="mt-3 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                                {groups.map((group) => (
-                                  <section key={group.title}>
-                                    <h4 className="text-[12px] font-semibold tracking-wide text-slate-600 uppercase">
-                                      {group.title}
-                                    </h4>
-                                    <dl className="mt-2 space-y-2">
-                                      {group.items.map((item) => (
-                                        <div key={item.label}>
-                                          <dt className="text-[12px] text-slate-500">
-                                            {item.label}
-                                            {item.internal ? (
-                                              <span className="ml-1.5 rounded border border-ink-700 px-1 py-px text-[11px] tracking-wide text-slate-500 uppercase">
-                                                Internal
-                                              </span>
-                                            ) : null}
-                                          </dt>
-                                          <dd className="mt-0.5 text-[13px] whitespace-pre-wrap text-slate-800">
-                                            {item.value}
-                                          </dd>
-                                        </div>
-                                      ))}
-                                    </dl>
-                                  </section>
-                                ))}
-                              </div>
-                            </details>
-                          ) : null}
+                          </div>
                         </div>
 
-                        {/* row toolbar: where the RFQ stands, and what to do next */}
-                        {stage.cancelled ? null : (
-                          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-ink-800 bg-ink-950 px-5 py-2.5 sm:px-6">
-                            <p className="min-w-0 text-[13px] text-slate-600">
-                              {sentence ? (
-                                <>
-                                  {sentence.count > 1 ? `${sentence.count} RFQs raised · ` : null}
-                                  {sentence.rfqId ? (
-                                    <Link
-                                      to="/app/rfqs/$rfqId"
-                                      params={{ rfqId: sentence.rfqId }}
-                                      className="font-medium text-slate-800 underline decoration-ink-700 underline-offset-2 transition-colors hover:text-white"
-                                    >
-                                      {sentence.number ?? "Open RFQ"}
-                                    </Link>
-                                  ) : (
-                                    sentence.number
-                                  )}
-                                  {sentence.status ? ` ${sentence.status}` : ""}
-                                  {sentence.detail ? ` · ${sentence.detail}` : ""}
-                                  {sentence.count > 1 ? (
-                                    <>
-                                      {" · "}
-                                      <Link
-                                        to="/app/rfqs"
-                                        search={{ q: data.enquiryNo }}
-                                        className="font-medium text-accent-400 transition-colors hover:text-accent-300"
-                                      >
-                                        All RFQs
-                                      </Link>
-                                    </>
-                                  ) : null}
-                                </>
-                              ) : (
-                                "No RFQ yet"
-                              )}
-                            </p>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <StatusPill tone={LINE_STATUS_TONES[status]}>{status}</StatusPill>
+                          {!stage.cancelled && status !== "Booked" ? (
+                            <Menu
+                              label={`Actions for Line ${line.lineNo}`}
+                              items={[
+                                {
+                                  label: "Edit line",
+                                  icon: <Pencil className="size-4" aria-hidden />,
+                                  onSelect: () =>
+                                    void navigate({
+                                      to: "/app/enquiries/lines/$lineId/edit",
+                                      params: { lineId: line.id },
+                                    }),
+                                },
+                                {
+                                  label: "Cancel line",
+                                  icon: <X className="size-4" aria-hidden />,
+                                  tone: "danger",
+                                  onSelect: () => {
+                                    setCancelFor(line.id);
+                                    setReason("");
+                                    setRfqFor(null);
+                                  },
+                                },
+                              ]}
+                            />
+                          ) : null}
+                        </div>
+                      </div>
 
-                            {actions.primary || actions.secondary.length > 0 ? (
-                              <div className="flex flex-wrap items-center gap-2">
-                                {actions.secondary.map((action) => (
-                                  <LineActionButton
-                                    key={action.kind}
-                                    action={action}
-                                    line={line}
-                                    enquiry={data}
-                                    onRaise={openRaise}
-                                    variant="secondary"
-                                  />
-                                ))}
-                                {actions.primary ? (
-                                  <LineActionButton
-                                    action={actions.primary}
-                                    line={line}
-                                    enquiry={data}
-                                    onRaise={openRaise}
-                                  />
+                      {/* key facts */}
+                      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-800 bg-ink-800 sm:grid-cols-3 lg:grid-cols-4">
+                        {keyFacts.map((fact) => (
+                          <div key={fact.label} className="min-w-0 bg-ink-900 px-3.5 py-2.5">
+                            <dt className="enq-label">{fact.label}</dt>
+                            <dd className="enq-value truncate">{fact.value}</dd>
+                            {fact.note ? (
+                              <p
+                                className={cn(
+                                  "mt-0.5 flex items-center gap-1 text-[13px]",
+                                  fact.tone === "amber"
+                                    ? "font-medium text-amber-600"
+                                    : fact.tone === "red"
+                                      ? "font-medium text-red-600"
+                                      : "text-slate-500",
+                                )}
+                              >
+                                {fact.tone && fact.tone !== "default" ? (
+                                  <TriangleAlert className="size-3 shrink-0" aria-hidden />
                                 ) : null}
-                              </div>
+                                {fact.note}
+                              </p>
                             ) : null}
                           </div>
-                        )}
+                        ))}
+                      </dl>
 
-                        {stage.cancelled ? null : (
-                          <RfqFieldsScreen
-                            open={rfqFor === line.id}
-                            line={line}
-                            title="Raise RFQ"
-                            lineLabel={lineShort(line)}
-                            deadline={rfqDeadline}
-                            onDeadline={setRfqDeadline}
-                            pending={busy}
-                            error={rfqFor === line.id ? error : null}
-                            onConfirm={(keys, remark) => void raiseRfq(line.id, keys, remark)}
-                            onClose={() => setRfqFor(null)}
-                          />
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
+                      {/* application */}
+                      {line.applicationDescription ? (
+                        <div>
+                          <p className="text-[13px] font-medium tracking-[0.1em] text-slate-400 uppercase">
+                            Application
+                          </p>
+                          <p className="mt-1 max-w-3xl text-[14px] leading-relaxed whitespace-pre-wrap text-slate-800">
+                            {line.applicationDescription}
+                          </p>
+                        </div>
+                      ) : null}
+
+                      {/* progress */}
+                      {stage.cancelled ? (
+                        <p className="flex items-start gap-1.5 text-[14px] text-slate-600">
+                          <X className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                          <span>
+                            Cancelled on {formatLongDate(line.cancelledAt)}
+                            {line.cancelReason ? `: ${line.cancelReason}` : ""}
+                          </span>
+                        </p>
+                      ) : (
+                        <LineStepper index={stage.index} completed={stage.completed} />
+                      )}
+
+                      {hint !== undefined && window ? (
+                        <p
+                          className={cn(
+                            "flex items-start gap-2 rounded-md border px-3 py-2 text-[14px]",
+                            hint > 0
+                              ? "border-emerald-500/30 bg-emerald-500/10 text-slate-800"
+                              : "border-amber-500/30 bg-amber-500/10 text-slate-800",
+                          )}
+                        >
+                          {hint > 0 ? (
+                            <CircleCheck
+                              className="mt-0.5 size-4 shrink-0 text-emerald-600"
+                              aria-hidden
+                            />
+                          ) : (
+                            <CircleAlert
+                              className="mt-0.5 size-4 shrink-0 text-amber-600"
+                              aria-hidden
+                            />
+                          )}
+                          <span>
+                            {hint > 0
+                              ? `${hint} ${plural(hint, "crane")} match and ${
+                                  hint === 1 ? "is" : "are"
+                                } free from ${formatLongDate(window.from)}`
+                              : `No matching cranes are free from ${formatLongDate(window.from)}`}
+                            {" · "}
+                            <Link
+                              to="/app/bookings"
+                              search={availabilitySearch(line)}
+                              className="font-medium text-accent-400 transition-colors hover:text-accent-300"
+                            >
+                              Check availability
+                            </Link>
+                          </span>
+                        </p>
+                      ) : null}
+
+                      {groups.length > 0 ? (
+                        <details className="group">
+                          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-[14px] font-medium text-slate-600 transition-colors hover:text-white [&::-webkit-details-marker]:hidden">
+                            <ChevronDown
+                              className="size-3.5 transition-transform group-open:rotate-180"
+                              aria-hidden
+                            />
+                            All requirements
+                          </summary>
+                          <div className="mt-3 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                            {groups.map((group) => (
+                              <section
+                                key={group.title}
+                                className="min-w-0 border-t border-ink-700 pt-3"
+                              >
+                                <h4 className="flex items-center gap-2 text-[15px] font-semibold text-white">
+                                  <span
+                                    className="size-1.5 shrink-0 rounded-full bg-accent-500"
+                                    aria-hidden
+                                  />
+                                  {group.title}
+                                </h4>
+                                <dl className="mt-2.5 space-y-2">
+                                  {group.items.map((item) => (
+                                    <div
+                                      key={item.label}
+                                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-ink-800/70 pb-2 last:border-b-0 last:pb-0"
+                                    >
+                                      <dt className="min-w-0 text-[13px] leading-5 font-semibold text-slate-600">
+                                        {item.label}
+                                        {item.internal ? (
+                                          <span className="ml-1.5 rounded border border-ink-700 px-1 py-px text-[13px] tracking-wide text-slate-500 uppercase">
+                                            Internal
+                                          </span>
+                                        ) : null}
+                                      </dt>
+                                      <dd className="enq-value min-w-0 flex-1 text-right whitespace-pre-wrap">
+                                        {item.value}
+                                      </dd>
+                                    </div>
+                                  ))}
+                                </dl>
+                              </section>
+                            ))}
+                          </div>
+                        </details>
+                      ) : null}
+                    </div>
+
+                    {/* row toolbar: where the RFQ stands, and what to do next */}
+                    {stage.cancelled ? null : (
+                      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-ink-800 bg-ink-950 px-5 py-2.5 sm:px-6">
+                        <p className="flex min-w-0 items-center gap-2 text-[14px] text-slate-600">
+                          <FileText className="size-4 shrink-0 text-slate-500" aria-hidden />
+                          <span className="min-w-0">
+                            {sentence ? (
+                              <>
+                                {sentence.count > 1 ? `${sentence.count} RFQs raised · ` : null}
+                                {sentence.rfqId ? (
+                                  <Link
+                                    to="/app/rfqs/$rfqId"
+                                    params={{ rfqId: sentence.rfqId }}
+                                    className="font-medium text-slate-800 underline decoration-ink-700 underline-offset-2 transition-colors hover:text-white"
+                                  >
+                                    {sentence.number ?? "Open RFQ"}
+                                  </Link>
+                                ) : (
+                                  sentence.number
+                                )}
+                                {sentence.status ? ` ${sentence.status}` : ""}
+                                {sentence.detail ? ` · ${sentence.detail}` : ""}
+                                {sentence.count > 1 ? (
+                                  <>
+                                    {" · "}
+                                    <Link
+                                      to="/app/rfqs"
+                                      search={{ q: data.enquiryNo }}
+                                      className="font-medium text-accent-400 transition-colors hover:text-accent-300"
+                                    >
+                                      All RFQs
+                                    </Link>
+                                  </>
+                                ) : null}
+                              </>
+                            ) : (
+                              "No RFQ yet · raise one to invite vendors"
+                            )}
+                          </span>
+                        </p>
+
+                        {actions.primary || actions.secondary.length > 0 ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {actions.secondary.map((action) => (
+                              <LineActionButton
+                                key={action.kind}
+                                action={action}
+                                line={line}
+                                enquiry={data}
+                                onRaise={openRaise}
+                                variant="secondary"
+                              />
+                            ))}
+                            {actions.primary ? (
+                              <LineActionButton
+                                action={actions.primary}
+                                line={line}
+                                enquiry={data}
+                                onRaise={openRaise}
+                              />
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
+                    )}
+
+                    {stage.cancelled ? null : (
+                      <RfqFieldsScreen
+                        open={rfqFor === line.id}
+                        line={line}
+                        title="Raise RFQ"
+                        lineLabel={lineShort(line)}
+                        deadline={rfqDeadline}
+                        onDeadline={setRfqDeadline}
+                        pending={busy}
+                        error={rfqFor === line.id ? error : null}
+                        onConfirm={(keys, remark) => void raiseRfq(line.id, keys, remark)}
+                        onClose={() => setRfqFor(null)}
+                      />
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
+
+      <Dialog
+        open={cancelTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCancelFor(null);
+            setReason("");
+          }
+        }}
+        title="Cancel line"
+        description={
+          cancelTarget
+            ? `${lineTitle(cancelTarget)} will be removed from sourcing.`
+            : undefined
+        }
+        viewportClassName="items-center p-4"
+        className="h-auto max-h-[88vh] max-w-[520px] rounded-2xl border font-sans"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              className="btn-secondary !py-1.5 !text-[14px]"
+              onClick={() => {
+                setCancelFor(null);
+                setReason("");
+              }}
+            >
+              Keep line
+            </button>
+            <button
+              type="button"
+              className="btn-primary !py-1.5 !text-[14px]"
+              disabled={!cancelTarget || busy || reason.trim().length < 3}
+              onClick={() => {
+                if (!cancelTarget) return;
+                void run(() => cancelLine(cancelTarget.id, reason.trim()));
+              }}
+            >
+              Cancel line
+            </button>
+          </div>
+        }
+      >
+        <label htmlFor="cancel-reason" className="field-label">
+          Why is this line being cancelled?
+        </label>
+        <textarea
+          id="cancel-reason"
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          rows={3}
+          autoFocus
+          className="field-input mt-1 resize-y"
+        />
+        <p className="mt-2 text-[14px] text-slate-500">
+          The line is hidden from sourcing. Raised RFQs stay as they are.
+        </p>
+      </Dialog>
     </div>
   );
 }
@@ -583,10 +710,202 @@ export function EnquiryDetailPage() {
 // Subcomponents
 // ---------------------------------------------------------------------------
 
-function pageClass(theme: string): string {
-  return cn(
-    "enq enq-fiori -mx-4 -my-6 min-h-[calc(100dvh-49px)] bg-ink-950 text-neutral-200 sm:-mx-6",
-    theme === "light" ? "theme-light" : "theme-dark",
+const OVERALL_TONE: Record<EnquiryOverallStatus, { dot: string; text: string }> = {
+  RECEIVED_PENDING_SOURCING: { dot: "bg-accent-500", text: "text-accent-400" },
+  PARTIALLY_QUOTED: { dot: "bg-amber-500", text: "text-amber-600" },
+  PARTIALLY_FINALISED: { dot: "bg-amber-500", text: "text-amber-600" },
+  FULLY_FINALISED: { dot: "bg-emerald-500", text: "text-emerald-600" },
+  CLOSED: { dot: "bg-slate-400", text: "text-slate-500" },
+};
+
+/**
+ * The enquiry as a whole, above the lines: which enquiry, who and where it is
+ * for, how far sourcing has got, and what is about to go late. None of this is
+ * repeated on a line card.
+ */
+function EnquiryOverviewCard({
+  enquiry,
+  overview,
+}: {
+  enquiry: EnquiryDetail;
+  overview: EnquiryOverview;
+}) {
+  const tone = OVERALL_TONE[enquiry.overallStatus];
+  const total = enquiry.lines.length;
+  const stats: Array<{
+    icon: ReactNode;
+    label: string;
+    value: string;
+    note?: string | null;
+    tone?: "default" | "amber" | "red";
+  }> = [
+    {
+      icon: <MapPin className="size-4" aria-hidden />,
+      label: "Ship-to",
+      value: siteLine(enquiry),
+      note: enquiry.siteStateCode ? `State code ${enquiry.siteStateCode}` : null,
+    },
+    {
+      icon: <Layers className="size-4" aria-hidden />,
+      label: "Crane lines",
+      value: `${overview.activeLines} ${plural(overview.activeLines, "line")}`,
+      note:
+        overview.cancelledLines > 0
+          ? `${overview.cancelledLines} cancelled`
+          : overview.needRfq > 0
+            ? `${overview.needRfq} still need an RFQ`
+            : total > 0
+              ? "All lines have an RFQ"
+              : null,
+      tone: overview.needRfq > 0 && overview.cancelledLines === 0 ? "amber" : "default",
+    },
+    {
+      icon: <FileText className="size-4" aria-hidden />,
+      label: "RFQs",
+      value: overview.rfqCount === 0 ? "None raised" : `${overview.rfqCount} raised`,
+      note:
+        overview.rfqCount === 0
+          ? null
+          : [
+              overview.draftRfqs > 0 ? `${overview.draftRfqs} draft` : null,
+              overview.sentRfqs > 0
+                ? `${overview.sentRfqs} sent to ${overview.vendorsInvited} ${plural(
+                    overview.vendorsInvited,
+                    "vendor",
+                  )}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+    },
+    {
+      icon: <Inbox className="size-4" aria-hidden />,
+      label: "Quotes received",
+      value: String(overview.quotesReceived),
+      note:
+        overview.quotesReceived === 0 && overview.sentRfqs > 0 ? "Waiting on vendors" : null,
+    },
+    {
+      icon: <CalendarDays className="size-4" aria-hidden />,
+      label: "Next start",
+      value: overview.nextStart ? formatLongDate(overview.nextStart.day) : "—",
+      note: overview.nextStart ? overview.nextStart.relative : "No open lines",
+      tone: overview.nextStart?.tone ?? "default",
+    },
+  ];
+
+  return (
+    <section
+      aria-label="Enquiry summary"
+      className="overflow-hidden rounded-lg border border-ink-800 bg-ink-900"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-5 pt-4 pb-4 sm:px-6">
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium tracking-[0.1em] text-slate-400 uppercase">
+            Enquiry
+          </p>
+          <h1 className="mt-0.5 text-[20px] leading-tight font-semibold text-white">
+            {enquiry.enquiryNo}
+          </h1>
+          <p className="mt-1 text-[14px] text-slate-600">
+            Raised {formatLongDate(enquiry.enquiryDate)}
+            <span aria-hidden> · </span>
+            Updated {formatDateTime(enquiry.updatedAt)}
+          </p>
+        </div>
+        <span
+          className={cn("inline-flex items-center gap-1.5 text-[14px] font-medium", tone.text)}
+        >
+          <span className={cn("size-2 shrink-0 rounded-full", tone.dot)} aria-hidden />
+          {ENQUIRY_STATUS_LABELS[enquiry.overallStatus]}
+        </span>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-px border-t border-ink-800 bg-ink-800 md:grid-cols-3 xl:grid-cols-5">
+        {stats.map((stat) => (
+          <div key={stat.label} className="min-w-0 bg-ink-900 px-5 py-3 sm:px-6">
+            <dt className="enq-label flex items-center gap-1.5">
+              {stat.icon}
+              {stat.label}
+            </dt>
+            <dd className="enq-value truncate">{stat.value}</dd>
+            {stat.note ? (
+              <p
+                className={cn(
+                  "mt-0.5 flex items-center gap-1 text-[13px]",
+                  stat.tone === "amber"
+                    ? "font-medium text-amber-600"
+                    : stat.tone === "red"
+                      ? "font-medium text-red-600"
+                      : "text-slate-500",
+                )}
+              >
+                {stat.tone && stat.tone !== "default" ? (
+                  <TriangleAlert className="size-3 shrink-0" aria-hidden />
+                ) : null}
+                {stat.note}
+              </p>
+            ) : null}
+          </div>
+        ))}
+      </dl>
+
+    </section>
+  );
+}
+
+/** The four progress steps of one line, with the current one marked. */
+function LineStepper({ index, completed }: { index: number; completed: boolean }) {
+  return (
+    <ol
+      className="flex items-center"
+      aria-label={`Progress: ${LINE_STEPS[Math.max(index, 0)]}`}
+    >
+      {LINE_STEPS.map((step, i) => {
+        const done = completed || i < index;
+        const current = !completed && i === index;
+        return (
+          <li
+            key={step}
+            aria-current={current ? "step" : undefined}
+            className={cn("flex items-center", i < LINE_STEPS.length - 1 && "flex-1")}
+          >
+            <span className="flex items-center gap-2">
+              <span
+                className={cn(
+                  "inline-flex size-6 shrink-0 items-center justify-center rounded-full border text-[13px] font-semibold",
+                  done
+                    ? "border-emerald-500 bg-emerald-500 text-white"
+                    : current
+                      ? "border-accent-500 bg-ink-900 text-accent-500 ring-2 ring-accent-500/20"
+                      : "border-ink-700 bg-ink-900 text-slate-500",
+                )}
+                aria-hidden
+              >
+                {done ? <Check className="size-3" /> : i + 1}
+              </span>
+              <span
+                className={cn(
+                  "text-[14px] whitespace-nowrap",
+                  current ? "font-semibold text-white" : done ? "text-slate-700" : "text-slate-500",
+                )}
+              >
+                {step}
+              </span>
+            </span>
+            {i < LINE_STEPS.length - 1 ? (
+              <span
+                className={cn(
+                  "mx-3 h-px min-w-4 flex-1",
+                  i < index || completed ? "bg-emerald-500" : "bg-ink-700",
+                )}
+                aria-hidden
+              />
+            ) : null}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -607,7 +926,7 @@ function LineActionButton({
 }) {
   const classes = cn(
     variant === "primary" ? "btn-primary" : "btn-secondary",
-    "!py-1.5 !text-[13px]",
+    "!py-1.5 !text-[14px]",
     className,
   );
 
@@ -638,7 +957,7 @@ function LineActionButton({
 
   if (action.kind === "availability") {
     return (
-      <Link to="/app/bookings" search={availabilitySearch(enquiry, line)} className={classes}>
+      <Link to="/app/bookings" search={availabilitySearch(line)} className={classes}>
         {action.label}
       </Link>
     );
@@ -650,15 +969,15 @@ function LineActionButton({
 function LoadingPage() {
   const { theme } = useTheme();
   return (
-    <div className={pageClass(theme)} role="status" aria-live="polite">
+    <div className={enquiryPageClass(theme)} role="status" aria-live="polite">
       <span className="sr-only">Loading enquiry</span>
 
-      <div className="flex items-center justify-between border-b border-ink-800 bg-ink-900 px-4 py-3 sm:px-6">
+      <div className="flex items-center justify-between pb-4">
         <Skeleton className="h-4 w-16" />
         <Skeleton className="h-7 w-24" />
       </div>
 
-      <div className="space-y-3 px-4 py-5 sm:px-6">
+      <div className="space-y-3">
         {[0, 1].map((row) => (
           <div
             key={row}

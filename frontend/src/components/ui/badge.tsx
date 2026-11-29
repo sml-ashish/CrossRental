@@ -29,7 +29,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-[13px] font-medium",
         TONES[tone],
         className,
       )}
@@ -50,13 +50,11 @@ export function statusTone(status: string): BadgeTone {
     case "AWARDED":
     case "COMPLETED":
     case "AVAILABLE":
-    case "SELECTED":
     case "HIRED":
       return "emerald";
     case "REJECTED":
     case "CANCELLED":
     case "EXPIRED":
-    case "NOT_AWARDED":
     case "LOST":
       return "red";
     case "ON_HOLD":
@@ -64,12 +62,10 @@ export function statusTone(status: string): BadgeTone {
     case "BOOKED":
       return "amber";
     case "REOPENED":
-    case "UNDER_REVIEW":
     case "QUOTED":
-    case "SHORTLISTED":
       return "purple";
     case "WITHDRAWN":
-    case "FINALISED":
+    case "CLOSED":
       return "neutral";
     case "DRAFT":
     case "SUBMITTED_QUOTE":
@@ -79,14 +75,10 @@ export function statusTone(status: string): BadgeTone {
   }
 }
 
-/**
- * Vendor-facing outcome words come back from the server already translated
- * (`SELECTED` → `AWARDED`), but still in upper case. Spell them the way the
- * brief writes them instead of printing a raw enum to the vendor.
- */
+/** Outcome words still arrive in upper case; spell them for the portal. */
 const STATUS_LABELS: Record<string, string> = {
   AWARDED: "Awarded",
-  NOT_AWARDED: "Not awarded",
+  REJECTED: "Rejected",
   SUBMITTED_QUOTE: "Submitted quote",
 };
 

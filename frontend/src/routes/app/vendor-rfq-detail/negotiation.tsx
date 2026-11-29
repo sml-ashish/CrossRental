@@ -1,21 +1,19 @@
-import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DialogFooter, DialogShell } from "@/components/negotiation/dialog";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { Dialog } from "@/components/ui/dialog";
 import { Checkbox, Field, TextArea } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { formatDateTime } from "@/lib/format";
 import {
   inr,
   latestRound,
   NEGOTIATION_STATUS_LABELS_VENDOR,
   needsWarningAcknowledgement,
-  negotiationTone,
   timeLeft,
 } from "@/lib/negotiation-display";
 import {
-  getVendorRfqNegotiations,
   previewVendorCounter,
   vendorAccept,
   vendorCounter,
@@ -31,42 +29,61 @@ import {
 } from "@/components/negotiation/offer-fields";
 import { OfferPreview } from "@/components/negotiation/preview";
 import { OfferComparison } from "../rfq-detail/negotiations";
+import { Fact, FactGrid } from "./workspace";
 
-/** The buyer's counter-offers on this RFQ, compared side by side with your quote. */
+/**
+ * The buyer's counter-offers on this RFQ, compared side by side with your quote.
+ *
+ * Threads are fetched once by the page so the tab, the status strip and this
+ * list can never disagree. Every dialog here writes to the server and asks the
+ * page to refresh; no offer total is calculated in the browser.
+ */
 export function VendorNegotiations({
-  rfqId,
+  threads,
   submissionDeadline,
+  onDone,
 }: {
-  rfqId: string;
+  threads: NegotiationThread[];
   submissionDeadline: string;
+  onDone: () => void;
 }) {
-  const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: ["vendor-rfq-negotiations", rfqId],
-    queryFn: () => getVendorRfqNegotiations(rfqId),
-  });
-  const threads = query.data?.negotiations ?? [];
   const deadlinePassed = new Date(submissionDeadline).getTime() < Date.now();
-  const refresh = () =>
-    void queryClient.invalidateQueries({ queryKey: ["vendor-rfq-negotiations", rfqId] });
 
-  if (query.isLoading || threads.length === 0) return null;
+  if (threads.length === 0) return null;
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-[17px] font-semibold text-slate-900">Negotiations</h2>
-      <ul className="space-y-3">
+    <div>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+        <p className="enq-label">Negotiation threads</p>
+        <p className="text-[13px] text-slate-500">
+          {threads.length} thread{threads.length === 1 ? "" : "s"} on this RFQ
+        </p>
+      </div>
+      <ul className="divide-y divide-ink-800">
         {threads.map((thread) => (
           <VendorThreadCard
             key={thread.negotiationId}
             thread={thread}
             deadlinePassed={deadlinePassed}
-            onDone={refresh}
+            onDone={onDone}
           />
         ))}
       </ul>
-    </section>
+    </div>
   );
+}
+
+function statusToneOf(status: NegotiationThread["status"]): StatusPillTone {
+  switch (status) {
+    case "AWAITING_VENDOR":
+      return "amber";
+    case "AWAITING_SML":
+      return "blue";
+    case "AGREED":
+      return "emerald";
+    default:
+      return "muted";
+  }
 }
 
 function VendorThreadCard({
@@ -80,6 +97,7 @@ function VendorThreadCard({
 }) {
   const [dialog, setDialog] = useState<"counter" | "accept" | "decline" | null>(null);
   const latest = latestRound(thread.rounds);
+  const base = thread.baseQuotation;
   const awaitingVendor = thread.status === "AWAITING_VENDOR";
   const canRespond = awaitingVendor && !deadlinePassed && !thread.deadlinePassed;
   const responseDue = latest?.respondBy;
@@ -89,47 +107,47 @@ function VendorThreadCard({
   };
 
   return (
-    <li className="card p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <li className="py-5 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[17px] font-semibold text-slate-900">{thread.craneLabel}</h3>
-            <Badge tone={negotiationTone(thread.status)}>
+            <h3 className="text-[18px] font-semibold text-white">{thread.craneLabel}</h3>
+            <StatusPill tone={statusToneOf(thread.status)}>
               {NEGOTIATION_STATUS_LABELS_VENDOR[thread.status]}
-            </Badge>
-            {latest?.isFinal ? <Badge tone="purple">Final round</Badge> : null}
+            </StatusPill>
+            {latest?.isFinal ? <StatusPill tone="neutral">Final round</StatusPill> : null}
           </div>
-          <p className="mt-1 text-[14px] text-slate-500">
+          <p className="mt-1 text-[13px] text-slate-500">
             Round {thread.currentRound} of {thread.maxRounds}
           </p>
         </div>
-        <div className="text-right">
-          <p className="text-[12px] font-medium tracking-[0.08em] text-slate-500 uppercase">
-            Latest offer
-          </p>
-          <p className="text-[24px] leading-7 font-semibold text-slate-900 tabular-nums">
-            ₹{inr(latest?.totalQuotedValue ?? thread.baseQuotation.totalQuotedValue)}
-          </p>
-          <p className="text-[13px] text-slate-500">
-            vs ₹{inr(thread.baseQuotation.totalQuotedValue)} your quote
-          </p>
-        </div>
+
+        <FactGrid className="w-full sm:w-auto sm:min-w-[360px] lg:grid-cols-2">
+          <Fact
+            label="Latest offer"
+            value={`₹${inr(latest?.totalQuotedValue ?? base.totalQuotedValue)}`}
+            mono
+          />
+          <Fact label="Your quote" value={`₹${inr(base.totalQuotedValue)}`} mono />
+        </FactGrid>
       </div>
 
       {thread.status === "AGREED" && thread.agreedQuotation ? (
-        <p className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/5 px-4 py-3 text-[15px] font-medium text-emerald-600">
+        <p className="mt-3 border-l-2 border-emerald-500/70 bg-emerald-500/5 px-3 py-2 text-[14px] font-medium text-emerald-600">
           Terms agreed at ₹{inr(thread.agreedQuotation.totalQuotedValue)}.
         </p>
       ) : null}
       {["DECLINED", "EXPIRED", "CANCELLED"].includes(thread.status) ? (
-        <p className="mt-3 text-[14px] text-slate-500">
+        <p className="mt-3 border-l-2 border-ink-700 bg-ink-900/40 px-3 py-2 text-[14px] text-slate-500">
           {thread.closedReason ?? "This negotiation is closed."}
         </p>
       ) : null}
 
-      <OfferComparison thread={thread} viewer="vendor" />
+      <div className="mt-4">
+        <OfferComparison thread={thread} viewer="vendor" />
+      </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink-800 pt-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink-800 pt-3">
         <p className="text-[13px] text-slate-500">
           {awaitingVendor
             ? responseDue
@@ -143,7 +161,7 @@ function VendorThreadCard({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="btn-secondary px-3 py-2 text-[15px]"
+              className="btn-secondary min-h-10 px-3 py-1.5 text-[14px]"
               onClick={() => setDialog("decline")}
             >
               Decline
@@ -151,7 +169,7 @@ function VendorThreadCard({
             {thread.currentRound < thread.maxRounds ? (
               <button
                 type="button"
-                className="btn-secondary px-3 py-2 text-[15px]"
+                className="btn-secondary min-h-10 px-3 py-1.5 text-[14px]"
                 onClick={() => setDialog("counter")}
               >
                 Counter
@@ -159,7 +177,7 @@ function VendorThreadCard({
             ) : null}
             <button
               type="button"
-              className="btn-primary px-3 py-2 text-[15px]"
+              className="btn-primary min-h-10 px-3 py-1.5 text-[14px]"
               onClick={() => setDialog("accept")}
             >
               Accept offer
@@ -178,6 +196,56 @@ function VendorThreadCard({
         <VendorDeclineDialog thread={thread} onClose={() => setDialog(null)} onDone={done} />
       ) : null}
     </li>
+  );
+}
+
+/** The shared dialog shell keeps negotiation actions in the same visual language. */
+function NegotiationDialog({
+  title,
+  description,
+  onClose,
+  children,
+  actions,
+}: {
+  title: string;
+  description?: string;
+  onClose: () => void;
+  children: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={
+        <span className="block">
+          <span className="block text-[13px] font-medium tracking-[0.12em] text-slate-500 uppercase">
+            Offer response
+          </span>
+          <span className="enq-serif mt-1 block text-[22px] leading-tight font-semibold text-white">
+            {title}
+          </span>
+        </span>
+      }
+      description={description}
+      className="sm:max-w-[760px]"
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            className="btn-secondary min-h-10 px-4 py-1.5 text-[14px]"
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          {actions}
+        </div>
+      }
+    >
+      {children}
+    </Dialog>
   );
 }
 
@@ -261,7 +329,22 @@ function VendorCounterDialog({
     !counter.isPending;
 
   return (
-    <DialogShell title="Send a counter-offer" onClose={onClose}>
+    <NegotiationDialog
+      title="Send a counter-offer"
+      description="The buyer will see these terms as your latest offer. The total is calculated by SML."
+      onClose={onClose}
+      actions={
+        <button
+          type="button"
+          className="btn-primary min-h-10 px-4 py-1.5 text-[14px]"
+          disabled={!canSubmit}
+          onClick={() => counter.mutate()}
+        >
+          {counter.isPending ? <Spinner /> : null}
+          Send counter
+        </button>
+      }
+    >
       <div className="space-y-4">
         {thread.currentRound + 1 >= thread.maxRounds ? (
           <Alert tone="error" title="Final round">
@@ -286,18 +369,7 @@ function VendorCounterDialog({
           <Alert title="Counter not sent">{(counter.error as Error).message}</Alert>
         ) : null}
       </div>
-      <DialogFooter onClose={onClose}>
-        <button
-          type="button"
-          className="btn-primary px-4 py-2 text-[15px]"
-          disabled={!canSubmit}
-          onClick={() => counter.mutate()}
-        >
-          {counter.isPending ? <Spinner /> : null}
-          Send counter
-        </button>
-      </DialogFooter>
-    </DialogShell>
+    </NegotiationDialog>
   );
 }
 
@@ -319,34 +391,40 @@ function VendorAcceptDialog({
   });
 
   return (
-    <DialogShell title="Accept this offer" onClose={onClose}>
-      <div className="space-y-4">
-        <p className="text-[15px] text-slate-600">
-          Accepting ₹{inr(latest?.totalQuotedValue ?? 0)} agrees these terms. The buyer then
-          confirms the award.
-        </p>
-        <Checkbox
-          id="vendor-accept-confirm"
-          checked={confirm}
-          onChange={setConfirm}
-          label="I have checked the offer terms and want to accept them."
-        />
-        {accept.isError ? (
-          <Alert title="Not accepted">{(accept.error as Error).message}</Alert>
-        ) : null}
-      </div>
-      <DialogFooter onClose={onClose}>
+    <NegotiationDialog
+      title="Accept this offer"
+      description="The buyer confirms the award after you accept."
+      onClose={onClose}
+      actions={
         <button
           type="button"
-          className="btn-primary px-4 py-2 text-[15px]"
+          className="btn-primary min-h-10 px-4 py-1.5 text-[14px]"
           disabled={!confirm || accept.isPending}
           onClick={() => accept.mutate()}
         >
           {accept.isPending ? <Spinner /> : null}
           Confirm acceptance
         </button>
-      </DialogFooter>
-    </DialogShell>
+      }
+    >
+      <div className="space-y-4">
+        <p className="text-[15px] leading-relaxed text-slate-500">
+          Accepting ₹{inr(latest?.totalQuotedValue ?? 0)} agrees these terms. The buyer then
+          confirms the award.
+        </p>
+        <div className="border-y border-ink-800 bg-ink-900/40 px-3.5 py-3">
+          <Checkbox
+            id="vendor-accept-confirm"
+            checked={confirm}
+            onChange={setConfirm}
+            label="I have checked the offer terms and want to accept them."
+          />
+        </div>
+        {accept.isError ? (
+          <Alert title="Not accepted">{(accept.error as Error).message}</Alert>
+        ) : null}
+      </div>
+    </NegotiationDialog>
   );
 }
 
@@ -370,9 +448,24 @@ function VendorDeclineDialog({
   });
 
   return (
-    <DialogShell title="Decline this negotiation" onClose={onClose}>
+    <NegotiationDialog
+      title="Decline this negotiation"
+      description="Your original quotation remains on the RFQ."
+      onClose={onClose}
+      actions={
+        <button
+          type="button"
+          className="btn-primary min-h-10 px-4 py-1.5 text-[14px]"
+          disabled={decline.isPending}
+          onClick={() => decline.mutate()}
+        >
+          {decline.isPending ? <Spinner /> : null}
+          Decline
+        </button>
+      }
+    >
       <div className="space-y-4">
-        <p className="text-[15px] text-slate-600">
+        <p className="text-[15px] leading-relaxed text-slate-500">
           Declining ends this negotiation. Your original quotation stays on the RFQ.
         </p>
         <Field label="Reason" htmlFor="vendor-decline-reason" hint="Optional.">
@@ -382,17 +475,6 @@ function VendorDeclineDialog({
           <Alert title="Not declined">{(decline.error as Error).message}</Alert>
         ) : null}
       </div>
-      <DialogFooter onClose={onClose}>
-        <button
-          type="button"
-          className="btn-primary px-4 py-2 text-[15px]"
-          disabled={decline.isPending}
-          onClick={() => decline.mutate()}
-        >
-          {decline.isPending ? <Spinner /> : null}
-          Decline
-        </button>
-      </DialogFooter>
-    </DialogShell>
+    </NegotiationDialog>
   );
 }
