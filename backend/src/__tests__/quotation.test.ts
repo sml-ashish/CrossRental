@@ -279,7 +279,6 @@ describe("vendor quotation access", () => {
       ["GET", `/api/vendor/rfqs/${rfq.id}/quotations`],
       ["POST", `/api/vendor/rfqs/${rfq.id}/quotations`],
       ["POST", `/api/vendor/rfqs/${rfq.id}/quotations/preview`],
-      ["POST", `/api/vendor/rfqs/${rfq.id}/decline`],
     ];
 
     for (const [method, path] of routes) {
@@ -1297,15 +1296,6 @@ describe("quotation versions", () => {
     });
     expect(detail.body.quotations).toHaveLength(2);
     expect(detail.body.response.canRespond).toBe(true);
-
-    // A quoted vendor can add cranes but cannot turn the response into a decline.
-    const decline = await call(
-      app,
-      "POST",
-      `/api/vendor/rfqs/${rfq.id}/decline`,
-      { token: ctx.vendorTokenA, body: { reason: "Too far" } },
-    );
-    expect(decline.status).toBe(409);
   });
 
   it("re-checks the crane on revision, so a booked crane cannot collect a new price", async () => {
@@ -1542,7 +1532,6 @@ describe("deadline lock", () => {
         quotePayload(),
       ],
       ["POST", `/api/vendor/rfqs/quotations/${quotationId}/withdraw`, {}],
-      ["POST", `/api/vendor/rfqs/${rfq.id}/decline`, { reason: "Too far" }],
     ];
 
     for (const [method, path, body] of attempts) {
@@ -1592,102 +1581,6 @@ describe("deadline lock", () => {
     expect((await submitQuote(rfq.id)).status).toBe(201);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Declining (brief 6.7)
-// ---------------------------------------------------------------------------
-
-describe("declining an RFQ", () => {
-  it("records the reason and stops the vendor responding", async () => {
-    const rfq = await dispatchedRfq();
-    const res = await call(app, "POST", `/api/vendor/rfqs/${rfq.id}/decline`, {
-      token: ctx.vendorTokenA,
-      body: {
-        reason: "No crane of this type in range",
-        note: "Can help from next month",
-      },
-    });
-    expect(res.status).toBe(200);
-
-    const recipient = await appPrisma.rfqVendorRecipient.findFirstOrThrow({
-      where: { rfqId: rfq.id },
-    });
-    expect(recipient.responseStatus).toBe("DECLINED");
-    expect(recipient.declineReason).toBe("No crane of this type in range");
-    expect(recipient.respondedAt).not.toBeNull();
-  });
-
-  it("surfaces the vendor's offer note to the RFQ creator (brief C4)", async () => {
-    const rfq = await dispatchedRfq();
-    await call(app, "POST", `/api/vendor/rfqs/${rfq.id}/decline`, {
-      token: ctx.vendorTokenA,
-      body: {
-        reason: "No crane free for those dates",
-        note: "We can offer a 250 t crawler from Pune; contact XYZ Cranes on 98xxxxxx21.",
-      },
-    });
-
-    const tracking = await call(app, "GET", `/api/rfqs/${rfq.id}`, {
-      token: ctx.salesToken,
-    });
-    const recipient = (
-      tracking.body.rfq.recipients as Array<{
-        responseStatus: string;
-        declineReason: string | null;
-        declineNote: string | null;
-      }>
-    ).find((r) => r.responseStatus === "DECLINED");
-    expect(recipient?.declineReason).toBe("No crane free for those dates");
-    expect(recipient?.declineNote).toMatch(/250 t crawler/);
-
-    // The vendor sees their own note recorded against the response too.
-    const vendorView = await call(app, "GET", `/api/vendor/rfqs/${rfq.id}`, {
-      token: ctx.vendorTokenA,
-    });
-    expect(vendorView.body.response.declineNote).toMatch(/XYZ Cranes/);
-  });
-
-  it("refuses a second decline", async () => {
-    const rfq = await dispatchedRfq();
-    await call(app, "POST", `/api/vendor/rfqs/${rfq.id}/decline`, {
-      token: ctx.vendorTokenA,
-      body: { reason: "No capacity" },
-    });
-    const again = await call(
-      app,
-      "POST",
-      `/api/vendor/rfqs/${rfq.id}/decline`,
-      {
-        token: ctx.vendorTokenA,
-        body: { reason: "Changed my mind" },
-      },
-    );
-    expect(again.status).toBe(409);
-  });
-
-  it("refuses to decline after the vendor has quoted", async () => {
-    const rfq = await dispatchedRfq();
-    await giveLoadChart(ctx.a.craneId);
-    await submitQuote(rfq.id);
-
-    const res = await call(app, "POST", `/api/vendor/rfqs/${rfq.id}/decline`, {
-      token: ctx.vendorTokenA,
-      body: { reason: "Changed my mind" },
-    });
-    expect(res.status).toBe(409);
-  });
-
-  it("refuses submission after declining", async () => {
-    const rfq = await dispatchedRfq();
-    await giveLoadChart(ctx.a.craneId);
-    await call(app, "POST", `/api/vendor/rfqs/${rfq.id}/decline`, {
-      token: ctx.vendorTokenA,
-      body: { reason: "No capacity" },
-    });
-
-    const res = await submitQuote(rfq.id);
-    expect(res.status).toBe(409);
-  });
 
   it("keeps a cancelled RFQ readable but refuses every action on it", async () => {
     await giveLoadChart(ctx.a.craneId);
@@ -1772,11 +1665,12 @@ describe("quotation notifications", () => {
     expect(receipt[0].toEmail).toBe(ctx.a.email);
   });
 
-  it("moves the RFQ roll-up to Quotes Received on the first quotation", async () => {
+  it("moves the RFQ and its roll-up to Quotes Received on the first quotation", async () => {
     const rfq = await dispatchedRfq();
     const before = await appPrisma.rfq.findUniqueOrThrow({
       where: { id: rfq.id },
     });
+    expect(before.status).toBe("AWAITING_QUOTES");
     expect(before.rollupStatus).toBe("AWAITING_QUOTES");
 
     await submitQuote(rfq.id);
@@ -1784,6 +1678,7 @@ describe("quotation notifications", () => {
     const after = await appPrisma.rfq.findUniqueOrThrow({
       where: { id: rfq.id },
     });
+    expect(after.status).toBe("QUOTES_RECEIVED");
     expect(after.rollupStatus).toBe("QUOTES_RECEIVED");
   });
 
@@ -1804,6 +1699,7 @@ describe("quotation notifications", () => {
       where: { id: rfq.id },
     });
     expect(row.rollupStatus).toBe("QUOTES_RECEIVED");
+    expect(row.status).toBe("QUOTES_RECEIVED");
   });
 
   it("marks the recipient as responded", async () => {

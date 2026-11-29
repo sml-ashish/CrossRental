@@ -21,7 +21,6 @@ import {
   submitQuotationSchema,
   reviseQuotationSchema,
   withdrawQuotationSchema,
-  declineRfqSchema,
   vendorInboxQuerySchema,
   calculateTotal,
   type SubmitQuotationInput,
@@ -118,8 +117,6 @@ const RECIPIENT_SELECT = {
   id: true,
   vendorId: true,
   responseStatus: true,
-  declineReason: true,
-  declineNote: true,
   respondedAt: true,
   firstViewedAt: true,
   reminderCount: true,
@@ -310,7 +307,7 @@ export function assertOpen(recipient: RecipientRow): void {
       "SML cancelled this RFQ, so it can no longer be quoted. Contact SML if that looks wrong.",
     );
   }
-  if (recipient.rfq.status === RfqStatus.CLOSED) {
+  if (recipient.rfq.status === RfqStatus.FINALISED) {
     throw AppError.conflict(
       "SML has finalised this RFQ, so quotations can no longer be submitted or changed.",
     );
@@ -349,12 +346,9 @@ export function assertAvailability(
   }
 }
 
-/** A cancelled, declined or expired RFQ cannot be acted on. */
+/** A cancelled or expired RFQ cannot be acted on. */
 function assertActionable(recipient: RecipientRow): void {
   assertOpen(recipient);
-  if (recipient.responseStatus === ResponseStatus.DECLINED) {
-    throw AppError.conflict("You have declined this RFQ.");
-  }
   if (recipient.responseStatus === ResponseStatus.EXPIRED) {
     throw AppError.conflict(
       "This RFQ expired before you responded. Ask SML to extend the deadline.",
@@ -845,7 +839,7 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
   const now = Date.now();
   return {
     rfqs: recipients.map((recipient) => {
-      // An award (SELECTED) or a loss (NOT_AWARDED) is still a quote the vendor
+      // An award (AWARDED) or a rejection (REJECTED) is still a quote the vendor
       // sent. The inbox reports what is on record, so these stay counted and the
       // row keeps reading "Quoted". Editability is a separate verdict, computed
       // for the detail screen by isVendorLive().
@@ -877,7 +871,8 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
         // A cancelled or finalised RFQ is not actionable even if the recipient
         // was never moved off Pending, so the inbox cannot offer "quote" on it.
         canRespond:
-          recipient.rfq.status === RfqStatus.SENT &&
+          (recipient.rfq.status === RfqStatus.AWAITING_QUOTES ||
+            recipient.rfq.status === RfqStatus.QUOTES_RECEIVED) &&
           recipient.rfq.submissionDeadline.getTime() > now &&
           recipient.responseStatus === ResponseStatus.PENDING,
         quotationCount: onRecord.length,
@@ -944,41 +939,12 @@ type QuotationRow = Prisma.QuotationGetPayload<{
 }>;
 
 /**
- * Vendor-visible status mapping (brief 6.8): a vendor sees Submitted, Withdrawn,
- * Awarded and Not Awarded. `SELECTED` is the internal word for Awarded, so it is
- * translated here rather than leaking sales vocabulary into the vendor's screen.
- *
- * P3's UNDER_REVIEW / SHORTLISTED / REJECTED are SML's own comparison marks: the
- * vendor's offer is still Submitted from where they stand, so those three map to
- * SUBMITTED rather than exposing the internal review vocabulary.
- */
-export function vendorVisibleStatus(
-  status: QuotationStatus,
-): "AWARDED" | "NOT_AWARDED" | QuotationStatus {
-  if (status === QuotationStatus.SELECTED) return "AWARDED";
-  if (status === QuotationStatus.NOT_AWARDED) return "NOT_AWARDED";
-  if (
-    status === QuotationStatus.UNDER_REVIEW ||
-    status === QuotationStatus.SHORTLISTED ||
-    status === QuotationStatus.REJECTED
-  ) {
-    return QuotationStatus.SUBMITTED;
-  }
-  return status;
-}
-
-/**
  * The statuses that still count as a vendor's live offer. SML's internal review
  * marks do not end the vendor's offer, so a marked quotation can still be
  * revised, withdrawn and counted in the vendor's inbox.
  */
 function isVendorLive(status: QuotationStatus): boolean {
-  return (
-    status === QuotationStatus.SUBMITTED ||
-    status === QuotationStatus.UNDER_REVIEW ||
-    status === QuotationStatus.SHORTLISTED ||
-    status === QuotationStatus.REJECTED
-  );
+  return status === QuotationStatus.SUBMITTED || status === QuotationStatus.REJECTED;
 }
 
 function taggedCraneIdsOf(snapshot: unknown): string[] {
@@ -1042,7 +1008,7 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
   // has an outcome the vendor has already been told, so no action exists.
   const locked =
     rfq.submissionDeadline.getTime() <= Date.now() ||
-    rfq.status === RfqStatus.CLOSED ||
+    rfq.status === RfqStatus.FINALISED ||
     rfq.status === RfqStatus.CANCELLED;
 
   return {
@@ -1105,14 +1071,11 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
     },
     response: {
       responseStatus: recipient.responseStatus,
-      declineReason: recipient.declineReason,
-      declineNote: recipient.declineNote,
       respondedAt: recipient.respondedAt?.toISOString() ?? null,
       reminderCount: recipient.reminderCount,
       // A quoted RFQ stays open for other cranes in the vendor's fleet: the
       // submit endpoint already allows one quotation per crane, and the picker
-      // hides the cranes already quoted. Declining is still PENDING-only, and
-      // the summary bar checks that status before offering it.
+      // hides the cranes already quoted.
       canRespond:
         !locked &&
         (recipient.responseStatus === ResponseStatus.PENDING ||
@@ -1144,7 +1107,7 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
       remarks: q.remarks,
       warnings: (q.warnings ?? []) as Array<{ code: string; message: string }>,
       submittedAt: q.submittedAt.toISOString(),
-      status: vendorVisibleStatus(q.status),
+      status: q.status,
       distanceToSiteKm:
         q.distanceToSiteKm === null ? null : Number(q.distanceToSiteKm),
       distanceMethod: q.distanceMethod,
@@ -1518,8 +1481,8 @@ export async function createQuotationFromReply(
  * Marks the recipient as having responded.
  *
  * `QUOTED` is kept even if every quotation is later withdrawn, because the vendor
- * did answer and the tracking screen needs to distinguish "declined", "quoted then
- * withdrew" and "never replied" — three different conversations with a customer.
+ * did answer and the tracking screen can still distinguish "quoted then withdrew"
+ * from "never replied" — two different conversations with a customer.
  */
 async function markResponded(recipientId: string, _actor: Actor | null): Promise<void> {
   await prisma.rfqVendorRecipient.update({
@@ -1532,16 +1495,23 @@ async function markResponded(recipientId: string, _actor: Actor | null): Promise
 }
 
 /**
- * The first quotation moves the RFQ roll-up to Quotes Received (brief 6.7).
+ * The first quotation moves both the RFQ and its reply roll-up to Quotes
+ * Received (brief 6.7).
  *
- * Only forward, and never off Quotes Received once set: a vendor withdrawing
- * after submitting does not put the RFQ back into "awaiting", because the sales
- * user has already seen a price and may have quoted it to the customer.
+ * Only forward, and never back to Awaiting Quotes: a vendor withdrawing after
+ * submitting does not undo the fact that SML has already seen a price. Other
+ * vendors may still reply before the deadline, so this is still an open RFQ.
  */
 async function rollUpToQuotesReceived(rfqId: string): Promise<void> {
   await prisma.rfq.updateMany({
-    where: { id: rfqId, rollupStatus: RfqRollupStatus.AWAITING_QUOTES },
-    data: { rollupStatus: RfqRollupStatus.QUOTES_RECEIVED },
+    where: {
+      id: rfqId,
+      status: { in: [RfqStatus.AWAITING_QUOTES, RfqStatus.QUOTES_RECEIVED] },
+    },
+    data: {
+      status: RfqStatus.QUOTES_RECEIVED,
+      rollupStatus: RfqRollupStatus.QUOTES_RECEIVED,
+    },
   });
 }
 
@@ -2002,18 +1972,18 @@ function assertInternal(actor: Actor): void {
 }
 
 /**
- * Marks a comparable quotation Under Review, Shortlisted or Rejected (BPD 6.15).
+ * Marks a comparable quotation Rejected (BPD 6.15).
  *
- * This is a **mark, not an award**: it records a CR user's opinion of a price so
- * the comparison screen can show it. The award outcomes — `SELECTED` and
- * `NOT_AWARDED` — are unreachable here and belong to `awardQuotation` alone, so
+ * This is still a **mark, not an award**: it records a CR user's opinion of a
+ * price so the comparison screen can show it. The final outcomes — `AWARDED`
+ * and the award's own rejection of the other quotes — are unreachable here and
+ * belong to `awardQuotation` alone, so
  * there is exactly one path to finalising a vendor.
  *
  * Only the latest version of a live quotation can be marked: a superseded or
  * withdrawn row has already been superseded in the vendor's own history, and a
- * closed RFQ already has an outcome. Re-marking is allowed (a Shortlist can
- * become a Rejection before the award), because the mark is a working note, not
- * a commitment — only the award is a commitment.
+ * closed RFQ already has an outcome. Re-marking is allowed, because the mark is
+ * a working note, not a commitment — only the award is a commitment.
  *
  * The reason code is checked against the admin's master list **when that list is
  * non-empty**, so the codes are enforced once configured and the flow still works
@@ -2051,15 +2021,10 @@ export async function markQuotation(
   if (quotation.status === QuotationStatus.WITHDRAWN) {
     throw AppError.conflict("This quotation was withdrawn and cannot be marked");
   }
-  if (
-    quotation.status === QuotationStatus.SELECTED ||
-    quotation.status === QuotationStatus.NOT_AWARDED
-  ) {
-    throw AppError.conflict(
-      "This quotation has already been awarded or not awarded and cannot be re-marked",
-    );
+  if (quotation.status === QuotationStatus.AWARDED) {
+    throw AppError.conflict("This quotation has already been awarded and cannot be re-marked");
   }
-  if (quotation.rfq.status === RfqStatus.CLOSED) {
+  if (quotation.rfq.status === RfqStatus.FINALISED) {
     throw AppError.conflict("This RFQ has already been finalised");
   }
   if (quotation.rfq.status === RfqStatus.CANCELLED) {
@@ -2199,7 +2164,7 @@ export async function listQuotationHistory(rfqId: string, actor: Actor) {
         totalQuotedValue: Number(q.totalQuotedValue),
         calculationNote: q.calculationNote,
         validityDate: q.validityDate.toISOString(),
-        status: vendorVisibleStatus(q.status),
+        status: q.status,
         submittedAt: q.submittedAt.toISOString(),
         warnings: (q.warnings ?? []) as Array<{
           code: string;
@@ -2207,63 +2172,6 @@ export async function listQuotationHistory(rfqId: string, actor: Actor) {
         }>,
       })),
     })),
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Declining (brief 6.7)
-// ---------------------------------------------------------------------------
-
-/**
- * Declines the RFQ.
- *
- * `note` exists because the enquiry mail asks the vendor to say what else they
- * can offer. Both text fields are stored on the recipient, not on a quotation,
- * because declining is a response to the RFQ rather than to a price.
- */
-export async function declineRfq(rfqId: string, raw: unknown, actor: Actor) {
-  assertVendor(actor);
-  const input = declineRfqSchema.parse(raw ?? {});
-  const recipient = await loadRecipient(rfqId, actor);
-  assertOpen(recipient);
-  assertBeforeDeadline(recipient);
-
-  if (recipient.responseStatus === ResponseStatus.DECLINED) {
-    throw AppError.conflict("You have already declined this RFQ");
-  }
-  if (recipient.responseStatus === ResponseStatus.QUOTED) {
-    throw AppError.conflict(
-      "You have already quoted this RFQ. Withdraw the quotation if you cannot proceed.",
-    );
-  }
-
-  const updated = await prisma.rfqVendorRecipient.update({
-    where: { id: recipient.id },
-    data: {
-      responseStatus: ResponseStatus.DECLINED,
-      declineReason: input.reason,
-      declineNote: input.note,
-      respondedAt: new Date(),
-    },
-    select: { id: true, responseStatus: true, respondedAt: true },
-  });
-
-  await recordAudit({
-    entity: "rfq",
-    entityId: rfqId,
-    action: "decline",
-    newValue: {
-      reason: input.reason,
-      note: input.note,
-      vendorId: requireVendorId(actor),
-    },
-    actor: auditActor(actor),
-  });
-
-  return {
-    declined: true,
-    responseStatus: updated.responseStatus,
-    respondedAt: updated.respondedAt?.toISOString() ?? null,
   };
 }
 

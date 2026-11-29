@@ -20,19 +20,10 @@ export type RateBasis = "PER_DAY" | "PER_MONTH" | "LUMP_SUM";
 export type DurationUnit = "DAYS" | "MONTHS";
 export type QuotationStatus =
   | "SUBMITTED"
-  | "UNDER_REVIEW"
-  | "SHORTLISTED"
   | "AWARDED"
-  | "NOT_AWARDED"
   | "REJECTED"
-  | "WITHDRAWN"
-  | "EXPIRED";
-export type VendorResponseStatus =
-  | "PENDING"
-  | "QUOTED"
-  | "DECLINED"
-  | "EXPIRED"
-  | "FINALISED";
+  | "WITHDRAWN";
+export type VendorResponseStatus = "PENDING" | "QUOTED" | "EXPIRED" | "CLOSED";
 export type DistanceMethod = "road" | "straight_line";
 
 export const RATE_BASIS_LABELS: Record<RateBasis, string> = {
@@ -43,23 +34,18 @@ export const RATE_BASIS_LABELS: Record<RateBasis, string> = {
 
 export const QUOTATION_STATUS_LABELS: Record<QuotationStatus, string> = {
   SUBMITTED: "Submitted",
-  UNDER_REVIEW: "Under review",
-  SHORTLISTED: "Shortlisted",
   AWARDED: "Awarded",
-  NOT_AWARDED: "Not awarded",
-  REJECTED: "Not selected",
+  REJECTED: "Rejected",
   WITHDRAWN: "Withdrawn",
-  EXPIRED: "Expired",
 };
 
 export const VENDOR_RESPONSE_LABELS: Record<VendorResponseStatus, string> = {
   PENDING: "Awaiting your quote",
   QUOTED: "Quoted",
-  DECLINED: "Declined",
   EXPIRED: "Expired",
-  // The RFQ was finalised by another vendor's award, so there is nothing left
-  // for this vendor to answer. Written by the server, never by the vendor.
-  FINALISED: "Finalised",
+  // Another vendor's award finalised the RFQ, so there is nothing left for this
+  // vendor to answer. Written by the server, never by the vendor.
+  CLOSED: "Closed",
 };
 
 export interface VendorWarning {
@@ -72,7 +58,12 @@ export interface VendorInboxRow {
   rfqId: string;
   rfqNumber: string;
   /** The RFQ's own status decides whether a Pending row is still actionable. */
-  rfqStatus: "DRAFT" | "SENT" | "CLOSED" | "CANCELLED";
+  rfqStatus:
+    | "DRAFT"
+    | "AWAITING_QUOTES"
+    | "QUOTES_RECEIVED"
+    | "FINALISED"
+    | "CANCELLED";
   craneType: string;
   craneTypeName: string;
   capacityT: number;
@@ -153,8 +144,6 @@ export interface VendorRfqDetail {
   };
   response: {
     responseStatus: VendorResponseStatus;
-    declineReason: string | null;
-    declineNote: string | null;
     respondedAt: string | null;
     reminderCount: number;
     canRespond: boolean;
@@ -376,17 +365,6 @@ export function withdrawQuotation(quotationId: string, reason?: string) {
     `/vendor/rfqs/quotations/${quotationId}/withdraw`,
     { method: "POST", body: reason ? { reason } : {} },
   );
-}
-
-export function declineRfq(rfqId: string, body: { reason?: string; note?: string }) {
-  return api<{
-    declined: boolean;
-    responseStatus: VendorResponseStatus;
-    respondedAt: string | null;
-  }>(`/vendor/rfqs/${rfqId}/decline`, {
-    method: "POST",
-    body,
-  });
 }
 
 export function listQuotationHistory(rfqId: string) {

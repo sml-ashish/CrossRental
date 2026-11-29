@@ -453,7 +453,7 @@ describe("acceptance", () => {
     expect(agreed?.version).toBe(2);
     expect(agreed?.source).toBe("NEGOTIATED");
     expect(agreed?.isLatest).toBe(true);
-    expect(agreed?.status).toBe("SUBMITTED"); // not awarded
+    expect(agreed?.status).toBe("SUBMITTED"); // before the award
     expect(agreed?.negotiationId).toBe(negotiationId);
 
     const old = await appPrisma.quotation.findUnique({
@@ -466,7 +466,7 @@ describe("acceptance", () => {
       where: { id: rfq.id },
       select: { status: true },
     });
-    expect(rfqAfter?.status).toBe("SENT"); // award did not happen
+    expect(rfqAfter?.status).toBe("QUOTES_RECEIVED"); // award did not happen
   });
 
   it("SML can accept a vendor counter", async () => {

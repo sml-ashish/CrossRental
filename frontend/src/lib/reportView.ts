@@ -373,7 +373,7 @@ const lastReplyKpi: KpiSpec = {
 const participationKpi: KpiSpec = {
   id: "participation",
   label: "Vendors who replied",
-  definition: "The share of vendor invitations that got a reply — a quotation or a decline.",
+  definition: "The share of vendor invitations that got a quotation.",
   format: "percent",
   better: "higher",
   value: (report) => report.summary.vendorParticipationRate,
@@ -381,7 +381,7 @@ const participationKpi: KpiSpec = {
     if (!hasColumn(report, "recipients")) return null;
     const invitations = columnTotal(report, "recipients");
     if (invitations === 0) return null;
-    const answered = columnTotal(report, "quoted") + columnTotal(report, "declined");
+    const answered = columnTotal(report, "quoted");
     return `${formatNumber(answered)} of ${formatNumber(invitations)} invitations answered`;
   },
 };
@@ -616,7 +616,7 @@ function winningVendorSentence(report: Report): string | null {
 function silentVendorSentence(report: Report): string | null {
   const silent = report.rows.filter((row) => {
     const received = asNumber(row.recipients) ?? 0;
-    const answered = (asNumber(row.quoted) ?? 0) + (asNumber(row.declined) ?? 0);
+    const answered = asNumber(row.quoted) ?? 0;
     return received > 0 && answered === 0;
   });
   if (silent.length === 0 || report.rows.length === 0) return null;
@@ -720,7 +720,6 @@ const KNOWN_COLUMNS: Record<string, ColumnMeta> = {
   vendor: { kind: "vendor", align: "left", numeric: false },
   recipients: NUMBER_COLUMN,
   quoted: NUMBER_COLUMN,
-  declined: NUMBER_COLUMN,
   pending: NUMBER_COLUMN,
   submitted: NUMBER_COLUMN,
   awarded: NUMBER_COLUMN,
@@ -891,7 +890,6 @@ export function reportTotals(view: ReportView, rows: Report["rows"]): ReportTota
       const values: Record<string, number> = {
         recipients: total("recipients"),
         quoted: total("quoted"),
-        declined: total("declined"),
         pending: total("pending"),
         submitted,
         awarded,

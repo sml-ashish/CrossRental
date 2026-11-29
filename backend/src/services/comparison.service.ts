@@ -258,7 +258,7 @@ export async function compareQuotationsForLine(
     return a.submittedAt.localeCompare(b.submittedAt);
   });
 
-  const awardedCount = quotes.filter((q) => q.status === "SELECTED").length;
+  const awardedCount = quotes.filter((q) => q.status === "AWARDED").length;
 
   return {
     lineId: line.id,

@@ -1,9 +1,11 @@
 import {
+  LINE_STATUS_ORDER,
   LINE_STEPS,
   lineStatusFromValue,
   lineStatusOf,
   type EnquiryDetail,
   type EnquiryLine,
+  type EnquiryLineStatus,
 } from "@/lib/enquiries";
 import type { HistoryEntry } from "@/lib/enquiryHistory";
 import type { RfqListRow } from "@/lib/rfqs";
@@ -175,6 +177,43 @@ export function liftSummary(line: EnquiryLine): string | null {
   return parts.length > 0 ? parts.join(" ") : null;
 }
 
+export interface LineKeyFact {
+  label: string;
+  value: string;
+  note?: string | null;
+  tone?: "default" | "amber" | "red";
+}
+
+/** The four facts worth showing without opening "All requirements". */
+export function lineKeyFacts(
+  line: EnquiryLine,
+  city: string,
+  hasRfq: boolean,
+): LineKeyFact[] {
+  const start = line.requiredStartDate ? formatLongDate(line.requiredStartDate) : "TBC";
+  const urgency = lineUrgency(line, hasRfq);
+  const tone = urgency && urgency.tone !== "muted" ? urgency.tone : null;
+  const note = urgency && tone ? urgency.text : null;
+
+  return [
+    {
+      label: "Start",
+      value: start,
+      ...(note && tone ? { note, tone } : {}),
+    },
+    { label: "Duration", value: durationText(line) ?? "—" },
+    { label: "Lift", value: liftSummary(line) ?? "—" },
+    { label: "City", value: city || "—" },
+  ];
+}
+
+/** Short qualifiers printed next to the city on the line title row. */
+export function lineTags(line: EnquiryLine): string[] {
+  return [durationText(line), liftSummary(line)].filter(
+    (tag): tag is string => Boolean(tag),
+  );
+}
+
 /** The window a line needs a crane for, when both ends are known. */
 export function lineWindow(line: EnquiryLine): { from: string; to: string } | null {
   const from = dayOf(line.requiredStartDate);
@@ -257,6 +296,101 @@ export function summariseRfqs(lineId: string, rows: RfqListRow[]): LineRfqSummar
   };
 }
 
+export interface EnquiryOverview {
+  activeLines: number;
+  cancelledLines: number;
+  needRfq: number;
+  rfqCount: number;
+  draftRfqs: number;
+  sentRfqs: number;
+  vendorsInvited: number;
+  quotesReceived: number;
+  nextStart: { day: string; relative: string; tone?: "default" | "amber" | "red" } | null;
+  byStatus: Record<EnquiryLineStatus, number>;
+}
+
+/**
+ * The enquiry-level summary above the line cards. Counts come from the loaded
+ * lines and RFQ rows; nothing here changes a stored total or a warning.
+ */
+export function enquiryOverview(
+  enquiry: EnquiryDetail,
+  rfqRows: RfqListRow[],
+): EnquiryOverview {
+  const summaries = new Map(
+    enquiry.lines.map(
+      (line) => [line.id, summariseRfqs(line.id, rfqRows)] as const,
+    ),
+  );
+  const allRfqs = [...summaries.values()].flatMap((summary) => summary.rows);
+  const sentRfqs = allRfqs.filter(
+    (row) =>
+      row.status === "AWAITING_QUOTES" || row.status === "QUOTES_RECEIVED",
+  );
+
+  const byStatus = Object.fromEntries(
+    LINE_STATUS_ORDER.map((status) => [status, 0]),
+  ) as Record<EnquiryLineStatus, number>;
+
+  let activeLines = 0;
+  let cancelledLines = 0;
+  let needRfq = 0;
+  let quotesReceived = 0;
+  const openStarts: string[] = [];
+
+  for (const line of enquiry.lines) {
+    const status = lineStatusOf(line);
+    byStatus[status] += 1;
+
+    if (status === "Cancelled") {
+      cancelledLines += 1;
+      continue;
+    }
+
+    activeLines += 1;
+    const summary = summaries.get(line.id);
+    if (!summary?.rows.length && !line.rfqId) needRfq += 1;
+    quotesReceived += Math.max(line.quoteCount ?? 0, summary?.quotes ?? 0);
+
+    if (status !== "Booked") {
+      const start = dayOf(line.requiredStartDate);
+      if (start) openStarts.push(start);
+    }
+  }
+
+  let nextStart: EnquiryOverview["nextStart"] = null;
+  const [day] = openStarts.sort();
+  if (day) {
+    const days = daysUntil(day);
+    if (days < 0) {
+      nextStart = {
+        day,
+        relative: days === -1 ? "started yesterday" : `started ${Math.abs(days)} days ago`,
+        tone: "red",
+      };
+    } else {
+      nextStart = {
+        day,
+        relative: days === 0 ? "starts today" : `starts in ${days} ${plural(days, "day")}`,
+        tone: days <= 14 ? "amber" : "default",
+      };
+    }
+  }
+
+  return {
+    activeLines,
+    cancelledLines,
+    needRfq,
+    rfqCount: allRfqs.length,
+    draftRfqs: allRfqs.filter((row) => row.status === "DRAFT").length,
+    sentRfqs: sentRfqs.length,
+    vendorsInvited: sentRfqs.reduce((sum, row) => sum + row.recipientCount, 0),
+    quotesReceived,
+    nextStart,
+    byStatus,
+  };
+}
+
 export interface LineFacts {
   quotes: number;
   hasRfq: boolean;
@@ -290,7 +424,7 @@ export function lineRfqFacts(
   const deadline = active?.submissionDeadline ?? null;
   const expired = Boolean(
     active &&
-      active.status === "SENT" &&
+      active.status === "AWAITING_QUOTES" &&
       deadline &&
       Date.parse(deadline) < now.getTime() &&
       quotes === 0,
@@ -312,10 +446,12 @@ export function rfqStatusWord(row: RfqListRow): string {
       return "draft";
     case "CANCELLED":
       return "cancelled";
-    case "CLOSED":
-      return "closed";
+    case "FINALISED":
+      return "finalised";
+    case "QUOTES_RECEIVED":
+      return "quotes received";
     default:
-      return "sent";
+      return "awaiting quotes";
   }
 }
 
@@ -360,11 +496,14 @@ export function rfqSentence(
   if (vendors > 0) parts.push(`${vendors} ${plural(vendors, "vendor")}`);
   if (vendors > 0) parts.push(`${replied} replied`);
   if (active.status === "DRAFT") parts.push("not sent yet");
-  else if (active.status === "SENT") {
+  else if (
+    active.status === "AWAITING_QUOTES" ||
+    active.status === "QUOTES_RECEIVED"
+  ) {
     const deadline = deadlineText(active.submissionDeadline, now);
     if (deadline) parts.push(deadline);
-  } else if (active.status === "CLOSED") {
-    parts.push("closed");
+  } else if (active.status === "FINALISED") {
+    parts.push("finalised");
   }
   return {
     rfqId: active.id,

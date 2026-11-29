@@ -34,7 +34,6 @@ export type ListFilter =
   | "awaiting"
   | "soon"
   | "quotes"
-  | "failed"
   | "passed"
   | "unverified"
   | "tbc";
@@ -52,7 +51,6 @@ export const LIST_FILTERS: ReadonlyArray<{ value: ListFilter; label: string }> =
   { value: "awaiting", label: "Awaiting a reply" },
   { value: "soon", label: "Deadline within 48 h" },
   { value: "quotes", label: "Has quotes" },
-  { value: "failed", label: "Failed delivery" },
   { value: "passed", label: "Deadline passed" },
   { value: "unverified", label: "Location unverified" },
   { value: "tbc", label: "Start date TBC" },
@@ -81,21 +79,20 @@ function deadlineMs(row: RfqRow): number {
   return Number.isNaN(value) ? Number.POSITIVE_INFINITY : value;
 }
 
+/** A sent RFQ is still open after the first quote until it is closed or cancelled. */
+function isOpen(row: RfqRow): boolean {
+  return (
+    row.status === "AWAITING_QUOTES" || row.status === "QUOTES_RECEIVED"
+  );
+}
+
 function isLive(row: RfqRow): boolean {
-  return row.status === "SENT" || row.status === "DRAFT";
+  return isOpen(row) || row.status === "DRAFT";
 }
 
-/** Quoted + declined: an expired recipient never answered. */
+/** A quoted recipient replied; an expired one never answered. */
 export function repliedCount(row: RfqRow): number {
-  return row.recipients.filter(
-    (recipient) =>
-      recipient.responseStatus === "QUOTED" || recipient.responseStatus === "DECLINED",
-  ).length;
-}
-
-export function declinedCount(row: RfqRow): number {
-  return row.recipients.filter((recipient) => recipient.responseStatus === "DECLINED")
-    .length;
+  return row.recipients.filter((recipient) => recipient.responseStatus === "QUOTED").length;
 }
 
 /** The number of quotations, when the payload happened to include `_count`. */
@@ -116,15 +113,13 @@ export function matchesFilters(row: RfqRow, filters: readonly ListFilter[], now 
         return row.pendingCount > 0;
       case "soon":
         return (
-          row.status === "SENT" &&
+          isOpen(row) &&
           row.pendingCount > 0 &&
           deadline > now &&
           deadline - now <= 48 * HOUR
         );
       case "quotes":
         return row.rollupStatus === "QUOTES_RECEIVED";
-      case "failed":
-        return row.failedCount > 0;
       case "passed":
         return isLive(row) && deadline < now;
       case "unverified":
@@ -171,7 +166,6 @@ export interface SummaryStats {
   ready: number;
   soon: number;
   quotes: number;
-  failed: number;
   overdue: number;
 }
 
@@ -181,13 +175,12 @@ export function summaryStats(rows: readonly RfqRow[], now = Date.now()): Summary
     ready: rows.filter((row) => row.status === "DRAFT" && deadline(row) > now).length,
     soon: rows.filter(
       (row) =>
-        row.status === "SENT" &&
+        isOpen(row) &&
         row.pendingCount > 0 &&
         deadline(row) > now &&
         deadline(row) - now <= 48 * HOUR,
     ).length,
     quotes: rows.filter((row) => row.rollupStatus === "QUOTES_RECEIVED").length,
-    failed: rows.filter((row) => row.failedCount > 0).length,
     overdue: rows.filter((row) => isLive(row) && deadline(row) < now).length,
   };
 }
@@ -195,9 +188,10 @@ export function summaryStats(rows: readonly RfqRow[], now = Date.now()): Summary
 export function tabCounts(rows: readonly RfqRow[]): Record<RfqStatus | "ALL", number> {
   const counts: Record<RfqStatus | "ALL", number> = {
     ALL: rows.length,
-    SENT: 0,
+    AWAITING_QUOTES: 0,
+    QUOTES_RECEIVED: 0,
     DRAFT: 0,
-    CLOSED: 0,
+    FINALISED: 0,
     CANCELLED: 0,
   };
   for (const row of rows) counts[row.status] += 1;

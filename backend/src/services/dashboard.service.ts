@@ -59,13 +59,16 @@ export async function salesDashboard(): Promise<SalesDashboard> {
     prisma.rfqVendorRecipient.count({
       where: {
         responseStatus: "PENDING",
-        rfq: { status: "SENT", submissionDeadline: { lt: now } },
+        rfq: {
+          status: { in: ["AWAITING_QUOTES", "QUOTES_RECEIVED"] },
+          submissionDeadline: { lt: now },
+        },
       },
     }),
     prisma.quotation.count({
       where: {
         isLatest: true,
-        status: { in: ["SUBMITTED", "UNDER_REVIEW", "SHORTLISTED"] },
+        status: "SUBMITTED",
         validityDate: { gte: now, lte: expiryBefore },
       },
     }),
@@ -199,7 +202,7 @@ export async function managementDashboard(
     prisma.enquiryLineItem.count({ where: lineWhere }),
     prisma.rfqVendorRecipient.count({ where: recipientWhere }),
     prisma.rfqVendorRecipient.count({
-      where: { ...recipientWhere, responseStatus: { in: ["QUOTED", "DECLINED"] } },
+      where: { ...recipientWhere, responseStatus: "QUOTED" },
     }),
     prisma.rfqVendorRecipient.count({
       where: { ...recipientWhere, responseStatus: "QUOTED" },
@@ -234,7 +237,7 @@ export async function managementDashboard(
     prisma.quotation.findMany({
       where: {
         isLatest: true,
-        status: "SELECTED",
+        status: "AWARDED",
         rfq: { is: { enquiryLine: { is: lineWhere } } },
       },
       select: {
@@ -291,7 +294,7 @@ export async function managementDashboard(
     .filter((row) => row.status !== "WITHDRAWN")
     .reduce((total, row) => total + row._count._all, 0);
   const selectedQuotationCount = quotationStatuses
-    .filter((row) => row.status === "SELECTED")
+    .filter((row) => row.status === "AWARDED")
     .reduce((total, row) => total + row._count._all, 0);
 
   const distances = selectedQuotations

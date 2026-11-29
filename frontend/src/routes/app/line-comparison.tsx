@@ -27,15 +27,13 @@ import { Field, Select, TextArea, TextInput } from "@/components/ui/form";
  * (open item 5; the rule is configurable and named on screen). This is an
  * internal screen — none of it is part of a vendor's view.
  *
- * The internal marks (Under Review / Shortlisted / Rejected) are SML's working
- * notes: the vendor sees the quotation as still Submitted. Final selection runs
- * through the single `award_quotation` path, which reserves the crane, emails
- * the vendor and marks the rest Not Awarded. One line sources one crane.
+ * Rejected is the one outcome passed over quotations carry: SML sees the same
+ * word the vendor sees. Final selection runs through the single `award_quotation`
+ * path, which reserves the crane, emails the vendor and marks the rest Rejected.
+ * One line sources one crane.
  */
 
 const MARK_LABELS: Record<QuoteMarkStatus, string> = {
-  UNDER_REVIEW: "Under Review",
-  SHORTLISTED: "Shortlisted",
   REJECTED: "Rejected",
 };
 
@@ -173,7 +171,7 @@ export function LineComparisonPage() {
           </Table>
           <p className="border-t border-ink-800 px-4 py-3 text-xs text-slate-500">
             A final selection reserves the crane and emails the vendor. Other quotations are
-            marked Not Awarded only when the line's quantity is met; until then the award is
+            marked Rejected only when the line's quantity is met; until then the award is
             partial and they stay open.
           </p>
         </Panel>
@@ -202,7 +200,7 @@ function QuotationRow({
   const [markOpen, setMarkOpen] = useState(false);
   const [awardOpen, setAwardOpen] = useState(false);
 
-  const canAct = quotation.status !== "SELECTED" && quotation.status !== "NOT_AWARDED";
+  const canAct = quotation.status !== "AWARDED" && !fullyAwarded;
 
   return (
     <TR className="align-top">
@@ -295,7 +293,7 @@ function QuotationRow({
                 setAwardOpen((v) => !v);
               }}
             >
-              {awardOpen ? "Cancel" : "Select"}
+              {awardOpen ? "Cancel" : "Award"}
             </button>
           </div>
         ) : (
@@ -337,7 +335,7 @@ function MarkControl({
   reasonCodes: string[];
   onDone: () => void;
 }) {
-  const [status, setStatus] = useState<QuoteMarkStatus>("UNDER_REVIEW");
+  const [status, setStatus] = useState<QuoteMarkStatus>("REJECTED");
   const [reasonCode, setReasonCode] = useState("");
   const [reasonText, setReasonText] = useState("");
 
@@ -362,11 +360,7 @@ function MarkControl({
           value={status}
           onChange={(v) => setStatus(v as QuoteMarkStatus)}
           placeholder="Choose"
-          options={[
-            { value: "UNDER_REVIEW", label: MARK_LABELS.UNDER_REVIEW },
-            { value: "SHORTLISTED", label: MARK_LABELS.SHORTLISTED },
-            { value: "REJECTED", label: MARK_LABELS.REJECTED },
-          ]}
+          options={[{ value: "REJECTED", label: MARK_LABELS.REJECTED }]}
         />
       </Field>
       {reasonCodes.length > 0 ? (
@@ -430,12 +424,12 @@ function AwardControl({
     onSuccess: (result) => {
       const detail = result.result.partial
         ? `Partial award (${result.result.awardedCount} of ${result.result.quantity}); the other quotations stay open.`
-        : `${result.result.notAwardedCount} other quotation(s) marked Not Awarded and the line finalised.`;
+        : `${result.result.rejectedCount} other quotation(s) marked Rejected and the line finalised.`;
       onDone();
       window.alert(
         `Awarded. ${detail} ` +
-          `${result.result.notifiedAwarded} award email(s) and ${result.result.notifiedNotAwarded} ` +
-          `not-awarded email(s) sent.`,
+          `${result.result.notifiedAwarded} award email(s) and ${result.result.notifiedRejected} ` +
+          `rejection email(s) sent.`,
       );
     },
   });
@@ -443,7 +437,7 @@ function AwardControl({
   return (
     <div className="mt-2 w-64 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
       <p className="text-xs text-slate-600">
-        Reserves this crane, emails the vendor and marks the other quotations Not Awarded.
+        Reserves this crane, emails the vendor and marks the other quotations Rejected.
       </p>
       {startDateTbc ? (
         <>

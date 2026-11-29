@@ -3,21 +3,17 @@ import { z } from "zod";
 /**
  * Marking a quotation in the comparison screen (P3, BPD 6.15).
  *
- * A CR user marks a comparable quotation Under Review, Shortlisted or Rejected
- * and records **why** as a reason code. The codes are admin-maintained master
+ * A CR user marks a comparable quotation Rejected and records **why** as a
+ * reason code. The codes are admin-maintained master
  * lists (`QUOTATION_MARK_REASON_CODES`); this schema only normalises the input —
  * membership in the list is checked in the service, so a code can still be
  * recorded while the list is being filled in.
  *
- * `SELECTED` and `NOT_AWARDED` are deliberately absent: those are the award's
- * outcomes and only `awardQuotation` may set them.
+ * `AWARDED` is deliberately absent: it is the award's outcome and only
+ * `awardQuotation` may set it.
  */
 
-export const QUOTATION_MARK_STATUSES = [
-  "UNDER_REVIEW",
-  "SHORTLISTED",
-  "REJECTED",
-] as const;
+export const QUOTATION_MARK_STATUSES = ["REJECTED"] as const;
 
 export type QuotationMarkStatus = (typeof QUOTATION_MARK_STATUSES)[number];
 

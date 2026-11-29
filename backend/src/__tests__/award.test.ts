@@ -26,13 +26,13 @@ import { INTERNAL_USERS, VENDOR_PASSWORD, VENDOR_USERS } from "./fixtures";
  * reminders (brief 6.7 award, 7.5 dashboard, 6.5 stale data).
  *
  * The milestone's done-when is one sentence — "awarding one quotation marks the
- * others Not Awarded, books the crane, emails the vendors, and shows the
+ * others Rejected, reserves the crane, emails the vendors, and shows the
  * booking on the winning vendor's dashboard" — so the first test walks exactly
  * that journey and the rest pin each rule it depends on:
  *
  * - only the latest, live quotation of a still-open RFQ can be awarded;
- * - the crane is booked by the system, and a vendor can no longer edit it;
- * - the vendor sees Awarded / Not Awarded, never the internal SELECTED;
+ * - the crane is reserved by the system, and a vendor can no longer edit it;
+ * - the vendor sees Awarded / Rejected, the same words SML sees;
  * - after an award the RFQ is closed and every vendor action is refused;
  * - sales may award (P3: the CR path); a vendor cannot reach the endpoint at all;
  * - the dashboard counters and the stale-crane list are vendor-scoped;
@@ -242,7 +242,7 @@ async function award(
 // ---------------------------------------------------------------------------
 
 describe("award (brief 6.7, M7)", () => {
-  it("walks the done-when sentence: Selected, others Not Awarded, crane booked, RFQ closed, vendors emailed", async () => {
+  it("walks the done-when sentence: Awarded, others Rejected, crane reserved, RFQ closed, vendors emailed", async () => {
     const { rfq, quoteA } = await quotedRfq();
 
     const res = await award(rfq.id, quoteA.quotationId, ctx.adminToken);
@@ -250,7 +250,7 @@ describe("award (brief 6.7, M7)", () => {
     expect(res.body.result).toMatchObject({
       awarded: true,
       quotationId: quoteA.quotationId,
-      notAwardedCount: 1,
+      rejectedCount: 1,
       partial: false,
       quantity: 1,
       awardedCount: 1,
@@ -261,7 +261,7 @@ describe("award (brief 6.7, M7)", () => {
     const detail = await call(app, "GET", `/api/rfqs/${rfq.id}`, {
       token: ctx.adminToken,
     });
-    expect(detail.body.rfq.status).toBe("CLOSED");
+    expect(detail.body.rfq.status).toBe("FINALISED");
 
     // The commitment is a reservation, and the award marks the winning crane
     // Engaged with its availability date moved to the end of the booking.
@@ -282,7 +282,7 @@ describe("award (brief 6.7, M7)", () => {
     expect(craneA?.updatedOnBehalf).toBe(true);
 
     const logs = await appPrisma.emailLog.findMany({
-      where: { template: { in: ["quotation_awarded", "quotation_not_awarded"] } },
+      where: { template: { in: ["quotation_awarded", "quotation_rejected"] } },
       select: { toEmail: true, template: true },
     });
     expect(
@@ -291,7 +291,7 @@ describe("award (brief 6.7, M7)", () => {
       (
         [
           [VENDOR_USERS.a, "quotation_awarded"],
-          [VENDOR_USERS.b, "quotation_not_awarded"],
+          [VENDOR_USERS.b, "quotation_rejected"],
         ] as Array<[string, string]>
       ).sort(),
     );
@@ -308,7 +308,7 @@ describe("award (brief 6.7, M7)", () => {
     expect(awardMails).toHaveLength(2);
   });
 
-  it("shows the vendor Awarded, not the internal SELECTED, and locks the RFQ", async () => {
+  it("shows the vendor Awarded and locks the RFQ", async () => {
     const { rfq, quoteA } = await quotedRfq();
     await award(rfq.id, quoteA.quotationId, ctx.adminToken);
 
@@ -462,7 +462,7 @@ describe("award (brief 6.7, M7)", () => {
       quantity: 2,
       awardedCount: 1,
       rfqClosed: false,
-      notifiedNotAwarded: 0,
+      notifiedRejected: 0,
     });
 
     // The RFQ stays open and the other quotation is untouched, so the second
@@ -470,7 +470,7 @@ describe("award (brief 6.7, M7)", () => {
     const detail = await call(app, "GET", `/api/rfqs/${rfq.id}`, {
       token: ctx.adminToken,
     });
-    expect(detail.body.rfq.status).toBe("SENT");
+    expect(detail.body.rfq.status).toBe("QUOTES_RECEIVED");
     const rival = await appPrisma.quotation.findUniqueOrThrow({
       where: { id: quoteB.quotationId },
       select: { status: true },
@@ -488,7 +488,7 @@ describe("award (brief 6.7, M7)", () => {
     const closed = await call(app, "GET", `/api/rfqs/${rfq.id}`, {
       token: ctx.adminToken,
     });
-    expect(closed.body.rfq.status).toBe("CLOSED");
+    expect(closed.body.rfq.status).toBe("FINALISED");
     expect(await appPrisma.reservation.count()).toBe(2);
   });
 
@@ -569,7 +569,7 @@ describe("vendor dashboard (brief 7.5, M7)", () => {
     expect(dashboardA.body.quotations).toMatchObject({
       submittedCount: 1,
       awardedCount: 1,
-      notAwardedCount: 0,
+      rejectedCount: 0,
     });
 
     // The other vendor sees the outcome on their side, and no bookings.
@@ -578,7 +578,7 @@ describe("vendor dashboard (brief 7.5, M7)", () => {
     });
     expect(dashboardB.body.quotations).toMatchObject({
       awardedCount: 0,
-      notAwardedCount: 1,
+      rejectedCount: 1,
     });
     expect(dashboardB.body.fleet.bookings.count).toBe(0);
     expect(dashboardB.body.fleet.byStatus).toEqual({ AVAILABLE: 1 });
@@ -698,7 +698,7 @@ describe("finalising an RFQ (recipient outcome)", () => {
     });
   }
 
-  it("moves a vendor who never quoted to Finalised when another vendor wins", async () => {
+  it("moves a vendor who never quoted to Closed when another vendor wins", async () => {
     const rfq = await createRfq();
     await sendRfq(rfq.id, [ctx.a.vendorId, ctx.b.vendorId]);
     await giveLoadCharts();
@@ -710,26 +710,23 @@ describe("finalising an RFQ (recipient outcome)", () => {
 
     // The winner keeps Quoted — they answered. Only the silent vendor moves.
     expect((await recipientOf(rfq.id, ctx.a.vendorId)).responseStatus).toBe("QUOTED");
-    expect((await recipientOf(rfq.id, ctx.b.vendorId)).responseStatus).toBe("FINALISED");
+    expect((await recipientOf(rfq.id, ctx.b.vendorId)).responseStatus).toBe("CLOSED");
 
-    // It leaves the "Awaiting your quote" tab and appears under Finalised.
+    // It leaves the "Awaiting your quote" tab and appears under Closed.
     const pending = await call(app, "GET", "/api/vendor/rfqs?responseStatus=PENDING", {
       token: ctx.vendorTokenB,
     });
     expect(pending.status, JSON.stringify(pending.body)).toBe(200);
     expect(pending.body.rfqs).toHaveLength(0);
 
-    const finalised = await call(
-      app,
-      "GET",
-      "/api/vendor/rfqs?responseStatus=FINALISED",
-      { token: ctx.vendorTokenB },
-    );
-    expect(finalised.status, JSON.stringify(finalised.body)).toBe(200);
-    expect(finalised.body.rfqs).toHaveLength(1);
-    expect(finalised.body.rfqs[0]).toMatchObject({
+    const closed = await call(app, "GET", "/api/vendor/rfqs?responseStatus=CLOSED", {
+      token: ctx.vendorTokenB,
+    });
+    expect(closed.status, JSON.stringify(closed.body)).toBe(200);
+    expect(closed.body.rfqs).toHaveLength(1);
+    expect(closed.body.rfqs[0]).toMatchObject({
       rfqId: rfq.id,
-      responseStatus: "FINALISED",
+      responseStatus: "CLOSED",
       canRespond: false,
     });
 
@@ -740,7 +737,7 @@ describe("finalising an RFQ (recipient outcome)", () => {
     expect(detail.status).toBe(200);
     expect(detail.body.rfq.locked).toBe(true);
     expect(detail.body.response).toMatchObject({
-      responseStatus: "FINALISED",
+      responseStatus: "CLOSED",
       canRespond: false,
     });
     // Never another vendor's data — not even the name of who won.
@@ -782,7 +779,7 @@ describe("finalising an RFQ (recipient outcome)", () => {
     });
   });
 
-  it("keeps a vendor who quoted on Quoted, with the quotation Not Awarded", async () => {
+  it("keeps a vendor who quoted on Quoted, with the quotation Rejected", async () => {
     const { rfq, quoteA, quoteB } = await quotedRfq();
     await award(rfq.id, quoteA.quotationId, ctx.adminToken);
 
@@ -792,20 +789,20 @@ describe("finalising an RFQ (recipient outcome)", () => {
       where: { id: quoteB.quotationId },
       select: { status: true },
     });
-    expect(quotation.status).toBe("NOT_AWARDED");
+    expect(quotation.status).toBe("REJECTED");
 
-    // The losing vendor reads "Not selected" on the quote, not on the RFQ row.
+    // The losing vendor reads "Rejected" on the quote, not on the RFQ row.
     const detail = await call(app, "GET", `/api/vendor/rfqs/${rfq.id}`, {
       token: ctx.vendorTokenB,
     });
     const losing = detail.body.quotations.find(
       (q: { quotationId: string }) => q.quotationId === quoteB.quotationId,
     );
-    expect(losing.status).toBe("NOT_AWARDED");
+    expect(losing.status).toBe("REJECTED");
 
     // The inbox still reports the quote on record. An award changes the
     // quotation's outcome, not the fact that the vendor sent it — without this,
-    // both rows fall back to "No quote yet" because SELECTED / NOT_AWARDED are
+    // both rows fall back to "No quote yet" because AWARDED / REJECTED are
     // not editable statuses.
     for (const [token, quote] of [
       [ctx.vendorTokenA, quoteA],

@@ -316,53 +316,6 @@ export async function downloadDocument(
 }
 
 // ---------------------------------------------------------------------------
-// SAP vendor creation sheet (brief D3, admin only)
-// ---------------------------------------------------------------------------
-
-export interface SapSheetRow {
-  label: string;
-  value: string;
-}
-
-export interface SapSheetSection {
-  title: string;
-  rows: SapSheetRow[];
-}
-
-export interface SapSheet {
-  vendorId: string;
-  vendorName: string;
-  sapVendorCode: string | null;
-  generatedAt: string;
-  sections: SapSheetSection[];
-}
-
-export function loadSapSheet(vendorId: string) {
-  return api<{ sheet: SapSheet }>(`/vendors/${encodeURIComponent(vendorId)}/sap-sheet`);
-}
-
-/** Streams the SpreadsheetML export back. Fetched rather than linked so it is authenticated. */
-export async function downloadSapSheet(
-  vendorId: string,
-): Promise<{ blob: Blob; fileName: string }> {
-  const token = getStoredToken();
-  const response = await fetch(
-    `${import.meta.env.VITE_API_BASE_URL ?? "/api"}/vendors/${encodeURIComponent(vendorId)}/sap-sheet.xls`,
-    { headers: token ? { Authorization: `Bearer ${token}` } : {} },
-  );
-  if (!response.ok) {
-    throw new Error(
-      response.status === 403
-        ? "The SAP creation sheet is restricted to administrators."
-        : "That sheet could not be downloaded.",
-    );
-  }
-  const disposition = response.headers.get("content-disposition") ?? "";
-  const match = /filename="([^"]+)"/.exec(disposition);
-  return { blob: await response.blob(), fileName: match?.[1] ?? "SAP-vendor-sheet.xls" };
-}
-
-// ---------------------------------------------------------------------------
 // Admin / sales side
 // ---------------------------------------------------------------------------
 

@@ -215,7 +215,7 @@ export async function participationByVendor(
       select: { vendorId: true, responseStatus: true },
     }),
     prisma.quotation.findMany({
-      where: { vendorId: { in: vendorIds }, status: "SELECTED" },
+      where: { vendorId: { in: vendorIds }, status: "AWARDED" },
       select: { vendorId: true },
     }),
   ]);

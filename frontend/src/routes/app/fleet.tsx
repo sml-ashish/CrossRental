@@ -1,17 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Check,
-  ChevronDown,
-  Copy,
-  Filter,
-  Lock,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  X,
-} from "lucide-react";
+import { Check, ChevronDown, Copy, Lock, Pencil, Plus, Search, X } from "lucide-react";
 import {
   confirmCraneAccurate,
   CRANE_STATUS_LABELS,
@@ -29,57 +19,64 @@ import {
   type Crane,
   type CraneStatus,
   type QuickUpdate,
-  type VendorCraneStatus,
 } from "@/lib/fleet";
-import { PageHeader } from "@/components/ui/page-header";
-import { Select } from "@/components/ui/form";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SearchInput } from "@/components/ui/toolbar";
+import { Alert } from "@/components/ui/alert";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, Select, TextInput } from "@/components/ui/form";
+import { Menu, type MenuItem as MenuItemSpec } from "@/components/ui/menu";
+import { PageBackButton } from "@/components/ui/page-back-button";
+import { Spinner } from "@/components/ui/spinner";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
+import { enquiryPageClass } from "@/lib/enquiryLayout";
+import { useTheme } from "@/lib/theme";
 
 /**
- * The vendor's fleet (brief 7.4).
+ * The vendor's fleet workspace.
  *
- * One compact row per crane: what it is, what it is doing, where it is, and how
- * recent that answer is. The vendor's three allowed statuses are edited in
- * place; BOOKED and HIRED belong to SML and are shown read-only. Anything that
- * needs a form (add, edit, duplicate) goes to the crane form.
+ * One ruled report surface: what each crane is, what it is doing, where it is,
+ * and how recently that was checked. The vendor's four statuses are changed in
+ * place; BOOKED and HIRED belong to SML and stay read-only. Anything that needs
+ * a full form goes to the crane form.
  *
- * The list is fetched with deactivated cranes included so the toggle can say
- * how many there are; the toggle itself is a client-side view filter.
+ * Deactivated cranes are fetched with the list so the toggle can say how many
+ * there are; the toggle itself only filters the view.
  */
 
-type StatusChip = "all" | VendorCraneStatus | "BOOKED_HIRED";
-type SortKey = "attention" | "name" | "capacity" | "status";
+type StatusChip = "all" | CraneStatus | "BOOKED_HIRED";
+type SortKey = "check" | "name" | "capacity" | "status";
 type TodoFilter = "missing-chart" | "needs-check" | "no-pin" | null;
 
-const STATUS_CHIPS: Array<{ value: StatusChip; label: string }> = [
+const STATUS_CHIPS: ReadonlyArray<{ value: StatusChip; label: string }> = [
   { value: "all", label: "All" },
   { value: "AVAILABLE", label: "Available" },
   { value: "ENGAGED", label: "Engaged" },
   { value: "DEPLOYED", label: "Deployed" },
   { value: "UNDER_MAINTENANCE", label: "Maintenance" },
-  { value: "BOOKED_HIRED", label: "Booked/Hired" },
+  { value: "BOOKED_HIRED", label: "Booked or hired" },
 ];
 
-const SORT_OPTIONS: Array<{ value: SortKey; label: string }> = [
-  { value: "attention", label: "Needs attention first" },
+const SORT_OPTIONS: ReadonlyArray<{ value: SortKey; label: string }> = [
+  { value: "check", label: "Check first" },
   { value: "name", label: "Name" },
   { value: "capacity", label: "Capacity" },
   { value: "status", label: "Status" },
 ];
 
-const STATUS_DOTS: Record<CraneStatus, string> = {
-  AVAILABLE: "bg-emerald-400",
-  ENGAGED: "bg-blue-400",
-  DEPLOYED: "bg-indigo-400",
-  UNDER_MAINTENANCE: "bg-amber-400",
-  BOOKED: "bg-slate-400",
-  HIRED: "bg-slate-400",
+const STATUS_TONES: Record<CraneStatus, StatusPillTone> = {
+  AVAILABLE: "emerald",
+  ENGAGED: "blue",
+  UNDER_MAINTENANCE: "amber",
+  DEPLOYED: "blue",
+  BOOKED: "muted",
+  HIRED: "muted",
 };
 
-const ROW_GRID =
-  "grid grid-cols-[minmax(0,2fr)_165px_165px_170px_140px_36px] items-center gap-3";
+const TH =
+  "px-3 py-2.5 text-left text-[13px] font-semibold tracking-[0.08em] text-slate-600 uppercase whitespace-nowrap";
+
+const ROW_LINK =
+  "rounded-sm text-[13px] font-medium text-accent-400 transition-colors hover:text-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
 
 function pad(value: number): string {
   return String(value).padStart(2, "0");
@@ -168,7 +165,7 @@ function sortCranes(cranes: Crane[], sort: SortKey): Crane[] {
         ) || craneName(left).localeCompare(craneName(right))
       );
     }
-    if (sort === "attention") {
+    if (sort === "check") {
       return (
         attentionScore(right) - attentionScore(left) ||
         craneName(left).localeCompare(craneName(right))
@@ -192,6 +189,7 @@ interface CraneActions {
 }
 
 export function FleetPage() {
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const search = useSearch({ strict: false }) as { notice?: string };
@@ -203,11 +201,12 @@ export function FleetPage() {
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
   const [todo, setTodo] = useState<TodoFilter>(null);
-  const [sort, setSort] = useState<SortKey>("attention");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sort, setSort] = useState<SortKey>("check");
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(search.notice ?? null);
   const [confirmingAll, setConfirmingAll] = useState(false);
+  const [confirmAllOpen, setConfirmAllOpen] = useState(false);
+  const [deactivating, setDeactivating] = useState<Crane | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(searchText.trim()), 250);
@@ -297,9 +296,23 @@ export function FleetPage() {
     (c) => c.currentStatus === "UNDER_MAINTENANCE",
   ).length;
 
-  const summary = `${activeCranes.length} ${
-    activeCranes.length === 1 ? "crane" : "cranes"
-  } · ${availableCount} available · ${engagedCount} engaged · ${maintenanceCount} under maintenance.`;
+  const chipCounts: Record<StatusChip, number> = {
+    all: activeCranes.length,
+    AVAILABLE: 0,
+    ENGAGED: 0,
+    UNDER_MAINTENANCE: 0,
+    DEPLOYED: 0,
+    BOOKED: 0,
+    HIRED: 0,
+    BOOKED_HIRED: 0,
+  };
+  for (const crane of activeCranes) {
+    if (crane.currentStatus === "BOOKED" || crane.currentStatus === "HIRED") {
+      chipCounts.BOOKED_HIRED += 1;
+    } else {
+      chipCounts[crane.currentStatus] += 1;
+    }
+  }
 
   const hasFilters =
     searchText.trim() !== "" ||
@@ -327,14 +340,6 @@ export function FleetPage() {
   const confirmAll = async () => {
     if (needCheckCranes.length === 0) return;
     const count = needCheckCranes.length;
-    if (
-      !window.confirm(
-        `Confirm that these ${count} cranes' status and location are correct?`,
-      )
-    ) {
-      return;
-    }
-
     setConfirmingAll(true);
     setActionError(null);
     const results = await Promise.allSettled(
@@ -346,6 +351,7 @@ export function FleetPage() {
       if (result.status === "rejected" && crane) failed.push(crane);
     });
     await refresh();
+    setConfirmAllOpen(false);
     if (failed.length === 0) setNotice(`${count} confirmed`);
     else setActionError(`Could not confirm ${failed.map((c) => c.serialRegistrationNo).join(", ")}.`);
     setConfirmingAll(false);
@@ -383,250 +389,388 @@ export function FleetPage() {
     onUploadChart: (crane, file) => uploadChart.mutate({ craneId: crane.id, file }),
     onDownloadChart: (crane) => {
       void downloadLoadChart(crane).catch((error: unknown) =>
-        setActionError(
-          error instanceof Error ? error.message : "The download failed.",
-        ),
+        setActionError(error instanceof Error ? error.message : "The download failed."),
       );
     },
   };
 
+  const addCrane = () =>
+    void navigate({
+      to: "/app/fleet/new",
+      search: { duplicate: undefined, vendorId: undefined },
+    });
+
   return (
-    <div className="mx-auto w-full max-w-[1120px] px-6">
-      <PageHeader
-        title="My fleet"
-        description="The cranes you offer SML. Keep them current so they appear when customers search."
-        actions={
-          <button
-            type="button"
-            className="btn-primary w-full sm:w-auto"
-            onClick={() =>
-              void navigate({
-                to: "/app/fleet/new",
-                search: { duplicate: undefined, vendorId: undefined },
-              })
-            }
-          >
-            <Plus className="size-4" aria-hidden /> Add crane
-          </button>
-        }
-      />
+    <div className={enquiryPageClass(theme)}>
+      <section className="enq-card overflow-hidden">
+        <header className="border-b border-ink-800 bg-ink-900 px-5 pt-4 pb-4 sm:px-6">
+          <PageBackButton className="!text-[13px] text-slate-400 hover:text-white" />
 
-      {!fleet.isError ? (
-        <p className="mt-4 text-[16px] text-slate-700">
-          {fleet.isLoading ? "Loading your cranes…" : summary}
-        </p>
-      ) : null}
-
-      {notice ? (
-        <div className="mt-4 flex items-start justify-between gap-3 border-l-2 border-emerald-400/60 bg-emerald-500/10 px-3 py-2 text-[15px] text-emerald-800">
-          <span>{notice}</span>
-          <button
-            type="button"
-            aria-label="Dismiss"
-            onClick={() => setNotice(null)}
-            className="rounded text-emerald-700/80 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
-        </div>
-      ) : null}
-
-      {actionError ? (
-        <div className="mt-4 flex items-start justify-between gap-3 border-l-2 border-rose-400/60 bg-rose-500/10 px-3 py-2 text-[15px] text-rose-100">
-          <span>{actionError}</span>
-          <button
-            type="button"
-            aria-label="Dismiss"
-            onClick={() => setActionError(null)}
-            className="rounded text-rose-200/80 hover:text-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
-        </div>
-      ) : null}
-
-      {!fleet.isLoading &&
-      !fleet.isError &&
-      activeCranes.length > 0 &&
-      (needChartCount > 0 || needCheckCranes.length > 0 || noPinCount > 0) ? (
-        <div className="mt-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
-          {needChartCount > 0 ? (
-            <TodoChip
-              active={todo === "missing-chart"}
-              onClick={() =>
-                setTodo((current) => (current === "missing-chart" ? null : "missing-chart"))
-              }
-            >
-              {needChartCount} {needChartCount === 1 ? "needs" : "need"} a load chart
-            </TodoChip>
-          ) : null}
-          {needCheckCranes.length > 0 ? (
-            <TodoChip
-              active={todo === "needs-check"}
-              onClick={() =>
-                setTodo((current) => (current === "needs-check" ? null : "needs-check"))
-              }
-            >
-              {needCheckCranes.length}{" "}
-              {needCheckCranes.length === 1 ? "needs" : "need"} a status check
-            </TodoChip>
-          ) : null}
-          {noPinCount > 0 ? (
-            <TodoChip
-              active={todo === "no-pin"}
-              onClick={() => setTodo((current) => (current === "no-pin" ? null : "no-pin"))}
-            >
-              {noPinCount} {noPinCount === 1 ? "has" : "have"} no map pin
-            </TodoChip>
-          ) : null}
-
-          {needCheckCranes.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => void confirmAll()}
-              disabled={confirmingAll}
-              className="shrink-0 rounded-full border border-white/15 px-3 py-1 text-[15px] whitespace-nowrap text-slate-700 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40 disabled:text-slate-500"
-            >
-              {confirmingAll ? "Confirming…" : "Confirm all are up to date"}
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h1 className="enq-serif text-[26px] leading-tight font-semibold text-white">
+                My fleet
+              </h1>
+              <p className="mt-1 text-[14px] text-slate-500">
+                Keep each crane current so SML can offer it to customers.
+              </p>
+            </div>
+            <button type="button" className="btn-primary !py-1.5 !text-[14px]" onClick={addCrane}>
+              <Plus className="size-4" aria-hidden />
+              Add crane
             </button>
-          ) : null}
-        </div>
-      ) : null}
+          </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 pb-3">
-        <SearchInput
-          value={searchText}
-          onChange={setSearchText}
-          placeholder="Search by name, serial, make, model or place"
-          label="Search cranes"
-          className="w-full sm:w-72"
-        />
+          <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-ink-800 pt-3 sm:grid-cols-5">
+            <Fact label="Active" value={String(activeCranes.length)} />
+            <Fact label="Available" value={String(availableCount)} />
+            <Fact label="Engaged" value={String(engagedCount)} />
+            <Fact label="Maintenance" value={String(maintenanceCount)} />
+            <Fact label="Deactivated" value={String(inactiveCount)} />
+          </dl>
 
-        <div className="flex flex-wrap items-center gap-0.5">
-          {STATUS_CHIPS.map((chip) => (
+          <div
+            role="tablist"
+            aria-label="Crane status"
+            className="-mx-1 mt-4 flex gap-5 overflow-x-auto border-b border-ink-800 px-1"
+          >
+            {STATUS_CHIPS.map((chip) => {
+              const active = statusChip === chip.value;
+              return (
+                <button
+                  key={chip.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setStatusChip(chip.value)}
+                  className={cn(
+                    "shrink-0 border-b-2 pt-1 pb-2.5 text-[14px] leading-5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
+                    active
+                      ? "-mb-px border-accent-500 text-white"
+                      : "border-transparent text-slate-500 hover:text-slate-300",
+                  )}
+                >
+                  {chip.label}
+                  <span
+                    className={cn(
+                      "ml-1.5 text-[13px] tabular-nums",
+                      active ? "text-slate-400" : "text-slate-600",
+                    )}
+                  >
+                    {chipCounts[chip.value]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <div className="flex min-w-[220px] flex-1 flex-col gap-1">
+              <label htmlFor="fleet-search" className="enq-label">
+                Search
+              </label>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                  aria-hidden
+                />
+                <input
+                  id="fleet-search"
+                  type="search"
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
+                  placeholder="Name, serial, make, model or place"
+                  className="field-input h-9 w-full py-0 pr-9 pl-9 text-[14px]"
+                />
+                {searchText ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchText("");
+                      setQuery("");
+                    }}
+                    aria-label="Clear search"
+                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-white"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="flex min-w-[160px] flex-col gap-1">
+              <label htmlFor="fleet-type" className="enq-label">
+                Type
+              </label>
+              <Select
+                id="fleet-type"
+                value={typeOfCraneCode}
+                onChange={setTypeOfCraneCode}
+                options={(reference.data?.craneTypes ?? []).map((type) => ({
+                  value: type.code,
+                  label: type.name,
+                }))}
+                placeholder="Any type"
+              />
+            </div>
+
+            <div className="flex min-w-[160px] flex-col gap-1">
+              <label htmlFor="fleet-state" className="enq-label">
+                State
+              </label>
+              <Select
+                id="fleet-state"
+                value={stateCode}
+                onChange={setStateCode}
+                options={(reference.data?.states ?? []).map((state) => ({
+                  value: state.code,
+                  label: state.name,
+                }))}
+                placeholder="Any state"
+              />
+            </div>
+
             <button
-              key={chip.value}
               type="button"
-              aria-pressed={statusChip === chip.value}
-              onClick={() => setStatusChip(chip.value)}
+              aria-pressed={showDeactivated}
+              onClick={() => setShowDeactivated((show) => !show)}
               className={cn(
-                "rounded-full border px-2.5 py-1 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40",
-                statusChip === chip.value
-                  ? "border-white/15 bg-white/10 text-slate-900"
-                  : "border-transparent text-slate-500 hover:text-slate-800",
+                "btn-secondary !h-9 !py-0 !text-[14px]",
+                showDeactivated && "!border-accent-500/60 !text-white",
               )}
             >
-              {chip.label}
+              Deactivated ({inactiveCount})
             </button>
-          ))}
-        </div>
 
-        <div className="relative">
-          <button
-            type="button"
-            aria-expanded={filtersOpen}
-            aria-haspopup="dialog"
-            onClick={() => setFiltersOpen((open) => !open)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-[15px] text-slate-700 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-          >
-            <Filter className="size-3.5" aria-hidden /> Filters
-          </button>
-          {filtersOpen ? (
-            <FilterPopover
-              typeOfCraneCode={typeOfCraneCode}
-              stateCode={stateCode}
-              craneTypes={reference.data?.craneTypes ?? []}
-              states={reference.data?.states ?? []}
-              onTypeChange={setTypeOfCraneCode}
-              onStateChange={setStateCode}
-              onClose={() => setFiltersOpen(false)}
-            />
-          ) : null}
-        </div>
+            <div className="flex min-w-[160px] flex-col gap-1">
+              <label htmlFor="fleet-sort" className="enq-label">
+                Sort
+              </label>
+              <select
+                id="fleet-sort"
+                value={sort}
+                onChange={(event) => setSort(event.target.value as SortKey)}
+                className="field-input h-9 px-2 text-[14px]"
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        <button
-          type="button"
-          aria-pressed={showDeactivated}
-          onClick={() => setShowDeactivated((show) => !show)}
-          className={cn(
-            "rounded-full border px-2.5 py-1 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40",
-            showDeactivated
-              ? "border-white/15 bg-white/10 text-slate-900"
-              : "border-transparent text-slate-500 hover:text-slate-800",
-          )}
-        >
-          Deactivated{inactiveCount > 0 ? ` (${inactiveCount})` : ""}
-        </button>
-
-        <label className="ml-auto flex items-center gap-2 text-[15px] text-slate-500">
-          <span className="sr-only">Sort cranes</span>
-          <select
-            aria-label="Sort cranes"
-            value={sort}
-            onChange={(event) => setSort(event.target.value as SortKey)}
-            className="rounded-md border border-white/10 bg-transparent px-2 py-1 text-[15px] text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <div className="mt-4">
-        {fleet.isLoading ? (
-          <FleetSkeleton />
-        ) : fleet.isError ? (
-          <div className="py-10">
-            <p className="text-[16px] text-slate-700">Could not load your fleet.</p>
-            <button
-              type="button"
-              onClick={() => void fleet.refetch()}
-              className="mt-3 rounded-md border border-rose-400/30 px-3 py-1.5 text-[15px] text-rose-200 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-            >
-              Retry
-            </button>
-          </div>
-        ) : allCranes.length === 0 && !hasFilters ? (
-          <div className="py-12 text-center">
-            <p className="text-[16px] text-slate-700">
-              Add your first crane so SML can offer it to customers.
-            </p>
-            <button
-              type="button"
-              className="btn-primary mt-4"
-              onClick={() =>
-                void navigate({
-                  to: "/app/fleet/new",
-                  search: { duplicate: undefined, vendorId: undefined },
-                })
-              }
-            >
-              <Plus className="size-4" aria-hidden /> Add crane
-            </button>
-          </div>
-        ) : visibleCranes.length === 0 ? (
-          <div className="py-12 text-center">
-            <p className="text-[16px] text-slate-700">No cranes match.</p>
             {hasFilters ? (
               <button
                 type="button"
                 onClick={clearFilters}
-                className="mt-3 text-[15px] text-slate-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
+                className="btn-secondary !h-9 !py-0 !text-[14px]"
               >
                 Clear filters
               </button>
             ) : null}
           </div>
-        ) : (
-          <>
-            <FleetTable cranes={visibleCranes} actions={actions} />
-            <MobileFleetList cranes={visibleCranes} actions={actions} />
-          </>
-        )}
-      </div>
+        </header>
+
+        {notice || actionError ? (
+          <div className="space-y-2 px-5 pt-4 sm:px-6">
+            {notice ? (
+              <div className="flex items-start gap-3">
+                <Alert tone="success" title="Fleet">
+                  {notice}
+                </Alert>
+                <button
+                  type="button"
+                  aria-label="Dismiss message"
+                  onClick={() => setNotice(null)}
+                  className="mt-1 rounded p-1 text-slate-500 transition-colors hover:text-white"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+            ) : null}
+            {actionError ? (
+              <div className="flex items-start gap-3">
+                <Alert tone="error" title="Could not update the fleet">
+                  {actionError}
+                </Alert>
+                <button
+                  type="button"
+                  aria-label="Dismiss error"
+                  onClick={() => setActionError(null)}
+                  className="mt-1 rounded p-1 text-slate-500 transition-colors hover:text-white"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!fleet.isLoading &&
+        !fleet.isError &&
+        activeCranes.length > 0 &&
+        (needChartCount > 0 || needCheckCranes.length > 0 || noPinCount > 0) ? (
+          <div className="flex flex-wrap items-center gap-2 border-b border-ink-800 px-5 py-3 sm:px-6">
+            <span className="enq-label mr-1">To do</span>
+            {needChartCount > 0 ? (
+              <TodoChip
+                active={todo === "missing-chart"}
+                onClick={() =>
+                  setTodo((current) => (current === "missing-chart" ? null : "missing-chart"))
+                }
+              >
+                {needChartCount} {needChartCount === 1 ? "needs" : "need"} a load chart
+              </TodoChip>
+            ) : null}
+            {needCheckCranes.length > 0 ? (
+              <TodoChip
+                active={todo === "needs-check"}
+                onClick={() =>
+                  setTodo((current) => (current === "needs-check" ? null : "needs-check"))
+                }
+              >
+                {needCheckCranes.length}{" "}
+                {needCheckCranes.length === 1 ? "needs" : "need"} a status check
+              </TodoChip>
+            ) : null}
+            {noPinCount > 0 ? (
+              <TodoChip
+                active={todo === "no-pin"}
+                onClick={() => setTodo((current) => (current === "no-pin" ? null : "no-pin"))}
+              >
+                {noPinCount} {noPinCount === 1 ? "has" : "have"} no map pin
+              </TodoChip>
+            ) : null}
+            {needCheckCranes.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setConfirmAllOpen(true)}
+                disabled={busy}
+                className="btn-secondary !py-1 !text-[13px]"
+              >
+                Confirm all
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="min-w-0">
+          {fleet.isLoading ? (
+            <FleetSkeleton />
+          ) : fleet.isError ? (
+            <div className="mx-auto max-w-xl p-6">
+              <Alert tone="error" title="Could not load your fleet">
+                {(fleet.error as Error).message}
+              </Alert>
+              <button
+                type="button"
+                onClick={() => void fleet.refetch()}
+                className="btn-secondary mt-3 !py-1.5 !text-[14px]"
+              >
+                Retry
+              </button>
+            </div>
+          ) : allCranes.length === 0 && !hasFilters ? (
+            <div className="mx-auto flex max-w-sm flex-col items-center px-6 py-20 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-ink-800 text-slate-500">
+                <Plus className="size-5" strokeWidth={1.5} aria-hidden />
+              </span>
+              <p className="mt-4 text-[15px] text-slate-300">
+                Add your first crane so SML can offer it to customers.
+              </p>
+              <button type="button" className="btn-primary mt-5 !text-[14px]" onClick={addCrane}>
+                <Plus className="size-4" aria-hidden />
+                Add crane
+              </button>
+            </div>
+          ) : visibleCranes.length === 0 ? (
+            <div className="mx-auto max-w-sm px-6 py-20 text-center">
+              <p className="text-[15px] text-slate-300">No cranes match these filters.</p>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className={cn(ROW_LINK, "mt-3")}
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <div className="hidden lg:block">
+                <table className="w-full border-collapse text-[15px]">
+                  <caption className="sr-only">Cranes in your fleet.</caption>
+                  <thead className="border-b border-ink-800 bg-ink-900">
+                    <tr>
+                      <th scope="col" className={cn(TH, "pl-6")}>
+                        Crane
+                      </th>
+                      <th scope="col" className={TH}>
+                        Status
+                      </th>
+                      <th scope="col" className={TH}>
+                        Location
+                      </th>
+                      <th scope="col" className={TH}>
+                        Confirmed
+                      </th>
+                      <th scope="col" className={TH}>
+                        Load chart
+                      </th>
+                      <th scope="col" className={TH}>
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-ink-800">
+                    {visibleCranes.map((crane) => (
+                      <FleetRow
+                        key={crane.id}
+                        crane={crane}
+                        actions={actions}
+                        onDeactivate={setDeactivating}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="divide-y divide-ink-800 lg:hidden">
+                {visibleCranes.map((crane) => (
+                  <MobileFleetRow
+                    key={crane.id}
+                    crane={crane}
+                    actions={actions}
+                    onDeactivate={setDeactivating}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      {confirmAllOpen && needCheckCranes.length > 0 ? (
+        <ConfirmAllDialog
+          cranes={needCheckCranes}
+          busy={confirmingAll}
+          onClose={() => setConfirmAllOpen(false)}
+          onConfirm={() => void confirmAll()}
+        />
+      ) : null}
+
+      {deactivating ? (
+        <DeactivateDialog
+          crane={deactivating}
+          onClose={() => setDeactivating(null)}
+          onConfirm={() => {
+            actions.onDeactivate(deactivating);
+            setDeactivating(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -656,11 +800,35 @@ function useRowAction({
     },
     onError: (error: unknown) => {
       onSuccess("");
-      onError(
-        error instanceof Error ? error.message : "That action could not be completed.",
-      );
+      onError(error instanceof Error ? error.message : "That action could not be completed.");
     },
   });
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 border-t border-ink-800 pt-2.5">
+      <dt className="enq-label">{label}</dt>
+      <dd className="enq-value enq-value-mono mt-1 text-[16px] tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+function CellFact({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("min-w-0", className)}>
+      <dt className="enq-label">{label}</dt>
+      <dd className="mt-1.5">{children}</dd>
+    </div>
+  );
 }
 
 function TodoChip({
@@ -678,10 +846,10 @@ function TodoChip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "shrink-0 rounded-full border px-2.5 py-1 text-[15px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40",
+        "shrink-0 rounded-full border px-2.5 py-1 text-[13px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
         active
-          ? "border-amber-400/50 bg-amber-500/20 text-amber-800"
-          : "border-amber-400/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15",
+          ? "border-amber-500/40 bg-amber-500/15 text-amber-600"
+          : "border-ink-700 bg-ink-850 text-slate-400 hover:text-slate-200",
       )}
     >
       {children}
@@ -689,80 +857,15 @@ function TodoChip({
   );
 }
 
-function FilterPopover({
-  typeOfCraneCode,
-  stateCode,
-  craneTypes,
-  states,
-  onTypeChange,
-  onStateChange,
-  onClose,
-}: {
-  typeOfCraneCode: string;
-  stateCode: string;
-  craneTypes: Array<{ code: string; name: string }>;
-  states: Array<{ code: string; name: string }>;
-  onTypeChange: (value: string) => void;
-  onStateChange: (value: string) => void;
-  onClose: () => void;
-}) {
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [onClose]);
-
-  return (
-    <>
-      <div className="fixed inset-0 z-20" aria-hidden onClick={onClose} />
-      <div
-        role="dialog"
-        aria-label="Filters"
-        className="absolute top-full left-0 z-30 mt-2 w-72 rounded-lg border border-white/10 bg-ink-900 p-3 shadow-xl"
-      >
-        <p className="text-[14px] text-slate-500">Type</p>
-        <Select
-          id="fleet-filter-type"
-          value={typeOfCraneCode}
-          onChange={onTypeChange}
-          ariaLabel="Crane type"
-          options={craneTypes.map((type) => ({ value: type.code, label: type.name }))}
-          placeholder="Any type"
-        />
-        <p className="mt-3 text-[14px] text-slate-500">State</p>
-        <Select
-          id="fleet-filter-state"
-          value={stateCode}
-          onChange={onStateChange}
-          ariaLabel="State"
-          options={states.map((state) => ({ value: state.code, label: state.name }))}
-          placeholder="Any state"
-        />
-        <div className="mt-3 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md px-2 py-1 text-[15px] text-slate-700 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-          >
-            Done
-          </button>
-        </div>
-      </div>
-    </>
-  );
-}
-
 function LocationCell({ crane }: { crane: Crane }) {
   return (
     <div className="min-w-0">
-      <p className="truncate text-[15px] text-slate-700">
+      <p className="text-[15px] text-slate-300">
         {crane.currentLocation}
         {crane.state ? `, ${titleCase(crane.state.name)}` : ""}
       </p>
       {crane.locationUnverified ? (
-        <span className="text-[14px] text-amber-700">No map pin</span>
+        <p className="mt-0.5 text-[13px] text-amber-600">No map pin</p>
       ) : null}
     </div>
   );
@@ -771,12 +874,11 @@ function LocationCell({ crane }: { crane: Crane }) {
 const PINCODE_RE = /^[1-9]\d{5}$/;
 
 /**
- * The Location column: where the crane is, plus the two things a vendor does
+ * The Location cell: where the crane is, plus the two things a vendor does
  * with it — confirm it is still right, or change it. Confirm re-stamps the
- * crane as checked without touching any data; Update opens a small form for the
+ * crane as checked without touching any data; Update opens a dialog for the
  * city, state and pincode (or a pasted Google Maps link). Cranes on an SML
- * contract are Booked or Hired, SML owns their location, and they show it
- * read-only.
+ * contract are read-only.
  */
 function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActions }) {
   const reference = useQuery({
@@ -784,7 +886,7 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
     queryFn: fetchReferenceData,
     staleTime: 5 * 60_000,
   });
-  const [open, setOpen] = useState(false);
+  const [editor, setEditor] = useState(false);
   const [city, setCity] = useState("");
   const [stateCode, setStateCode] = useState("");
   const [pincode, setPincode] = useState("");
@@ -797,11 +899,10 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [updated, setUpdated] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
 
   if (isSystemLocked(crane)) {
     return (
-      <div className="min-w-0" title="Set by SML while the crane is on a contract">
+      <div title="Set by SML while the crane is on a contract">
         <LocationCell crane={crane} />
       </div>
     );
@@ -814,11 +915,6 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
   const pincodeValid = PINCODE_RE.test(pincode.trim());
   const canSave = city.trim().length >= 3 && stateCode !== "" && pincodeValid;
 
-  const close = () => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  };
-
   const openEditor = () => {
     setCity(crane.currentLocation ?? "");
     setStateCode(crane.stateCode ?? "");
@@ -828,7 +924,7 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
     setLinkNote(null);
     setError(null);
     setUpdated(false);
-    setOpen(true);
+    setEditor(true);
   };
 
   const fillFromLink = async () => {
@@ -879,8 +975,7 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
         expectedReadyDate: crane.expectedReadyDate ?? null,
       });
       setUpdated(true);
-      setOpen(false);
-      triggerRef.current?.focus();
+      setEditor(false);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not update the location.");
     } finally {
@@ -895,138 +990,129 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
     Boolean(crane.stateCode?.trim()) &&
     (storedPincode === "" || PINCODE_RE.test(storedPincode));
 
-  const inputClass =
-    "mt-1 w-full rounded-md border border-white/10 bg-transparent px-2 py-1 text-[15px] text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40";
-
   return (
-    <div className="relative min-w-0">
+    <div className="min-w-0">
       <LocationCell crane={crane} />
-      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[14px]">
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
         {canConfirm ? (
           <button
             type="button"
             onClick={() => actions.onConfirmLocation(crane)}
             disabled={actions.busy}
-            className="text-emerald-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40 disabled:text-slate-500"
+            className={ROW_LINK}
           >
             Confirm
           </button>
         ) : null}
-        <button
-          ref={triggerRef}
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={() => (open ? close() : openEditor())}
-          className="text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-        >
+        <button type="button" onClick={openEditor} className={ROW_LINK}>
           Update
         </button>
-        {updated && !open ? <span className="text-emerald-700">Updated</span> : null}
+        {updated && !editor ? <span className="text-emerald-600">Updated</span> : null}
       </div>
 
-      {open ? (
-        <>
-          <div className="fixed inset-0 z-20" aria-hidden onClick={close} />
-          <div
-            role="dialog"
-            aria-label={`Update location for ${craneName(crane)}`}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.preventDefault();
-                close();
-              }
-            }}
-            className="absolute top-full left-0 z-30 mt-2 w-72 rounded-lg border border-white/10 bg-ink-900 p-3 shadow-xl"
-          >
-            <label className="block text-[14px] text-slate-500">
-              Google Maps link (optional)
-              <div className="mt-1 flex gap-2">
-                <input
-                  type="text"
-                  value={mapsLink}
-                  onChange={(event) => {
-                    setMapsLink(event.target.value);
-                    setLinkNote(null);
-                  }}
-                  placeholder="https://maps.app.goo.gl/…"
-                  className={cn(inputClass, "mt-0 min-w-0 flex-1")}
-                />
-                <button
-                  type="button"
-                  onClick={() => void fillFromLink()}
-                  disabled={reading || mapsLink.trim() === ""}
-                  className="btn-secondary shrink-0 px-2 py-1 text-[14px]"
-                >
-                  {reading ? "Reading…" : "Fill"}
-                </button>
-              </div>
-            </label>
-            {linkNote ? (
-              <p className={cn("mt-1 text-[14px]", linkNote.failed ? "text-rose-200" : "text-slate-500")}>
-                {linkNote.text}
-              </p>
-            ) : null}
-
-            <label className="mt-3 block text-[14px] text-slate-500">
-              City / location
-              <input
-                type="text"
-                value={city}
-                onChange={(event) => setCity(event.target.value)}
-                placeholder="e.g. Indore"
-                autoFocus
-                className={inputClass}
-              />
-            </label>
-            <div className="mt-3 text-[14px] text-slate-500">
-              <label htmlFor={`loc-state-${crane.id}`}>State</label>
-              <div className="mt-1">
-                <Select
-                  id={`loc-state-${crane.id}`}
-                  value={stateCode}
-                  onChange={setStateCode}
-                  options={states}
-                  placeholder="Select a state"
-                />
-              </div>
-            </div>
-            <label className="mt-3 block text-[14px] text-slate-500">
-              Pincode
-              <input
-                type="text"
-                inputMode="numeric"
-                value={pincode}
-                onChange={(event) => setPincode(event.target.value)}
-                placeholder="6 digits"
-                className={inputClass}
-              />
-            </label>
-            {pincode.trim() !== "" && !pincodeValid ? (
-              <p className="mt-1 text-[14px] text-rose-200">Enter a valid six-digit pincode.</p>
-            ) : null}
-
-            {error ? <p className="mt-2 text-[14px] text-rose-200">{error}</p> : null}
-
-            <div className="mt-3 flex items-center justify-end gap-2">
+      {editor ? (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setEditor(false);
+          }}
+          title={`Update location · ${craneName(crane)}`}
+          description="Set the city, state and pincode, or fill them from a Google Maps link."
+          className="sm:max-w-[560px]"
+          footer={
+            <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                onClick={close}
-                className="rounded-md px-2 py-1 text-[15px] text-slate-700 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
+                className="btn-secondary !py-1.5 !text-[13px]"
+                onClick={() => setEditor(false)}
+                disabled={saving}
               >
                 Cancel
               </button>
               <button
                 type="button"
+                className="btn-primary !py-1.5 !text-[13px]"
                 onClick={() => void save()}
                 disabled={saving || !canSave}
-                className="btn-primary px-3 py-1 text-[15px]"
               >
-                {saving ? "Saving…" : "Save location"}
+                {saving ? <Spinner /> : null}
+                Save location
               </button>
             </div>
+          }
+        >
+          <div className="space-y-4">
+            <Field label="Google Maps link" htmlFor={`map-link-${crane.id}`} hint="Optional.">
+              <div className="flex gap-2">
+                <TextInput
+                  id={`map-link-${crane.id}`}
+                  value={mapsLink}
+                  onChange={(value) => {
+                    setMapsLink(value);
+                    setLinkNote(null);
+                  }}
+                  placeholder="https://maps.app.goo.gl/…"
+                  className="min-w-0 flex-1"
+                />
+                <button
+                  type="button"
+                  onClick={() => void fillFromLink()}
+                  disabled={reading || mapsLink.trim() === ""}
+                  className="btn-secondary shrink-0 !py-1.5 !text-[13px]"
+                >
+                  {reading ? <Spinner /> : null}
+                  Fill
+                </button>
+              </div>
+            </Field>
+
+            {linkNote ? (
+              <p className={cn("text-[13px]", linkNote.failed ? "text-red-600" : "text-slate-500")}>
+                {linkNote.text}
+              </p>
+            ) : null}
+
+            <Field label="City / location" htmlFor={`loc-city-${crane.id}`} required>
+              <TextInput
+                id={`loc-city-${crane.id}`}
+                value={city}
+                onChange={setCity}
+                placeholder="e.g. Indore"
+              />
+            </Field>
+
+            <Field label="State" htmlFor={`loc-state-${crane.id}`} required>
+              <Select
+                id={`loc-state-${crane.id}`}
+                value={stateCode}
+                onChange={setStateCode}
+                options={states}
+                placeholder="Select a state"
+              />
+            </Field>
+
+            <Field
+              label="Pincode"
+              htmlFor={`loc-pincode-${crane.id}`}
+              required
+              error={pincode.trim() !== "" && !pincodeValid ? "Enter a valid six-digit pincode." : null}
+            >
+              <TextInput
+                id={`loc-pincode-${crane.id}`}
+                value={pincode}
+                onChange={setPincode}
+                inputMode="numeric"
+                placeholder="6 digits"
+              />
+            </Field>
+
+            {error ? (
+              <Alert tone="error" title="Location not updated">
+                {error}
+              </Alert>
+            ) : null}
           </div>
-        </>
+        </Dialog>
       ) : null}
     </div>
   );
@@ -1044,27 +1130,19 @@ function FreshnessCell({
   if (needsStatusCheck(crane)) {
     const days = crane.freshness.daysSinceUpdate;
     return (
-      <div className="flex flex-col items-start gap-0.5">
-        <span className="text-[15px] font-semibold text-amber-700">
+      <div className="min-w-0">
+        <StatusPill tone="amber">Check due</StatusPill>
+        <p className="mt-1 text-[13px] text-slate-500">
           Not confirmed for {days} {days === 1 ? "day" : "days"}
-        </span>
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={busy}
-          className="text-[14px] text-amber-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40 disabled:text-slate-500"
-        >
+        </p>
+        <button type="button" onClick={onConfirm} disabled={busy} className={cn(ROW_LINK, "mt-1")}>
           Confirm
         </button>
       </div>
     );
   }
 
-  return (
-    <span className="text-[15px] text-slate-500">
-      {confirmedLabel(crane.freshness.daysSinceUpdate)}
-    </span>
-  );
+  return <span className="text-[14px] text-slate-500">{confirmedLabel(crane.freshness.daysSinceUpdate)}</span>;
 }
 
 function LoadChartCell({
@@ -1082,16 +1160,22 @@ function LoadChartCell({
         type="button"
         onClick={onDownload}
         title={`Download ${crane.loadChart.fileName}`}
-        className="inline-flex items-center gap-1 text-[15px] text-slate-700 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
+        className={cn(ROW_LINK, "inline-flex items-center gap-1.5")}
       >
-        <Check className="size-3.5 text-emerald-700" aria-hidden /> Load chart
+        <Check className="size-3.5 text-emerald-600" aria-hidden />
+        Load chart
       </button>
     );
   }
 
   return (
-    <label className="cursor-pointer text-[15px] text-slate-500 hover:text-slate-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-rose-400/40">
-      Add load chart
+    <label
+      className={cn(
+        "inline-flex cursor-pointer items-center rounded-sm text-[13px] font-medium text-slate-500 transition-colors",
+        "hover:text-accent-400 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent-500",
+      )}
+    >
+      Add chart
       <input
         type="file"
         className="sr-only"
@@ -1106,70 +1190,21 @@ function LoadChartCell({
   );
 }
 
-function MenuItem({
-  onClick,
-  danger,
-  children,
-}: {
-  onClick: () => void;
-  danger?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-center gap-2 px-3 py-1.5 text-left text-[15px] transition-colors hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none",
-        danger ? "text-rose-200" : "text-slate-800",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
 function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions }) {
-  const [open, setOpen] = useState(false);
-  const [draftStatus, setDraftStatus] = useState<VendorCraneStatus>("AVAILABLE");
+  const [editor, setEditor] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<string>(crane.currentStatus);
   const [draftFrom, setDraftFrom] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [updated, setUpdated] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const close = () => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  };
-
-  if (isSystemLocked(crane)) {
-    return (
-      <div>
-        <span
-          tabIndex={0}
-          title="Set by SML when a quotation is awarded"
-          className="inline-flex items-center gap-1.5 text-[15px] text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-        >
-          <Lock className="size-3.5 text-slate-500" aria-hidden />
-          {CRANE_STATUS_LABELS[crane.currentStatus]}
-        </span>
-        {crane.availableFrom ? (
-          <p className="mt-0.5 text-[14px] text-slate-500">
-            From {formatDate(crane.availableFrom)}
-          </p>
-        ) : null}
-      </div>
-    );
-  }
+  const label = CRANE_STATUS_LABELS[crane.currentStatus];
+  const tone = STATUS_TONES[crane.currentStatus];
 
   const openEditor = () => {
-    setDraftStatus(crane.currentStatus as VendorCraneStatus);
+    setDraftStatus(crane.currentStatus);
     setDraftFrom(crane.availableFrom ? crane.availableFrom.slice(0, 10) : "");
     setError(null);
-    setUpdated(false);
-    setOpen(true);
+    setEditor(true);
   };
 
   const save = async () => {
@@ -1180,395 +1215,357 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
         currentStatus: draftStatus,
         currentLocation: crane.currentLocation,
         stateCode: crane.stateCode,
-        availableFrom: draftStatus === "AVAILABLE" ? null : draftFrom || null,
+        availableFrom: isBusyStatus(draftStatus) ? draftFrom || null : null,
+        expectedReadyDate: crane.expectedReadyDate ?? null,
       });
-      setUpdated(true);
-      setOpen(false);
-      triggerRef.current?.focus();
+      setEditor(false);
     } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : "Could not update the status.",
-      );
+      setError(caught instanceof Error ? caught.message : "Could not update the status.");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="relative">
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+    <div className="min-w-0">
+      {isSystemLocked(crane) ? (
+        <span title="Set by SML when a quotation is awarded" className="inline-flex">
+          <StatusPill tone={tone} icon={<Lock className="size-3" aria-hidden />}>
+            {label}
+          </StatusPill>
+        </span>
+      ) : (
         <button
-          ref={triggerRef}
           type="button"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={() => (open ? close() : openEditor())}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2 py-0.5 text-[15px] whitespace-nowrap text-slate-800 transition-colors hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
+          aria-label={`Change status for ${craneName(crane)}`}
+          onClick={openEditor}
+          className="inline-flex items-center gap-1 rounded-sm transition-colors hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
         >
-          <span
-            className={cn("size-1.5 rounded-full", STATUS_DOTS[crane.currentStatus])}
-            aria-hidden
-          />
-          {CRANE_STATUS_LABELS[crane.currentStatus]}
-          <ChevronDown className="size-3 text-slate-500" aria-hidden />
+          <StatusPill tone={tone}>{label}</StatusPill>
+          <ChevronDown className="size-3.5 text-slate-500" aria-hidden />
         </button>
-        {updated && !open ? (
-          <span className="text-[14px] text-emerald-700">Updated</span>
-        ) : null}
-      </div>
+      )}
 
       {crane.availableFrom && crane.currentStatus !== "AVAILABLE" ? (
-        <p className="mt-0.5 text-[14px] text-slate-500">
-          From {formatDate(crane.availableFrom)}
-        </p>
+        <p className="mt-1 text-[13px] text-slate-500">From {formatDate(crane.availableFrom)}</p>
       ) : null}
 
-      {open ? (
-        <>
-          <div className="fixed inset-0 z-20" aria-hidden onClick={close} />
-          <div
-            role="dialog"
-            aria-label={`Update status for ${craneName(crane)}`}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.preventDefault();
-                close();
-              }
-            }}
-            className="absolute top-full left-0 z-30 mt-2 w-64 rounded-lg border border-white/10 bg-ink-900 p-3 shadow-xl"
-          >
-            <p className="text-[14px] text-slate-500">Status</p>
-            <div role="radiogroup" aria-label="Status" className="mt-1.5 space-y-0.5">
-              {VENDOR_STATUSES.map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  role="radio"
-                  aria-checked={draftStatus === status}
-                  autoFocus={draftStatus === status}
-                  onClick={() => setDraftStatus(status)}
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40",
-                    draftStatus === status
-                      ? "bg-white/10 text-slate-900"
-                      : "text-slate-700 hover:bg-white/5",
-                  )}
-                >
-                  <span
-                    className={cn("size-2 rounded-full", STATUS_DOTS[status])}
-                    aria-hidden
-                  />
-                  {CRANE_STATUS_LABELS[status]}
-                </button>
-              ))}
-            </div>
-
-            {draftStatus !== "AVAILABLE" ? (
-              <label className="mt-3 block text-[14px] text-slate-500">
-                Available from
-                <input
-                  type="date"
-                  value={draftFrom}
-                  onChange={(event) => setDraftFrom(event.target.value)}
-                  className="mt-1 w-full rounded-md border border-white/10 bg-transparent px-2 py-1 text-[15px] text-slate-800 [color-scheme:dark] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-                />
-              </label>
-            ) : null}
-
-            {error ? <p className="mt-2 text-[14px] text-rose-200">{error}</p> : null}
-
-            <div className="mt-3 flex items-center justify-end gap-2">
+      {editor ? (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setEditor(false);
+          }}
+          title={`Update status · ${craneName(crane)}`}
+          description="The change is saved to your fleet immediately."
+          className="sm:max-w-[480px]"
+          footer={
+            <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                onClick={close}
-                className="rounded-md px-2 py-1 text-[15px] text-slate-700 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
+                className="btn-secondary !py-1.5 !text-[13px]"
+                onClick={() => setEditor(false)}
+                disabled={saving}
               >
                 Cancel
               </button>
               <button
                 type="button"
+                className="btn-primary !py-1.5 !text-[13px]"
                 onClick={() => void save()}
                 disabled={saving}
-                className="btn-primary px-3 py-1 text-[15px]"
               >
-                {saving ? "Saving…" : "Save"}
+                {saving ? <Spinner /> : null}
+                Save status
               </button>
             </div>
-          </div>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-function RowMenu({ crane, actions }: { crane: Crane; actions: CraneActions }) {
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (open) {
-      menuRef.current
-        ?.querySelector<HTMLButtonElement>('[role="menuitem"]')
-        ?.focus();
-    }
-  }, [open]);
-
-  const close = (refocus = true) => {
-    setOpen(false);
-    if (refocus) triggerRef.current?.focus();
-  };
-
-  const run = (action: () => void) => {
-    close(false);
-    action();
-  };
-
-  return (
-    <div className="relative flex justify-end">
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={`Actions for ${craneName(crane)}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-        className="rounded-md p-1.5 text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-      >
-        <MoreHorizontal className="size-4" aria-hidden />
-      </button>
-
-      {open ? (
-        <>
-          <div className="fixed inset-0 z-20" aria-hidden onClick={() => close()} />
-          <div
-            ref={menuRef}
-            role="menu"
-            aria-label={`Actions for ${craneName(crane)}`}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.preventDefault();
-                close();
-                return;
-              }
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                const items = Array.from(
-                  menuRef.current?.querySelectorAll<HTMLButtonElement>(
-                    '[role="menuitem"]',
-                  ) ?? [],
-                );
-                if (items.length === 0) return;
-                const index = items.indexOf(document.activeElement as HTMLButtonElement);
-                const next =
-                  event.key === "ArrowDown"
-                    ? (index + 1) % items.length
-                    : (index - 1 + items.length) % items.length;
-                items[next]?.focus();
-              }
-            }}
-            className="absolute top-full right-0 z-30 mt-1 w-52 rounded-lg border border-white/10 bg-ink-900 py-1 shadow-xl"
-          >
-            <MenuItem
-              onClick={() =>
-                run(() =>
-                  void navigate({
-                    to: "/app/fleet/$craneId/edit",
-                    params: { craneId: crane.id },
-                  }),
-                )
-              }
-            >
-              <Pencil className="size-3.5" aria-hidden /> Edit
-            </MenuItem>
-            <MenuItem onClick={() => run(() => actions.onDuplicate(crane))}>
-              <Copy className="size-3.5" aria-hidden /> Duplicate
-            </MenuItem>
-            <MenuItem onClick={() => run(() => actions.onConfirm(crane))}>
-              <Check className="size-3.5" aria-hidden /> Confirm current status
-            </MenuItem>
-            {crane.isActive ? (
-              <MenuItem
-                danger
-                onClick={() =>
-                  run(() => {
-                    if (
-                      window.confirm(
-                        "Deactivate this crane? It stays in your records and can be reactivated later.",
-                      )
-                    ) {
-                      actions.onDeactivate(crane);
-                    }
-                  })
-                }
-              >
-                Deactivate
-              </MenuItem>
-            ) : (
-              <MenuItem onClick={() => run(() => actions.onReactivate(crane))}>
-                Reactivate
-              </MenuItem>
-            )}
-          </div>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-function FleetRow({ crane, actions }: { crane: Crane; actions: CraneActions }) {
-  return (
-    <div
-      className={cn(
-        ROW_GRID,
-        "border-t border-white/5 py-3 first:border-t-0",
-        !crane.isActive && "opacity-60",
-      )}
-    >
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <Link
-            to="/app/fleet/$craneId/edit"
-            params={{ craneId: crane.id }}
-            className="truncate text-[16px] font-medium text-slate-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-          >
-            {craneName(crane)}
-          </Link>
-          {!crane.isActive ? (
-            <span className="shrink-0 rounded-full border border-white/10 px-1.5 py-0.5 text-[14px] text-slate-500">
-              Deactivated
-            </span>
-          ) : null}
-        </div>
-        <p className="mt-0.5 truncate text-[15px] text-slate-500">{detailLine(crane)}</p>
-        <p className="truncate text-[14px] text-slate-500">
-          {crane.serialRegistrationNo}
-        </p>
-      </div>
-
-      <StatusControl crane={crane} actions={actions} />
-      <LocationControl crane={crane} actions={actions} />
-      <FreshnessCell
-        crane={crane}
-        busy={actions.busy}
-        onConfirm={() => actions.onConfirm(crane)}
-      />
-      <LoadChartCell
-        crane={crane}
-        onUpload={(file) => actions.onUploadChart(crane, file)}
-        onDownload={() => actions.onDownloadChart(crane)}
-      />
-      <RowMenu crane={crane} actions={actions} />
-    </div>
-  );
-}
-
-function FleetTable({
-  cranes,
-  actions,
-}: {
-  cranes: Crane[];
-  actions: CraneActions;
-}) {
-  return (
-    <div className="hidden md:block">
-      <div
-        className={cn(
-          ROW_GRID,
-          "border-b border-white/10 pb-2 text-[14px] text-slate-500",
-        )}
-      >
-        <span>Crane</span>
-        <span>Status</span>
-        <span>Location</span>
-        <span>Confirmed</span>
-        <span>Load chart</span>
-        <span />
-      </div>
-      <div className="border-b border-white/10">
-        {cranes.map((crane) => (
-          <FleetRow key={crane.id} crane={crane} actions={actions} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function MobileFleetList({
-  cranes,
-  actions,
-}: {
-  cranes: Crane[];
-  actions: CraneActions;
-}) {
-  return (
-    <div className="divide-y divide-white/10 border-y border-white/10 md:hidden">
-      {cranes.map((crane) => (
-        <div
-          key={crane.id}
-          className={cn("py-4", !crane.isActive && "opacity-60")}
+          }
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/app/fleet/$craneId/edit"
-                  params={{ craneId: crane.id }}
-                  className="truncate text-[16px] font-medium text-slate-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
-                >
-                  {craneName(crane)}
-                </Link>
-                {!crane.isActive ? (
-                  <span className="shrink-0 rounded-full border border-white/10 px-1.5 py-0.5 text-[14px] text-slate-500">
-                    Deactivated
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-0.5 text-[15px] text-slate-500">{detailLine(crane)}</p>
-              <p className="text-[14px] text-slate-500">{crane.serialRegistrationNo}</p>
-            </div>
-            <RowMenu crane={crane} actions={actions} />
-          </div>
+          <div className="space-y-4">
+            <Field label="Status" htmlFor={`crane-status-${crane.id}`}>
+              <Select
+                id={`crane-status-${crane.id}`}
+                value={draftStatus}
+                onChange={setDraftStatus}
+                options={VENDOR_STATUSES.map((status) => ({
+                  value: status,
+                  label: CRANE_STATUS_LABELS[status],
+                }))}
+                placeholder="Choose status"
+              />
+            </Field>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <StatusControl crane={crane} actions={actions} />
-            <LoadChartCell
-              crane={crane}
-              onUpload={(file) => actions.onUploadChart(crane, file)}
-              onDownload={() => actions.onDownloadChart(crane)}
-            />
-          </div>
+            {isBusyStatus(draftStatus) ? (
+              <Field
+                label="Available from"
+                htmlFor={`crane-available-${crane.id}`}
+                hint="Required for Engaged and Deployed."
+              >
+                <TextInput
+                  id={`crane-available-${crane.id}`}
+                  type="date"
+                  value={draftFrom}
+                  onChange={setDraftFrom}
+                />
+              </Field>
+            ) : null}
 
-          <div className="mt-2">
-            <LocationControl crane={crane} actions={actions} />
+            {error ? (
+              <Alert tone="error" title="Status not updated">
+                {error}
+              </Alert>
+            ) : null}
           </div>
-          <div className="mt-1">
-            <FreshnessCell
-              crane={crane}
-              busy={actions.busy}
-              onConfirm={() => actions.onConfirm(crane)}
-            />
-          </div>
-        </div>
-      ))}
+        </Dialog>
+      ) : null}
     </div>
+  );
+}
+
+function RowMenu({
+  crane,
+  actions,
+  onDeactivate,
+}: {
+  crane: Crane;
+  actions: CraneActions;
+  onDeactivate: (crane: Crane) => void;
+}) {
+  const navigate = useNavigate();
+  const items: MenuItemSpec[] = [
+    {
+      label: "Edit",
+      icon: <Pencil className="size-4" aria-hidden />,
+      onSelect: () =>
+        void navigate({ to: "/app/fleet/$craneId/edit", params: { craneId: crane.id } }),
+    },
+    {
+      label: "Duplicate",
+      icon: <Copy className="size-4" aria-hidden />,
+      onSelect: () => actions.onDuplicate(crane),
+    },
+    {
+      label: "Confirm current status",
+      icon: <Check className="size-4" aria-hidden />,
+      onSelect: () => actions.onConfirm(crane),
+      disabled: actions.busy,
+    },
+    crane.isActive
+      ? { label: "Deactivate", tone: "danger", onSelect: () => onDeactivate(crane) }
+      : { label: "Reactivate", onSelect: () => actions.onReactivate(crane) },
+  ];
+
+  return <Menu label={`Actions for ${craneName(crane)}`} items={items} />;
+}
+
+function CraneIdentity({ crane }: { crane: Crane }) {
+  return (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to="/app/fleet/$craneId/edit"
+          params={{ craneId: crane.id }}
+          className="text-[16px] font-medium text-white transition-colors hover:text-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+        >
+          {craneName(crane)}
+        </Link>
+        {!crane.isActive ? (
+          <StatusPill tone="muted">Deactivated</StatusPill>
+        ) : null}
+      </div>
+      <p className="mt-1 text-[14px] text-slate-400">{detailLine(crane)}</p>
+      <p className="enq-value-mono mt-0.5 text-[13px]">{crane.serialRegistrationNo}</p>
+    </div>
+  );
+}
+
+function FleetRow({
+  crane,
+  actions,
+  onDeactivate,
+}: {
+  crane: Crane;
+  actions: CraneActions;
+  onDeactivate: (crane: Crane) => void;
+}) {
+  return (
+    <tr className={cn(!crane.isActive && "opacity-60")}>
+      <td className="px-3 py-4 pl-6 align-top">
+        <CraneIdentity crane={crane} />
+      </td>
+      <td className="px-3 py-4 align-top">
+        <StatusControl crane={crane} actions={actions} />
+      </td>
+      <td className="px-3 py-4 align-top">
+        <LocationControl crane={crane} actions={actions} />
+      </td>
+      <td className="px-3 py-4 align-top">
+        <FreshnessCell
+          crane={crane}
+          busy={actions.busy}
+          onConfirm={() => actions.onConfirm(crane)}
+        />
+      </td>
+      <td className="px-3 py-4 align-top">
+        <LoadChartCell
+          crane={crane}
+          onUpload={(file) => actions.onUploadChart(crane, file)}
+          onDownload={() => actions.onDownloadChart(crane)}
+        />
+      </td>
+      <td className="px-3 py-4 text-right align-top">
+        <RowMenu crane={crane} actions={actions} onDeactivate={onDeactivate} />
+      </td>
+    </tr>
+  );
+}
+
+function MobileFleetRow({
+  crane,
+  actions,
+  onDeactivate,
+}: {
+  crane: Crane;
+  actions: CraneActions;
+  onDeactivate: (crane: Crane) => void;
+}) {
+  return (
+    <div className={cn("px-5 py-4 sm:px-6", !crane.isActive && "opacity-60")}>
+      <div className="flex items-start justify-between gap-3">
+        <CraneIdentity crane={crane} />
+        <RowMenu crane={crane} actions={actions} onDeactivate={onDeactivate} />
+      </div>
+      <dl className="mt-4 grid gap-x-6 gap-y-4 border-t border-ink-800 pt-4 sm:grid-cols-2">
+        <CellFact label="Status">
+          <StatusControl crane={crane} actions={actions} />
+        </CellFact>
+        <CellFact label="Load chart">
+          <LoadChartCell
+            crane={crane}
+            onUpload={(file) => actions.onUploadChart(crane, file)}
+            onDownload={() => actions.onDownloadChart(crane)}
+          />
+        </CellFact>
+        <CellFact label="Location" className="sm:col-span-2">
+          <LocationControl crane={crane} actions={actions} />
+        </CellFact>
+        <CellFact label="Confirmed" className="sm:col-span-2">
+          <FreshnessCell
+            crane={crane}
+            busy={actions.busy}
+            onConfirm={() => actions.onConfirm(crane)}
+          />
+        </CellFact>
+      </dl>
+    </div>
+  );
+}
+
+function ConfirmAllDialog({
+  cranes,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  cranes: Crane[];
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const shown = cranes.slice(0, 6).map((crane) => crane.serialRegistrationNo);
+  const extra = cranes.length - shown.length;
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title="Confirm crane details"
+      description="This re-stamps the status and location as checked. It does not change either value."
+      className="sm:max-w-[520px]"
+      footer={
+        <div className="flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            className="btn-secondary !py-1.5 !text-[13px]"
+            onClick={onClose}
+            disabled={busy}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn-primary !py-1.5 !text-[13px]"
+            onClick={onConfirm}
+            disabled={busy}
+          >
+            {busy ? <Spinner /> : null}
+            Confirm {cranes.length} {cranes.length === 1 ? "crane" : "cranes"}
+          </button>
+        </div>
+      }
+    >
+      <p className="text-[15px] leading-6 text-slate-400">
+        Confirm that the status and location are still right for these cranes.
+      </p>
+      <ul className="mt-3 enq-value-mono space-y-1 text-[13px]">
+        {shown.map((serial) => (
+          <li key={serial}>{serial}</li>
+        ))}
+        {extra > 0 ? <li>and {extra} more</li> : null}
+      </ul>
+    </Dialog>
+  );
+}
+
+function DeactivateDialog({
+  crane,
+  onClose,
+  onConfirm,
+}: {
+  crane: Crane;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={`Deactivate ${craneName(crane)}?`}
+      description="It stays in your records and can be reactivated later. SML will stop offering it."
+      className="sm:max-w-[480px]"
+      footer={
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn-secondary !py-1.5 !text-[13px]" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="btn-primary !py-1.5 !text-[13px]" onClick={onConfirm}>
+            Deactivate
+          </button>
+        </div>
+      }
+    >
+      <p className="enq-value-mono text-[13px]">{crane.serialRegistrationNo}</p>
+    </Dialog>
   );
 }
 
 function FleetSkeleton() {
   return (
-    <div className="divide-y divide-white/10 border-y border-white/10">
+    <div className="divide-y divide-ink-800 border-t border-ink-800" aria-busy="true" aria-label="Loading cranes">
       {Array.from({ length: 6 }).map((_, index) => (
-        <div key={index} className="flex items-center gap-4 py-4">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Skeleton className="h-3.5 w-40" />
-            <Skeleton className="h-2.5 w-28" />
+        <div key={index} className="flex animate-pulse items-center gap-8 px-6 py-5 motion-reduce:animate-none">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-3.5 w-44 rounded bg-ink-800" />
+            <div className="h-3 w-28 rounded bg-ink-800" />
           </div>
-          <Skeleton className="h-5 w-24 rounded-full" />
-          <Skeleton className="hidden h-3 w-32 md:block" />
-          <Skeleton className="hidden h-3 w-24 md:block" />
-          <Skeleton className="hidden h-3 w-20 md:block" />
+          <div className="hidden h-6 w-24 rounded-full bg-ink-800 lg:block" />
+          <div className="hidden h-3 w-40 rounded bg-ink-800 lg:block" />
+          <div className="hidden h-3 w-28 rounded bg-ink-800 lg:block" />
+          <div className="hidden h-3 w-20 rounded bg-ink-800 lg:block" />
         </div>
       ))}
     </div>

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, Inbox, Search, X } from "lucide-react";
 import { formatInr, listVendorRfqs, type VendorInboxRow } from "@/lib/quotations";
-import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SearchInput } from "@/components/ui/toolbar";
+import { Badge } from "@/components/ui/badge";
+import { PageBackButton } from "@/components/ui/page-back-button";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
+import { enquiryPageClass } from "@/lib/enquiryLayout";
+import { useTheme } from "@/lib/theme";
 
 /**
  * The vendor's RFQ inbox (brief 7.6).
@@ -25,7 +28,7 @@ import { cn } from "@/lib/cn";
  * page cannot print them even by accident.
  */
 
-type Tab = "to-quote" | "quoted" | "closed" | "declined" | "all";
+type Tab = "to-quote" | "quoted" | "closed" | "all";
 type Bucket = Exclude<Tab, "all">;
 type SortKey = "closing" | "newest" | "biggest" | "counter";
 type Group = "soon" | "week" | "later";
@@ -36,7 +39,6 @@ const TABS: Array<{ value: Tab; label: string }> = [
   { value: "to-quote", label: "To quote" },
   { value: "quoted", label: "Quoted" },
   { value: "closed", label: "Closed" },
-  { value: "declined", label: "Declined" },
   { value: "all", label: "All" },
 ];
 
@@ -57,9 +59,8 @@ const GROUPS: Array<{ value: Group; label: string }> = [
 const LEGACY_TABS: Record<string, Tab> = {
   PENDING: "to-quote",
   QUOTED: "quoted",
-  FINALISED: "closed",
+  CLOSED: "closed",
   EXPIRED: "closed",
-  DECLINED: "declined",
   ALL: "all",
 };
 
@@ -80,9 +81,8 @@ function parseTab(value: unknown): Tab {
  * crane" action.
  */
 function tabOf(row: VendorInboxRow): Bucket {
-  if (row.responseStatus === "DECLINED") return "declined";
   if (
-    row.responseStatus === "FINALISED" ||
+    row.responseStatus === "CLOSED" ||
     row.responseStatus === "EXPIRED" ||
     row.overdue
   ) {
@@ -93,7 +93,7 @@ function tabOf(row: VendorInboxRow): Bucket {
   // moved off Pending. A vendor who did quote keeps the Quoted row — their offer
   // stays on record, with its award outcome shown on the detail screen.
   if (
-    (row.rfqStatus === "CLOSED" || row.rfqStatus === "CANCELLED") &&
+    (row.rfqStatus === "FINALISED" || row.rfqStatus === "CANCELLED") &&
     row.responseStatus !== "QUOTED" &&
     row.quotationCount === 0
   ) {
@@ -269,10 +269,9 @@ function countdownFor(
 }
 
 function quoteLine(row: VendorInboxRow, bucket: Bucket): string {
-  if (bucket === "declined") return "You declined this job";
   if (bucket === "closed") {
     if (row.rfqStatus === "CANCELLED") return "SML cancelled this job.";
-    if (row.rfqStatus === "CLOSED") return "Finalised. You can no longer quote.";
+    if (row.rfqStatus === "FINALISED") return "Finalised. You can no longer quote.";
     return "Closed. You can no longer quote.";
   }
   if (row.quotationCount === 0) return "No quote yet";
@@ -305,14 +304,13 @@ function emptyMessage(tab: Tab): string {
       return "No quotes sent yet. Jobs you quote appear here.";
     case "closed":
       return "No closed RFQs yet.";
-    case "declined":
-      return "You haven't declined any jobs.";
     default:
       return "Nothing has been sent to your company yet.";
   }
 }
 
 export function VendorRfqIndexPage() {
+  const { theme } = useTheme();
   const routeSearch = useSearch({ strict: false }) as InboxSearch;
   const navigate = useNavigate();
 
@@ -364,7 +362,6 @@ export function VendorRfqIndexPage() {
       "to-quote": 0,
       quoted: 0,
       closed: 0,
-      declined: 0,
     };
     for (const row of rows) next[tabOf(row)] += 1;
     return next;
@@ -417,139 +414,189 @@ export function VendorRfqIndexPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1120px] px-6">
-      <PageHeader title="My RFQs" description="Jobs SML has asked you to quote for." />
+    <div className={enquiryPageClass(theme, "flex h-[calc(100dvh-49px)]")}>
+      <section className="enq-card flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="shrink-0 border-b border-ink-800 bg-ink-900 px-5 pt-4 pb-3 sm:px-6">
+          <PageBackButton className="text-slate-400 hover:text-white" />
 
-      <nav
-        aria-label="RFQ views"
-        className="mt-5 -mx-1 flex gap-6 overflow-x-auto border-b border-ink-800 px-1"
-      >
-        {TABS.map((option) => {
-          const active = option.value === tab;
-          const count = option.value === "all" ? rows.length : counts[option.value];
+          <div className="mt-3">
+            <h1 className="enq-serif text-[26px] leading-tight font-semibold text-white">
+              My RFQs
+            </h1>
+            <p className="mt-1 text-[14px] text-slate-500">
+              Jobs SML has asked you to quote for.
+            </p>
+          </div>
 
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-current={active ? "true" : undefined}
-              onClick={() => changeTab(option.value)}
-              className={cn(
-                "shrink-0 border-b-2 pb-3 pt-2 text-[16px] leading-5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
-                active
-                  ? "-mb-px border-white text-white"
-                  : "border-transparent text-slate-500 hover:text-slate-300",
-              )}
-            >
-              {option.label}
-              {rfqs.data ? (
-                <span
+          <nav
+            aria-label="RFQ views"
+            className="mt-4 -mx-1 flex gap-5 overflow-x-auto border-b border-ink-800 px-1"
+          >
+            {TABS.map((option) => {
+              const active = option.value === tab;
+              const count = option.value === "all" ? rows.length : counts[option.value];
+
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-current={active ? "true" : undefined}
+                  onClick={() => changeTab(option.value)}
                   className={cn(
-                    "ml-1.5 text-[14px] tabular-nums",
-                    active ? "text-slate-400" : "text-slate-600",
+                    "shrink-0 border-b-2 pt-1 pb-2.5 text-[14px] leading-5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
+                    active
+                      ? "-mb-px border-accent-500 text-white"
+                      : "border-transparent text-slate-500 hover:text-slate-300",
                   )}
                 >
-                  {count}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </nav>
+                  {option.label}
+                  {rfqs.data ? (
+                    <span
+                      className={cn(
+                        "ml-1.5 text-[13px] tabular-nums",
+                        active ? "text-slate-400" : "text-slate-600",
+                      )}
+                    >
+                      {count}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchInput
-          value={searchInput}
-          onChange={setSearchInput}
-          placeholder="Search by RFQ number, city or crane type"
-          label="Search my RFQs"
-          className="w-full sm:max-w-sm"
-        />
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <div className="flex min-w-[240px] flex-1 flex-col gap-1">
+              <label
+                htmlFor="vendor-rfq-search"
+                className="text-[13px] font-medium tracking-[0.1em] text-slate-400 uppercase"
+              >
+                Search
+              </label>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                  aria-hidden
+                />
+                <input
+                  id="vendor-rfq-search"
+                  type="search"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="RFQ number, city or crane type"
+                  className="field-input h-9 w-full py-0 pr-9 pl-9 text-[14px]"
+                />
+                {searchInput ? (
+                  <button
+                    type="button"
+                    onClick={clearSearch}
+                    aria-label="Clear search"
+                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-white"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                ) : null}
+              </div>
+            </div>
 
-        <label className="flex items-center gap-2 text-[15px] text-slate-500">
-          <span className="shrink-0">Sort</span>
-          <select
-            value={sort}
-            onChange={(event) => setSort(event.target.value as SortKey)}
-            className="h-9 rounded-md border border-ink-800 bg-ink-900 px-2.5 text-[15px] text-slate-200 transition-colors hover:border-ink-700 focus:border-ink-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
-          >
-            {SORTS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+            <div className="flex w-[190px] flex-col gap-1">
+              <label
+                htmlFor="vendor-rfq-sort"
+                className="text-[13px] font-medium tracking-[0.1em] text-slate-400 uppercase"
+              >
+                Sort
+              </label>
+              <select
+                id="vendor-rfq-sort"
+                value={sort}
+                onChange={(event) => setSort(event.target.value as SortKey)}
+                className="field-input h-9 px-2 text-[14px]"
+              >
+                {SORTS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </header>
 
-      {rfqs.isLoading ? (
-        <RfqSkeletons />
-      ) : rfqs.error ? (
-        <div className="mt-8 border-t border-ink-800 pt-8">
-          <p className="text-[16px] leading-5 text-slate-300">Could not load your RFQs.</p>
-          <p className="mt-1 text-[15px] leading-5 text-slate-500">
-            {(rfqs.error as Error).message}
-          </p>
-          <button
-            type="button"
-            onClick={() => void rfqs.refetch()}
-            className="btn-secondary mt-4 px-3 py-1.5 text-[15px]"
-          >
-            Retry
-          </button>
-        </div>
-      ) : visible.length === 0 ? (
-        <div className="mt-8 border-t border-ink-800 py-16">
-          {search ? (
-            <>
-              <p className="text-[16px] leading-5 text-slate-300">
-                No RFQs match “{search}”
+        <div className="min-h-0 flex-1 overflow-auto">
+          {rfqs.isLoading ? (
+            <RfqSkeletons />
+          ) : rfqs.error ? (
+            <div className="mx-auto max-w-xl p-6">
+              <p className="text-[16px] font-medium text-white">Could not load your RFQs.</p>
+              <p className="mt-1 text-[14px] text-slate-500">
+                {(rfqs.error as Error).message}
               </p>
               <button
                 type="button"
-                onClick={clearSearch}
-                className="mt-4 rounded-sm text-[15px] font-medium text-slate-400 underline underline-offset-2 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+                onClick={() => void rfqs.refetch()}
+                className="btn-secondary mt-4 !py-1.5 !text-[14px]"
               >
-                Clear
+                Retry
               </button>
-            </>
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="mx-auto flex max-w-sm flex-col items-center px-6 py-20 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-ink-800 text-slate-500">
+                <Inbox className="size-6" strokeWidth={1.5} aria-hidden />
+              </span>
+              {search ? (
+                <>
+                  <p className="mt-4 text-[14px] leading-relaxed text-slate-600">
+                    No RFQs match “{search}”
+                  </p>
+                  <button
+                    type="button"
+                    onClick={clearSearch}
+                    className="btn-secondary mt-5 !py-1.5 !text-[14px]"
+                  >
+                    Clear search
+                  </button>
+                </>
+              ) : (
+                <p className="mt-4 text-[14px] leading-relaxed text-slate-600">
+                  {emptyMessage(tab)}
+                </p>
+              )}
+            </div>
+          ) : grouped ? (
+            <div>
+              {grouped.map((group) => (
+                <section key={group.value} className="border-b border-ink-800 last:border-b-0">
+                  <div className="flex items-center justify-between bg-ink-850/40 px-5 py-2.5">
+                    <h2 className="enq-label">{group.label}</h2>
+                    <span className="text-[13px] text-slate-500 tabular-nums">
+                      {group.rows.length}
+                    </span>
+                  </div>
+                  <ul className="divide-y divide-ink-800">
+                    {group.rows.map((row) => (
+                      <li key={row.recipientId}>
+                        <RfqCard row={row} bucket={tabOf(row)} now={now} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
           ) : (
-            <p className="text-[16px] leading-5 text-slate-400">{emptyMessage(tab)}</p>
+            <ul className="divide-y divide-ink-800">
+              {visible.map((row) => (
+                <li key={row.recipientId}>
+                  <RfqCard row={row} bucket={tabOf(row)} now={now} />
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-      ) : grouped ? (
-        <div>
-          {grouped.map((group) => (
-            <section key={group.value} className="mt-8 first:mt-6">
-              <div className="flex items-baseline justify-between border-b border-ink-800 pb-2">
-                <h2 className="text-[15px] leading-5 font-medium text-slate-300">
-                  {group.label}
-                </h2>
-                <span className="text-[14px] tabular-nums text-slate-300">
-                  {group.rows.length}
-                </span>
-              </div>
-              <ul className="divide-y divide-ink-800">
-                {group.rows.map((row) => (
-                  <li key={row.recipientId}>
-                    <RfqCard row={row} bucket={tabOf(row)} now={now} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <ul className="mt-6 divide-y divide-ink-800 border-t border-ink-800">
-          {visible.map((row) => (
-            <li key={row.recipientId}>
-              <RfqCard row={row} bucket={tabOf(row)} now={now} />
-            </li>
-          ))}
-        </ul>
-      )}
+      </section>
     </div>
   );
+
 }
 
 function RfqCard({
@@ -565,108 +612,114 @@ function RfqCard({
   const countdown = countdownFor(row, now, closed);
   // `canRespond` is the server's answer for an unanswered enquiry, so a quoted
   // row reports false even while its deadline is open. Quoted and To quote are
-  // therefore the live tabs; only Closed and Declined lose the action.
+  // therefore the live tabs; only Closed loses the action.
   const live = bucket === "to-quote" || bucket === "quoted";
 
   return (
-    <article className="grid gap-x-8 gap-y-4 py-6 min-[900px]:grid-cols-[minmax(0,1fr)_220px]">
-      <div className="min-w-0">
-        <p className="text-[16px] leading-5 font-medium text-white">
-          {row.craneTypeName} · {row.capacityT} t × {row.quantity}
-        </p>
-        <p className="mt-1.5 text-[16px] leading-5 text-slate-400">{placeOf(row)}</p>
-        <p className="mt-0.5 text-[16px] leading-5 text-slate-400">{neededLine(row)}</p>
+    <article className="px-5 py-4 transition-colors hover:bg-ink-850/60">
+      <Link
+        to="/app/rfqs/$rfqId"
+        params={{ rfqId: row.rfqId }}
+        className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-[17px] leading-6 font-semibold text-white">
+                {row.craneTypeName} · {row.capacityT} t × {row.quantity}
+              </h3>
+              {row.unread ? <Badge tone="blue">New</Badge> : null}
+              {row.counterOffer ? <Badge tone="amber">Counter-offer received</Badge> : null}
+            </div>
+            <p className="mt-1 text-[14px] leading-5 text-slate-500">
+              {row.rfqNumber} · {placeOf(row)}
+            </p>
+            <p className="mt-0.5 text-[14px] leading-5 text-slate-600">{neededLine(row)}</p>
+            {row.counterOffer && row.respondBy ? (
+              <p className="mt-1 text-[13px] leading-5 text-amber-600">
+                Respond by {formatExact(row.respondBy)}
+              </p>
+            ) : null}
+            {row.reminderCount > 0 ? (
+              <p className="mt-1 text-[13px] leading-5 text-slate-500">
+                SML sent {plural(row.reminderCount, "reminder")}
+              </p>
+            ) : null}
+            <p className="mt-2 text-[14px] leading-5 text-slate-300">{quoteLine(row, bucket)}</p>
+          </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] leading-4 text-slate-500">
-          <span>{row.rfqNumber}</span>
-          {row.unread ? (
-            <span className="text-[14px] leading-4 font-medium text-accent-400">New</span>
-          ) : null}
-          {row.counterOffer ? (
-            <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[13px] font-medium text-amber-400">
-              Counter-offer received
-              {row.respondBy ? ` · ${formatExact(row.respondBy)}` : ""}
-            </span>
-          ) : null}
-          {row.reminderCount > 0 ? (
-            <span className="text-slate-400">
-              SML sent {row.reminderCount} reminder
-              {row.reminderCount === 1 ? "" : "s"}
-            </span>
-          ) : null}
-        </div>
-
-        <p className="mt-3 text-[15px] leading-5 text-slate-400">
-          {quoteLine(row, bucket)}
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-3 min-[900px]:items-end">
-        <div className="min-[900px]:text-right">
-          <p
-            className={cn(
-              "text-[17px] leading-5 font-semibold",
-              countdown.tone === "closed"
-                ? "text-red-400"
-                : countdown.tone === "soon"
-                  ? "text-amber-400"
-                  : "text-white",
-            )}
-          >
-            {countdown.text}
-          </p>
-          <p className="mt-0.5 text-[14px] leading-4 text-slate-500">
-            {formatExact(row.submissionDeadline)}
-          </p>
-        </div>
-
-        <div className="flex w-full flex-col gap-2 min-[900px]:w-auto min-[900px]:items-end">
-          {live ? (
-            <>
-              <Link
-                to="/app/rfqs/$rfqId"
-                params={{ rfqId: row.rfqId }}
-                className="btn-primary w-full justify-center px-4 py-2 text-[15px] min-[900px]:w-auto"
-              >
-                {primaryLabel(row)}
-              </Link>
-            </>
-          ) : (
-            <Link
-              to="/app/rfqs/$rfqId"
-              params={{ rfqId: row.rfqId }}
-              className="rounded-sm text-[15px] font-medium text-slate-300 underline underline-offset-2 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 min-[900px]:text-right"
+          <div className="min-w-[180px] sm:text-right">
+            <StatusPill tone={vendorStatusTone(row, bucket)}>
+              {vendorStatusLabel(bucket)}
+            </StatusPill>
+            <p
+              className={cn(
+                "mt-2 text-[15px] font-medium",
+                countdown.tone === "closed"
+                  ? "text-red-600"
+                  : countdown.tone === "soon"
+                    ? "text-amber-600"
+                    : "text-white",
+              )}
             >
-              View
-            </Link>
-          )}
+              {countdown.text}
+            </p>
+            <p className="mt-0.5 text-[13px] leading-5 text-slate-500">
+              {formatExact(row.submissionDeadline)}
+            </p>
+            <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-medium text-accent-400">
+              {live ? primaryLabel(row) : "View details"}
+              <ArrowRight className="size-3.5" aria-hidden />
+            </span>
+          </div>
         </div>
-      </div>
+      </Link>
     </article>
   );
 }
 
+function vendorStatusLabel(bucket: Bucket): string {
+  switch (bucket) {
+    case "to-quote":
+      return "To quote";
+    case "quoted":
+      return "Quoted";
+    default:
+      return "Closed";
+  }
+}
+
+function vendorStatusTone(row: VendorInboxRow, bucket: Bucket): StatusPillTone {
+  if (row.counterOffer && bucket === "to-quote") return "amber";
+  switch (bucket) {
+    case "to-quote":
+      return "blue";
+    case "quoted":
+      return "emerald";
+    default:
+      return "muted";
+  }
+}
+
 function RfqSkeletons() {
   return (
-    <div aria-hidden className="mt-6 divide-y divide-ink-800 border-t border-ink-800">
+    <div aria-hidden className="divide-y divide-ink-800">
       {[0, 1, 2].map((index) => (
         <div
           key={index}
-          className="grid gap-x-8 gap-y-4 py-6 min-[900px]:grid-cols-[minmax(0,1fr)_220px]"
+          className="flex animate-pulse items-start gap-8 px-5 py-4 motion-reduce:animate-none"
         >
-          <div className="space-y-2.5">
-            <Skeleton className="h-4 w-52 max-w-full" />
-            <Skeleton className="h-3.5 w-40 max-w-full" />
-            <Skeleton className="h-3.5 w-64 max-w-full" />
-            <Skeleton className="h-3 w-24" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-3.5 w-52 max-w-full rounded bg-ink-800" />
+            <div className="h-3 w-40 max-w-full rounded bg-ink-800" />
+            <div className="h-3 w-64 max-w-full rounded bg-ink-800" />
           </div>
-          <div className="space-y-2">
-            <Skeleton className="h-3.5 w-28" />
-            <Skeleton className="h-3 w-24" />
+          <div className="hidden w-44 space-y-2 sm:block">
+            <div className="h-5 w-24 rounded bg-ink-800" />
+            <div className="h-3 w-32 rounded bg-ink-800" />
           </div>
         </div>
       ))}
     </div>
   );
 }
-

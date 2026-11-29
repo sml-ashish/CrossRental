@@ -175,33 +175,28 @@ enum CraneApprovalStatus {
 
 enum RfqStatus {
   DRAFT
-  SENT
-  CLOSED
+  AWAITING_QUOTES
+  QUOTES_RECEIVED
+  FINALISED
   CANCELLED
 }
 
-// Extension point for the future line-item status trail (BPD 6.5 / 7.2).
+// Reply progress beneath an open RFQ. The legacy SENT value is gone, and a
+// received quote is now the RFQ's own status as well. The roll-up remains as
+// the per-reply progress fact shown beside that status.
 enum RfqRollupStatus {
-  SENT
   AWAITING_QUOTES
   QUOTES_RECEIVED
-}
-
-enum EmailDeliveryStatus {
-  QUEUED
-  SENT
-  FAILED
 }
 
 enum ResponseStatus {
   PENDING
   QUOTED
-  DECLINED
   EXPIRED
-  // Written by the system, never by a vendor: the RFQ was finalised by another
-  // vendor's award and this vendor never quoted. Without it the row keeps
-  // reading "Awaiting your quote" and stays in their to-do list for ever.
-  FINALISED
+  // Written by the system, never by a vendor: the RFQ closed without a quote
+  // from this vendor. Without it the row keeps reading "Awaiting your quote"
+  // and stays in their to-do list for ever.
+  CLOSED
 }
 
 enum RateBasis {
@@ -232,12 +227,10 @@ enum DurationUnit {
 enum QuotationStatus {
   SUBMITTED
   WITHDRAWN
-  UNDER_REVIEW
-  SHORTLISTED
+  // A quotation passed over or marked by SML. Vendors are told "Rejected";
+  // there is no softer internal word for the same outcome.
   REJECTED
-  // Selected === "Awarded" as the vendor sees it.
-  SELECTED
-  NOT_AWARDED
+  AWARDED
 }
 
 enum QuoteSource {
@@ -479,7 +472,7 @@ model Vendor {
   improvementRequirement String?
   improvementPeriod      String?
 
-  // Office-use master-list values for the SAP creation sheet (phase D3). The
+  // Office-use master-list values captured during admin review (phase D3). The
   // admissible values live in admin-editable master lists (seeded empty, open
   // item 3) so the owner's SAP "Legal Form Logic" values load without a code
   // change; these columns hold the picked code for each field.
@@ -983,23 +976,14 @@ model RfqVendorRecipient {
 
   // The addresses the dispatch actually used.
   emails String[]
-
-  emailDeliveryStatus EmailDeliveryStatus @default(QUEUED)
-  emailDeliveryError  String?
-
-  // P6: WhatsApp uses the same delivery enum but its own status, so a failed
-  // SMS does not erase a successful email (and vice versa).
-  whatsappPhones         String[]             @default([])
-  whatsappDeliveryStatus EmailDeliveryStatus?
-  whatsappDeliveryError  String?
-  whatsappMessageIds     String[]             @default([])
+  // Per-channel numbers are kept for matching inbound replies. Whether a
+  // message reached a vendor lives in EmailLog, not on the recipient.
+  whatsappPhones String[] @default([])
 
   firstViewedAt DateTime?
 
   responseStatus ResponseStatus @default(PENDING)
   respondedAt    DateTime?
-  declineReason  String?
-  declineNote    String?
 
   reminderCount  Int       @default(0)
   lastReminderAt DateTime?

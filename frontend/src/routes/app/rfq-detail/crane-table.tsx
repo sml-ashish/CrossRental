@@ -98,11 +98,11 @@ export function TopCranesTable({
           <li key={crane.craneId}>
             <label
               className={cn(
-                "group flex cursor-pointer items-center gap-3 rounded-xl border bg-ink-900 px-3.5 py-3 shadow-sm transition-all",
+                "group flex cursor-pointer items-center gap-3 rounded-lg border border-ink-800 bg-ink-900 px-3.5 py-3 transition-colors",
                 picked
                   ? "border-accent-500/60 bg-accent-500/[0.06] ring-1 ring-accent-500/30"
-                  : "border-ink-800 hover:border-ink-700 hover:shadow-md",
-                already && "cursor-not-allowed opacity-55 hover:shadow-sm",
+                  : "border-ink-800 hover:border-ink-700 hover:bg-ink-850",
+                already && "cursor-not-allowed opacity-55 hover:bg-ink-900",
               )}
             >
               <input
@@ -134,7 +134,7 @@ export function TopCranesTable({
                 <div className="col-span-2 min-w-0 lg:col-span-1">
                   <div className="flex min-w-0 items-center gap-2">
                     <p className="truncate text-[16px] font-semibold text-slate-900">{name}</p>
-                    <span className="shrink-0 rounded-md bg-ink-800 px-1.5 py-0.5 text-[12px] font-medium text-slate-600">
+                    <span className="shrink-0 rounded-md bg-ink-800 px-1.5 py-0.5 text-[13px] font-medium text-slate-600">
                       {crane.typeOfCraneName}
                     </span>
                   </div>

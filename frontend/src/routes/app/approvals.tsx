@@ -1,27 +1,24 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Search, Send } from "lucide-react";
+import { ArrowRight, Copy, Inbox, Search, Send, X } from "lucide-react";
 import { inviteVendor, listVendors, resendActivation, type QueueVendor } from "@/lib/onboarding";
 import { Alert } from "@/components/ui/alert";
-import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader, Panel } from "@/components/ui/page-header";
-import { SearchInput, Toolbar } from "@/components/ui/toolbar";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/data-table";
+import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
-import { Field, TextInput } from "@/components/ui/form";
-import { StatusBadge } from "@/components/ui/badge";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { BulkInviteUpload } from "@/components/vendor-bulk-invite";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/lib/auth";
+import { enquiryPageClass } from "@/lib/enquiryLayout";
+import { useTheme } from "@/lib/theme";
 
 /**
- * The approval queue (brief 7.3).
+ * Vendor approval queue (brief 7.3).
  *
- * Two audiences share it. Sales can see and search registrations and send
- * invitations, because that is the day-to-day part of onboarding, but cannot
- * approve — the Approve and Reject controls are not rendered for them. The
- * backend refuses those calls too; hiding the button is only a courtesy.
+ * Sales can search registrations and send invitations; only an admin sees the
+ * resend control and the Review action that leads to a decision. The backend
+ * still owns that boundary — hiding a control is only a courtesy.
  */
 
 const STATUS_TABS = [
@@ -32,13 +29,24 @@ const STATUS_TABS = [
   { value: "ALL", label: "All" },
 ] as const;
 
+const TH =
+  "px-3 py-2.5 text-left text-[13px] font-semibold tracking-[0.08em] text-slate-600 uppercase whitespace-nowrap";
+
+const CELL_CONTROL =
+  "rounded-sm transition-colors hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
+
 export function ApprovalQueuePage() {
+  const { theme } = useTheme();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin_user";
 
   const [status, setStatus] = useState<string>("SUBMITTED");
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const [notice, setNotice] = useState<{
+    text: string;
+    tone: "success" | "error";
+  } | null>(null);
 
   const queryClient = useQueryClient();
 
@@ -47,140 +55,247 @@ export function ApprovalQueuePage() {
     queryFn: () => listVendors(status, search),
   });
 
+  // Search is local to the URL-free queue; a short debounce keeps the field
+  // smooth while still using the server's search endpoint.
+  useEffect(() => {
+    if (searchInput === search) return;
+    const timer = window.setTimeout(() => setSearch(searchInput.trim()), 220);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, search]);
+
   const resend = useMutation({
     mutationFn: (vendorId: string) => resendActivation(vendorId),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["vendors"] });
       void queryClient.invalidateQueries({ queryKey: ["onboarding"] });
-      if (result.sent) window.alert("A fresh activation link has been emailed.");
+      setNotice(
+        result.sent
+          ? { text: "A fresh activation link has been emailed.", tone: "success" }
+          : { text: "The activation email did not send.", tone: "error" },
+      );
     },
   });
 
-  return (
-    <div className="space-y-5">
-      <PageHeader
-        title="Vendor approvals"
-        description="Registrations submitted through the vendor portal, and the invitations sent to start them."
-        meta={
-          queue.data?.counts?.SUBMITTED !== undefined ? (
-            <span className="text-xs text-slate-500">
-              {queue.data.counts.SUBMITTED} awaiting review
-            </span>
-          ) : null
-        }
-      />
+  const clearSearch = () => {
+    setSearchInput("");
+    setSearch("");
+  };
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-5">
-          <Toolbar>
+  const vendors = queue.data?.vendors ?? [];
+
+  return (
+    <div
+      className={enquiryPageClass(
+        theme,
+        "flex min-h-[calc(100dvh-49px)] flex-col gap-4 xl:h-[calc(100dvh-49px)] xl:flex-row",
+      )}
+    >
+      <section className="enq-card flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="shrink-0 border-b border-ink-800 bg-ink-900 px-5 pt-4 pb-3 sm:px-6">
+          <PageBackButton className="text-slate-400 hover:text-white" />
+
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[13px] font-medium tracking-[0.08em] text-slate-500 uppercase">
-                Status
+              <h1 className="enq-serif text-[26px] leading-tight font-semibold text-white">
+                Vendor approvals
+              </h1>
+              <p className="mt-1 text-[14px] text-slate-500">
+                Registrations and invitations, in one queue.
               </p>
-              <div className="mt-1 flex flex-wrap gap-1" role="tablist" aria-label="Vendor status">
-                {STATUS_TABS.map((tab) => (
+            </div>
+            {queue.data?.counts?.SUBMITTED !== undefined ? (
+              <p className="text-[14px] text-slate-500 tabular-nums">
+                <span className="enq-value-mono text-[18px] text-white">
+                  {queue.data.counts.SUBMITTED}
+                </span>{" "}
+                awaiting review
+              </p>
+            ) : null}
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Vendor status"
+            className="-mx-1 mt-4 flex gap-5 overflow-x-auto border-b border-ink-800 px-1"
+          >
+            {STATUS_TABS.map((tab) => {
+              const active = status === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setStatus(tab.value)}
+                  className={cn(
+                    "shrink-0 border-b-2 pt-1 pb-2.5 text-[14px] leading-5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
+                    active
+                      ? "-mb-px border-accent-500 text-white"
+                      : "border-transparent text-slate-500 hover:text-slate-300",
+                  )}
+                >
+                  {tab.label}
+                  {queue.data?.counts?.[tab.value] !== undefined && tab.value !== "ALL" ? (
+                    <span
+                      className={cn(
+                        "ml-1.5 text-[13px] tabular-nums",
+                        active ? "text-slate-400" : "text-slate-600",
+                      )}
+                    >
+                      {queue.data.counts[tab.value]}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <form
+            className="mt-3 flex flex-wrap items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSearch(searchInput.trim());
+            }}
+          >
+            <div className="min-w-[240px] flex-1">
+              <label htmlFor="vendor-search" className="enq-label">
+                Search
+              </label>
+              <div className="relative mt-1">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                  aria-hidden
+                />
+                <input
+                  id="vendor-search"
+                  type="search"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="Company, email, PAN or vendor code"
+                  className="field-input h-9 w-full py-0 pr-9 pl-9 text-[14px]"
+                />
+                {searchInput ? (
                   <button
-                    key={tab.value}
                     type="button"
-                    role="tab"
-                    aria-selected={status === tab.value}
-                    onClick={() => setStatus(tab.value)}
-                    className={cn(
-                      "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                      status === tab.value
-                        ? "bg-ink-700 text-white"
-                        : "border border-slate-200 bg-ink-850 text-slate-600 hover:bg-ink-800",
-                    )}
+                    onClick={clearSearch}
+                    aria-label="Clear search"
+                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-white"
                   >
-                    {tab.label}
-                    {queue.data?.counts?.[tab.value] !== undefined && tab.value !== "ALL" ? (
-                      <span className="ml-1.5 opacity-70">{queue.data.counts[tab.value]}</span>
-                    ) : null}
+                    <X className="size-4" aria-hidden />
                   </button>
-                ))}
+                ) : null}
               </div>
             </div>
+            <button type="submit" className="btn-secondary !h-9 !py-0 !text-[14px]">
+              Search
+            </button>
+          </form>
+        </header>
 
-            <form
-              className="flex gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                setSearch(searchInput);
-              }}
-            >
-              <SearchInput
-                value={searchInput}
-                onChange={setSearchInput}
-                placeholder="Company, email, PAN or vendor code"
-                label="Search vendors"
-                className="w-64"
-              />
-              <button type="submit" className="btn-secondary py-[7px]">
-                Search
+        {notice ? (
+          <div className="px-5 pt-3 sm:px-6">
+            <Alert tone={notice.tone} title="Activation">
+              {notice.text}
+            </Alert>
+          </div>
+        ) : null}
+
+        <div className="min-h-0 flex-1 overflow-auto">
+          {queue.isLoading ? (
+            <div className="divide-y divide-ink-800" aria-busy="true" aria-label="Loading vendors">
+              {[0, 1, 2, 3].map((index) => (
+                <div
+                  key={index}
+                  className="flex animate-pulse items-center gap-8 px-6 py-4 motion-reduce:animate-none"
+                >
+                  <div className="h-3 w-40 rounded bg-ink-800" />
+                  <div className="hidden h-3 w-32 rounded bg-ink-800 md:block" />
+                  <div className="h-5 w-24 rounded bg-ink-800" />
+                  <div className="ml-auto h-3 w-20 rounded bg-ink-800" />
+                </div>
+              ))}
+            </div>
+          ) : queue.error ? (
+            <div className="mx-auto max-w-xl p-6">
+              <Alert tone="error" title="Could not load the queue">
+                {(queue.error as Error).message}
+              </Alert>
+              <button
+                type="button"
+                onClick={() => void queue.refetch()}
+                className="btn-secondary mt-3 !py-1.5 !text-[14px]"
+              >
+                Retry
               </button>
+            </div>
+          ) : vendors.length === 0 ? (
+            <div className="mx-auto flex max-w-sm flex-col items-center px-6 py-20 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-ink-800 text-slate-500">
+                <Inbox className="size-6" strokeWidth={1.5} aria-hidden />
+              </span>
+              <p className="mt-4 text-[14px] leading-relaxed text-slate-600">
+                {search ? "No registrations match this search." : "Nothing in this view."}
+              </p>
+              <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
+                Registrations appear here as vendors submit them. Send an invitation to start one.
+              </p>
               {search ? (
                 <button
                   type="button"
-                  className="btn-secondary py-[7px]"
-                  onClick={() => {
-                    setSearch("");
-                    setSearchInput("");
-                  }}
+                  onClick={clearSearch}
+                  className="btn-secondary mt-5 !py-1.5 !text-[14px]"
                 >
-                  Clear
+                  Clear search
                 </button>
               ) : null}
-            </form>
-          </Toolbar>
-
-          {queue.isLoading ? (
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <Spinner /> Loading registrations
-            </div>
-          ) : queue.error ? (
-            <Alert title="Could not load the queue">{(queue.error as Error).message}</Alert>
-          ) : (queue.data?.vendors.length ?? 0) === 0 ? (
-            <div className="card">
-              <EmptyState
-                icon={<Search className="size-4" aria-hidden />}
-                title="Nothing in this view"
-                description="Registrations appear here as vendors submit them. Send an invitation to start one."
-              />
             </div>
           ) : (
-            <Panel bodyClassName="">
-              <Table>
-                <THead>
-                  <tr>
-                    <TH>Vendor</TH>
-                    <TH>PAN / GSTIN</TH>
-                    <TH className="hidden lg:table-cell">Regions</TH>
-                    <TH>Status</TH>
-                    <TH align="right">Documents</TH>
-                    <TH />
-                  </tr>
-                </THead>
-                <TBody>
-                  {(queue.data?.vendors ?? []).map((vendor) => (
-                    <QueueRow
-                      key={vendor.id}
-                      vendor={vendor}
-                      isAdmin={isAdmin}
-                      onResend={() => resend.mutate(vendor.id)}
-                      resending={resend.isPending && resend.variables === vendor.id}
-                    />
-                  ))}
-                </TBody>
-              </Table>
-            </Panel>
+            <table className="w-full border-collapse text-[15px]">
+              <caption className="sr-only">Vendor registrations in the selected status.</caption>
+              <thead className="sticky top-0 z-10 border-b border-ink-800 bg-ink-900">
+                <tr>
+                  <th scope="col" className={cn(TH, "pl-6")}>
+                    Vendor
+                  </th>
+                  <th scope="col" className={TH}>
+                    PAN / GSTIN
+                  </th>
+                  <th scope="col" className={cn(TH, "hidden lg:table-cell")}>
+                    Regions
+                  </th>
+                  <th scope="col" className={TH}>
+                    Status
+                  </th>
+                  <th scope="col" className={TH}>
+                    Documents
+                  </th>
+                  <th scope="col" className={cn(TH, "hidden xl:table-cell")}>
+                    Updated
+                  </th>
+                  <th scope="col" className={cn(TH, "pr-6 text-right")}>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink-800 bg-ink-900">
+                {vendors.map((vendor) => (
+                  <QueueRow
+                    key={vendor.id}
+                    vendor={vendor}
+                    isAdmin={isAdmin}
+                    onResend={() => resend.mutate(vendor.id)}
+                    resending={resend.isPending && resend.variables === vendor.id}
+                  />
+                ))}
+              </tbody>
+            </table>
           )}
         </div>
+      </section>
 
-        <div className="xl:sticky xl:top-20">
-          <InviteVendorCard />
-          <BulkInviteUpload />
-        </div>
-      </div>
+      <aside className="enq-card flex w-full shrink-0 flex-col overflow-hidden xl:w-[320px]">
+        <InviteVendorCard />
+      </aside>
     </div>
   );
 }
@@ -199,39 +314,46 @@ function QueueRow({
   const primary = vendor.contacts[0];
 
   return (
-    <TR className="align-top">
-      <TD>
+    <tr className="fiori-row align-top">
+      <td className="py-3.5 pr-3 pl-6 align-top">
         <Link
           to="/app/vendors/$vendorId"
           params={{ vendorId: vendor.id }}
-          className="font-medium text-brand-700 hover:underline"
+          className={cn(CELL_CONTROL, "font-medium text-white")}
         >
-          {vendor.name ?? "(no name yet)"}
+          {vendor.name ?? "Name pending"}
         </Link>
-        <p className="mt-0.5 text-[13px] text-slate-500">{primary?.email ?? vendor.email ?? "—"}</p>
+        <p className="enq-value-mono mt-0.5 text-[13px]">
+          {primary?.email ?? vendor.email ?? "No email yet"}
+        </p>
         {vendor.sapVendorCode ? (
-          <p className="mt-0.5 font-mono text-[13px] text-slate-500">{vendor.sapVendorCode}</p>
+          <p className="enq-label mt-1">{vendor.sapVendorCode}</p>
         ) : null}
-      </TD>
-      <TD className="font-mono text-xs">
+      </td>
+      <td className="px-3 py-3.5 align-top font-mono text-[14px] text-slate-300 tabular-nums">
         <p>{vendor.pan ?? "—"}</p>
-        <p className="text-[13px] text-slate-500">{vendor.gstn ?? ""}</p>
-      </TD>
-      <TD className="hidden text-xs lg:table-cell">
+        <p className="mt-0.5 text-[13px] text-slate-500">{vendor.gstn ?? ""}</p>
+      </td>
+      <td className="hidden px-3 py-3.5 align-top text-[14px] text-slate-500 lg:table-cell">
         {vendor.operatingRegions.join(", ") || "—"}
-      </TD>
-      <TD>
-        <StatusBadge status={vendor.onboardingStatus} />
-      </TD>
-      <TD align="right" className="text-xs tabular-nums">
+      </td>
+      <td className="px-3 py-3.5 align-top">
+        <StatusPill tone={onboardingTone(vendor.onboardingStatus)}>
+          {onboardingLabel(vendor.onboardingStatus)}
+        </StatusPill>
+      </td>
+      <td className="px-3 py-3.5 align-top text-[13px] text-slate-500 tabular-nums">
         {vendor.documents.length}/3
-      </TD>
-      <TD align="right">
-        <div className="flex items-center justify-end gap-2">
+      </td>
+      <td className="hidden px-3 py-3.5 align-top text-[13px] whitespace-nowrap text-slate-500 xl:table-cell">
+        {shortDate(vendor.updatedAt)}
+      </td>
+      <td className="py-3.5 pr-6 pl-3 align-top whitespace-nowrap">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {isAdmin && vendor.onboardingStatus === "APPROVED" ? (
             <button
               type="button"
-              className="btn-secondary px-2.5 py-1.5 text-xs"
+              className="btn-secondary !py-1 !text-[13px]"
               onClick={onResend}
               disabled={resending}
               title="Issue a fresh activation link"
@@ -240,13 +362,55 @@ function QueueRow({
               Resend
             </button>
           ) : null}
-          <Link to="/app/vendors/$vendorId" params={{ vendorId: vendor.id }} className="btn-secondary px-2.5 py-1.5 text-xs">
+          <Link
+            to="/app/vendors/$vendorId"
+            params={{ vendorId: vendor.id }}
+            className="inline-flex items-center gap-1 text-[14px] font-medium text-accent-400 transition-colors hover:text-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+          >
             {isAdmin ? "Review" : "View"}
+            <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </div>
-      </TD>
-    </TR>
+      </td>
+    </tr>
   );
+}
+
+function onboardingLabel(status: string): string {
+  switch (status) {
+    case "DRAFT":
+      return "In progress";
+    case "SUBMITTED":
+      return "Awaiting review";
+    case "APPROVED":
+      return "Approved";
+    case "REJECTED":
+      return "Rejected";
+    case "SUSPENDED":
+      return "Suspended";
+    default:
+      return status.replaceAll("_", " ").toLowerCase();
+  }
+}
+
+function onboardingTone(status: string): StatusPillTone {
+  switch (status) {
+    case "SUBMITTED":
+      return "amber";
+    case "APPROVED":
+      return "emerald";
+    case "REJECTED":
+    case "SUSPENDED":
+      return "red";
+    default:
+      return "neutral";
+  }
+}
+
+function shortDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 /**
@@ -283,55 +447,72 @@ function InviteVendorCard() {
     },
   });
 
-  const complete =
-    name.trim().length >= 2 && email.trim() !== "" && contactNumber.trim() !== "";
+  const complete = name.trim().length >= 2 && email.trim() !== "" && contactNumber.trim() !== "";
 
   return (
-    <div className="card w-full p-4">
-      <h2 className="text-sm font-semibold text-slate-900">Invite a vendor to register</h2>
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="border-b border-ink-800 bg-ink-900 px-5 py-4">
+        <h2 className="enq-serif text-[20px] leading-tight font-semibold text-white">
+          Invite a vendor
+        </h2>
+        <p className="mt-1 text-[13px] text-slate-500">Send a registration link by email.</p>
+      </div>
+
       <form
-        className="mt-3 space-y-3"
+        className="space-y-4 px-5 py-4"
         onSubmit={(event) => {
           event.preventDefault();
           invite.mutate();
         }}
       >
-        <Field label="Vendor name" htmlFor="invite-name" required>
-          <TextInput
+        <div className="flex flex-col gap-1">
+          <label htmlFor="invite-name" className="enq-label">
+            Vendor name
+          </label>
+          <input
             id="invite-name"
             value={name}
-            onChange={setName}
+            onChange={(event) => setName(event.target.value)}
             placeholder="Registered company name"
+            className="field-input h-9 px-2 text-[14px]"
+            required
           />
-        </Field>
-        <Field label="Email address" htmlFor="invite-email" required>
-          <TextInput
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="invite-email" className="enq-label">
+            Email address
+          </label>
+          <input
             id="invite-email"
             type="email"
             value={email}
-            onChange={setEmail}
-            inputMode="email"
+            onChange={(event) => setEmail(event.target.value)}
             placeholder="vendor@example.com"
+            className="field-input h-9 px-2 text-[14px]"
+            required
           />
-        </Field>
-        <Field
-          label="Contact number"
-          htmlFor="invite-contact-number"
-          required
-          hint="10-digit mobile number; +91 or a leading 0 is removed."
-        >
-          <TextInput
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="invite-contact-number" className="enq-label">
+            Contact number
+          </label>
+          <input
             id="invite-contact-number"
             type="tel"
             value={contactNumber}
-            onChange={setContactNumber}
-            inputMode="tel"
+            onChange={(event) => setContactNumber(event.target.value)}
             placeholder="9876543210"
+            className="field-input h-9 px-2 text-[14px]"
+            required
           />
-        </Field>
+          <p className="text-[13px] leading-5 text-slate-500">
+            A 10-digit mobile number. +91 or a leading 0 is removed.
+          </p>
+        </div>
+
         <button
           type="submit"
-          className="btn-primary w-full px-3 py-2 text-sm"
+          className="btn-primary w-full !py-2 !text-[14px]"
           disabled={invite.isPending || !complete}
         >
           {invite.isPending ? <Spinner /> : null}
@@ -340,33 +521,35 @@ function InviteVendorCard() {
       </form>
 
       {invite.isError ? (
-        <div className="mt-3">
-          <Alert title="The invitation was not sent">{(invite.error as Error).message}</Alert>
+        <div className="px-5 pb-4">
+          <Alert tone="error" title="The invitation was not sent">
+            {(invite.error as Error).message}
+          </Alert>
         </div>
       ) : null}
 
       {link ? (
-        <div className="mt-3">
+        <div className="border-t border-ink-800 px-5 py-4">
           <Alert
             tone={emailSent ? "success" : "error"}
             title={emailSent ? "Invitation created" : "Invitation created — email not sent"}
           >
-            <p className="text-xs">
+            <p className="text-[13px] leading-5">
               {emailSent
                 ? "A copy of the link, in case the email does not arrive. It cannot be shown again."
-                : "The email could not be sent from this deployment. Copy the link below and send it to the vendor directly. It cannot be shown again."}
+                : "Copy the link below and send it to the vendor directly. It cannot be shown again."}
             </p>
             <div className="mt-2 flex gap-2">
               <input
                 readOnly
                 value={link}
                 onFocus={(event) => event.currentTarget.select()}
-                className="field-input font-mono text-xs"
+                className="field-input h-9 px-2 font-mono text-[13px]"
                 aria-label="Registration link"
               />
               <button
                 type="button"
-                className="btn-secondary shrink-0 px-2.5 text-xs"
+                className="btn-secondary shrink-0 !py-1.5 !text-[13px]"
                 onClick={() => {
                   void navigator.clipboard?.writeText(link);
                   setCopied(true);
@@ -379,7 +562,10 @@ function InviteVendorCard() {
           </Alert>
         </div>
       ) : null}
+
+      <div className="mt-auto border-t border-ink-800 p-5">
+        <BulkInviteUpload triggerClassName="w-full !py-2 !text-[14px]" />
+      </div>
     </div>
   );
 }
-

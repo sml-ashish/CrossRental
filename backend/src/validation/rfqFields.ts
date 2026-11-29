@@ -438,8 +438,9 @@ export const listRfqsQuerySchema = z.object({
   status: z
     .enum([
       RfqStatus.DRAFT,
-      RfqStatus.SENT,
-      RfqStatus.CLOSED,
+      RfqStatus.AWAITING_QUOTES,
+      RfqStatus.QUOTES_RECEIVED,
+      RfqStatus.FINALISED,
       RfqStatus.CANCELLED,
     ])
     .optional(),

@@ -152,7 +152,10 @@ function assertTurn(thread: ThreadRow, party: NegotiationParty): void {
 }
 
 function assertNegotiationDeadline(rfq: RecipientRow["rfq"], now = new Date()): void {
-  if (rfq.status !== RfqStatus.SENT) {
+  const isOpen =
+    rfq.status === RfqStatus.AWAITING_QUOTES ||
+    rfq.status === RfqStatus.QUOTES_RECEIVED;
+  if (!isOpen) {
     fail("DEADLINE_PASSED", "Negotiation is only possible while the RFQ is open.");
   }
   if (now >= rfq.submissionDeadline) {
@@ -1043,7 +1046,7 @@ async function cancelThreads(
 }
 
 // An award ends the thread even after an agreement was reached — the agreed
-// quotation is about to become SELECTED, so the negotiation is done.
+// quotation is about to become AWARDED, so the negotiation is done.
 const AWARDABLE_THREAD_STATUSES: NegotiationStatus[] = [
   ...OPEN_STATUSES,
   NegotiationStatus.AGREED,

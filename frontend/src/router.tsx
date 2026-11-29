@@ -21,7 +21,6 @@ import { ApprovalQueuePage } from "@/routes/app/approvals";
 import { FleetPage } from "@/routes/app/fleet";
 import { CraneFormPage } from "@/routes/app/crane-form";
 import { VendorDetailPage } from "@/routes/app/vendor-detail";
-import { SapSheetPage } from "@/routes/app/sap-sheet";
 import { SettingsPage } from "@/routes/app/settings";
 import { ReplyQueuePage } from "@/routes/app/replies";
 import { RfqIndexPage } from "@/routes/app/rfqs";
@@ -545,17 +544,6 @@ const vendorDetailRoute = createRoute({
   ),
 });
 
-/** The SAP vendor creation sheet (brief D3), admin only. */
-const sapSheetRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: "/vendors/$vendorId/sap-sheet",
-  component: () => (
-    <RequireAuth roles={["admin_user"]}>
-      <SapSheetPage />
-    </RequireAuth>
-  ),
-});
-
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/settings",
@@ -614,7 +602,6 @@ const routeTree = rootRoute.addChildren([
     reportsRoute,
     vendorsRoute,
     vendorDetailRoute,
-    sapSheetRoute,
     settingsRoute,
     adminRepliesRoute,
   ]),

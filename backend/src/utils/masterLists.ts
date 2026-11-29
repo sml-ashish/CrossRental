@@ -7,8 +7,9 @@ import { prisma } from "../lib/database";
  * The owner's SAP "Legal Form Logic" values are not known yet, so rather than
  * guess them (or hard-code them), each list starts empty and an admin fills it
  * in from the settings screen. Values are stored as a JSON array in
- * `app_settings`, keyed `MASTER_LIST_<NAME>`, so the SAP creation sheet and the
- * office-use form read whatever has been entered without a code change.
+ * `app_settings`, keyed `MASTER_LIST_<NAME>`, so the vendor office-use record
+ * and the other screens that use these lists read what was entered without a
+ * code change.
  */
 
 export const MASTER_LIST_KEYS = [

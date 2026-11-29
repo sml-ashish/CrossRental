@@ -42,7 +42,6 @@ import {
   CoordinateSource,
   DistanceMethod,
   DurationUnit,
-  EmailDeliveryStatus,
   EnquiryLineTrailStatus,
   MessageChannel,
   OnboardingStatus,
@@ -68,11 +67,10 @@ import {
  * which carries the requirement, the deadline and the customer's terms — could
  * be mailed to anyone.
  *
- * **A failed send is recorded, not thrown.** Brief 6.7 wants failed deliveries
- * visible on the dashboard, which means the send loop cannot abort on the first
- * bounce: every recipient is attempted, each gets its own delivery status, and
- * the RFQ is still marked Sent because it *was* dispatched. Losing the other
- * four recipients because one mailbox was full would be the worse bug.
+ * **One bad address does not sink the send.** Every recipient is attempted even
+ * if an earlier one fails, and the RFQ is still marked Sent because it *was*
+ * dispatched. Individual mail outcomes live in EmailLog; the recipient row only
+ * records who was selected and how they responded.
  *
  * **Snapshots are never recomputed.** Brief 6.9 stores the candidates and
  * distances shown at send time, because cranes move and re-deriving them later
@@ -639,8 +637,6 @@ export async function listRfqs(rawQuery: unknown, actor: Actor) {
       recipients: {
         select: {
           id: true,
-          emailDeliveryStatus: true,
-          whatsappDeliveryStatus: true,
           responseStatus: true,
           vendor: { select: { name: true } },
         },
@@ -652,8 +648,6 @@ export async function listRfqs(rawQuery: unknown, actor: Actor) {
   return rows.map((row) => {
     const recipients = row.recipients as unknown as Array<{
       id: string;
-      emailDeliveryStatus: string;
-      whatsappDeliveryStatus: string | null;
       responseStatus: string;
       vendor: { name: string };
     }>;
@@ -663,19 +657,12 @@ export async function listRfqs(rawQuery: unknown, actor: Actor) {
       quotedCount: recipients.filter(
         (r) => r.responseStatus === ResponseStatus.QUOTED,
       ).length,
-      failedCount: recipients.filter(
-        (r) =>
-          r.emailDeliveryStatus === EmailDeliveryStatus.FAILED ||
-          r.whatsappDeliveryStatus === EmailDeliveryStatus.FAILED,
-      ).length,
       pendingCount: recipients.filter(
         (r) => r.responseStatus === ResponseStatus.PENDING,
       ).length,
       recipients: recipients.map((r) => ({
         recipientId: r.id,
         vendorName: r.vendor.name,
-        emailDeliveryStatus: r.emailDeliveryStatus,
-        whatsappDeliveryStatus: r.whatsappDeliveryStatus,
         responseStatus: r.responseStatus,
       })),
     };
@@ -705,7 +692,7 @@ async function loadRfq(rfqId: string): Promise<RfqRow> {
   return row as unknown as RfqRow;
 }
 
-/** Full detail for the tracking screen: recipients, delivery and response state. */
+/** Full detail for the tracking screen: recipients and their response state. */
 export async function getRfqDetail(rfqId: string, actor: Actor) {
   assertInternal(actor);
 
@@ -718,17 +705,10 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
           id: true,
           vendorId: true,
           emails: true,
-          emailDeliveryStatus: true,
-          emailDeliveryError: true,
           whatsappPhones: true,
-          whatsappDeliveryStatus: true,
-          whatsappDeliveryError: true,
-          whatsappMessageIds: true,
           firstViewedAt: true,
           responseStatus: true,
           respondedAt: true,
-          declineReason: true,
-          declineNote: true,
           reminderCount: true,
           lastReminderAt: true,
           candidateSnapshot: true,
@@ -756,17 +736,10 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
       vendorOnboardingStatus: (r.vendor as { onboardingStatus: string })
         .onboardingStatus,
       emails: r.emails,
-      emailDeliveryStatus: r.emailDeliveryStatus,
-      emailDeliveryError: r.emailDeliveryError,
       whatsappPhones: r.whatsappPhones,
-      whatsappDeliveryStatus: r.whatsappDeliveryStatus,
-      whatsappDeliveryError: r.whatsappDeliveryError,
       firstViewedAt: r.firstViewedAt,
       responseStatus: r.responseStatus,
       respondedAt: r.respondedAt,
-      declineReason: r.declineReason,
-      /** Brief C4: what else the vendor offered when declining. */
-      declineNote: r.declineNote,
       reminderCount: r.reminderCount,
       lastReminderAt: r.lastReminderAt,
       candidateSnapshot: r.candidateSnapshot,
@@ -1134,9 +1107,9 @@ function invitationVars(
 /**
  * Send an RFQ by email (brief 6.7 dispatch).
  *
- * Every recipient is attempted even if an earlier one fails, each with its own
- * delivery status and error. The RFQ moves to Sent regardless: it was dispatched,
- * and the dashboard's job is to show which vendor did not get it.
+ * Every recipient is attempted even if an earlier one fails. The RFQ moves to
+ * Awaiting Quotes regardless: it was dispatched. Per-message outcomes stay in
+ * EmailLog; nothing about delivery is stored on the recipient row.
  */
 export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
   assertInternal(actor);
@@ -1182,20 +1155,13 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
 
   const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
   const vars = invitationVars(full, rfqId, portalBase);
-  const results: Array<{
-    vendorId: string;
-    status: string;
-    emailStatus: string | null;
-    whatsappStatus: string | null;
-    error?: string;
-  }> = [];
   // What the sales user chose, per vendor, kept for the RFQ's audit trail.
   const sentTo: Array<{
     vendorId: string;
     vendorName: string;
     craneIds: string[];
-    status: string;
   }> = [];
+  let sent = 0;
 
   for (const recipient of recipients) {
     const offered = [
@@ -1203,40 +1169,29 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
       ...picker.unverified,
     ].filter((c) => c.vendorId === recipient.vendorId);
 
-    let emailStatus: EmailDeliveryStatus | null = null;
-    let emailError: string | null = null;
+    let reached = true;
     if (channels.includes(MessageChannel.EMAIL)) {
-      emailStatus = EmailDeliveryStatus.SENT;
       for (const address of recipient.emails) {
         try {
-          const sent = await sendTemplate({
+          const attempt = await sendTemplate({
             to: address,
             template: "rfq_invitation",
             entity: "rfq",
             entityId: rfqId,
             vars,
           });
-          if (!sent.sent) {
-            emailStatus = EmailDeliveryStatus.FAILED;
-            emailError = sent.error ?? "The mail server refused the message";
-          }
-        } catch (err) {
-          emailStatus = EmailDeliveryStatus.FAILED;
-          emailError =
-            err instanceof Error ? err.message : "The mail server refused the message";
+          if (!attempt.sent) reached = false;
+        } catch {
+          reached = false;
         }
       }
     }
 
-    let whatsappStatus: EmailDeliveryStatus | null = null;
-    let whatsappError: string | null = null;
-    const whatsappMessageIds: string[] = [];
     if (channels.includes(MessageChannel.WHATSAPP)) {
-      whatsappStatus = EmailDeliveryStatus.SENT;
       // One message per vendor contact would spam the same office. The first
       // number is the RFQ contact; the row keeps every number for matching.
       for (const phone of recipient.phones.slice(0, 1)) {
-        const sent = await sendWhatsAppTemplate({
+        const attempt = await sendWhatsAppTemplate({
           to: phone,
           vendorName: recipient.vendorName,
           rfqNumber: full.rfqNumber,
@@ -1244,22 +1199,11 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
           submissionDeadline: String(vars.submissionDeadline),
           portalUrl: String(vars.rfqUrl),
         });
-        if (sent.sent) {
-          if (sent.messageId) whatsappMessageIds.push(sent.messageId);
-        } else {
-          whatsappStatus = EmailDeliveryStatus.FAILED;
-          whatsappError = sent.error ?? "WhatsApp rejected the message";
-        }
+        if (!attempt.sent) reached = false;
       }
     }
 
-    const attempted: Array<EmailDeliveryStatus | null> = [emailStatus, whatsappStatus];
-    const overall = attempted
-      .filter((status): status is EmailDeliveryStatus => status !== null)
-      .every((status) => status === EmailDeliveryStatus.SENT)
-      ? EmailDeliveryStatus.SENT
-      : EmailDeliveryStatus.FAILED;
-    const error = [emailError, whatsappError].filter(Boolean).join("; ") || null;
+    if (reached) sent += 1;
 
     // Stored now, never recomputed: cranes move, and re-deriving this later would
     // rewrite what the vendor was actually offered.
@@ -1290,53 +1234,34 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
         rfqId,
         vendorId: recipient.vendorId,
         emails: recipient.emails,
-        emailDeliveryStatus: emailStatus ?? EmailDeliveryStatus.QUEUED,
-        emailDeliveryError: emailError,
         whatsappPhones: recipient.phones,
-        whatsappDeliveryStatus: whatsappStatus,
-        whatsappDeliveryError: whatsappError,
-        whatsappMessageIds,
         candidateSnapshot: snapshot as never,
       },
       update: {
         emails: recipient.emails,
         candidateSnapshot: snapshot as never,
-        ...(emailStatus === null
-          ? {}
-          : {
-              emailDeliveryStatus: emailStatus,
-              emailDeliveryError: emailError,
-            }),
-        ...(whatsappStatus === null
-          ? {}
-          : {
-              whatsappPhones: recipient.phones,
-              whatsappDeliveryStatus: whatsappStatus,
-              whatsappDeliveryError: whatsappError,
-              whatsappMessageIds,
-            }),
+        ...(channels.includes(MessageChannel.WHATSAPP)
+          ? { whatsappPhones: recipient.phones }
+          : {}),
       },
     });
 
-    results.push({
-      vendorId: recipient.vendorId,
-      status: overall,
-      emailStatus,
-      whatsappStatus,
-      error: error ?? undefined,
-    });
     sentTo.push({
       vendorId: recipient.vendorId,
       vendorName: recipient.vendorName,
       craneIds: taggedCraneIds,
-      status: overall,
     });
   }
 
   await prisma.rfq.update({
     where: { id: rfqId },
     data: {
-      status: RfqStatus.SENT,
+      // A re-send after the first quote must not hide the price SML already
+      // has; only a draft becomes Awaiting Quotes for the first time.
+      status:
+        rfq.status === RfqStatus.QUOTES_RECEIVED
+          ? RfqStatus.QUOTES_RECEIVED
+          : RfqStatus.AWAITING_QUOTES,
       sentAt: new Date(),
       channels,
       // Brief 6.7's roll-up, kept as an extension point for the later line-item
@@ -1354,9 +1279,7 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
     newValue: {
       vendors: sentTo,
       channels,
-      recipients: results.length,
-      failures: results.filter((r) => r.status === EmailDeliveryStatus.FAILED)
-        .length,
+      recipients: sentTo.length,
     },
     actor: auditActor(actor),
   });
@@ -1367,12 +1290,7 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
     await onRfqSent(rfq.enquiryLineId, actor);
   }
 
-  return {
-    sent: results.filter((r) => r.status === EmailDeliveryStatus.SENT).length,
-    failed: results.filter((r) => r.status === EmailDeliveryStatus.FAILED)
-      .length,
-    results,
-  };
+  return { sent };
 }
 
 /** Candidate picker for an unsaved or saved RFQ (brief 7.9). */
@@ -1572,9 +1490,8 @@ export async function cancelRfq(rfqId: string, raw: unknown, actor: Actor) {
 /**
  * A manual reminder (brief 6.7).
  *
- * Only Pending recipients: reminding someone who has already quoted or declined
- * is noise, and it would inflate a `reminderCount` that is meant to show chase
- * pressure.
+ * Only Pending recipients: reminding someone who has already quoted is noise,
+ * and it would inflate a `reminderCount` that is meant to show chase pressure.
  */
 export async function remindRfq(rfqId: string, raw: unknown, actor: Actor) {
   assertInternal(actor);
@@ -1658,7 +1575,9 @@ export async function expireOverdueRecipients(
   const overdue = await prisma.rfq.findMany({
     where: {
       submissionDeadline: { lt: now },
-      status: { in: [RfqStatus.SENT, RfqStatus.DRAFT] },
+      status: {
+        in: [RfqStatus.AWAITING_QUOTES, RfqStatus.QUOTES_RECEIVED, RfqStatus.DRAFT],
+      },
       recipients: { some: { responseStatus: ResponseStatus.PENDING } },
     },
     select: { id: true },
@@ -1724,7 +1643,7 @@ export async function runAutomaticRfqReminders(
     where: {
       responseStatus: ResponseStatus.PENDING,
       rfq: {
-        status: RfqStatus.SENT,
+        status: { in: [RfqStatus.AWAITING_QUOTES, RfqStatus.QUOTES_RECEIVED] },
         submissionDeadline: { gt: now, lte: horizon },
       },
       OR: [
@@ -1796,7 +1715,7 @@ export type { CandidateCrane };
 
 /**
  * Everything that has happened to one RFQ, newest first: the RFQ's own events
- * (created, edited, sent, reminded, extended, cancelled, viewed, declined) and
+ * (created, edited, sent, reminded, extended, cancelled, viewed) and
  * its quotations' (submitted, revised, awarded). Vendors are named here so the
  * screen never has to show a bare id.
  */

@@ -1,6 +1,5 @@
 import type { RaisableLine } from "@/lib/enquiries";
 import { formatStartShort } from "@/lib/rfq-display";
-import type { CapacityRule } from "@/lib/enquiries";
 import type { DurationUnit, RfqListRow } from "@/lib/rfqs";
 
 /**
@@ -9,7 +8,8 @@ import type { DurationUnit, RfqListRow } from "@/lib/rfqs";
  * The server stays the source of truth. Nothing here decides whether an RFQ can
  * be sent or a line raised — it only sorts and explains, so a mismatch is
  * visible before someone spends a message on it. A failed check is a warning,
- * never a block.
+ * never a block. Capacity is nominal (50 t of headroom) and location is
+ * informational only — neither state nor distance fails the hint.
  */
 
 export type MatchLevel = "best" | "possible" | "check";
@@ -52,7 +52,6 @@ export interface MatchRequirement {
   craneTypeCode: string | null;
   craneTypeName: string | null;
   capacityT: number | null;
-  capacityRule: CapacityRule;
   mainBoomM: number | null;
   startDateTbc: boolean;
   requiredStartDate: string | null;
@@ -84,10 +83,6 @@ function roundCapacity(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-function normalise(value: string | null | undefined): string {
-  return (value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
-}
-
 function durationDays(requirement: MatchRequirement): number | null {
   if (requirement.durationValue === null || requirement.durationValue <= 0) return null;
   return requirement.durationUnit === "MONTHS"
@@ -117,7 +112,6 @@ export function requirementFromRfq(rfq: RfqListRow): MatchRequirement {
     craneTypeCode: rfq.craneType || null,
     craneTypeName: rfq.craneTypeRef?.name ?? rfq.craneType ?? null,
     capacityT: rfq.capacityT,
-    capacityRule: rfq.capacityRule,
     mainBoomM: rfq.mainBoomM,
     startDateTbc: rfq.startDateTbc,
     requiredStartDate: rfq.requiredStartDate,
@@ -136,8 +130,6 @@ export function requirementFromLine(line: RaisableLine): MatchRequirement {
     craneTypeCode: line.craneTypeCode,
     craneTypeName: line.craneTypeName,
     capacityT: line.capacityT,
-    // Enquiries no longer choose a matching rule; RFQs default to at least.
-    capacityRule: "AT_LEAST",
     mainBoomM: null,
     startDateTbc: line.startDateTbc,
     requiredStartDate: line.requiredStartDate,
@@ -171,18 +163,16 @@ export function matchRequirement(
   }
 
   // --- Capacity -----------------------------------------------------------
+  // There is no "at least"/"exactly" choice on the enquiry form, so the hint
+  // treats the stated capacity as nominal: a crane up to 50 t under it can
+  // still cover the lift (e.g. 400 t required matches 350 t and above).
   let capacityOk = true;
   if (requirement.capacityT !== null) {
     const required = requirement.capacityT;
-    const rule = requirement.capacityRule === "EXACT" ? "exactly" : "at least";
-    if (requirement.capacityRule === "EXACT") {
-      capacityOk = roundCapacity(crane.capacityT) === roundCapacity(required);
-    } else {
-      capacityOk = crane.capacityT >= required;
-    }
+    capacityOk = crane.capacityT >= required - 50;
     reasons.push({
       ok: capacityOk,
-      text: `${roundCapacity(crane.capacityT)} t vs ${roundCapacity(required)} t required (${rule})`,
+      text: `${roundCapacity(crane.capacityT)} t vs ${roundCapacity(required)} t required`,
     });
   }
 
@@ -236,38 +226,19 @@ export function matchRequirement(
   }
 
   // --- Location -----------------------------------------------------------
-  let locationOk = true;
-  if (requirement.siteStateCode || requirement.siteStateName) {
-    const sameState = requirement.siteStateCode
-      ? crane.stateCode.toUpperCase() === requirement.siteStateCode.toUpperCase()
-      : normalise(crane.stateName) === normalise(requirement.siteStateName);
-    locationOk = sameState;
-    const km = distanceKm(
-      crane.latitude,
-      crane.longitude,
-      requirement.siteLatitude,
-      requirement.siteLongitude,
-    );
-    reasons.push({
-      ok: sameState,
-      text: sameState
-        ? `Same state${km === null ? "" : ` · ${km} km straight line`}`
-        : `Different state: ${crane.stateName} vs ${requirement.siteStateName ?? requirement.siteStateCode}`,
-    });
-    if (!sameState && km !== null) {
-      reasons.push({ ok: false, text: `${km} km straight line to the site` });
-    }
-  } else if (requirement.siteLocation) {
-    reasons.push({ ok: true, text: `Site: ${requirement.siteLocation}` });
-  }
-
+  // State mismatch and distance are context only for now: neither fails the
+  // match. Distance stays visible so it can be discussed before we set a rule.
   const km = distanceKm(
     crane.latitude,
     crane.longitude,
     requirement.siteLatitude,
     requirement.siteLongitude,
   );
-  return finish(typeOk, capacityOk, boomOk, datesOk, locationOk, reasons, km);
+  if (km !== null) {
+    reasons.push({ ok: true, text: `${km} km straight line to the site` });
+  }
+
+  return finish(typeOk, capacityOk, boomOk, datesOk, reasons, km);
 }
 
 function finish(
@@ -275,14 +246,13 @@ function finish(
   capacityOk: boolean,
   boomOk: boolean,
   datesOk: boolean,
-  locationOk: boolean,
   reasons: MatchReason[],
   km: number | null,
 ): CraneMatch {
   if (!typeOk || !capacityOk) {
     return { level: "check", reasons, distanceKm: km };
   }
-  if (boomOk && datesOk && locationOk) {
+  if (boomOk && datesOk) {
     return { level: "best", reasons, distanceKm: km };
   }
   return { level: "possible", reasons, distanceKm: km };

@@ -38,15 +38,9 @@ export type RfqVendorRecipientMinAggregateOutputType = {
   id: string | null
   rfqId: string | null
   vendorId: string | null
-  emailDeliveryStatus: $Enums.EmailDeliveryStatus | null
-  emailDeliveryError: string | null
-  whatsappDeliveryStatus: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError: string | null
   firstViewedAt: Date | null
   responseStatus: $Enums.ResponseStatus | null
   respondedAt: Date | null
-  declineReason: string | null
-  declineNote: string | null
   reminderCount: number | null
   lastReminderAt: Date | null
   createdAt: Date | null
@@ -57,15 +51,9 @@ export type RfqVendorRecipientMaxAggregateOutputType = {
   id: string | null
   rfqId: string | null
   vendorId: string | null
-  emailDeliveryStatus: $Enums.EmailDeliveryStatus | null
-  emailDeliveryError: string | null
-  whatsappDeliveryStatus: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError: string | null
   firstViewedAt: Date | null
   responseStatus: $Enums.ResponseStatus | null
   respondedAt: Date | null
-  declineReason: string | null
-  declineNote: string | null
   reminderCount: number | null
   lastReminderAt: Date | null
   createdAt: Date | null
@@ -77,17 +65,10 @@ export type RfqVendorRecipientCountAggregateOutputType = {
   rfqId: number
   vendorId: number
   emails: number
-  emailDeliveryStatus: number
-  emailDeliveryError: number
   whatsappPhones: number
-  whatsappDeliveryStatus: number
-  whatsappDeliveryError: number
-  whatsappMessageIds: number
   firstViewedAt: number
   responseStatus: number
   respondedAt: number
-  declineReason: number
-  declineNote: number
   reminderCount: number
   lastReminderAt: number
   candidateSnapshot: number
@@ -109,15 +90,9 @@ export type RfqVendorRecipientMinAggregateInputType = {
   id?: true
   rfqId?: true
   vendorId?: true
-  emailDeliveryStatus?: true
-  emailDeliveryError?: true
-  whatsappDeliveryStatus?: true
-  whatsappDeliveryError?: true
   firstViewedAt?: true
   responseStatus?: true
   respondedAt?: true
-  declineReason?: true
-  declineNote?: true
   reminderCount?: true
   lastReminderAt?: true
   createdAt?: true
@@ -128,15 +103,9 @@ export type RfqVendorRecipientMaxAggregateInputType = {
   id?: true
   rfqId?: true
   vendorId?: true
-  emailDeliveryStatus?: true
-  emailDeliveryError?: true
-  whatsappDeliveryStatus?: true
-  whatsappDeliveryError?: true
   firstViewedAt?: true
   responseStatus?: true
   respondedAt?: true
-  declineReason?: true
-  declineNote?: true
   reminderCount?: true
   lastReminderAt?: true
   createdAt?: true
@@ -148,17 +117,10 @@ export type RfqVendorRecipientCountAggregateInputType = {
   rfqId?: true
   vendorId?: true
   emails?: true
-  emailDeliveryStatus?: true
-  emailDeliveryError?: true
   whatsappPhones?: true
-  whatsappDeliveryStatus?: true
-  whatsappDeliveryError?: true
-  whatsappMessageIds?: true
   firstViewedAt?: true
   responseStatus?: true
   respondedAt?: true
-  declineReason?: true
-  declineNote?: true
   reminderCount?: true
   lastReminderAt?: true
   candidateSnapshot?: true
@@ -258,17 +220,10 @@ export type RfqVendorRecipientGroupByOutputType = {
   rfqId: string
   vendorId: string
   emails: string[]
-  emailDeliveryStatus: $Enums.EmailDeliveryStatus
-  emailDeliveryError: string | null
   whatsappPhones: string[]
-  whatsappDeliveryStatus: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError: string | null
-  whatsappMessageIds: string[]
   firstViewedAt: Date | null
   responseStatus: $Enums.ResponseStatus
   respondedAt: Date | null
-  declineReason: string | null
-  declineNote: string | null
   reminderCount: number
   lastReminderAt: Date | null
   candidateSnapshot: runtime.JsonValue | null
@@ -304,17 +259,10 @@ export type RfqVendorRecipientWhereInput = {
   rfqId?: Prisma.StringFilter<"RfqVendorRecipient"> | string
   vendorId?: Prisma.StringFilter<"RfqVendorRecipient"> | string
   emails?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFilter<"RfqVendorRecipient"> | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
   whatsappPhones?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
-  whatsappDeliveryStatus?: Prisma.EnumEmailDeliveryStatusNullableFilter<"RfqVendorRecipient"> | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
-  whatsappMessageIds?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
   firstViewedAt?: Prisma.DateTimeNullableFilter<"RfqVendorRecipient"> | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFilter<"RfqVendorRecipient"> | $Enums.ResponseStatus
   respondedAt?: Prisma.DateTimeNullableFilter<"RfqVendorRecipient"> | Date | string | null
-  declineReason?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
-  declineNote?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
   reminderCount?: Prisma.IntFilter<"RfqVendorRecipient"> | number
   lastReminderAt?: Prisma.DateTimeNullableFilter<"RfqVendorRecipient"> | Date | string | null
   candidateSnapshot?: Prisma.JsonNullableFilter<"RfqVendorRecipient">
@@ -329,17 +277,10 @@ export type RfqVendorRecipientOrderByWithRelationInput = {
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   emails?: Prisma.SortOrder
-  emailDeliveryStatus?: Prisma.SortOrder
-  emailDeliveryError?: Prisma.SortOrderInput | Prisma.SortOrder
   whatsappPhones?: Prisma.SortOrder
-  whatsappDeliveryStatus?: Prisma.SortOrderInput | Prisma.SortOrder
-  whatsappDeliveryError?: Prisma.SortOrderInput | Prisma.SortOrder
-  whatsappMessageIds?: Prisma.SortOrder
   firstViewedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   responseStatus?: Prisma.SortOrder
   respondedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  declineReason?: Prisma.SortOrderInput | Prisma.SortOrder
-  declineNote?: Prisma.SortOrderInput | Prisma.SortOrder
   reminderCount?: Prisma.SortOrder
   lastReminderAt?: Prisma.SortOrderInput | Prisma.SortOrder
   candidateSnapshot?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -358,17 +299,10 @@ export type RfqVendorRecipientWhereUniqueInput = Prisma.AtLeast<{
   rfqId?: Prisma.StringFilter<"RfqVendorRecipient"> | string
   vendorId?: Prisma.StringFilter<"RfqVendorRecipient"> | string
   emails?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFilter<"RfqVendorRecipient"> | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
   whatsappPhones?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
-  whatsappDeliveryStatus?: Prisma.EnumEmailDeliveryStatusNullableFilter<"RfqVendorRecipient"> | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
-  whatsappMessageIds?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
   firstViewedAt?: Prisma.DateTimeNullableFilter<"RfqVendorRecipient"> | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFilter<"RfqVendorRecipient"> | $Enums.ResponseStatus
   respondedAt?: Prisma.DateTimeNullableFilter<"RfqVendorRecipient"> | Date | string | null
-  declineReason?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
-  declineNote?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
   reminderCount?: Prisma.IntFilter<"RfqVendorRecipient"> | number
   lastReminderAt?: Prisma.DateTimeNullableFilter<"RfqVendorRecipient"> | Date | string | null
   candidateSnapshot?: Prisma.JsonNullableFilter<"RfqVendorRecipient">
@@ -383,17 +317,10 @@ export type RfqVendorRecipientOrderByWithAggregationInput = {
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   emails?: Prisma.SortOrder
-  emailDeliveryStatus?: Prisma.SortOrder
-  emailDeliveryError?: Prisma.SortOrderInput | Prisma.SortOrder
   whatsappPhones?: Prisma.SortOrder
-  whatsappDeliveryStatus?: Prisma.SortOrderInput | Prisma.SortOrder
-  whatsappDeliveryError?: Prisma.SortOrderInput | Prisma.SortOrder
-  whatsappMessageIds?: Prisma.SortOrder
   firstViewedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   responseStatus?: Prisma.SortOrder
   respondedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  declineReason?: Prisma.SortOrderInput | Prisma.SortOrder
-  declineNote?: Prisma.SortOrderInput | Prisma.SortOrder
   reminderCount?: Prisma.SortOrder
   lastReminderAt?: Prisma.SortOrderInput | Prisma.SortOrder
   candidateSnapshot?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -414,17 +341,10 @@ export type RfqVendorRecipientScalarWhereWithAggregatesInput = {
   rfqId?: Prisma.StringWithAggregatesFilter<"RfqVendorRecipient"> | string
   vendorId?: Prisma.StringWithAggregatesFilter<"RfqVendorRecipient"> | string
   emails?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusWithAggregatesFilter<"RfqVendorRecipient"> | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.StringNullableWithAggregatesFilter<"RfqVendorRecipient"> | string | null
   whatsappPhones?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
-  whatsappDeliveryStatus?: Prisma.EnumEmailDeliveryStatusNullableWithAggregatesFilter<"RfqVendorRecipient"> | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.StringNullableWithAggregatesFilter<"RfqVendorRecipient"> | string | null
-  whatsappMessageIds?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
   firstViewedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"RfqVendorRecipient"> | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusWithAggregatesFilter<"RfqVendorRecipient"> | $Enums.ResponseStatus
   respondedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"RfqVendorRecipient"> | Date | string | null
-  declineReason?: Prisma.StringNullableWithAggregatesFilter<"RfqVendorRecipient"> | string | null
-  declineNote?: Prisma.StringNullableWithAggregatesFilter<"RfqVendorRecipient"> | string | null
   reminderCount?: Prisma.IntWithAggregatesFilter<"RfqVendorRecipient"> | number
   lastReminderAt?: Prisma.DateTimeNullableWithAggregatesFilter<"RfqVendorRecipient"> | Date | string | null
   candidateSnapshot?: Prisma.JsonNullableWithAggregatesFilter<"RfqVendorRecipient">
@@ -435,17 +355,10 @@ export type RfqVendorRecipientScalarWhereWithAggregatesInput = {
 export type RfqVendorRecipientCreateInput = {
   id?: string
   emails?: Prisma.RfqVendorRecipientCreateemailsInput | string[]
-  emailDeliveryStatus?: $Enums.EmailDeliveryStatus
-  emailDeliveryError?: string | null
   whatsappPhones?: Prisma.RfqVendorRecipientCreatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientCreatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Date | string | null
   responseStatus?: $Enums.ResponseStatus
   respondedAt?: Date | string | null
-  declineReason?: string | null
-  declineNote?: string | null
   reminderCount?: number
   lastReminderAt?: Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -460,17 +373,10 @@ export type RfqVendorRecipientUncheckedCreateInput = {
   rfqId: string
   vendorId: string
   emails?: Prisma.RfqVendorRecipientCreateemailsInput | string[]
-  emailDeliveryStatus?: $Enums.EmailDeliveryStatus
-  emailDeliveryError?: string | null
   whatsappPhones?: Prisma.RfqVendorRecipientCreatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientCreatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Date | string | null
   responseStatus?: $Enums.ResponseStatus
   respondedAt?: Date | string | null
-  declineReason?: string | null
-  declineNote?: string | null
   reminderCount?: number
   lastReminderAt?: Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -481,17 +387,10 @@ export type RfqVendorRecipientUncheckedCreateInput = {
 export type RfqVendorRecipientUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   emails?: Prisma.RfqVendorRecipientUpdateemailsInput | string[]
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   whatsappPhones?: Prisma.RfqVendorRecipientUpdatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: Prisma.NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientUpdatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFieldUpdateOperationsInput | $Enums.ResponseStatus
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  declineReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declineNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reminderCount?: Prisma.IntFieldUpdateOperationsInput | number
   lastReminderAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -506,17 +405,10 @@ export type RfqVendorRecipientUncheckedUpdateInput = {
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   emails?: Prisma.RfqVendorRecipientUpdateemailsInput | string[]
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   whatsappPhones?: Prisma.RfqVendorRecipientUpdatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: Prisma.NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientUpdatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFieldUpdateOperationsInput | $Enums.ResponseStatus
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  declineReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declineNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reminderCount?: Prisma.IntFieldUpdateOperationsInput | number
   lastReminderAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -529,17 +421,10 @@ export type RfqVendorRecipientCreateManyInput = {
   rfqId: string
   vendorId: string
   emails?: Prisma.RfqVendorRecipientCreateemailsInput | string[]
-  emailDeliveryStatus?: $Enums.EmailDeliveryStatus
-  emailDeliveryError?: string | null
   whatsappPhones?: Prisma.RfqVendorRecipientCreatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientCreatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Date | string | null
   responseStatus?: $Enums.ResponseStatus
   respondedAt?: Date | string | null
-  declineReason?: string | null
-  declineNote?: string | null
   reminderCount?: number
   lastReminderAt?: Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -550,17 +435,10 @@ export type RfqVendorRecipientCreateManyInput = {
 export type RfqVendorRecipientUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   emails?: Prisma.RfqVendorRecipientUpdateemailsInput | string[]
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   whatsappPhones?: Prisma.RfqVendorRecipientUpdatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: Prisma.NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientUpdatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFieldUpdateOperationsInput | $Enums.ResponseStatus
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  declineReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declineNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reminderCount?: Prisma.IntFieldUpdateOperationsInput | number
   lastReminderAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -573,17 +451,10 @@ export type RfqVendorRecipientUncheckedUpdateManyInput = {
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   emails?: Prisma.RfqVendorRecipientUpdateemailsInput | string[]
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   whatsappPhones?: Prisma.RfqVendorRecipientUpdatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: Prisma.NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientUpdatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFieldUpdateOperationsInput | $Enums.ResponseStatus
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  declineReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declineNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reminderCount?: Prisma.IntFieldUpdateOperationsInput | number
   lastReminderAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -619,17 +490,10 @@ export type RfqVendorRecipientCountOrderByAggregateInput = {
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   emails?: Prisma.SortOrder
-  emailDeliveryStatus?: Prisma.SortOrder
-  emailDeliveryError?: Prisma.SortOrder
   whatsappPhones?: Prisma.SortOrder
-  whatsappDeliveryStatus?: Prisma.SortOrder
-  whatsappDeliveryError?: Prisma.SortOrder
-  whatsappMessageIds?: Prisma.SortOrder
   firstViewedAt?: Prisma.SortOrder
   responseStatus?: Prisma.SortOrder
   respondedAt?: Prisma.SortOrder
-  declineReason?: Prisma.SortOrder
-  declineNote?: Prisma.SortOrder
   reminderCount?: Prisma.SortOrder
   lastReminderAt?: Prisma.SortOrder
   candidateSnapshot?: Prisma.SortOrder
@@ -645,15 +509,9 @@ export type RfqVendorRecipientMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
-  emailDeliveryStatus?: Prisma.SortOrder
-  emailDeliveryError?: Prisma.SortOrder
-  whatsappDeliveryStatus?: Prisma.SortOrder
-  whatsappDeliveryError?: Prisma.SortOrder
   firstViewedAt?: Prisma.SortOrder
   responseStatus?: Prisma.SortOrder
   respondedAt?: Prisma.SortOrder
-  declineReason?: Prisma.SortOrder
-  declineNote?: Prisma.SortOrder
   reminderCount?: Prisma.SortOrder
   lastReminderAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -664,15 +522,9 @@ export type RfqVendorRecipientMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
-  emailDeliveryStatus?: Prisma.SortOrder
-  emailDeliveryError?: Prisma.SortOrder
-  whatsappDeliveryStatus?: Prisma.SortOrder
-  whatsappDeliveryError?: Prisma.SortOrder
   firstViewedAt?: Prisma.SortOrder
   responseStatus?: Prisma.SortOrder
   respondedAt?: Prisma.SortOrder
-  declineReason?: Prisma.SortOrder
-  declineNote?: Prisma.SortOrder
   reminderCount?: Prisma.SortOrder
   lastReminderAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -775,29 +627,12 @@ export type RfqVendorRecipientCreatewhatsappPhonesInput = {
   set: string[]
 }
 
-export type RfqVendorRecipientCreatewhatsappMessageIdsInput = {
-  set: string[]
-}
-
 export type RfqVendorRecipientUpdateemailsInput = {
   set?: string[]
   push?: string | string[]
 }
 
-export type EnumEmailDeliveryStatusFieldUpdateOperationsInput = {
-  set?: $Enums.EmailDeliveryStatus
-}
-
 export type RfqVendorRecipientUpdatewhatsappPhonesInput = {
-  set?: string[]
-  push?: string | string[]
-}
-
-export type NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput = {
-  set?: $Enums.EmailDeliveryStatus | null
-}
-
-export type RfqVendorRecipientUpdatewhatsappMessageIdsInput = {
   set?: string[]
   push?: string | string[]
 }
@@ -809,17 +644,10 @@ export type EnumResponseStatusFieldUpdateOperationsInput = {
 export type RfqVendorRecipientCreateWithoutVendorInput = {
   id?: string
   emails?: Prisma.RfqVendorRecipientCreateemailsInput | string[]
-  emailDeliveryStatus?: $Enums.EmailDeliveryStatus
-  emailDeliveryError?: string | null
   whatsappPhones?: Prisma.RfqVendorRecipientCreatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientCreatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Date | string | null
   responseStatus?: $Enums.ResponseStatus
   respondedAt?: Date | string | null
-  declineReason?: string | null
-  declineNote?: string | null
   reminderCount?: number
   lastReminderAt?: Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -832,17 +660,10 @@ export type RfqVendorRecipientUncheckedCreateWithoutVendorInput = {
   id?: string
   rfqId: string
   emails?: Prisma.RfqVendorRecipientCreateemailsInput | string[]
-  emailDeliveryStatus?: $Enums.EmailDeliveryStatus
-  emailDeliveryError?: string | null
   whatsappPhones?: Prisma.RfqVendorRecipientCreatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientCreatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Date | string | null
   responseStatus?: $Enums.ResponseStatus
   respondedAt?: Date | string | null
-  declineReason?: string | null
-  declineNote?: string | null
   reminderCount?: number
   lastReminderAt?: Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -884,17 +705,10 @@ export type RfqVendorRecipientScalarWhereInput = {
   rfqId?: Prisma.StringFilter<"RfqVendorRecipient"> | string
   vendorId?: Prisma.StringFilter<"RfqVendorRecipient"> | string
   emails?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFilter<"RfqVendorRecipient"> | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
   whatsappPhones?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
-  whatsappDeliveryStatus?: Prisma.EnumEmailDeliveryStatusNullableFilter<"RfqVendorRecipient"> | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
-  whatsappMessageIds?: Prisma.StringNullableListFilter<"RfqVendorRecipient">
   firstViewedAt?: Prisma.DateTimeNullableFilter<"RfqVendorRecipient"> | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFilter<"RfqVendorRecipient"> | $Enums.ResponseStatus
   respondedAt?: Prisma.DateTimeNullableFilter<"RfqVendorRecipient"> | Date | string | null
-  declineReason?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
-  declineNote?: Prisma.StringNullableFilter<"RfqVendorRecipient"> | string | null
   reminderCount?: Prisma.IntFilter<"RfqVendorRecipient"> | number
   lastReminderAt?: Prisma.DateTimeNullableFilter<"RfqVendorRecipient"> | Date | string | null
   candidateSnapshot?: Prisma.JsonNullableFilter<"RfqVendorRecipient">
@@ -905,17 +719,10 @@ export type RfqVendorRecipientScalarWhereInput = {
 export type RfqVendorRecipientCreateWithoutRfqInput = {
   id?: string
   emails?: Prisma.RfqVendorRecipientCreateemailsInput | string[]
-  emailDeliveryStatus?: $Enums.EmailDeliveryStatus
-  emailDeliveryError?: string | null
   whatsappPhones?: Prisma.RfqVendorRecipientCreatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientCreatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Date | string | null
   responseStatus?: $Enums.ResponseStatus
   respondedAt?: Date | string | null
-  declineReason?: string | null
-  declineNote?: string | null
   reminderCount?: number
   lastReminderAt?: Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -928,17 +735,10 @@ export type RfqVendorRecipientUncheckedCreateWithoutRfqInput = {
   id?: string
   vendorId: string
   emails?: Prisma.RfqVendorRecipientCreateemailsInput | string[]
-  emailDeliveryStatus?: $Enums.EmailDeliveryStatus
-  emailDeliveryError?: string | null
   whatsappPhones?: Prisma.RfqVendorRecipientCreatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientCreatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Date | string | null
   responseStatus?: $Enums.ResponseStatus
   respondedAt?: Date | string | null
-  declineReason?: string | null
-  declineNote?: string | null
   reminderCount?: number
   lastReminderAt?: Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -976,17 +776,10 @@ export type RfqVendorRecipientCreateManyVendorInput = {
   id?: string
   rfqId: string
   emails?: Prisma.RfqVendorRecipientCreateemailsInput | string[]
-  emailDeliveryStatus?: $Enums.EmailDeliveryStatus
-  emailDeliveryError?: string | null
   whatsappPhones?: Prisma.RfqVendorRecipientCreatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientCreatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Date | string | null
   responseStatus?: $Enums.ResponseStatus
   respondedAt?: Date | string | null
-  declineReason?: string | null
-  declineNote?: string | null
   reminderCount?: number
   lastReminderAt?: Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -997,17 +790,10 @@ export type RfqVendorRecipientCreateManyVendorInput = {
 export type RfqVendorRecipientUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   emails?: Prisma.RfqVendorRecipientUpdateemailsInput | string[]
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   whatsappPhones?: Prisma.RfqVendorRecipientUpdatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: Prisma.NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientUpdatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFieldUpdateOperationsInput | $Enums.ResponseStatus
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  declineReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declineNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reminderCount?: Prisma.IntFieldUpdateOperationsInput | number
   lastReminderAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -1020,17 +806,10 @@ export type RfqVendorRecipientUncheckedUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   emails?: Prisma.RfqVendorRecipientUpdateemailsInput | string[]
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   whatsappPhones?: Prisma.RfqVendorRecipientUpdatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: Prisma.NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientUpdatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFieldUpdateOperationsInput | $Enums.ResponseStatus
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  declineReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declineNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reminderCount?: Prisma.IntFieldUpdateOperationsInput | number
   lastReminderAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -1042,17 +821,10 @@ export type RfqVendorRecipientUncheckedUpdateManyWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   emails?: Prisma.RfqVendorRecipientUpdateemailsInput | string[]
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   whatsappPhones?: Prisma.RfqVendorRecipientUpdatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: Prisma.NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientUpdatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFieldUpdateOperationsInput | $Enums.ResponseStatus
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  declineReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declineNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reminderCount?: Prisma.IntFieldUpdateOperationsInput | number
   lastReminderAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -1064,17 +836,10 @@ export type RfqVendorRecipientCreateManyRfqInput = {
   id?: string
   vendorId: string
   emails?: Prisma.RfqVendorRecipientCreateemailsInput | string[]
-  emailDeliveryStatus?: $Enums.EmailDeliveryStatus
-  emailDeliveryError?: string | null
   whatsappPhones?: Prisma.RfqVendorRecipientCreatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientCreatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Date | string | null
   responseStatus?: $Enums.ResponseStatus
   respondedAt?: Date | string | null
-  declineReason?: string | null
-  declineNote?: string | null
   reminderCount?: number
   lastReminderAt?: Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -1085,17 +850,10 @@ export type RfqVendorRecipientCreateManyRfqInput = {
 export type RfqVendorRecipientUpdateWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   emails?: Prisma.RfqVendorRecipientUpdateemailsInput | string[]
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   whatsappPhones?: Prisma.RfqVendorRecipientUpdatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: Prisma.NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientUpdatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFieldUpdateOperationsInput | $Enums.ResponseStatus
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  declineReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declineNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reminderCount?: Prisma.IntFieldUpdateOperationsInput | number
   lastReminderAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -1108,17 +866,10 @@ export type RfqVendorRecipientUncheckedUpdateWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   emails?: Prisma.RfqVendorRecipientUpdateemailsInput | string[]
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   whatsappPhones?: Prisma.RfqVendorRecipientUpdatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: Prisma.NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientUpdatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFieldUpdateOperationsInput | $Enums.ResponseStatus
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  declineReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declineNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reminderCount?: Prisma.IntFieldUpdateOperationsInput | number
   lastReminderAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -1130,17 +881,10 @@ export type RfqVendorRecipientUncheckedUpdateManyWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   emails?: Prisma.RfqVendorRecipientUpdateemailsInput | string[]
-  emailDeliveryStatus?: Prisma.EnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus
-  emailDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   whatsappPhones?: Prisma.RfqVendorRecipientUpdatewhatsappPhonesInput | string[]
-  whatsappDeliveryStatus?: Prisma.NullableEnumEmailDeliveryStatusFieldUpdateOperationsInput | $Enums.EmailDeliveryStatus | null
-  whatsappDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  whatsappMessageIds?: Prisma.RfqVendorRecipientUpdatewhatsappMessageIdsInput | string[]
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   responseStatus?: Prisma.EnumResponseStatusFieldUpdateOperationsInput | $Enums.ResponseStatus
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  declineReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declineNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reminderCount?: Prisma.IntFieldUpdateOperationsInput | number
   lastReminderAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidateSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -1155,17 +899,10 @@ export type RfqVendorRecipientSelect<ExtArgs extends runtime.Types.Extensions.In
   rfqId?: boolean
   vendorId?: boolean
   emails?: boolean
-  emailDeliveryStatus?: boolean
-  emailDeliveryError?: boolean
   whatsappPhones?: boolean
-  whatsappDeliveryStatus?: boolean
-  whatsappDeliveryError?: boolean
-  whatsappMessageIds?: boolean
   firstViewedAt?: boolean
   responseStatus?: boolean
   respondedAt?: boolean
-  declineReason?: boolean
-  declineNote?: boolean
   reminderCount?: boolean
   lastReminderAt?: boolean
   candidateSnapshot?: boolean
@@ -1180,17 +917,10 @@ export type RfqVendorRecipientSelectCreateManyAndReturn<ExtArgs extends runtime.
   rfqId?: boolean
   vendorId?: boolean
   emails?: boolean
-  emailDeliveryStatus?: boolean
-  emailDeliveryError?: boolean
   whatsappPhones?: boolean
-  whatsappDeliveryStatus?: boolean
-  whatsappDeliveryError?: boolean
-  whatsappMessageIds?: boolean
   firstViewedAt?: boolean
   responseStatus?: boolean
   respondedAt?: boolean
-  declineReason?: boolean
-  declineNote?: boolean
   reminderCount?: boolean
   lastReminderAt?: boolean
   candidateSnapshot?: boolean
@@ -1205,17 +935,10 @@ export type RfqVendorRecipientSelectUpdateManyAndReturn<ExtArgs extends runtime.
   rfqId?: boolean
   vendorId?: boolean
   emails?: boolean
-  emailDeliveryStatus?: boolean
-  emailDeliveryError?: boolean
   whatsappPhones?: boolean
-  whatsappDeliveryStatus?: boolean
-  whatsappDeliveryError?: boolean
-  whatsappMessageIds?: boolean
   firstViewedAt?: boolean
   responseStatus?: boolean
   respondedAt?: boolean
-  declineReason?: boolean
-  declineNote?: boolean
   reminderCount?: boolean
   lastReminderAt?: boolean
   candidateSnapshot?: boolean
@@ -1230,17 +953,10 @@ export type RfqVendorRecipientSelectScalar = {
   rfqId?: boolean
   vendorId?: boolean
   emails?: boolean
-  emailDeliveryStatus?: boolean
-  emailDeliveryError?: boolean
   whatsappPhones?: boolean
-  whatsappDeliveryStatus?: boolean
-  whatsappDeliveryError?: boolean
-  whatsappMessageIds?: boolean
   firstViewedAt?: boolean
   responseStatus?: boolean
   respondedAt?: boolean
-  declineReason?: boolean
-  declineNote?: boolean
   reminderCount?: boolean
   lastReminderAt?: boolean
   candidateSnapshot?: boolean
@@ -1248,7 +964,7 @@ export type RfqVendorRecipientSelectScalar = {
   updatedAt?: boolean
 }
 
-export type RfqVendorRecipientOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "emails" | "emailDeliveryStatus" | "emailDeliveryError" | "whatsappPhones" | "whatsappDeliveryStatus" | "whatsappDeliveryError" | "whatsappMessageIds" | "firstViewedAt" | "responseStatus" | "respondedAt" | "declineReason" | "declineNote" | "reminderCount" | "lastReminderAt" | "candidateSnapshot" | "createdAt" | "updatedAt", ExtArgs["result"]["rfqVendorRecipient"]>
+export type RfqVendorRecipientOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "emails" | "whatsappPhones" | "firstViewedAt" | "responseStatus" | "respondedAt" | "reminderCount" | "lastReminderAt" | "candidateSnapshot" | "createdAt" | "updatedAt", ExtArgs["result"]["rfqVendorRecipient"]>
 export type RfqVendorRecipientInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -1273,17 +989,10 @@ export type $RfqVendorRecipientPayload<ExtArgs extends runtime.Types.Extensions.
     rfqId: string
     vendorId: string
     emails: string[]
-    emailDeliveryStatus: $Enums.EmailDeliveryStatus
-    emailDeliveryError: string | null
     whatsappPhones: string[]
-    whatsappDeliveryStatus: $Enums.EmailDeliveryStatus | null
-    whatsappDeliveryError: string | null
-    whatsappMessageIds: string[]
     firstViewedAt: Date | null
     responseStatus: $Enums.ResponseStatus
     respondedAt: Date | null
-    declineReason: string | null
-    declineNote: string | null
     reminderCount: number
     lastReminderAt: Date | null
     candidateSnapshot: runtime.JsonValue | null
@@ -1718,17 +1427,10 @@ export interface RfqVendorRecipientFieldRefs {
   readonly rfqId: Prisma.FieldRef<"RfqVendorRecipient", 'String'>
   readonly vendorId: Prisma.FieldRef<"RfqVendorRecipient", 'String'>
   readonly emails: Prisma.FieldRef<"RfqVendorRecipient", 'String[]'>
-  readonly emailDeliveryStatus: Prisma.FieldRef<"RfqVendorRecipient", 'EmailDeliveryStatus'>
-  readonly emailDeliveryError: Prisma.FieldRef<"RfqVendorRecipient", 'String'>
   readonly whatsappPhones: Prisma.FieldRef<"RfqVendorRecipient", 'String[]'>
-  readonly whatsappDeliveryStatus: Prisma.FieldRef<"RfqVendorRecipient", 'EmailDeliveryStatus'>
-  readonly whatsappDeliveryError: Prisma.FieldRef<"RfqVendorRecipient", 'String'>
-  readonly whatsappMessageIds: Prisma.FieldRef<"RfqVendorRecipient", 'String[]'>
   readonly firstViewedAt: Prisma.FieldRef<"RfqVendorRecipient", 'DateTime'>
   readonly responseStatus: Prisma.FieldRef<"RfqVendorRecipient", 'ResponseStatus'>
   readonly respondedAt: Prisma.FieldRef<"RfqVendorRecipient", 'DateTime'>
-  readonly declineReason: Prisma.FieldRef<"RfqVendorRecipient", 'String'>
-  readonly declineNote: Prisma.FieldRef<"RfqVendorRecipient", 'String'>
   readonly reminderCount: Prisma.FieldRef<"RfqVendorRecipient", 'Int'>
   readonly lastReminderAt: Prisma.FieldRef<"RfqVendorRecipient", 'DateTime'>
   readonly candidateSnapshot: Prisma.FieldRef<"RfqVendorRecipient", 'Json'>

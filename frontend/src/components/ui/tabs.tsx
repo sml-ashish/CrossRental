@@ -5,10 +5,11 @@ import { cn } from "@/lib/cn";
 /**
  * In-page tabs with roving focus.
  *
- * The detail screen has four views of one RFQ, and a `Segmented` control would
+ * The detail screen has several views of one RFQ, and a `Segmented` control would
  * be wrong here: these are panels, not filters, so the tablist/tab/tabpanel
- * relationship is real. Arrow keys move between tabs, Home/End jump to the ends,
- * and only the selected tab is in the tab order.
+ * relationship is real. The strip is a quiet underline rather than a boxed
+ * switcher; arrow keys move between tabs, Home/End jump to the ends, and only the
+ * selected tab is in the tab order.
  *
  * The selected tab lives in the caller's URL state; this component is controlled
  * and keeps no state of its own.
@@ -65,7 +66,7 @@ export function Tabs<T extends string>({
       aria-label={label}
       onKeyDown={onKeyDown}
       className={cn(
-        "flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-ink-800 bg-ink-900 p-1",
+        "flex min-w-0 gap-5 overflow-x-auto border-b border-ink-800",
         className,
       )}
     >
@@ -83,10 +84,10 @@ export function Tabs<T extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.value)}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[15px] font-medium whitespace-nowrap transition-colors duration-150",
+              "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-0.5 py-2.5 text-[14px] font-medium whitespace-nowrap transition-colors duration-150",
               active
-                ? "bg-ink-800 text-white shadow-sm ring-1 ring-ink-700"
-                : "text-slate-500 hover:bg-ink-850 hover:text-white",
+                ? "border-accent-500 text-white"
+                : "text-slate-500 hover:text-white",
             )}
           >
             {tab.icon}
@@ -94,8 +95,8 @@ export function Tabs<T extends string>({
             {typeof tab.count === "number" ? (
               <span
                 className={cn(
-                  "rounded-full px-1.5 py-px text-[12px] tabular-nums",
-                  active ? "bg-ink-700 text-neutral-200" : "bg-ink-800 text-slate-500",
+                  "font-mono text-[13px] tabular-nums",
+                  active ? "text-accent-400" : "text-slate-500",
                 )}
               >
                 {tab.count}

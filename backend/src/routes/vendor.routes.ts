@@ -105,22 +105,6 @@ router.get(
   approval.downloadDocument,
 );
 
-// --- SAP vendor creation sheet (admin only; brief D3) ---
-// Declared before "/:vendorId/approve" purely for readability; the paths do not
-// overlap. Both are gated admin-only because the sheet includes bank details.
-router.get(
-  "/:vendorId/sap-sheet",
-  apiLimiter,
-  requireAuth,
-  approval.sapSheet,
-);
-router.get(
-  "/:vendorId/sap-sheet.xls",
-  apiLimiter,
-  requireAuth,
-  approval.exportSapSheet,
-);
-
 // --- decisions (admin only) ---
 router.post(
   "/:vendorId/approve",

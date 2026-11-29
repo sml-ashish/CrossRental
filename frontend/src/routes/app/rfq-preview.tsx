@@ -51,11 +51,15 @@ import { cn } from "@/lib/cn";
 
 const RESPONSE_TONE: Record<string, string> = {
   QUOTED: "bg-emerald-500",
-  DECLINED: "bg-red-500",
   EXPIRED: "bg-slate-500",
-  FINALISED: "bg-emerald-500",
+  CLOSED: "bg-emerald-500",
   PENDING: "bg-ink-700",
 };
+
+/** Quotes received is still an open RFQ: vendors may reply and SML may chase. */
+function isOpenRfq(status: string | null | undefined): boolean {
+  return status === "AWAITING_QUOTES" || status === "QUOTES_RECEIVED";
+}
 
 function shortMoment(iso: string | null): string {
   if (!iso) return "—";
@@ -123,7 +127,7 @@ export function RfqPreview({
   const display = statusDisplay(status, rfq?.rollupStatus ?? row?.rollupStatus ?? null);
 
   const countdown =
-    status === "SENT" || status === "DRAFT"
+    isOpenRfq(status) || status === "DRAFT"
       ? deadlineRelative(rfq?.submissionDeadline ?? row?.submissionDeadline ?? "", Date.now())
       : null;
 
@@ -184,7 +188,9 @@ export function RfqPreview({
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={cn("size-1.5 rounded-full", display.dot)} aria-hidden />
             <span className={cn("text-[15px] font-medium", display.text)}>{display.label}</span>
-            {rfq?.rollupStatus && status === "SENT" ? (
+            {status === "AWAITING_QUOTES" &&
+            rfq?.rollupStatus &&
+            rfq.rollupStatus !== "AWAITING_QUOTES" ? (
               <span className="text-[14px] text-slate-500">
                 · {ROLLUPE_STATUS_LABELS[rfq.rollupStatus]}
               </span>
@@ -363,7 +369,7 @@ export function RfqPreview({
                     <RecipientLine
                       key={recipient.recipientId}
                       recipient={recipient}
-                      canRemind={rfq.status === "SENT" && recipient.responseStatus === "PENDING"}
+                      canRemind={isOpenRfq(rfq.status) && recipient.responseStatus === "PENDING"}
                       busy={busy === recipient.recipientId}
                       onRemind={() => void remind(recipient.recipientId)}
                     />
@@ -371,7 +377,7 @@ export function RfqPreview({
                 </ul>
               )}
 
-              {pending.length > 1 && rfq.status === "SENT" ? (
+              {pending.length > 1 && isOpenRfq(rfq.status) ? (
                 <button
                   type="button"
                   onClick={() => void remind()}
@@ -389,7 +395,7 @@ export function RfqPreview({
               <SectionLabel>Quotes ({quotations.length})</SectionLabel>
               {quotations.length === 0 ? (
                 <p className="mt-2 text-[15px] text-slate-500">
-                  {rfq.status === "SENT"
+                  {rfq.status === "AWAITING_QUOTES"
                     ? "Nothing has come back yet."
                     : "No quotations on this RFQ."}
                 </p>
@@ -475,7 +481,7 @@ export function RfqPreview({
               Choose vendors
               <ArrowRight className="size-4" aria-hidden />
             </Link>
-          ) : rfq.status === "SENT" && pending.length > 0 ? (
+          ) : isOpenRfq(rfq.status) && pending.length > 0 ? (
             <button
               type="button"
               onClick={() => void remind()}
@@ -485,7 +491,7 @@ export function RfqPreview({
               {busy === "all" ? <Spinner /> : <Bell className="size-4" aria-hidden />}
               Remind {pending.length} pending
             </button>
-          ) : rfq.status === "SENT" && quotations.length > 0 ? (
+          ) : isOpenRfq(rfq.status) && quotations.length > 0 ? (
             <Link
               to="/app/rfqs/$rfqId"
               params={{ rfqId }}
@@ -521,10 +527,6 @@ function RecipientLine({
   busy: boolean;
   onRemind: () => void;
 }) {
-  const failed =
-    recipient.emailDeliveryStatus === "FAILED" ||
-    recipient.whatsappDeliveryStatus === "FAILED";
-
   return (
     <li className="py-2.5">
       <div className="flex items-start justify-between gap-2">
@@ -559,12 +561,6 @@ function RecipientLine({
               </>
             ) : null}
           </p>
-          {failed ? (
-            <p className="mt-0.5 text-[14px] text-red-600">
-              {recipient.emailDeliveryStatus === "FAILED" ? "Email" : "WhatsApp"} delivery
-              failed
-            </p>
-          ) : null}
         </div>
 
         {canRemind ? (

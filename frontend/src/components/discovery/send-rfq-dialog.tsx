@@ -114,9 +114,9 @@ export function SendRfqDialog({
 
   const done = result !== null;
 
-  const sectionTitle = "text-[12px] font-semibold text-slate-600";
+  const sectionTitle = "enq-form-section-title";
   const optionBox =
-    "flex cursor-pointer items-start gap-2.5 rounded-md border border-ink-800 bg-ink-900 px-3 py-2.5 text-[13px] text-slate-800";
+    "flex cursor-pointer items-start gap-2.5 rounded-md border border-ink-800 bg-ink-900 px-3 py-2.5 text-[14px] text-slate-700";
 
   // The one window: choose recipients, deadline and fields together, then raise
   // and email in a single confirmation. The result replaces the body in place.
@@ -161,7 +161,7 @@ export function SendRfqDialog({
             />
             <span>
               <span className="font-semibold">Send to all approved vendors</span>
-              <span className="mt-0.5 block text-[12px] text-slate-600">
+              <span className="mt-0.5 block text-[13px] text-slate-600">
                 Emails every approved vendor, not just the ones with ticked cranes.
               </span>
             </span>
@@ -180,7 +180,7 @@ export function SendRfqDialog({
                 <span className="font-semibold">
                   Tag the {cranes.length} selected crane{cranes.length === 1 ? "" : "s"}
                 </span>
-                <span className="mt-0.5 block text-[12px] text-slate-600">
+                <span className="mt-0.5 block text-[13px] text-slate-600">
                   Each vendor sees its tagged cranes first. Untick to send without tagging.
                 </span>
               </span>
@@ -189,15 +189,15 @@ export function SendRfqDialog({
 
           {vendors.length > 0 ? (
             <div className={allApproved ? "opacity-60" : undefined}>
-              <p className="mt-1 text-[12px] font-semibold text-slate-600">
+              <p className="mt-1 enq-form-section-title">
                 Selected vendor{vendors.length === 1 ? "" : "s"} ({vendors.length})
                 {allApproved ? " · included in all approved" : ""}
               </p>
               <ul className="mt-1.5 divide-y divide-ink-800 rounded-md border border-ink-800 bg-ink-900">
                 {vendors.map((vendor) => (
                   <li key={vendor.vendorId} className="px-3 py-2">
-                    <p className="text-[13px] font-semibold text-slate-900">{vendor.vendorName}</p>
-                    <p className="mt-0.5 text-[12px] text-slate-600">
+                    <p className="text-[14px] font-medium text-white">{vendor.vendorName}</p>
+                    <p className="mt-0.5 text-[13px] text-slate-600">
                       {vendor.cranes
                         .map((crane) => `${crane.make} ${crane.model} (${Math.round(crane.capacityT)} t)`)
                         .join(" · ")}
@@ -212,20 +212,12 @@ export function SendRfqDialog({
       outcome={
         done ? (
           <Alert
-            tone={result.failed > 0 ? "error" : "success"}
-            title={`${rfq?.rfqNumber ?? "RFQ"}: sent to ${result.sent} vendor${result.sent === 1 ? "" : "s"}${
-              result.failed > 0 ? `, ${result.failed} failed` : ""
-            }`}
+            tone={result.sent > 0 ? "success" : "error"}
+            title={`${rfq?.rfqNumber ?? "RFQ"}: sent to ${result.sent} vendor${result.sent === 1 ? "" : "s"}`}
           >
-            {result.failed > 0
-              ? result.results
-                  .filter((row) => row.status === "FAILED")
-                  .map((row) => {
-                    const vendor = vendors.find((item) => item.vendorId === row.vendorId);
-                    return `${vendor?.vendorName ?? "Vendor"}: ${row.error ?? "delivery failed"}`;
-                  })
-                  .join(" · ")
-              : "The vendors have been emailed and can quote from their portal."}
+            {result.sent > 0
+              ? "The vendors have been emailed and can quote from their portal."
+              : "No vendor could be emailed. Check the vendor contact details and retry."}
           </Alert>
         ) : undefined
       }
@@ -234,7 +226,7 @@ export function SendRfqDialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="btn-secondary !py-1.5 !text-[13px]"
+            className="btn-secondary !py-2 !text-[14px]"
           >
             Close
           </button>
@@ -242,7 +234,7 @@ export function SendRfqDialog({
             <Link
               to="/app/rfqs/$rfqId"
               params={{ rfqId: rfq.id }}
-              className="btn-primary !py-1.5 !text-[13px]"
+              className="btn-primary !py-2 !text-[14px]"
             >
               Open {rfq.rfqNumber}
             </Link>

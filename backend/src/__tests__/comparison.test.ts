@@ -31,12 +31,10 @@ import { INTERNAL_USERS, VENDOR_PASSWORD, VENDOR_USERS } from "./fixtures";
  * - only the latest, non-withdrawn version of each quotation is comparable;
  * - quotations come back ranked by total estimated cost, with the internal
  *   rental budget beside them and never in front of a vendor;
- * - marking is a working note (Under Review / Shortlisted / Rejected) with a
- *   reason code, it moves the line to Under Evaluation, and it cannot set the
- *   award outcomes;
+ * - marking is a working note (Rejected) with a reason code, it moves the
+ *   line to Under Evaluation, and it cannot set the award outcome;
  * - the award is the one path that finalises, records the award reason code, and
- *   turns every remaining live offer — including an internally rejected one —
- *   into Not Awarded;
+ *   turns every remaining live offer into Rejected;
  * - vendors reach none of it.
  *
  * Every value here is fabricated (brief working rule 3).
@@ -313,19 +311,19 @@ describe("quote comparison (P3, BPD 6.15)", () => {
 });
 
 describe("marking a quotation (P3, BPD 6.15)", () => {
-  it("marks Under Review with a reason code and moves the line to Under Evaluation", async () => {
+  it("marks Rejected with a reason code and moves the line to Under Evaluation", async () => {
     const { lineId, rfqId, quoteA } = await quotedLine();
     await setMasterList("QUOTATION_MARK_REASON_CODES", ["Commercial", "Capacity"]);
 
     const res = await mark(rfqId, quoteA, ctx.salesToken, {
-      status: "UNDER_REVIEW",
+      status: "REJECTED",
       reasonCode: "Commercial",
       reasonText: "Waiting on the final rate",
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.result.mark).toMatchObject({
       quotationId: quoteA,
-      status: "UNDER_REVIEW",
+      status: "REJECTED",
       reasonCode: "Commercial",
     });
 
@@ -366,47 +364,39 @@ describe("marking a quotation (P3, BPD 6.15)", () => {
   it("accepts a free-text reason while the code list is still empty", async () => {
     const { rfqId, quoteA } = await quotedLine();
     const res = await mark(rfqId, quoteA, ctx.salesToken, {
-      status: "SHORTLISTED",
+      status: "REJECTED",
       reasonCode: "Cheapest by a margin",
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
   });
 
-  it("cannot set the award outcomes", async () => {
+  it("cannot set the award outcome", async () => {
     const { rfqId, quoteA } = await quotedLine();
     expect(
-      (await mark(rfqId, quoteA, ctx.salesToken, { status: "SELECTED" })).status,
-    ).toBe(400);
-    expect(
-      (await mark(rfqId, quoteA, ctx.salesToken, { status: "NOT_AWARDED" })).status,
+      (await mark(rfqId, quoteA, ctx.salesToken, { status: "AWARDED" })).status,
     ).toBe(400);
   });
 
   it("refuses a vendor", async () => {
     const { rfqId, quoteA } = await quotedLine();
     expect(
-      (await mark(rfqId, quoteA, ctx.vendorTokenA, { status: "UNDER_REVIEW" })).status,
+      (await mark(rfqId, quoteA, ctx.vendorTokenA, { status: "REJECTED" })).status,
     ).toBe(403);
   });
 });
 
 describe("final selection (P3, BPD 6.16)", () => {
-  it("awards a shortlisted quotation, records the code, and Not-Awards the rest including a rejected one", async () => {
+  it("awards a submitted quotation, records the code, and Not-Awards the rest including a rejected one", async () => {
     const { lineId, rfqId, quoteA, quoteB } = await quotedLine();
     await setMasterList("QUOTATION_MARK_REASON_CODES", ["Commercial", "Capacity"]);
     await setMasterList("AWARD_REASON_CODES", ["Best commercial fit", "Only capable crane"]);
 
-    // Mark the runner-up rejected, then shortlist the winner.
+    // Mark the runner-up Rejected; the winner stays Submitted until awarded.
     const rejected = await mark(rfqId, quoteB, ctx.salesToken, {
       status: "REJECTED",
       reasonCode: "Commercial",
     });
     expect(rejected.status, JSON.stringify(rejected.body)).toBe(200);
-    const shortlisted = await mark(rfqId, quoteA, ctx.salesToken, {
-      status: "SHORTLISTED",
-      reasonCode: "Capacity",
-    });
-    expect(shortlisted.status, JSON.stringify(shortlisted.body)).toBe(200);
 
     const res = await award(rfqId, quoteA, ctx.salesToken, {
       reasonCode: "Best commercial fit",
@@ -423,17 +413,17 @@ describe("final selection (P3, BPD 6.16)", () => {
       select: { status: true, statusReasonCode: true },
     });
     expect(winner).toMatchObject({
-      status: "SELECTED",
+      status: "AWARDED",
       statusReasonCode: "Best commercial fit",
     });
 
-    // The rejected runner-up is a live offer to its vendor, so on close it must
-    // become Not Awarded rather than linger as an internal mark.
+    // The runner-up keeps the same Rejected outcome on close; there is no
+    // second word for a passed-over quotation.
     const runnerUp = await appPrisma.quotation.findUniqueOrThrow({
       where: { id: quoteB },
       select: { status: true },
     });
-    expect(runnerUp.status).toBe("NOT_AWARDED");
+    expect(runnerUp.status).toBe("REJECTED");
 
     const line = await appPrisma.enquiryLineItem.findUniqueOrThrow({
       where: { id: lineId },

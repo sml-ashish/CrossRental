@@ -49,9 +49,8 @@ src/
                            expiry, automatic reminders
     rfqNumber.service.ts   per-year sequential RFQ numbering
     award.service.ts       award (brief 6.7): select, not-award, book, email
-    quotation.service.ts   vendor inbox, quotation submit/revise/withdraw, decline
+    quotation.service.ts   vendor inbox, quotation submit/revise/withdraw
     reservations.service.ts  dated commitments, derived Booked/Hired, release
-    sapSheet.service.ts    SAP vendor creation sheet + SpreadsheetML export (D3)
     admin.service.ts       admin dashboard counters, staff management,
                            vendor suspend/reinstate (P0 B)
     vendorDashboard.service.ts  vendor dashboard counters and lists (7.5)
@@ -225,8 +224,6 @@ two audiences under one set of rules.
 | `PATCH`  | `/settings`               | `vendor:approve`       | Admin only. Body `{ rateDayBasis: CALENDAR_DAYS \| WORKING_DAYS_PER_MONTH }`. |
 | `GET`    | `/settings/master-lists`  | `vendor:approve`       | Admin only. The six SAP office-use lists (each starts empty). |
 | `PUT`    | `/settings/master-lists/:name` | `vendor:approve`  | Admin only. Body `{ values: string[] }`; trimmed and case-insensitively de-duplicated. `name` ∈ VENDOR_ORIGIN, VENDOR_TYPE, PURCHASE_ORG, PAYMENT_TERM, WITHHOLDING_TAX_TYPE, LEGAL_FORM. |
-| `GET`    | `/vendors/:vendorId/sap-sheet` | `vendor:view_bank` | Admin only. The SAP creation sheet (bank columns decrypted). Not logged. |
-| `GET`    | `/vendors/:vendorId/sap-sheet.xls` | `vendor:view_bank` | Admin only. SpreadsheetML 2003 export of the same sheet. Not logged. |
 
 Guards are per verb, not one blanket "any RFQ capability": the table separates
 creating from dispatching from reminding, and a blanket guard would hand every one
@@ -253,9 +250,8 @@ The rules worth knowing before changing any of this:
   `app_settings` picks between 30 calendar days per month and the RFQ's own
   `workingDaysPerMonth`; it changes only the month-to-days conversion shown in
   every quotation note.
-- **A failed delivery is per recipient.** One bouncing mailbox is recorded as
-  `FAILED` on that row and written to `EmailLog`, and the RFQ still goes out
-  `SENT` to everyone else.
+- **A failed message is logged, not pinned on the recipient.** One bouncing
+  mailbox is written to `EmailLog`, and the RFQ still goes out to everyone else.
 - **Candidates are snapshotted at send time** (`candidate_snapshot` on the
   recipient) and never recomputed, so what the vendor was shown and what the
   audit trail records cannot drift.
@@ -282,17 +278,12 @@ The rules worth knowing before changing any of this:
   recipients get a longer window and a notification; recipients the sweep moved
   to `EXPIRED` — necessarily ones who never responded — return to `PENDING` with
   their `lastReminderAt` cleared, so the reminder job fires against the new
-  deadline. A `DECLINED` or `QUOTED` recipient is untouched. The response
+  deadline. A `QUOTED` or `CLOSED` recipient is untouched. The response
   carries `revived` beside `notified`. (This replaces the earlier rule that an
   `Expired` recipient was never revived.)
 - **A cancellation reason is required** and is injected into the email as a
   pre-escaped block, so a vendor's or an internal user's free text cannot inject
   markup into the mail.
-- **A decline carries what else the vendor can offer (brief C4).** The enquiry
-  mail invites the vendor to decline and list their available fleet or contacts
-  of other agencies, and the decline form asks for the same. Both `declineReason`
-  and `declineNote` are stored on the recipient and returned to the RFQ's creator
-  on the tracking detail, so a "no" is not a dead end.
 
 ## Vendor quotation endpoints
 
@@ -307,7 +298,6 @@ exists. Ownership is resolved before the request body is parsed.
 | `GET`  | `/vendor/rfqs`                          | Inbox, deadline ascending. Filters: `responseStatus`, `search`. |
 | `GET`  | `/vendor/rfqs/:rfqId`                   | Vendor's view of one RFQ. Sets `firstViewedAt` once. |
 | `GET`  | `/vendor/rfqs/:rfqId/quotations`        | Every version, grouped into per-crane series, newest first. |
-| `POST` | `/vendor/rfqs/:rfqId/decline`           | Optional `reason` and `note`; `note` is what else they can offer (brief C4). |
 | `POST` | `/vendor/rfqs/:rfqId/quotations/preview` | Total, warnings, distance. Stores nothing. |
 | `POST` | `/vendor/rfqs/:rfqId/quotations`         | Optional `loadChart` file (multipart). |
 | `POST` | `/vendor/rfqs/quotations/:id/revisions`  | Optional `loadChart`. Becomes the next version. |
@@ -346,11 +336,9 @@ Rules, all in `quotation.service.ts`:
   lists metadata only, and the internal surface has no attachment route at all
   yet. The `OTHER` attachment kind is defined but never written — see the open
   question in the root README.
-- **Vendor-visible statuses are mapped, not raw.** `SELECTED` arrives as
-  `AWARDED` (the word the brief uses for the vendor-facing outcome);
-  `NOT_AWARDED` passes through unchanged. Every vendor quotation and history
-  response goes through `vendorVisibleStatus()` — see `award.service.ts` for the
-  other half of the mapping.
+- **Vendor-visible statuses are the stored statuses.** `AWARDED` and `REJECTED`
+  are the only outcomes; both SML and the vendor read the same words. There is
+  no separate internal review vocabulary to translate.
 
 ## Award endpoints (brief 6.7 as revised, phase B2)
 
@@ -368,12 +356,12 @@ decision is one transaction in `award.service.ts`:
   When the RFQ's start date is `startDateTbc`, the caller must supply both
   `startDate` and `endDate`, because there is nothing to derive them from.
 - **Awards are partial until the RFQ's `quantity` is reached.** One award on a
-  quantity-2 RFQ leaves the other quotations open (RFQ stays `SENT`); only the
-  award that reaches the quantity sets the remaining latest live quotations to
-  `NOT_AWARDED` and closes the RFQ (`CLOSED`).
+  quantity-2 RFQ leaves the other quotations open; only the award that reaches
+  the quantity sets the remaining latest live quotations to `REJECTED` and
+  finalises the RFQ (`FINALISED`).
 - On a closing award an audit entry is written and two emails go out:
   `quotation_awarded` to the winner (with the reserved period), and
-  `quotation_not_awarded` to every vendor passed over. A partial award only mails
+  `quotation_rejected` to every vendor passed over. A partial award only mails
   the winner.
 - An optional free-text `reason` is echoed into both emails through
   `optionalBlock`, escaping every other free text the mail renders.
@@ -543,9 +531,9 @@ Suites:
 - `fleet.test.ts` — brief 6.3/6.4. Crane CRUD, the duplicate-serial rule, the
   status rules, geocoding and pin precedence, load charts, freshness.
 - `rfq.test.ts` — brief 6.7/6.9. The whole M4 journey: create a draft, confirm
-  the pin, rank candidates by distance, pick vendors, send, and read delivery and
-  response status back. Plus that a vendor is refused every RFQ route, that a
-  failed delivery does not sink the send, and that a routing failure yields a
+  the pin, rank candidates by distance, pick vendors, send, and read responses
+  back. Plus that a vendor is refused every RFQ route, that a failed message does
+  not sink the send, and that a routing failure yields a
   labelled straight-line figure which is never cached.
 
 - `quotation.test.ts` — brief 6.7/7.8. The M5 vendor journey: only your own
@@ -559,7 +547,7 @@ Suites:
 - `dates.test.ts` — the UTC calendar-date helpers, including that an impossible
   date is rejected rather than rolled into the next month.
 - `award.test.ts` — brief 6.7/7.5. The M7 journey: award one quotation and see
-  the others Not Awarded, the crane Booked, the RFQ CLOSED, the audit row written
+  the others Rejected, the crane reserved, the RFQ FINALISED, the audit row written
   and the two emails sent; the refusals (sales, non-latest, already-booked
   crane, cancelled RFQ); the vendor dashboard counters and lists scoped to one
   vendor; the stale-fleet reminder sweep and its dedup window; the RFQ

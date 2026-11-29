@@ -3117,17 +3117,10 @@ export const RfqVendorRecipientScalarFieldEnum = {
   rfqId: 'rfqId',
   vendorId: 'vendorId',
   emails: 'emails',
-  emailDeliveryStatus: 'emailDeliveryStatus',
-  emailDeliveryError: 'emailDeliveryError',
   whatsappPhones: 'whatsappPhones',
-  whatsappDeliveryStatus: 'whatsappDeliveryStatus',
-  whatsappDeliveryError: 'whatsappDeliveryError',
-  whatsappMessageIds: 'whatsappMessageIds',
   firstViewedAt: 'firstViewedAt',
   responseStatus: 'responseStatus',
   respondedAt: 'respondedAt',
-  declineReason: 'declineReason',
-  declineNote: 'declineNote',
   reminderCount: 'reminderCount',
   lastReminderAt: 'lastReminderAt',
   candidateSnapshot: 'candidateSnapshot',
@@ -3908,20 +3901,6 @@ export type EnumReservationStatusFieldRefInput<$PrismaModel> = FieldRefInputType
  * Reference to a field of type 'ReservationStatus[]'
  */
 export type ListEnumReservationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReservationStatus[]'>
-    
-
-
-/**
- * Reference to a field of type 'EmailDeliveryStatus'
- */
-export type EnumEmailDeliveryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailDeliveryStatus'>
-    
-
-
-/**
- * Reference to a field of type 'EmailDeliveryStatus[]'
- */
-export type ListEnumEmailDeliveryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailDeliveryStatus[]'>
     
 
 

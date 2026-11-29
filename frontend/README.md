@@ -88,9 +88,8 @@ src/
 | --------------------------- | -------------- | ---- |
 | `/onboarding/start`         | anyone with a link | Registration form (SAP-aligned fields, conditional GST/MSME/TDS blocks, document uploads). No session — the token is the credential. |
 | `/app/approvals`            | admin, sales   | Approval queue: status filters, search, send invitation |
-| `/app/vendors/$vendorId`    | admin, sales   | Registration detail. Admin sees decrypted bank details and the approve/reject controls; both roles get the vendor's fleet section (add/edit on the vendor's behalf) and, for admin, the SAP creation-sheet link |
+| `/app/vendors/$vendorId`    | admin, sales   | Registration detail. Admin sees decrypted bank details and the approve/reject controls; both roles get the vendor's fleet section (add/edit on the vendor's behalf) |
 | `/app/vendors`              | internal       | Redirects to the queue |
-| `/app/vendors/$vendorId/sap-sheet` | admin   | Print-friendly SAP vendor creation sheet (phase D3) |
 | `/app/settings`             | admin          | Day basis and the SAP office-use master lists (phase D3) |
 | `/app/enquiries`            | admin, sales   | Enquiry intake list, filtered by the derived roll-up (P1) |
 | `/app/enquiries/new`        | admin, sales   | Capture an enquiry and its line items (P1) |
@@ -250,20 +249,13 @@ says so rather than presenting it as a road distance. Cranes with no coordinates
 are listed in a separate group — a crane with no pin can still do the job, so
 dropping it would be the wrong kind of tidy.
 
-### SAP creation sheet and settings (phase D3)
+### Settings (phase D3)
 
-`sap-sheet.tsx` renders `/api/vendors/:vendorId/sap-sheet` as a print-friendly
-page in the SAP-aligned field order, with a **Print** button and an **Export**
-button that downloads the SpreadsheetML `.xls` from `.../sap-sheet.xls` (the
-download is streamed with the stored token, since a plain link could not carry
-the Authorization header). Both endpoints are admin-only and neither is logged.
-
-`settings.tsx` (admin only) edits the quotation day basis and the six SAP
-office-use master lists. Each list is a textarea, one value per line; they start
-empty, and `vendor-detail.tsx` offers their values as selects in the office-use
-block, so the owner's SAP "Legal Form Logic" values can be entered without a
-code change. An empty list still lets the admin approve — the select just has
-nothing but "Not set" to offer, and the sheet prints a blank cell.
+`settings.tsx` (admin only) edits the quotation day basis and the reference
+lists used across enquiries, quotations and vendor records. Each list is a
+textarea, one value per line, so the owner's values can be entered without a
+code change. The former SAP creation sheet has been removed; vendor review and
+decisions now stay on the registration detail screen.
 
 ### Admin screen (phase P0 B)
 

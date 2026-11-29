@@ -45,7 +45,6 @@ const INTERNAL_ROLES: readonly InternalRole[] = [
 export interface AdminDashboard {
   counts: {
     awaitingApproval: number;
-    rfqsWithFailures: number;
     cranesStale: number;
     cranesUnverified: number;
     cranesLapsed: number;
@@ -65,9 +64,9 @@ export interface AdminDashboard {
 }
 
 /**
- * The five counters from brief B1. Each is a single `count` rather than a list,
- * so the dashboard stays cheap however large the fleet grows; the screen links
- * each counter to the list that already filters the same way.
+ * The dashboard counters from brief B1. Each is a single `count` rather than a
+ * list, so the dashboard stays cheap however large the fleet grows; the screen
+ * links each counter to the list that already filters the same way.
  */
 export async function adminDashboard(): Promise<AdminDashboard> {
   const settings = await getSettings();
@@ -78,7 +77,6 @@ export async function adminDashboard(): Promise<AdminDashboard> {
 
   const [
     awaitingApproval,
-    rfqsWithFailures,
     cranesStale,
     cranesUnverified,
     cranesLapsed,
@@ -88,10 +86,6 @@ export async function adminDashboard(): Promise<AdminDashboard> {
     alerts,
   ] = await Promise.all([
     prisma.vendor.count({ where: { onboardingStatus: OnboardingStatus.SUBMITTED } }),
-    // A distinct RFQ, not a recipient: one failed address is one row to fix.
-    prisma.rfq.count({
-      where: { recipients: { some: { emailDeliveryStatus: "FAILED" } } },
-    }),
     prisma.crane.count({
       where: { isActive: true, statusUpdatedAt: { lt: staleBefore } },
     }),
@@ -118,7 +112,6 @@ export async function adminDashboard(): Promise<AdminDashboard> {
   return {
     counts: {
       awaitingApproval,
-      rfqsWithFailures,
       cranesStale,
       cranesUnverified,
       cranesLapsed,

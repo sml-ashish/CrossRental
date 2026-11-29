@@ -76,13 +76,13 @@ export interface VendorDashboard {
     openCount: number;
     awaitingResponseCount: number;
     awardedCount: number;
-    notAwardedCount: number;
+    rejectedCount: number;
     awaitingResponse: DashboardAwaitingRfq[];
   };
   quotations: {
     submittedCount: number;
     awardedCount: number;
-    notAwardedCount: number;
+    rejectedCount: number;
   };
 }
 

@@ -1,5 +1,4 @@
-import { CalendarDays, ChevronDown, Clock, MapPin, Mail, Phone, Truck } from "lucide-react";
-import { ReadOnlyValue } from "@/components/ui/form";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { extraTermRows, type VendorRfqDetail } from "@/lib/quotations";
 import { formatCalendarDate } from "@/lib/format";
 import {
@@ -9,6 +8,7 @@ import {
   mobilisationWindow,
   shortDate,
 } from "./rfq-utils";
+import { Fact, FactGrid, WorkspaceSection } from "./workspace";
 
 /**
  * Structured machine measures, in template order. Every row is an explicit
@@ -18,7 +18,6 @@ import {
 function machineMeasureRows(rfq: VendorRfqDetail["rfq"]): Array<[string, string]> {
   const rows: Array<[string, string | null]> = [
     ["Weight to be lifted", rfq.liftLoadT !== null ? `${rfq.liftLoadT} t` : null],
-    ["Height to be lifted", rfq.liftHeightM !== null ? `${rfq.liftHeightM} m` : null],
     ["Working radius", rfq.workingRadiusM !== null ? `${rfq.workingRadiusM} m` : null],
     ["Main boom required", rfq.mainBoomM !== null ? `${rfq.mainBoomM} m` : null],
     ["Fixed jib required", rfq.fixedJibM !== null ? `${rfq.fixedJibM} m` : null],
@@ -29,90 +28,20 @@ function machineMeasureRows(rfq: VendorRfqDetail["rfq"]): Array<[string, string]
   return rows.filter((row): row is [string, string] => row[1] !== null);
 }
 
-/**
- * The requirement, grouped by the questions a dispatcher actually asks:
- * what machine, for what job, where and when, and who pays for what. Every
- * field the screen had is still here — only the order and the labels' company
- * changed. Terms are printed exactly as the server sent them; no parsing.
- */
-export function Requirement({ rfq }: { rfq: VendorRfqDetail["rfq"] }) {
-  const start = rfq.startDateTbc ? "To be confirmed" : formatCalendarDate(rfq.requiredStartDate);
-  const end = expectedEndDate(rfq);
-  const mobilise = mobilisationWindow(rfq);
-  const hasMachine =
-    rfq.capacityNote ||
-    rfq.configuration ||
-    machineMeasureRows(rfq).length > 0;
-  const hasJob = rfq.applicationDescription || rfq.loadDescription;
+function requirementTitle(rfq: VendorRfqDetail["rfq"]): string {
+  return `${rfq.capacityT} t${rfq.capacityRule === "EXACT" ? "" : "+"} ${rfq.craneTypeName}${
+    rfq.quantity > 1 ? ` × ${rfq.quantity}` : ""
+  }`;
+}
 
-  return (
-    <div className="space-y-3">
-      <section className="card overflow-hidden print:border-0">
-        <div className="border-b border-ink-800 bg-ink-900 px-5 py-4">
-          <p className="text-[12px] font-medium tracking-[0.08em] text-slate-500 uppercase">
-            What SML needs
-          </p>
-          <p className="mt-1 text-[22px] leading-7 font-semibold tracking-tight text-slate-900">
-            {rfq.capacityT} t{rfq.capacityRule === "EXACT" ? "" : "+"} {rfq.craneTypeName}
-            {rfq.quantity > 1 ? ` × ${rfq.quantity}` : ""}
-          </p>
-        </div>
-
-        <dl className="space-y-4 px-5 py-4">
-          <Fact
-            icon={MapPin}
-            label="Site"
-            value={[rfq.siteLocation, rfq.siteStateName, rfq.sitePincode].filter(Boolean).join(", ")}
-          />
-          <Fact
-            icon={CalendarDays}
-            label="Starts"
-            value={start}
-          />
-          <Fact
-            icon={Clock}
-            label="Duration"
-            value={`${durationLabel(rfq)}${end ? ` · to ${shortDate(end)}` : ""}`}
-          />
-          {mobilise ? <Fact icon={Truck} label="Mobilisation" value={mobilise} /> : null}
-        </dl>
-
-        {rfq.notes ? (
-          <div className="mx-5 mb-4 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3">
-            <p className="text-xs font-medium text-amber-700">Note from SML</p>
-            <p className="mt-1 text-sm whitespace-pre-wrap text-amber-800">{rfq.notes}</p>
-          </div>
-        ) : null}
-      </section>
-
-      {hasMachine || hasJob ? (
-        <Disclosure title="Machine and job">
-          <dl className="space-y-3">
-            {rfq.capacityNote ? <ReadOnlyValue label="Capacity note" value={rfq.capacityNote} /> : null}
-            {rfq.configuration ? <ReadOnlyValue label="Configuration" value={rfq.configuration} /> : null}
-            {machineMeasureRows(rfq).map(([label, value]) => (
-              <ReadOnlyValue key={label} label={label} value={value} />
-            ))}
-            {rfq.applicationDescription ? (
-              <ReadOnlyValue label="Application" value={rfq.applicationDescription} />
-            ) : null}
-            {rfq.loadDescription ? (
-              <ReadOnlyValue label="Load details" value={rfq.loadDescription} />
-            ) : null}
-          </dl>
-        </Disclosure>
-      ) : null}
-
-      <CommercialTerms rfq={rfq} />
-      <ContactPanel rfq={rfq} />
-    </div>
-  );
+function siteOf(rfq: VendorRfqDetail["rfq"]): string {
+  return [rfq.siteStateName, rfq.siteLocation, rfq.sitePincode].filter(Boolean).join(", ");
 }
 
 /**
  * The whole requirement, laid out to be read. A vendor prices from these
- * details, so this is the first thing on the page — not a sidebar — and it ends
- * in the way forward rather than leaving the vendor to find the quote form.
+ * details, so this is the first thing on the page, and it ends in the way
+ * forward rather than leaving the vendor to find the quote form.
  */
 export function RequirementFull({
   rfq,
@@ -129,103 +58,91 @@ export function RequirementFull({
   const { costs, operations, compliance } = termGroupsOf(rfq);
   const hasTerms = costs.length + operations.length + compliance.length > 0;
   const hasMachine =
-    rfq.capacityNote ||
-    rfq.configuration ||
-    machineMeasureRows(rfq).length > 0;
+    rfq.capacityNote || rfq.configuration || machineMeasureRows(rfq).length > 0;
   const hasJob = rfq.applicationDescription || rfq.loadDescription;
 
   return (
-    <div className="space-y-5">
-      <section className="card overflow-hidden print:border-0">
-        <div className="border-b border-ink-800 bg-ink-900 px-6 py-5">
-          <p className="text-[12px] font-medium tracking-[0.08em] text-slate-500 uppercase">
-            What SML needs
+    <div>
+      <WorkspaceSection
+        index="01"
+        title="What SML needs"
+        description="The crane and the job as SML sent them."
+      >
+        <div className="rounded-lg border border-ink-800 bg-ink-900 px-4 py-3">
+          <p className="text-[22px] leading-tight font-semibold tracking-tight text-white">
+            {requirementTitle(rfq)}
           </p>
-          <p className="mt-1 text-[28px] leading-9 font-semibold tracking-tight text-slate-900">
-            {rfq.capacityT} t{rfq.capacityRule === "EXACT" ? "" : "+"} {rfq.craneTypeName}
-            {rfq.quantity > 1 ? ` × ${rfq.quantity}` : ""}
-          </p>
-          <p className="mt-0.5 text-[14px] text-slate-500">
+          <p className="mt-1 text-[13px] text-slate-500">
             Capacity {rfq.capacityRule === "EXACT" ? "exactly" : "at least"} {rfq.capacityT} t ·{" "}
             {rfq.quantity === 1 ? "one crane" : `${rfq.quantity} cranes`}
           </p>
         </div>
-        <dl className="grid gap-5 px-6 py-5 sm:grid-cols-2">
+        <FactGrid className="mt-3">
+          <Fact label="Site" value={siteOf(rfq) || "—"} title={siteOf(rfq)} />
+          <Fact label="Starts" value={start} />
           <Fact
-            icon={MapPin}
-            label="Site"
-            value={[rfq.siteLocation, rfq.siteStateName, rfq.sitePincode].filter(Boolean).join(", ")}
-          />
-          <Fact icon={CalendarDays} label="Starts" value={start} />
-          <Fact
-            icon={Clock}
             label="Duration"
-            value={`${durationLabel(rfq)}${end ? ` · to ${shortDate(end)}` : ""}`}
+            value={durationLabel(rfq)}
+            note={end ? `Ends ${shortDate(end)}` : undefined}
           />
-          {mobilise ? <Fact icon={Truck} label="Mobilisation" value={mobilise} /> : null}
-        </dl>
-        {rfq.notes ? (
-          <div className="mx-6 mb-5 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3.5">
-            <p className="text-xs font-medium text-amber-700">Note from SML</p>
-            <p className="mt-1 text-[15px] whitespace-pre-wrap text-amber-800">{rfq.notes}</p>
-          </div>
-        ) : null}
-      </section>
+          {mobilise ? <Fact label="Mobilisation" value={mobilise} wide /> : null}
+        </FactGrid>
+        {rfq.notes ? <SmlNote text={rfq.notes} /> : null}
+      </WorkspaceSection>
 
       {hasMachine || hasJob ? (
-        <Block title="Machine and job">
+        <WorkspaceSection index="02" title="Machine and job" description="What the lift involves.">
           <div className="space-y-5">
             {hasMachine ? (
-              <Group title="Machine" wide>
-                {rfq.capacityNote ? (
-                  <ReadOnlyValue label="Capacity note" value={rfq.capacityNote} />
-                ) : null}
-                {rfq.configuration ? (
-                  <ReadOnlyValue label="Configuration" value={rfq.configuration} />
-                ) : null}
+              <Group title="Machine">
+                {rfq.capacityNote ? <Fact label="Capacity note" value={rfq.capacityNote} wide /> : null}
+                {rfq.configuration ? <Fact label="Configuration" value={rfq.configuration} wide /> : null}
                 {machineMeasureRows(rfq).map(([label, value]) => (
-                  <ReadOnlyValue key={label} label={label} value={value} />
+                  <Fact key={label} label={label} value={value} />
                 ))}
               </Group>
             ) : null}
             {hasJob ? (
-              <Group title="Job" wide>
+              <Group title="Job">
                 {rfq.applicationDescription ? (
-                  <ReadOnlyValue label="Application" value={rfq.applicationDescription} />
+                  <Fact label="Application" value={rfq.applicationDescription} wide />
                 ) : null}
                 {rfq.loadDescription ? (
-                  <ReadOnlyValue label="Load details" value={rfq.loadDescription} />
+                  <Fact label="Load details" value={rfq.loadDescription} wide />
                 ) : null}
               </Group>
             ) : null}
           </div>
-        </Block>
+        </WorkspaceSection>
       ) : null}
 
       {hasTerms ? (
-        <Block
+        <WorkspaceSection
+          index="03"
           title="Commercial terms"
-          hint="As SML wrote them. By quoting you accept these unless you note a deviation."
+          description="As SML wrote them. By quoting you accept these unless you note a deviation."
         >
           <div className="space-y-5">
-            <TermGroup title="Costs and scope" rows={costs} wide />
-            <TermGroup title="Operations" rows={operations} wide />
-            <TermGroup title="Compliance and payment" rows={compliance} wide />
+            <TermGroup title="Costs and scope" rows={costs} />
+            <TermGroup title="Operations" rows={operations} />
+            <TermGroup title="Compliance and payment" rows={compliance} />
           </div>
-        </Block>
+        </WorkspaceSection>
       ) : null}
 
-      <ContactPanel rfq={rfq} />
+      <WorkspaceSection index="04" title="SML contact">
+        <ContactPanel rfq={rfq} />
+      </WorkspaceSection>
 
       {canQuote ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent-500/40 bg-accent-500/[0.06] px-6 py-4 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-800 bg-ink-900/40 px-4 py-4 sm:px-6 print:hidden">
           <div>
-            <p className="text-[16px] font-semibold text-slate-900">Ready to quote?</p>
-            <p className="text-[14px] text-slate-500">
+            <p className="text-[15px] font-semibold text-white">Ready to quote?</p>
+            <p className="mt-0.5 text-[13px] text-slate-500">
               You can keep this requirement open beside the quote form.
             </p>
           </div>
-          <button type="button" className="btn-primary min-h-11 px-5 text-[15px]" onClick={onQuote}>
+          <button type="button" className="btn-primary min-h-10 px-5 text-[14px]" onClick={onQuote}>
             Continue to quote
           </button>
         </div>
@@ -234,99 +151,26 @@ export function RequirementFull({
   );
 }
 
-function Block({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
+function SmlNote({ text }: { text: string }) {
   return (
-    <section className="card overflow-hidden print:border-0">
-      <div className="border-b border-ink-800 px-6 py-4">
-        <h2 className="text-[17px] font-semibold text-slate-900">{title}</h2>
-        {hint ? <p className="mt-0.5 text-[14px] text-slate-500">{hint}</p> : null}
-      </div>
-      <div className="px-6 py-5">{children}</div>
-    </section>
-  );
-}
-
-function Fact({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: typeof MapPin;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-ink-800 text-slate-600">
-        <Icon className="size-4" aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-[12px] font-medium tracking-[0.06em] text-slate-500 uppercase">
-          {label}
-        </dt>
-        <dd className="text-[15px] text-slate-900">{value}</dd>
-      </div>
+    <div className="mt-3 border-l-2 border-amber-500/60 bg-amber-500/5 px-3 py-2">
+      <p className="text-[13px] font-medium text-amber-600">Note from SML</p>
+      <p className="mt-0.5 text-[14px] leading-relaxed whitespace-pre-wrap text-slate-700">{text}</p>
     </div>
-  );
-}
-
-/** Open by default so nothing is hidden and a print shows every term. */
-function Disclosure({
-  title,
-  count,
-  children,
-}: {
-  title: string;
-  count?: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <details open className="card overflow-hidden [&[open]>summary_svg]:rotate-180 print:border-0">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-5 py-3.5 print:pointer-events-none">
-        <span className="text-[15px] font-semibold text-slate-900">
-          {title}
-          {count ? (
-            <span className="ml-2 rounded-full bg-ink-800 px-2 py-0.5 text-[12px] font-medium text-slate-600">
-              {count}
-            </span>
-          ) : null}
-        </span>
-        <ChevronDown className="size-4 text-slate-500 transition-transform" aria-hidden />
-      </summary>
-      <div className="border-t border-ink-800 px-5 py-4">{children}</div>
-    </details>
   );
 }
 
 function Group({
   title,
   children,
-  wide,
 }: {
   title: string;
   children: React.ReactNode;
-  wide?: boolean;
 }) {
   return (
     <section>
-      <h3 className="text-[12px] font-semibold tracking-[0.08em] text-slate-500 uppercase">
-        {title}
-      </h3>
-      <dl
-        className={
-          wide ? "mt-3 grid gap-x-8 gap-y-4 sm:grid-cols-2" : "mt-2 space-y-3"
-        }
-      >
-        {children}
-      </dl>
+      <p className="enq-label">{title}</p>
+      <FactGrid className="mt-2">{children}</FactGrid>
     </section>
   );
 }
@@ -382,45 +226,21 @@ function termGroupsOf(rfq: VendorRfqDetail["rfq"]) {
   return { costs, operations, compliance };
 }
 
-function CommercialTerms({ rfq }: { rfq: VendorRfqDetail["rfq"] }) {
-  const { costs, operations, compliance } = termGroupsOf(rfq);
-  if (costs.length === 0 && operations.length === 0 && compliance.length === 0) return null;
-
-  return (
-    <Disclosure
-      title="Commercial terms"
-      count={costs.length + operations.length + compliance.length}
-    >
-      <div className="space-y-5">
-        <TermGroup title="Costs and scope" rows={costs} />
-        <TermGroup title="Operations" rows={operations} />
-        <TermGroup title="Compliance and payment" rows={compliance} />
-      </div>
-    </Disclosure>
-  );
-}
-
-function TermGroup({
-  title,
-  rows,
-  wide,
-}: {
-  title: string;
-  rows: TermRow[];
-  wide?: boolean;
-}) {
+function TermGroup({ title, rows }: { title: string; rows: TermRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <Group title={title} wide={wide}>
+    <Group title={title}>
       {rows.map((row) => (
-        <ReadOnlyValue key={row.label + row.value} label={row.label} value={row.value} />
+        <Fact key={row.label + row.value} label={row.label} value={row.value} wide />
       ))}
     </Group>
   );
 }
 
 function compact(rows: Array<{ label: string; value: string | null }>): TermRow[] {
-  return rows.flatMap((row) => (row.value && row.value.trim() !== "" ? [{ label: row.label, value: row.value }] : []));
+  return rows.flatMap((row) =>
+    row.value && row.value.trim() !== "" ? [{ label: row.label, value: row.value }] : [],
+  );
 }
 
 /**
@@ -433,35 +253,33 @@ function ContactPanel({ rfq }: { rfq: VendorRfqDetail["rfq"] }) {
   const tel = mobile?.replace(/[^+\d]/g, "") ?? null;
 
   return (
-    <Disclosure title="SML contact">
-      <div className="space-y-3">
-        <div className="min-w-0">
-          {name ? <p className="text-[15px] font-medium text-slate-900">{name}</p> : null}
-          <p className="mt-0.5 text-sm break-words text-slate-600">
-            {[mobile, email].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {tel ? (
-            <a href={`tel:${tel}`} className="btn-secondary min-h-10 px-3 py-1.5 text-xs">
-              <Phone className="size-3.5" aria-hidden /> Call
-            </a>
-          ) : null}
-          {email ? (
-            <a href={`mailto:${email}`} className="btn-secondary min-h-10 px-3 py-1.5 text-xs">
-              <Mail className="size-3.5" aria-hidden /> Email
-            </a>
-          ) : null}
-          <a
-            href={mapsUrl(rfq)}
-            target="_blank"
-            rel="noreferrer"
-            className="btn-secondary min-h-10 px-3 py-1.5 text-xs"
-          >
-            <MapPin className="size-3.5" aria-hidden /> Site in Maps
-          </a>
-        </div>
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        {name ? <p className="text-[15px] font-medium text-white">{name}</p> : null}
+        <p className="mt-0.5 text-[13px] break-words text-slate-500">
+          {[mobile, email].filter(Boolean).join(" · ")}
+        </p>
       </div>
-    </Disclosure>
+      <div className="flex flex-wrap gap-2">
+        {tel ? (
+          <a href={`tel:${tel}`} className="btn-secondary min-h-10 px-3 py-1.5 text-[13px]">
+            <Phone className="size-3.5" aria-hidden /> Call
+          </a>
+        ) : null}
+        {email ? (
+          <a href={`mailto:${email}`} className="btn-secondary min-h-10 px-3 py-1.5 text-[13px]">
+            <Mail className="size-3.5" aria-hidden /> Email
+          </a>
+        ) : null}
+        <a
+          href={mapsUrl(rfq)}
+          target="_blank"
+          rel="noreferrer"
+          className="btn-secondary min-h-10 px-3 py-1.5 text-[13px]"
+        >
+          <MapPin className="size-3.5" aria-hidden /> Site in Maps
+        </a>
+      </div>
+    </div>
   );
 }

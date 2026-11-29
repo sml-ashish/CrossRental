@@ -42,16 +42,11 @@ export function formatDayTime(iso: string): string {
   return `${day}, ${time}`;
 }
 
-/**
- * "Fri 27 Nov". Calendar dates are anchored at UTC midnight (brief 6.4), so the
- * UTC day is the one that was stored — formatting in the browser's zone would
- * print the previous day west of UTC.
- */
-export function formatDayMonth(iso: string, calendarDate = false): string {
+/** "Fri 27 Nov" — a deadline is a moment, so the browser's zone is right. */
+export function formatDayMonth(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleDateString("en-GB", {
-    ...(calendarDate ? { timeZone: "UTC" } : {}),
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -70,19 +65,6 @@ export function fullTimestamp(iso: string): string {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-  });
-}
-
-/** The full date without a time, for a calendar date that has no time of day. */
-export function fullDate(iso: string, calendarDate = false): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("en-GB", {
-    ...(calendarDate ? { timeZone: "UTC" } : {}),
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
   });
 }
 
@@ -109,8 +91,7 @@ export interface DeadlineInfo {
  *
  * Under 48 hours the unit becomes hours, because "in 2 days" is too coarse for
  * the window in which a reminder actually changes anything. Past that the count
- * is calendar days, which is what the "Coming up" timeline beside it shows — two
- * different numbers for the same deadline on one screen reads as a bug.
+ * is calendar days.
  */
 export function deadlineInfo(deadline: string, now = Date.now()): DeadlineInfo {
   const target = new Date(deadline).getTime();
@@ -182,12 +163,10 @@ export function quoteStatusText(row: DashboardAwaitingRfq): string {
   switch (row.responseStatus) {
     case "QUOTED":
       return "You've sent a quote";
-    case "DECLINED":
-      return "You declined this RFQ.";
     case "EXPIRED":
       return "This RFQ expired without a quote from you.";
-    case "FINALISED":
-      return "This RFQ was finalised before you quoted.";
+    case "CLOSED":
+      return "This RFQ closed before you quoted.";
     default:
       return "No quote sent yet";
   }
@@ -313,192 +292,15 @@ export function craneRowName(row: DashboardDueCrane, crane?: Crane): string {
   return serial ? `${requirement} · ${serial}` : row.label;
 }
 
-/** The serial at the end of a dashboard label, for timelines. */
+/** The serial at the end of a dashboard label, for the quick-check rows. */
 export function craneSerial(label: string): string {
   const parts = label.split(" — ");
   return (parts[1] ?? parts[0] ?? label).trim();
 }
 
-export interface ComingUpItem {
-  key: string;
-  date: string;
-  dateLabel: string;
-  /** The full date (or moment) for the hover title behind `dateLabel`. */
-  full: string;
-  label: string;
-  detail?: string;
-  note: string;
-}
-
-function utcDay(iso: string): number {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return Number.NaN;
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-}
-
 function localDay(now: number): number {
   const date = new Date(now);
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function addUtcDays(iso: string, days: number): string {
-  return new Date(utcDay(iso) + days * DAY).toISOString();
-}
-
-function relativeDayNote(dayIndex: number): string {
-  if (dayIndex === 0) return "today";
-  if (dayIndex === 1) return "tomorrow";
-  return `in ${plural(dayIndex, "day")}`;
-}
-
-/**
- * The next 30 days, from bookings and RFQ deadlines.
- *
- * A booking that is running now contributes its finish, a future one its start.
- * Nothing outside the window is shown, and the list is capped so the side
- * column stays a glance rather than a second calendar.
- */
-export function buildComingUp(
-  data: VendorDashboard,
-  now = Date.now(),
-): { thisWeek: ComingUpItem[]; later: ComingUpItem[] } {
-  const today = localDay(now);
-  const items: (ComingUpItem & { dayIndex: number })[] = [];
-
-  const push = (
-    item: Omit<ComingUpItem, "note" | "dateLabel" | "full"> & {
-      dayIndex: number;
-      calendarDate: boolean;
-    },
-  ) => {
-    if (item.dayIndex < 0 || item.dayIndex > 30) return;
-    items.push({
-      key: item.key,
-      date: item.date,
-      dateLabel: formatDayMonth(item.date, item.calendarDate),
-      full: item.calendarDate ? fullDate(item.date, true) : fullTimestamp(item.date),
-      label: item.label,
-      detail: item.detail,
-      note: relativeDayNote(item.dayIndex),
-      dayIndex: item.dayIndex,
-    });
-  };
-
-  for (const booking of data.fleet.bookings.cranes) {
-    const serial = craneSerial(booking.label);
-
-    if (booking.startDate) {
-      const startIndex = Math.round((utcDay(booking.startDate) - today) / DAY);
-      if (startIndex >= 0) {
-        push({
-          key: `${booking.craneId}-start`,
-          date: booking.startDate,
-          label: `${serial} booking starts`,
-          detail: booking.endDate
-            ? `Hire runs until ${formatDayMonth(booking.endDate, true)}`
-            : undefined,
-          dayIndex: startIndex,
-          calendarDate: true,
-        });
-      }
-    }
-
-    if (booking.endDate) {
-      const endIndex = Math.round((utcDay(booking.endDate) - today) / DAY);
-      if (endIndex >= 0) {
-        push({
-          key: `${booking.craneId}-end`,
-          date: booking.endDate,
-          label: `${serial} finishes its hire`,
-          detail: `Free from ${formatDayMonth(addUtcDays(booking.endDate, 1), true)}`,
-          dayIndex: endIndex,
-          calendarDate: true,
-        });
-      }
-    }
-  }
-
-  for (const row of data.rfqs.awaitingResponse) {
-    const deadline = new Date(row.deadline).getTime();
-    if (Number.isNaN(deadline) || deadline <= now) continue;
-    const deadlineDay = localDay(deadline);
-    push({
-      key: `rfq-${row.rfqId}`,
-      date: row.deadline,
-      label: `${row.rfqNumber} closes`,
-      detail: requirementTitle(row),
-      dayIndex: Math.round((deadlineDay - today) / DAY),
-      calendarDate: false,
-    });
-  }
-
-  const sorted = items
-    .sort((a, b) => a.dayIndex - b.dayIndex || a.label.localeCompare(b.label))
-    .slice(0, 6);
-
-  const strip = ({ dayIndex: _dayIndex, ...item }: (typeof sorted)[number]) => item;
-
-  return {
-    thisWeek: sorted.filter((item) => item.dayIndex < 7).map(strip),
-    later: sorted.filter((item) => item.dayIndex >= 7).map(strip),
-  };
-}
-
-export interface GetFoundItem {
-  key: string;
-  text: string;
-  to: string;
-  linkLabel: string;
-}
-
-/**
- * The fixes that actually change whether SML can find this vendor. When every
- * check passes the list is empty and the page shows no card at all.
- */
-export function getFoundItems(
-  cranes: Crane[] | null,
-  contacts: { receivesRfqs: boolean }[] | null,
-): GetFoundItem[] {
-  const items: GetFoundItem[] = [];
-  if (cranes) {
-    const active = cranes.filter((crane) => crane.isActive);
-    const unlocated = active.filter((crane) => crane.locationUnverified).length;
-    const withoutChart = active.filter((crane) => !crane.loadChart).length;
-
-    if (unlocated > 0) {
-      items.push({
-        key: "location",
-        text:
-          unlocated === 1
-            ? "1 crane has no map location. SML can't show it to customers."
-            : `${unlocated} cranes have no map location. SML can't show them to customers.`,
-        to: "/app/fleet",
-        linkLabel: "Add a pin",
-      });
-    }
-    if (withoutChart > 0) {
-      items.push({
-        key: "load-chart",
-        text:
-          withoutChart === 1
-            ? "1 crane has no load chart."
-            : `${withoutChart} cranes have no load chart.`,
-        to: "/app/fleet",
-        linkLabel: "Add a chart",
-      });
-    }
-  }
-
-  if (contacts !== null && !contacts.some((contact) => contact.receivesRfqs)) {
-    items.push({
-      key: "rfq-contacts",
-      text: "No one on your team receives RFQ emails. Ask SML to add a contact.",
-      to: "/app/profile",
-      linkLabel: "View contacts",
-    });
-  }
-
-  return items;
 }
 
 /** No fleet and no RFQs: the three steps that make the page useful. */

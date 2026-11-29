@@ -28,16 +28,16 @@ import { INTERNAL_USERS, VENDOR_PASSWORD, VENDOR_USERS } from "./fixtures";
  * 6.9, 7.9).
  *
  * The M4 acceptance line is a journey — create, confirm the pin, see candidates
- * ranked by distance, pick vendors, send, read the delivery and response status
- * back — so it is walked here end to end, and each rule it names is pinned by a
+ * ranked by distance, pick vendors, send, read responses back — so it is walked
+ * here end to end, and each rule it names is pinned by a
  * focused test beside it:
  *
  * - recipients resolve from vendor ids to the vendor's own active addresses, and
  *   a client-supplied address list is ignored (6.7);
  * - only approved vendors with an active user can be selected, re-checked at send
  *   time rather than trusted from the picker (6.7);
- * - a failed delivery is recorded per recipient and the RFQ is still Sent, because
- *   one full mailbox must not cost the other four recipients their RFQ (6.7);
+ * - one full mailbox must not cost the other recipients their RFQ, and the
+ *   failure is recorded in EmailLog rather than on the recipient (6.7);
  * - the candidate list filters on type, capacity, status, approval and
  *   coordinates, groups by vendor and sorts by distance (6.9);
  * - a routing failure yields a straight-line figure that is labelled, not passed
@@ -1045,21 +1045,18 @@ describe("sending an RFQ", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.result.sent).toBe(2);
-    expect(res.body.result.failed).toBe(0);
 
     const detail = await call(app, "GET", `/api/rfqs/${rfq.id}`, { token: ctx.salesToken });
-    expect(detail.body.rfq.status).toBe("SENT");
+    expect(detail.body.rfq.status).toBe("AWAITING_QUOTES");
     expect(detail.body.rfq.sentAt).not.toBeNull();
     expect(detail.body.rfq.rollupStatus).toBe("AWAITING_QUOTES");
 
     const recipients = detail.body.rfq.recipients as Array<{
       vendorName: string;
       emails: string[];
-      emailDeliveryStatus: string;
       responseStatus: string;
     }>;
     expect(recipients).toHaveLength(2);
-    expect(recipients.every((r) => r.emailDeliveryStatus === "SENT")).toBe(true);
     expect(recipients.every((r) => r.responseStatus === "PENDING")).toBe(true);
     // Each recipient is emailed at the vendor's own address.
     expect(recipients.find((r) => r.vendorName.includes("A"))?.emails).toEqual([VENDOR_USERS.a]);
@@ -1149,7 +1146,7 @@ describe("sending an RFQ", () => {
     expect(res.status).toBe(400);
   });
 
-  it("records a failed delivery, still sends to the others, and still marks it Sent", async () => {
+  it("keeps sending to the others when one mailbox fails", async () => {
     mailOutcomes.set(VENDOR_USERS.b, { sent: false, error: "Mailbox full" });
     const rfq = await createRfq();
 
@@ -1157,29 +1154,22 @@ describe("sending an RFQ", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.result.sent).toBe(1);
-    expect(res.body.result.failed).toBe(1);
 
     const detail = await call(app, "GET", `/api/rfqs/${rfq.id}`, { token: ctx.salesToken });
     const recipients = detail.body.rfq.recipients as Array<{
       vendorId: string;
-      emailDeliveryStatus: string;
-      emailDeliveryError: string | null;
+      emails: string[];
     }>;
+    expect(recipients.map((r) => r.vendorId)).toEqual([ctx.a.vendorId, ctx.b.vendorId]);
+    expect(recipients.every((r) => !("emailDeliveryStatus" in r))).toBe(true);
+    // Dispatch happened; the RFQ is open for quotes either way.
+    expect(detail.body.rfq.status).toBe("AWAITING_QUOTES");
 
-    const failed = recipients.find((r) => r.vendorId === ctx.b.vendorId);
-    const delivered = recipients.find((r) => r.vendorId === ctx.a.vendorId);
-
-    expect(failed?.emailDeliveryStatus).toBe("FAILED");
-    expect(failed?.emailDeliveryError).toBe("Mailbox full");
-    // One full mailbox must not cost the other recipient their RFQ.
-    expect(delivered?.emailDeliveryStatus).toBe("SENT");
-    // Dispatch happened; the dashboard's job is to show who did not get it.
-    expect(detail.body.rfq.status).toBe("SENT");
-
-    // And it is visible on the list, which is where a failure gets noticed.
-    const list = await call(app, "GET", "/api/rfqs", { token: ctx.salesToken });
-    const row = (list.body.rfqs as Array<{ failedCount: number }>)[0];
-    expect(row.failedCount).toBe(1);
+    // The failure is recorded in the mail log, not on the recipient row.
+    const failedLog = await appPrisma.emailLog.findFirst({
+      where: { template: "rfq_invitation", status: "FAILED" },
+    });
+    expect(failedLog?.error).toBe("Mailbox full");
   });
 
   it("logs a failed send in EmailLog rather than swallowing it", async () => {
@@ -1441,7 +1431,7 @@ describe("reminders", () => {
     await sendRfq(rfq.id, [ctx.a.vendorId]);
     await appPrisma.rfqVendorRecipient.updateMany({
       where: { rfqId: rfq.id },
-      data: { responseStatus: "DECLINED", declineReason: "No crane free" },
+      data: { responseStatus: "CLOSED" },
     });
 
     const res = await call(app, "POST", `/api/rfqs/${rfq.id}/remind`, {
@@ -1577,7 +1567,6 @@ describe("the tracking list and detail", () => {
     expect(row?.recipientCount).toBe(2);
     expect(row?.pendingCount).toBe(2);
     expect(row?.quotedCount).toBe(0);
-    expect(row?.failedCount).toBe(1);
   });
 
   it("filters by status and by awaiting-response", async () => {
@@ -1585,7 +1574,7 @@ describe("the tracking list and detail", () => {
     await sendRfq(sent.id, [ctx.a.vendorId]);
     const draft = await createRfq();
 
-    const sentOnly = await call(app, "GET", "/api/rfqs?status=SENT", {
+    const sentOnly = await call(app, "GET", "/api/rfqs?status=AWAITING_QUOTES", {
       token: ctx.salesToken,
     });
     expect((sentOnly.body.rfqs as unknown[]).length).toBe(1);

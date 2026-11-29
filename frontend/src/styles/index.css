@@ -641,6 +641,30 @@
   font-feature-settings: "kern", "liga";
 }
 
+/* Label / value pairs across the enquiry workspaces. The label is quiet and
+   uppercase; the value stays readable without becoming heavy. */
+.enq-label {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-slate-400);
+}
+
+.enq-value {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-white);
+}
+
+.enq-value-mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-slate-600);
+}
+
 /* Soft colour wash behind the page header. Decorative and static: it fades out
    downwards so the list always sits on a calm surface. */
 .enq-mesh {
@@ -772,4 +796,148 @@
 .fiori-row:focus-visible {
   outline: 2px solid var(--color-accent-500);
   outline-offset: -2px;
+}
+
+/*
+ * Enquiry forms — one ruled worksheet, not a stack of cards.
+ *
+ * The form uses the same `.enq.enq-fiori` tokens as the list and detail screens.
+ * Sections are separated by hairlines, each line has a quiet index rail, and the
+ * save bar stays in view. Nothing here adds a second surface inside the sheet.
+ */
+.enq-form .field-input {
+  border-radius: 0.5rem;
+  background: var(--color-ink-900);
+}
+
+.enq-form .field-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--color-slate-500);
+}
+
+.enq-form-section {
+  padding: 20px 24px;
+}
+
+.enq-form-section + .enq-form-section {
+  border-top: 1px solid var(--color-ink-800);
+}
+
+.enq-form-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.enq-form-section-title,
+.enq-form-group-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-slate-500);
+}
+
+.enq-form-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 20px 0;
+}
+
+.enq-form-line + .enq-form-line {
+  border-top: 1px solid var(--color-ink-800);
+  margin-top: 4px;
+}
+
+@media (min-width: 900px) {
+  .enq-form-line {
+    grid-template-columns: 148px minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .enq-form-rail {
+    padding-right: 22px;
+    border-right: 1px solid var(--color-ink-800);
+  }
+}
+
+.enq-form-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.enq-form-rail-index {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent-400);
+}
+
+.enq-form-rail-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-slate-900);
+}
+
+.enq-form-rail-meta {
+  font-size: 13px;
+  color: var(--color-slate-500);
+}
+
+.enq-form-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #f87171;
+  transition: color 120ms ease;
+}
+
+.enq-form-remove:hover {
+  color: #fca5a5;
+}
+
+.enq-form-group + .enq-form-group {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-ink-800);
+}
+
+.enq-form-group-title {
+  margin-bottom: 12px;
+  color: var(--color-slate-600);
+}
+
+.enq-form-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--color-ink-800);
+  background: var(--color-ink-900);
+}
+
+@media (max-width: 639px) {
+  .enq-form-section {
+    padding: 18px 16px;
+  }
+
+  .enq-form-footer {
+    padding: 12px 16px;
+  }
 }

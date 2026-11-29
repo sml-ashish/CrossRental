@@ -132,7 +132,6 @@ const KPI_COLUMNS: Record<number, string> = {
 const VENDOR_CARD_FIELDS = [
   { label: "RFQs received", key: "recipients" },
   { label: "Quoted", key: "quoted" },
-  { label: "Declined", key: "declined" },
   { label: "Pending", key: "pending" },
   { label: "Submitted", key: "submitted" },
   { label: "Awarded", key: "awarded" },

@@ -9,9 +9,9 @@ import { cn } from "@/lib/cn";
  * same dot-plus-word treatment everywhere and never relies on colour alone.
  *
  * Tones follow the portal's status palette: drafts are grey, sent/awaiting are
- * blue, quotes received amber, finalised green, cancelled a muted red-grey and a
- * failed delivery the only full red. The word is always supplied by the caller so
- * a pill can never disagree with the badge beside it.
+ * blue, quotes received amber, finalised green and cancelled a muted red-grey.
+ * The word is always supplied by the caller so a pill can never disagree with
+ * the badge beside it.
  */
 export type StatusPillTone = "neutral" | "blue" | "amber" | "emerald" | "red" | "muted";
 
@@ -50,7 +50,7 @@ export function StatusPill({
 }: {
   tone?: StatusPillTone;
   children: ReactNode;
-  /** Optional leading icon, for a failed delivery or a warning. */
+  /** Optional leading icon, for a warning or an override. */
   icon?: ReactNode;
   className?: string;
 }) {
