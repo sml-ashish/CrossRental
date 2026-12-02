@@ -3,6 +3,9 @@ import { AppError } from "../middleware/errorHandler";
 import { getGeoProvider, tryGeocode } from "../lib/geo";
 import {
   candidatesForRfq,
+  compareBestFitCapacity,
+  recommendationCapacitySummary,
+  withinBestFitCapacity,
   type CandidateCrane,
   type CandidateMode,
 } from "./candidate.service";
@@ -12,7 +15,9 @@ import {
   pickRate,
   type RateRow,
 } from "./mobilisationCost.service";
-import { CapacityRule, DurationUnit, OwnershipType } from "../generated/prisma/client";
+import { distancesFrom, type Distance } from "./distance.service";
+import { resolveSiteAnchor, type SiteAnchorRfq } from "./site-anchor.service";
+import { CraneStatus, DurationUnit, OwnershipType } from "../generated/prisma/client";
 import type { Actor } from "./rfq.service";
 
 /**
@@ -95,7 +100,7 @@ export interface RecommendationResult {
   site: RecommendationSite;
   distancesAvailable: boolean;
   startDateTbc: boolean;
-  capacityRule: string;
+  capacitySummary: string;
   notice: string | null;
   sml: {
     ownership: OwnershipType;
@@ -209,10 +214,13 @@ export async function participationByVendor(
   const map = new Map<string, VendorParticipation>();
   if (vendorIds.length === 0) return map;
 
-  const [recipients, awarded] = await Promise.all([
-    prisma.rfqVendorRecipient.findMany({
+  const [threads, awarded] = await Promise.all([
+    prisma.quoteThread.findMany({
       where: { vendorId: { in: vendorIds } },
-      select: { vendorId: true, responseStatus: true },
+      select: {
+        vendorId: true,
+        _count: { select: { quotations: true } },
+      },
     }),
     prisma.quotation.findMany({
       where: { vendorId: { in: vendorIds }, status: "AWARDED" },
@@ -229,11 +237,11 @@ export async function participationByVendor(
       winPct: null,
     });
   }
-  for (const recipient of recipients) {
-    const entry = map.get(recipient.vendorId);
+  for (const thread of threads) {
+    const entry = map.get(thread.vendorId);
     if (!entry) continue;
     entry.invitations += 1;
-    if (recipient.responseStatus === "QUOTED") entry.quoted += 1;
+    if (thread._count.quotations > 0) entry.quoted += 1;
   }
   for (const quotation of awarded) {
     const entry = map.get(quotation.vendorId);
@@ -248,12 +256,14 @@ export async function participationByVendor(
 }
 
 /**
- * Keep only the top `MAX_RECOMMENDED_CRANES` cranes, in the order the candidate picker produced.
+ * Keep only the top `MAX_RECOMMENDED_CRANES` cranes, in the order the candidate
+ * service produced.
  *
- * The list is already ranked (smallest adequate capacity then nearest, or
- * nearest first), so slicing the flattened order is the ranking. Groups are
- * trimmed rather than dropped whole: a vendor whose fourth crane falls past the
- * cut keeps the cranes above it. Unlocated cranes fill any places left over.
+ * The list is already in best-fit order (exact type, capacity within 50 t,
+ * free for the whole hire window), so slicing the flattened order is the
+ * shortlist. Groups are trimmed rather than dropped whole: a vendor whose fourth
+ * crane falls past the cut keeps the cranes above it. Unlocated cranes fill any
+ * places left over.
  */
 function limitRecommendation(
   groups: RecommendedGroup[],
@@ -312,7 +322,7 @@ async function buildRecommendation(
       },
       distancesAvailable: false,
       startDateTbc: line.requiredStartDate === null,
-      capacityRule: "Cranes matching this requirement",
+      capacitySummary: "Cranes matching this requirement",
       notice: "This line needs a crane type and capacity before candidates can be matched.",
       sml: emptySml,
       vendor: { ownership: OwnershipType.VENDOR, groups: [], unverified: [] },
@@ -323,8 +333,6 @@ async function buildRecommendation(
     id: line.id,
     craneType: line.craneTypeCode,
     capacityT: line.capacityT,
-    // The enquiry no longer carries a matching rule; RFQs default to at least.
-    capacityRule: CapacityRule.AT_LEAST,
     requiredStartDate: line.requiredStartDate ?? new Date(),
     durationValue: line.durationValue ?? 1,
     durationUnit: line.durationUnit ?? DurationUnit.DAYS,
@@ -335,7 +343,7 @@ async function buildRecommendation(
     siteLatitude: pin.latitude,
     siteLongitude: pin.longitude,
     site: line.enquiry.siteState ?? { name: "" },
-  }, { mode: options.mode });
+  }, { mode: options.mode, availableOnly: true });
 
   const rates = await loadRateTable();
 
@@ -387,7 +395,7 @@ async function buildRecommendation(
     },
     distancesAvailable: candidates.distancesAvailable,
     startDateTbc: candidates.startDateTbc,
-    capacityRule: candidates.capacityRule,
+    capacitySummary: candidates.capacitySummary,
     notice: candidates.notice,
     sml: emptySml,
     vendor: {
@@ -398,28 +406,64 @@ async function buildRecommendation(
   };
 }
 
-function fromSnapshot(row: {
-  id: string;
-  trigger: string;
-  provider: string | null;
-  createdAt: Date;
-  enquiryLineId: string;
-  site: unknown;
-  smlSet: unknown;
-  vendorSet: unknown;
-}): RecommendationResult {
+/** The only statuses Find cranes offers, applied to fresh and stored lists. */
+const RECOMMENDED_STATUSES = new Set<string>([CraneStatus.AVAILABLE]);
+
+/**
+ * Re-apply the best-fit rule to a stored list. Old snapshots can predate the
+ * full-window check, the 50 t band or the capacity-first order, so a read must
+ * not replay a shortlist that no longer satisfies today's rule.
+ */
+function applyBestFitRule(
+  groups: RecommendedGroup[],
+  unverified: RecommendedCrane[],
+  requiredT: number | null,
+): { groups: RecommendedGroup[]; unverified: RecommendedCrane[] } {
+  if (requiredT === null) return { groups: [], unverified: [] };
+  const eligible = (crane: RecommendedCrane) =>
+    crane.availableInTime &&
+    RECOMMENDED_STATUSES.has(crane.currentStatus) &&
+    withinBestFitCapacity(requiredT, crane.capacityT);
+  const ordered = (cranes: RecommendedCrane[]) =>
+    [...cranes].sort((a, b) => compareBestFitCapacity(a, b, requiredT));
+  const keptGroups = groups
+    .map((group) => ({ ...group, cranes: ordered(group.cranes.filter(eligible)) }))
+    .filter((group) => group.cranes.length > 0)
+    .sort((a, b) =>
+      compareBestFitCapacity(a.cranes[0] as RecommendedCrane, b.cranes[0] as RecommendedCrane, requiredT),
+    );
+  return { groups: keptGroups, unverified: ordered(unverified.filter(eligible)) };
+}
+
+function fromSnapshot(
+  row: {
+    id: string;
+    trigger: string;
+    provider: string | null;
+    createdAt: Date;
+    enquiryLineId: string;
+    site: unknown;
+    smlSet: unknown;
+    vendorSet: unknown;
+  },
+  requiredT: number | null,
+): RecommendationResult {
   const vendorSet = row.vendorSet as {
     groups: RecommendedGroup[];
     unverified: RecommendedCrane[];
     distancesAvailable: boolean;
     startDateTbc: boolean;
-    capacityRule: string;
     notice: string | null;
   };
   const smlSet = row.smlSet as RecommendationResult["sml"];
+  const bestFit = applyBestFitRule(
+    vendorSet.groups ?? [],
+    vendorSet.unverified ?? [],
+    requiredT,
+  );
   // Old snapshots may predate the ten-crane cap; the screen still shows a
   // shortlist, so the read applies the same rule as a fresh evaluation.
-  const shortlist = limitRecommendation(vendorSet.groups, vendorSet.unverified);
+  const shortlist = limitRecommendation(bestFit.groups, bestFit.unverified);
   return {
     lineId: row.enquiryLineId,
     snapshotId: row.id,
@@ -429,7 +473,12 @@ function fromSnapshot(row: {
     site: row.site as RecommendationSite,
     distancesAvailable: vendorSet.distancesAvailable,
     startDateTbc: vendorSet.startDateTbc,
-    capacityRule: vendorSet.capacityRule,
+    // Derived from the line, not read from the snapshot, so an old snapshot's
+    // retired capacity-rule wording can never reach the screen.
+    capacitySummary:
+      requiredT === null
+        ? "Cranes matching this requirement"
+        : recommendationCapacitySummary(requiredT),
     notice: vendorSet.notice,
     sml: smlSet,
     vendor: {
@@ -440,25 +489,61 @@ function fromSnapshot(row: {
   };
 }
 
+/**
+ * Older snapshots predate the equipment number on a recommendation. Read it
+ * from the crane record so the request window can show the same number for a
+ * stored shortlist as for a freshly evaluated one.
+ */
+async function withEquipmentNumbers(
+  result: RecommendationResult,
+): Promise<RecommendationResult> {
+  type Row = RecommendedCrane & { serialRegistrationNo?: string | null };
+  const cranes = [
+    ...result.sml.cranes,
+    ...result.vendor.groups.flatMap((group) => group.cranes),
+    ...result.vendor.unverified,
+  ] as Row[];
+  const missing = [...new Set(cranes.filter((crane) => !crane.serialRegistrationNo).map((crane) => crane.craneId))];
+  if (missing.length === 0) return result;
+
+  const rows = await prisma.crane.findMany({
+    where: { id: { in: missing } },
+    select: { id: true, serialRegistrationNo: true },
+  });
+  const byId = new Map(rows.map((row) => [row.id, row.serialRegistrationNo]));
+  for (const crane of cranes) {
+    if (!crane.serialRegistrationNo) {
+      crane.serialRegistrationNo = byId.get(crane.craneId) ?? "";
+    }
+  }
+  return result;
+}
+
 /** The most recent stored snapshot for a line, or null when none exists. */
 export async function getLatestRecommendation(
   lineId: string,
 ): Promise<RecommendationResult | null> {
-  const row = await prisma.recommendationSnapshot.findFirst({
-    where: { enquiryLineId: lineId },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      trigger: true,
-      provider: true,
-      createdAt: true,
-      enquiryLineId: true,
-      site: true,
-      smlSet: true,
-      vendorSet: true,
-    },
-  });
-  return row ? fromSnapshot(row) : null;
+  const [row, line] = await Promise.all([
+    prisma.recommendationSnapshot.findFirst({
+      where: { enquiryLineId: lineId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        trigger: true,
+        provider: true,
+        createdAt: true,
+        enquiryLineId: true,
+        site: true,
+        smlSet: true,
+        vendorSet: true,
+      },
+    }),
+    prisma.enquiryLineItem.findUnique({
+      where: { id: lineId },
+      select: { capacityT: true },
+    }),
+  ]);
+  return row ? withEquipmentNumbers(fromSnapshot(row, num(line?.capacityT))) : null;
 }
 
 export async function listSnapshots(lineId: string): Promise<SnapshotSummary[]> {
@@ -510,7 +595,6 @@ export async function evaluateAndStore(
         unverified: built.vendor.unverified,
         distancesAvailable: built.distancesAvailable,
         startDateTbc: built.startDateTbc,
-        capacityRule: built.capacityRule,
         notice: built.notice,
       } as unknown as object,
       createdById: actor.id,
@@ -527,7 +611,7 @@ export async function evaluateAndStore(
     },
   });
 
-  return fromSnapshot(row);
+  return withEquipmentNumbers(fromSnapshot(row, num(line.capacityT)));
 }
 
 /** Latest snapshot, or a fresh one on first look. Used by the workspace. */
@@ -555,6 +639,127 @@ export async function getOrEvaluateLatest(
   return evaluateAndStore(lineId, actor, "initial");
 }
 
+/**
+ * Re-measure a stored recommendation against the live site anchor.
+ *
+ * The snapshot itself stays untouched — it is the list sales acted on — but the
+ * list shown today must agree with the route drawn when a crane is clicked.
+ * Both now use `resolveSiteAnchor` and the same cached road-distance pipeline,
+ * so the number beside a suggestion is the number on the selected card.
+ */
+async function withLiveDistances(result: RecommendationResult): Promise<RecommendationResult> {
+  const line = await loadLine(result.lineId);
+  const requiredT = num(line.capacityT);
+  const siteSource: SiteAnchorRfq = {
+    siteLocation: line.enquiry.shipToCity,
+    siteStateCode: line.enquiry.siteStateCode,
+    siteLatitude: null,
+    siteLongitude: null,
+    siteState: line.enquiry.siteState ?? undefined,
+  };
+  const anchor = await resolveSiteAnchor(siteSource);
+  if (!anchor) return result;
+
+  const cranes = [
+    ...result.vendor.groups.flatMap((group) => group.cranes),
+    ...result.vendor.unverified,
+    ...result.sml.cranes,
+  ];
+  if (cranes.length === 0) return result;
+
+  const rows = (await prisma.crane.findMany({
+    where: { id: { in: cranes.map((crane) => crane.craneId) } },
+    select: { id: true, latitude: true, longitude: true },
+  })) as Array<{ id: string; latitude: unknown; longitude: unknown }>;
+  const pins = new Map<string, { lat: number; lng: number }>();
+  for (const row of rows) {
+    const lat = num(row.latitude);
+    const lng = num(row.longitude);
+    if (lat !== null && lng !== null) pins.set(row.id, { lat, lng });
+  }
+
+  const located = cranes.filter((crane) => pins.has(crane.craneId));
+  const measured = await distancesFrom(
+    anchor.point,
+    located.map((crane) => pins.get(crane.craneId) as { lat: number; lng: number }),
+  );
+  const measuredById = new Map<string, Distance | null>();
+  located.forEach((crane, index) => measuredById.set(crane.craneId, measured[index] ?? null));
+
+  const rates = await loadRateTable();
+  const apply = (crane: RecommendedCrane): RecommendedCrane => {
+    const distance = measuredById.get(crane.craneId) ?? null;
+    const ratePerKm = distance
+      ? pickRate(rates, {
+          craneTypeCode: crane.typeOfCraneCode,
+          capacityT: crane.capacityT,
+          ownershipType: crane.ownershipType,
+        })
+      : null;
+    return {
+      ...crane,
+      distanceKm: distance?.km ?? null,
+      distanceMethod: distance?.method ?? null,
+      distanceApproximate: distance ? distance.approximate || anchor.approximate : false,
+      ratePerKm,
+      estimatedMobilisationCost:
+        distance && ratePerKm ? estimateMobilisationCost(distance.km, ratePerKm) : null,
+    };
+  };
+
+  const orderCranes = (cranes: RecommendedCrane[]) =>
+    requiredT === null
+      ? cranes
+      : [...cranes].sort((a, b) => compareBestFitCapacity(a, b, requiredT));
+  const groups = result.vendor.groups
+    .map((group) => {
+      const updated = orderCranes(group.cranes.map(apply));
+      const nearest = updated
+        .filter((crane) => crane.distanceKm !== null)
+        .reduce<RecommendedCrane | null>(
+          (best, crane) =>
+            best === null || (crane.distanceKm as number) < (best.distanceKm as number)
+              ? crane
+              : best,
+          null,
+        );
+      return {
+        ...group,
+        cranes: updated,
+        nearestKm: nearest?.distanceKm ?? null,
+        distanceMethod: nearest?.distanceMethod ?? null,
+        distanceApproximate: nearest?.distanceApproximate ?? false,
+      };
+    })
+    .sort((a, b) =>
+      requiredT === null
+        ? 0
+        : compareBestFitCapacity(
+            a.cranes[0] as RecommendedCrane,
+            b.cranes[0] as RecommendedCrane,
+            requiredT,
+          ),
+    );
+
+  return {
+    ...result,
+    provider: getGeoProvider().name,
+    site: {
+      ...result.site,
+      latitude: anchor.point.lat,
+      longitude: anchor.point.lng,
+      locationUnverified: anchor.approximate,
+    },
+    distancesAvailable: measured.some((distance) => distance !== null),
+    sml: { ...result.sml, cranes: result.sml.cranes.map(apply) },
+    vendor: {
+      ...result.vendor,
+      groups,
+      unverified: orderCranes(result.vendor.unverified.map(apply)),
+    },
+  };
+}
+
 async function loadLine(lineId: string): Promise<LineForRecommendation> {
   const line = (await prisma.enquiryLineItem.findUnique({
     where: { id: lineId },
@@ -567,10 +772,11 @@ async function loadLine(lineId: string): Promise<LineForRecommendation> {
 /**
  * The list for one mode.
  *
- * `technical` is the stored snapshot, unchanged — it is the list sales acted
- * on. `distance` is a live question ("what is physically nearest?") that drops
- * the tonnage filter, so it is computed on every read and never snapshotted:
- * storing it would add a second, competing history for the same line.
+ * `technical` is the stored snapshot, re-checked against today's best-fit rule
+ * before display. `distance` asks the same question live ("which of these
+ * best-fit cranes is physically nearest?") so it is computed on every read and
+ * never snapshotted: storing it would add a second, competing history for the
+ * same line.
  */
 export async function getRecommendation(
   lineId: string,
@@ -578,7 +784,9 @@ export async function getRecommendation(
   mode: CandidateMode = "technical",
 ): Promise<RecommendationResult> {
   assertInternal(actor);
-  if (mode === "technical") return getOrEvaluateLatest(lineId, actor);
+  if (mode === "technical") {
+    return withLiveDistances(await getOrEvaluateLatest(lineId, actor));
+  }
 
   const line = await loadLine(lineId);
   const built = await buildRecommendation(line, { mode });

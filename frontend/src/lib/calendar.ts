@@ -28,6 +28,7 @@ export interface CalendarDay {
 export interface CalendarCrane {
   craneId: string;
   craneLabel: string;
+  serialRegistrationNo: string;
   vendorId: string;
   vendorName: string;
   ownershipType: CalendarOwnershipType;
@@ -91,15 +92,6 @@ export function getVendorBookingCalendar(
   if (filters.craneId) params.set("craneId", filters.craneId);
   return api(`/vendors/me/booking-calendar?${params.toString()}`);
 }
-
-/** The badge tone for a day's state, shared with the calendar screen. */
-export const DAY_STATE_TONES: Record<CalendarDayState, string> = {
-  FREE: "bg-white text-slate-400",
-  RESERVED: "bg-blue-100 text-blue-700",
-  HIRED: "bg-emerald-100 text-emerald-700",
-  BLOCKED: "bg-amber-100 text-amber-700",
-  UNAVAILABLE: "bg-red-100 text-red-700",
-};
 
 export const DAY_STATE_LABELS: Record<CalendarDayState, string> = {
   FREE: "Free",

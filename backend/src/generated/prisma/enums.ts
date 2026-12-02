@@ -108,11 +108,10 @@ export type DocumentType = (typeof DocumentType)[keyof typeof DocumentType]
 
 export const CraneStatus = {
   AVAILABLE: 'AVAILABLE',
-  ENGAGED: 'ENGAGED',
+  RESERVED: 'RESERVED',
   UNDER_MAINTENANCE: 'UNDER_MAINTENANCE',
-  DEPLOYED: 'DEPLOYED',
-  BOOKED: 'BOOKED',
-  HIRED: 'HIRED'
+  MOB: 'MOB',
+  DEMOB: 'DEMOB'
 } as const
 
 export type CraneStatus = (typeof CraneStatus)[keyof typeof CraneStatus]
@@ -131,7 +130,7 @@ export const EnquiryOverallStatus = {
   PARTIALLY_QUOTED: 'PARTIALLY_QUOTED',
   PARTIALLY_FINALISED: 'PARTIALLY_FINALISED',
   FULLY_FINALISED: 'FULLY_FINALISED',
-  CLOSED: 'CLOSED'
+  LOST: 'LOST'
 } as const
 
 export type EnquiryOverallStatus = (typeof EnquiryOverallStatus)[keyof typeof EnquiryOverallStatus]
@@ -190,31 +189,12 @@ export type CraneApprovalStatus = (typeof CraneApprovalStatus)[keyof typeof Cran
 
 export const RfqStatus = {
   DRAFT: 'DRAFT',
-  AWAITING_QUOTES: 'AWAITING_QUOTES',
-  QUOTES_RECEIVED: 'QUOTES_RECEIVED',
-  FINALISED: 'FINALISED',
+  OPEN: 'OPEN',
+  AWARDED: 'AWARDED',
   CANCELLED: 'CANCELLED'
 } as const
 
 export type RfqStatus = (typeof RfqStatus)[keyof typeof RfqStatus]
-
-
-export const RfqRollupStatus = {
-  AWAITING_QUOTES: 'AWAITING_QUOTES',
-  QUOTES_RECEIVED: 'QUOTES_RECEIVED'
-} as const
-
-export type RfqRollupStatus = (typeof RfqRollupStatus)[keyof typeof RfqRollupStatus]
-
-
-export const ResponseStatus = {
-  PENDING: 'PENDING',
-  QUOTED: 'QUOTED',
-  EXPIRED: 'EXPIRED',
-  CLOSED: 'CLOSED'
-} as const
-
-export type ResponseStatus = (typeof ResponseStatus)[keyof typeof ResponseStatus]
 
 
 export const RateBasis = {
@@ -232,14 +212,6 @@ export const TaxBasisOfQuotation = {
 } as const
 
 export type TaxBasisOfQuotation = (typeof TaxBasisOfQuotation)[keyof typeof TaxBasisOfQuotation]
-
-
-export const CapacityRule = {
-  AT_LEAST: 'AT_LEAST',
-  EXACT: 'EXACT'
-} as const
-
-export type CapacityRule = (typeof CapacityRule)[keyof typeof CapacityRule]
 
 
 export const DurationUnit = {
@@ -264,43 +236,40 @@ export const QuoteSource = {
   PORTAL: 'PORTAL',
   EMAIL: 'EMAIL',
   WHATSAPP: 'WHATSAPP',
-  MANUAL: 'MANUAL',
-  NEGOTIATED: 'NEGOTIATED'
+  MANUAL: 'MANUAL'
 } as const
 
 export type QuoteSource = (typeof QuoteSource)[keyof typeof QuoteSource]
 
 
-export const NegotiationStatus = {
-  AWAITING_VENDOR: 'AWAITING_VENDOR',
-  AWAITING_SML: 'AWAITING_SML',
-  AGREED: 'AGREED',
-  DECLINED: 'DECLINED',
-  EXPIRED: 'EXPIRED',
-  CANCELLED: 'CANCELLED'
+export const ThreadStatus = {
+  WAITING_FOR_VENDOR: 'WAITING_FOR_VENDOR',
+  WAITING_FOR_SML: 'WAITING_FOR_SML',
+  VENDOR_ACCEPTED: 'VENDOR_ACCEPTED',
+  AWARDED: 'AWARDED',
+  CLOSED: 'CLOSED'
 } as const
 
-export type NegotiationStatus = (typeof NegotiationStatus)[keyof typeof NegotiationStatus]
+export type ThreadStatus = (typeof ThreadStatus)[keyof typeof ThreadStatus]
 
 
-export const NegotiationParty = {
-  SML: 'SML',
-  VENDOR: 'VENDOR'
+export const ThreadClosedReason = {
+  WITHDRAWN_BY_VENDOR: 'WITHDRAWN_BY_VENDOR',
+  DECLINED_BY_VENDOR: 'DECLINED_BY_VENDOR',
+  REJECTED_BY_SML: 'REJECTED_BY_SML',
+  OTHER_VENDOR_AWARDED: 'OTHER_VENDOR_AWARDED',
+  RFQ_CANCELLED: 'RFQ_CANCELLED'
 } as const
 
-export type NegotiationParty = (typeof NegotiationParty)[keyof typeof NegotiationParty]
+export type ThreadClosedReason = (typeof ThreadClosedReason)[keyof typeof ThreadClosedReason]
 
 
-export const RoundOutcome = {
-  OPEN: 'OPEN',
-  ACCEPTED: 'ACCEPTED',
-  COUNTERED: 'COUNTERED',
-  DECLINED: 'DECLINED',
-  EXPIRED: 'EXPIRED',
-  CANCELLED: 'CANCELLED'
+export const OfferParty = {
+  VENDOR: 'VENDOR',
+  SML: 'SML'
 } as const
 
-export type RoundOutcome = (typeof RoundOutcome)[keyof typeof RoundOutcome]
+export type OfferParty = (typeof OfferParty)[keyof typeof OfferParty]
 
 
 export const MessageChannel = {

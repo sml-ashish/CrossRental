@@ -756,10 +756,10 @@ describe("the candidate picker", () => {
   });
 
   it("skips the date checks with a notice when the start date is TBC (brief C3)", async () => {
-    // Engaged and not free until after the provisional start date.
+    // Reserved and not free until after the provisional start date.
     await appPrisma.crane.update({
       where: { id: ctx.a.craneId },
-      data: { currentStatus: "ENGAGED", availableFrom: inDays(60) },
+      data: { currentStatus: "RESERVED", availableFrom: inDays(60) },
     });
 
     const strict = await createRfq();
@@ -814,11 +814,11 @@ describe("the candidate picker", () => {
     }
   });
 
-  it("includes an Engaged crane that is free by the required start date", async () => {
+  it("includes an Reserved crane that is free by the required start date", async () => {
     const rfq = await createRfq({ requiredStartDate: inDays(30).toISOString() });
     await appPrisma.crane.update({
       where: { id: ctx.b.craneId },
-      data: { currentStatus: "ENGAGED", availableFrom: inDays(10) },
+      data: { currentStatus: "RESERVED", availableFrom: inDays(10) },
     });
 
     const res = await call(app, "GET", `/api/rfqs/${rfq.id}/candidates`, {
@@ -828,11 +828,11 @@ describe("the candidate picker", () => {
       (g: { vendorId: string }) => g.vendorId === ctx.b.vendorId,
     );
     expect(group).toBeDefined();
-    expect(group.cranes[0].currentStatus).toBe("ENGAGED");
+    expect(group.cranes[0].currentStatus).toBe("RESERVED");
     expect(group.cranes[0].availableInTime).toBe(true);
   });
 
-  it("includes an Engaged crane freeing on exactly the required start date", async () => {
+  it("includes an Reserved crane freeing on exactly the required start date", async () => {
     // The boundary the two anchors have to agree on. A `date` input sends a
     // calendar day and the fleet stores one, so if the browser sent the required
     // start as local midnight instead of UTC midnight, everywhere east of UTC the
@@ -845,7 +845,7 @@ describe("the candidate picker", () => {
     });
     await appPrisma.crane.update({
       where: { id: ctx.b.craneId },
-      data: { currentStatus: "ENGAGED", availableFrom: new Date(`${day}T00:00:00.000Z`) },
+      data: { currentStatus: "RESERVED", availableFrom: new Date(`${day}T00:00:00.000Z`) },
     });
 
     const res = await call(app, "GET", `/api/rfqs/${rfq.id}/candidates`, {
@@ -858,11 +858,11 @@ describe("the candidate picker", () => {
     expect(group.cranes[0].availableInTime).toBe(true);
   });
 
-  it("excludes an Engaged crane whose release date is after the start date", async () => {
+  it("excludes an Reserved crane whose release date is after the start date", async () => {
     const rfq = await createRfq({ requiredStartDate: inDays(5).toISOString() });
     await appPrisma.crane.update({
       where: { id: ctx.b.craneId },
-      data: { currentStatus: "ENGAGED", availableFrom: inDays(20) },
+      data: { currentStatus: "RESERVED", availableFrom: inDays(20) },
     });
 
     const res = await call(app, "GET", `/api/rfqs/${rfq.id}/candidates`, {
@@ -872,11 +872,11 @@ describe("the candidate picker", () => {
     expect(vendorIds).not.toContain(ctx.b.vendorId);
   });
 
-  it("excludes an Engaged crane with no release date, since nobody knows when it frees up", async () => {
+  it("excludes an Reserved crane with no release date, since nobody knows when it frees up", async () => {
     const rfq = await createRfq();
     await appPrisma.crane.update({
       where: { id: ctx.b.craneId },
-      data: { currentStatus: "ENGAGED", availableFrom: null },
+      data: { currentStatus: "RESERVED", availableFrom: null },
     });
 
     const res = await call(app, "GET", `/api/rfqs/${rfq.id}/candidates`, {

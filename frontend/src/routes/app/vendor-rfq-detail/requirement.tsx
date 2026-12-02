@@ -29,7 +29,7 @@ function machineMeasureRows(rfq: VendorRfqDetail["rfq"]): Array<[string, string]
 }
 
 function requirementTitle(rfq: VendorRfqDetail["rfq"]): string {
-  return `${rfq.capacityT} t${rfq.capacityRule === "EXACT" ? "" : "+"} ${rfq.craneTypeName}${
+  return `${rfq.capacityT} t ${rfq.craneTypeName}${
     rfq.quantity > 1 ? ` × ${rfq.quantity}` : ""
   }`;
 }
@@ -73,7 +73,7 @@ export function RequirementFull({
             {requirementTitle(rfq)}
           </p>
           <p className="mt-1 text-[13px] text-slate-500">
-            Capacity {rfq.capacityRule === "EXACT" ? "exactly" : "at least"} {rfq.capacityT} t ·{" "}
+            Required capacity {rfq.capacityT} t ·{" "}
             {rfq.quantity === 1 ? "one crane" : `${rfq.quantity} cranes`}
           </p>
         </div>

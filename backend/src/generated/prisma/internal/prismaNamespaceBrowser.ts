@@ -68,8 +68,7 @@ export const ModelName = {
   RfqVendorRecipient: 'RfqVendorRecipient',
   Quotation: 'Quotation',
   QuotationAttachment: 'QuotationAttachment',
-  QuotationNegotiation: 'QuotationNegotiation',
-  NegotiationRound: 'NegotiationRound',
+  QuoteThread: 'QuoteThread',
   Enquiry: 'Enquiry',
   EnquiryLineItem: 'EnquiryLineItem',
   EnquirySequence: 'EnquirySequence',
@@ -325,6 +324,7 @@ export const CraneScalarFieldEnum = {
   geocodedBy: 'geocodedBy',
   geocodedAt: 'geocodedAt',
   availableFrom: 'availableFrom',
+  isDeployed: 'isDeployed',
   expectedReadyDate: 'expectedReadyDate',
   updatedOnBehalf: 'updatedOnBehalf',
   loadChartFileRef: 'loadChartFileRef',
@@ -352,10 +352,10 @@ export const RfqScalarFieldEnum = {
   craneType: 'craneType',
   capacityT: 'capacityT',
   quantity: 'quantity',
-  capacityRule: 'capacityRule',
   capacityNote: 'capacityNote',
   applicationDescription: 'applicationDescription',
   loadDescription: 'loadDescription',
+  includedLineFields: 'includedLineFields',
   mainBoomM: 'mainBoomM',
   jibLengthM: 'jibLengthM',
   liftLoadT: 'liftLoadT',
@@ -394,9 +394,7 @@ export const RfqScalarFieldEnum = {
   smlContactName: 'smlContactName',
   smlContactMobile: 'smlContactMobile',
   smlContactEmail: 'smlContactEmail',
-  submissionDeadline: 'submissionDeadline',
   status: 'status',
-  rollupStatus: 'rollupStatus',
   cancelledAt: 'cancelledAt',
   cancelReason: 'cancelReason',
   enquiryLineId: 'enquiryLineId',
@@ -452,10 +450,6 @@ export const RfqVendorRecipientScalarFieldEnum = {
   emails: 'emails',
   whatsappPhones: 'whatsappPhones',
   firstViewedAt: 'firstViewedAt',
-  responseStatus: 'responseStatus',
-  respondedAt: 'respondedAt',
-  reminderCount: 'reminderCount',
-  lastReminderAt: 'lastReminderAt',
   candidateSnapshot: 'candidateSnapshot',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -469,6 +463,7 @@ export const QuotationScalarFieldEnum = {
   rfqId: 'rfqId',
   vendorId: 'vendorId',
   craneId: 'craneId',
+  threadId: 'threadId',
   version: 'version',
   isLatest: 'isLatest',
   rentalRate: 'rentalRate',
@@ -484,6 +479,10 @@ export const QuotationScalarFieldEnum = {
   acceptsCommercialTerms: 'acceptsCommercialTerms',
   deviationText: 'deviationText',
   remarks: 'remarks',
+  message: 'message',
+  offeredBy: 'offeredBy',
+  onBehalfOfVendor: 'onBehalfOfVendor',
+  channel: 'channel',
   warnings: 'warnings',
   submittedAt: 'submittedAt',
   source: 'source',
@@ -495,7 +494,6 @@ export const QuotationScalarFieldEnum = {
   statusReasonText: 'statusReasonText',
   statusChangedAt: 'statusChangedAt',
   statusChangedById: 'statusChangedById',
-  negotiationId: 'negotiationId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -517,56 +515,20 @@ export const QuotationAttachmentScalarFieldEnum = {
 export type QuotationAttachmentScalarFieldEnum = (typeof QuotationAttachmentScalarFieldEnum)[keyof typeof QuotationAttachmentScalarFieldEnum]
 
 
-export const QuotationNegotiationScalarFieldEnum = {
+export const QuoteThreadScalarFieldEnum = {
   id: 'id',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
   craneId: 'craneId',
-  baseQuotationId: 'baseQuotationId',
-  agreedQuotationId: 'agreedQuotationId',
   status: 'status',
-  currentRound: 'currentRound',
-  maxRounds: 'maxRounds',
-  version: 'version',
   closedReason: 'closedReason',
   closedAt: 'closedAt',
+  version: 'version',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
-export type QuotationNegotiationScalarFieldEnum = (typeof QuotationNegotiationScalarFieldEnum)[keyof typeof QuotationNegotiationScalarFieldEnum]
-
-
-export const NegotiationRoundScalarFieldEnum = {
-  id: 'id',
-  negotiationId: 'negotiationId',
-  roundNumber: 'roundNumber',
-  offeredBy: 'offeredBy',
-  offeredByUserId: 'offeredByUserId',
-  onBehalfOfVendor: 'onBehalfOfVendor',
-  channel: 'channel',
-  rentalRate: 'rentalRate',
-  rateBasis: 'rateBasis',
-  mobilisationCharges: 'mobilisationCharges',
-  demobilisationCharges: 'demobilisationCharges',
-  taxBasis: 'taxBasis',
-  validityDate: 'validityDate',
-  availableFrom: 'availableFrom',
-  availabilityConfirmed: 'availabilityConfirmed',
-  deviationText: 'deviationText',
-  message: 'message',
-  totalQuotedValue: 'totalQuotedValue',
-  calculationNote: 'calculationNote',
-  warnings: 'warnings',
-  warningsAcknowledged: 'warningsAcknowledged',
-  isFinal: 'isFinal',
-  respondBy: 'respondBy',
-  outcome: 'outcome',
-  respondedAt: 'respondedAt',
-  createdAt: 'createdAt'
-} as const
-
-export type NegotiationRoundScalarFieldEnum = (typeof NegotiationRoundScalarFieldEnum)[keyof typeof NegotiationRoundScalarFieldEnum]
+export type QuoteThreadScalarFieldEnum = (typeof QuoteThreadScalarFieldEnum)[keyof typeof QuoteThreadScalarFieldEnum]
 
 
 export const EnquiryScalarFieldEnum = {

@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { BadgeTone } from "@/components/ui/badge";
 
 /**
  * P6 validation queue client.
@@ -8,6 +9,20 @@ import { api } from "@/lib/api";
  * linked, so this screen never re-implements matching or pricing.
  */
 export type InboundReplyStatus = "PENDING" | "CONVERTED" | "DISMISSED";
+
+/** The only words a reply status is ever shown with. */
+export const REPLY_STATUS_LABELS: Record<InboundReplyStatus, string> = {
+  PENDING: "Pending",
+  CONVERTED: "Converted",
+  DISMISSED: "Dismissed",
+};
+
+export const REPLY_STATUS_TONES: Record<InboundReplyStatus, BadgeTone> = {
+  PENDING: "amber",
+  CONVERTED: "neutral",
+  DISMISSED: "neutral",
+};
+
 export type ReplyChannel = "EMAIL" | "WHATSAPP";
 export type ReplyRateBasis = "PER_DAY" | "PER_MONTH" | "LUMP_SUM";
 

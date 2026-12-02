@@ -245,8 +245,8 @@ describe("manual vendor discovery (P4, BPD 6.8)", () => {
       (await search("capacityT=250&capacityRule=EXACT", ctx.salesToken)).body.totalMatched,
     ).toBe(2);
 
-    // Availability: nothing is Engaged.
-    expect((await search("availability=ENGAGED", ctx.salesToken)).body.totalMatched).toBe(0);
+    // Availability: nothing is Reserved.
+    expect((await search("availability=RESERVED", ctx.salesToken)).body.totalMatched).toBe(0);
     expect((await search("availability=AVAILABLE", ctx.salesToken)).body.totalMatched).toBe(2);
 
     // Company size and fleet size narrow to vendor A.
@@ -280,17 +280,17 @@ describe("manual vendor discovery (P4, BPD 6.8)", () => {
     // Both fixtures are Available and unbooked, so both serve the window.
     expect((await search(query, ctx.salesToken)).body.totalMatched).toBe(2);
 
-    // Engaged until after the window opens: cannot serve it.
+    // Reserved until after the window opens: cannot serve it.
     await appPrisma.crane.update({
       where: { id: ctx.a.craneId },
-      data: { currentStatus: "ENGAGED", availableFrom: inDays(8) },
+      data: { currentStatus: "RESERVED", availableFrom: inDays(8) },
     });
     const late = await search(query, ctx.salesToken);
     expect(late.status, JSON.stringify(late.body)).toBe(200);
     expect(late.body.totalMatched).toBe(1);
     expect(late.body.groups[0].vendorName).toBe("Isolation Vendor B");
 
-    // Engaged but free before the window opens: admitted.
+    // Reserved but free before the window opens: admitted.
     await appPrisma.crane.update({
       where: { id: ctx.a.craneId },
       data: { availableFrom: inDays(1) },
@@ -410,10 +410,10 @@ describe("manual vendor discovery (P4, BPD 6.8)", () => {
     expect(byVendor.body.totalMatched).toBe(1);
     expect(byVendor.body.calendar.cranes[0].vendorName).toBe("Isolation Vendor A");
 
-    // The hire window narrows it too: a crane engaged past the window is out.
+    // The hire window narrows it too: a crane reserved past the window is out.
     await appPrisma.crane.update({
       where: { id: ctx.a.craneId },
-      data: { currentStatus: "ENGAGED", availableFrom: inDays(8) },
+      data: { currentStatus: "RESERVED", availableFrom: inDays(8) },
     });
     const windowed = await calendar(
       `availableFrom=${dayString(inDays(1))}&availableTo=${dayString(inDays(3))}&from=${from}&to=${to}`,

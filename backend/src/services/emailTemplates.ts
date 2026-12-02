@@ -180,7 +180,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "",
       `RFQ number: {{rfqNumber}}
 Site: {{siteLocation}}, {{siteState}}
-Crane requirement: {{craneType}}, {{capacityRule}}, quantity {{quantity}}
+Crane requirement: {{craneType}}, {{capacityT}} t, quantity {{quantity}}
 Application: {{applicationDescription}}
 Main boom required: {{mainBoomText}}
 Jib length required: {{jibText}}
@@ -195,8 +195,7 @@ Crane age criteria: {{craneAgeCriteria}}
 Support crane: {{supportCrane}}
 Steel mats & ground prep: {{steelMatsGroundPrep}}
 EHS / HR: {{ehsHrRequirements}}
-Insurance: {{insuranceTerms}}
-Quote due by: {{submissionDeadline}}`,
+Insurance: {{insuranceTerms}}`,
       "",
       "Please submit your quotation through the portal along with the load chart for the",
       "crane, as we need to verify its suitability.",
@@ -211,21 +210,6 @@ Quote due by: {{submissionDeadline}}`,
       "1. Your available fleet details with make, model, capacity, YOM, type and current location.",
       "2. Contacts of other agencies or persons who have this equipment in their fleet.",
       ...link("View enquiry and quote", "{{rfqUrl}}"),
-    ),
-  },
-  {
-    key: "rfq_reminder",
-    subject: "[{{rfqNumber}}] Reminder — quote due by {{submissionDeadline}}",
-    bodyHtml: plain(
-      "Reminder: quotation due",
-      "",
-      "Dear Sir,",
-      "",
-      "This is a reminder that our quotation for {{rfqNumber}} is still pending. The",
-      "deadline is {{submissionDeadline}}.",
-      "",
-      "Site: {{siteLocation}}, {{siteState}}",
-      ...link("Submit quotation", "{{rfqUrl}}"),
     ),
   },
   {
@@ -250,8 +234,8 @@ Validity: {{validityDate}}`,
       "",
       "{{calculationNote}}",
       "",
-      "You may revise or withdraw this quotation until the deadline. All versions are kept.",
-      ...link("View quotation", "{{rfqUrl}}"),
+      "You can send a revised offer or withdraw while the crane quote is open. All versions are kept.",
+      ...link("View crane quote", "{{threadUrl}}"),
     ),
   },
   {
@@ -269,60 +253,6 @@ Version: {{version}}`,
       "",
       "{{warningsBlock}}",
       ...link("View RFQ", "{{rfqUrl}}"),
-    ),
-  },
-  {
-    key: "quotation_awarded",
-    subject: "[{{rfqNumber}}] Your quotation has been awarded",
-    bodyHtml: plain(
-      "Quotation awarded",
-      "",
-      "Dear {{vendorName}},",
-      "",
-      "Your quotation for {{rfqNumber}} has been selected. The crane below is now marked",
-      "as booked in the portal.",
-      "",
-      `{{craneLabel}}
-Reserved for: {{periodText}}
-Total quoted value: INR {{totalQuotedValue}}`,
-      "",
-      "{{reasonBlock}}",
-      "",
-      "Our team will contact you regarding mobilisation. Commercial terms remain as quoted.",
-      ...link("View quotation", "{{rfqUrl}}"),
-    ),
-  },
-  {
-    key: "quotation_rejected",
-    subject: "[{{rfqNumber}}] Update on your quotation",
-    bodyHtml: plain(
-      "Quotation rejected",
-      "",
-      "Dear {{vendorName}},",
-      "",
-      "Thank you for quoting for {{rfqNumber}}. This quotation has been rejected on the",
-      "present occasion.",
-      "",
-      "{{reasonBlock}}",
-      "",
-      "We value your continued association and will include your fleet in future enquiries.",
-      ...link("View quotation", "{{rfqUrl}}"),
-    ),
-  },
-  {
-    key: "rfq_deadline_changed",
-    subject: "[{{rfqNumber}}] Deadline {{changeKind}}",
-    bodyHtml: plain(
-      "Deadline {{changeKind}}",
-      "",
-      "Dear Sir,",
-      "",
-      "The submission deadline for {{rfqNumber}} has been {{changeKind}}.",
-      "",
-      "New deadline: {{submissionDeadline}}",
-      "",
-      "{{reasonBlock}}",
-      ...link("View enquiry", "{{rfqUrl}}"),
     ),
   },
   {
@@ -375,97 +305,82 @@ Released by: {{releasedBy}}`,
   },
 ];
 
-// Counter-quote / negotiation (phase 1 + 2)
-const NEGOTIATION_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
+// Quote-thread messages. There are no rounds and no reply-by times: the thread
+// status says whose turn it is, and the link opens the live offer history.
+const THREAD_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
   {
-    key: "negotiation_counter_received",
-    subject: "[{{rfqNumber}}] Counter-offer received — round {{roundNumber}}",
+    key: "thread_counter_to_vendor",
+    subject: "[{{rfqNumber}}] SML sent a revised offer for {{craneLabel}}",
     bodyHtml: plain(
-      "SML sent a counter-offer",
+      "Revised offer received",
       "",
       "Dear {{vendorName}},",
       "",
-      "SML has sent a counter-offer for {{rfqNumber}} ({{craneLabel}}), round",
-      "{{roundNumber}} of {{maxRounds}}.",
+      "SML has sent a revised offer for {{rfqNumber}} ({{craneLabel}}).",
       "",
-      `Total quoted value: INR {{totalQuotedValue}}
-Reply by: {{respondBy}}`,
+      `Total quoted value: INR {{totalQuotedValue}}`,
       "",
-      "Sign in to the portal to accept, counter or decline. Please reply before the time above.",
-      ...link("View offer", "{{rfqUrl}}"),
+      "{{messageBlock}}",
+      "",
+      "Sign in to accept, counter or decline this offer. Every version stays on this crane quote.",
+      ...link("Open crane quote", "{{threadUrl}}"),
     ),
   },
   {
-    key: "negotiation_vendor_countered",
-    subject: "[{{rfqNumber}}] {{vendorName}} countered — round {{roundNumber}}",
+    key: "thread_rejected",
+    subject: "[{{rfqNumber}}] Update on your offer for {{craneLabel}}",
     bodyHtml: plain(
-      "Vendor countered your offer",
+      "Offer not taken forward",
       "",
-      "Hello,",
+      "Dear {{vendorName}},",
       "",
-      "{{vendorName}} has sent a counter for {{rfqNumber}} ({{craneLabel}}), round",
-      "{{roundNumber}} of {{maxRounds}}.",
+      "Thank you for quoting for {{rfqNumber}}. The offer for {{craneLabel}} has not been",
+      "taken forward on this occasion.",
       "",
-      `Total quoted value: INR {{totalQuotedValue}}
-Reply by: {{respondBy}}`,
+      "{{reasonBlock}}",
       "",
-      "Open the RFQ to accept, counter or reject before the reply time.",
-      ...link("View offer", "{{rfqUrl}}"),
+      "We value your continued association and will include your fleet in future enquiries.",
+      ...link("View crane quote", "{{threadUrl}}"),
     ),
   },
   {
-    key: "negotiation_accepted",
-    subject: "[{{rfqNumber}}] Offer agreed — awaiting award",
+    key: "thread_awarded",
+    subject: "[{{rfqNumber}}] Your offer has been awarded",
     bodyHtml: plain(
-      "Offer agreed",
+      "Offer awarded",
       "",
-      "Hello,",
+      "Dear {{vendorName}},",
       "",
-      "An offer for {{rfqNumber}} has been agreed with {{vendorName}} at INR",
-      "{{totalQuotedValue}}.",
+      "Your offer for {{rfqNumber}} has been selected. The crane below is now reserved.",
       "",
-      "{{nextStep}}",
+      `Crane: {{craneLabel}}
+Reserved for: {{periodText}}
+Total quoted value: INR {{totalQuotedValue}}`,
       "",
-      "Open the RFQ to review and confirm the award.",
-      ...link("View offer", "{{rfqUrl}}"),
+      "{{reasonBlock}}",
+      "",
+      "Our team will contact you regarding mobilisation. Commercial terms remain as quoted.",
+      ...link("View crane quote", "{{threadUrl}}"),
     ),
   },
   {
-    key: "negotiation_declined",
-    subject: "[{{rfqNumber}}] Negotiation closed",
+    key: "thread_closed",
+    subject: "[{{rfqNumber}}] Crane quote closed for {{craneLabel}}",
     bodyHtml: plain(
-      "Negotiation closed",
+      "Crane quote closed",
       "",
-      "Hello,",
+      "Dear {{vendorName}},",
       "",
-      "The negotiation for {{rfqNumber}} with {{vendorName}} has been closed.",
-      "{{actor}} ended the thread.",
+      "The crane quote for {{rfqNumber}} ({{craneLabel}}) is now closed.",
       "",
-      "Reason: {{reason}}",
+      "{{reasonBlock}}",
       "",
-      "The vendor's standing quotation is still available and can be awarded.",
-      ...link("View enquiry", "{{rfqUrl}}"),
-    ),
-  },
-  {
-    key: "negotiation_reminder",
-    subject: "[{{rfqNumber}}] Offer awaiting your reply",
-    bodyHtml: plain(
-      "Counter-offer awaiting your reply",
-      "",
-      "Hello,",
-      "",
-      "A counter-offer for {{rfqNumber}} is still awaiting your reply.",
-      "",
-      `Total quoted value: INR {{totalQuotedValue}}
-Reply by: {{respondBy}}`,
-      "",
-      "If it is not answered before the time above, the offer expires.",
-      ...link("View offer", "{{rfqUrl}}"),
+      "The full offer history remains available in the portal.",
+      ...link("View crane quote", "{{threadUrl}}"),
     ),
   },
 ];
 
-DEFAULT_EMAIL_TEMPLATES.push(...NEGOTIATION_EMAIL_TEMPLATES);
+DEFAULT_EMAIL_TEMPLATES.push(...THREAD_EMAIL_TEMPLATES);
 
 export const EMAIL_TEMPLATE_KEYS = DEFAULT_EMAIL_TEMPLATES.map((t) => t.key);

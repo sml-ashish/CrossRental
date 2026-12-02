@@ -75,7 +75,7 @@ function badgeFor(row: ChartRow, hasChart: boolean): { tone: BadgeTone; label: s
         }
         return { tone: "neutral", label: "Unmatched" };
       }
-      if (!row.selected) return { tone: "neutral", label: "Not selected" };
+      if (!row.selected) return { tone: "neutral", label: "Excluded" };
       return hasChart
         ? { tone: "amber", label: "Will replace" }
         : { tone: "emerald", label: "Ready" };
@@ -448,7 +448,7 @@ export function BulkLoadCharts({
                 >
                   {failedCount > 0 || skippedCount > 0
                     ? `${failedCount} failed, ${skippedCount} skipped. Fix those rows and add the files again.`
-                    : "Every selected chart was attached to its crane."}
+                    : "Every chart marked for upload was attached to its crane."}
                 </Alert>
               ) : null}
 
@@ -543,8 +543,8 @@ export function BulkLoadCharts({
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
               <p className="text-xs text-slate-500">
                 {selected.length > 0
-                  ? `${selected.length} chart${selected.length === 1 ? "" : "s"} selected`
-                  : "No charts selected"}
+                  ? `${selected.length} chart${selected.length === 1 ? "" : "s"} marked`
+                  : "No charts marked"}
                 {uploading ? ` · ${done.length} finished` : ""}
               </p>
               <div className="flex items-center gap-2">

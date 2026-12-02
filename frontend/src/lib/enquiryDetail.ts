@@ -8,7 +8,7 @@ import {
   type EnquiryLineStatus,
 } from "@/lib/enquiries";
 import type { HistoryEntry } from "@/lib/enquiryHistory";
-import type { RfqListRow } from "@/lib/rfqs";
+import { RFQ_STATUS_LABELS, type RfqListRow } from "@/lib/rfqs";
 import { cityOf, titleCase } from "@/lib/format";
 
 /**
@@ -68,7 +68,7 @@ export function formatLongDate(iso: string | null | undefined): string {
   return day ? longDate.format(new Date(`${day}T00:00:00.000Z`)) : "—";
 }
 
-/** "12 Nov" — activity and deadline copy. */
+/** "12 Nov" — activity and start-date copy. */
 export function formatShortDate(iso: string | null | undefined): string {
   const day = dayOf(iso);
   return day ? shortDate.format(new Date(`${day}T00:00:00.000Z`)) : "—";
@@ -324,8 +324,7 @@ export function enquiryOverview(
   );
   const allRfqs = [...summaries.values()].flatMap((summary) => summary.rows);
   const sentRfqs = allRfqs.filter(
-    (row) =>
-      row.status === "AWAITING_QUOTES" || row.status === "QUOTES_RECEIVED",
+    (row) => row.status === "OPEN" || row.status === "AWARDED",
   );
 
   const byStatus = Object.fromEntries(
@@ -349,7 +348,7 @@ export function enquiryOverview(
 
     activeLines += 1;
     const summary = summaries.get(line.id);
-    if (!summary?.rows.length && !line.rfqId) needRfq += 1;
+    if (!lineRfqFacts(line, summary).hasRfq) needRfq += 1;
     quotesReceived += Math.max(line.quoteCount ?? 0, summary?.quotes ?? 0);
 
     if (status !== "Booked") {
@@ -398,14 +397,11 @@ export interface LineFacts {
   rfqNumber: string | null;
   activeRfq: RfqListRow | null;
   rfqCount: number;
-  /** A sent RFQ whose deadline has passed with nothing back. */
-  expired: boolean;
 }
 
 export function lineRfqFacts(
   line: EnquiryLine,
   summary: LineRfqSummary | null | undefined,
-  now: Date = new Date(),
 ): LineFacts {
   const active = summary?.active ?? null;
   const hasSummary = Boolean(summary && summary.rows.length > 0);
@@ -421,14 +417,6 @@ export function lineRfqFacts(
       : null
     : (line.rfqNumber ?? null);
   const quotes = Math.max(line.quoteCount ?? 0, summary?.quotes ?? 0);
-  const deadline = active?.submissionDeadline ?? null;
-  const expired = Boolean(
-    active &&
-      active.status === "AWAITING_QUOTES" &&
-      deadline &&
-      Date.parse(deadline) < now.getTime() &&
-      quotes === 0,
-  );
   return {
     quotes,
     hasRfq: Boolean(rfqId),
@@ -436,33 +424,11 @@ export function lineRfqFacts(
     rfqNumber,
     activeRfq: activeIsLive ? active : null,
     rfqCount: summary?.rows.length ?? (line.rfqId ? 1 : 0),
-    expired,
   };
 }
 
 export function rfqStatusWord(row: RfqListRow): string {
-  switch (row.status) {
-    case "DRAFT":
-      return "draft";
-    case "CANCELLED":
-      return "cancelled";
-    case "FINALISED":
-      return "finalised";
-    case "QUOTES_RECEIVED":
-      return "quotes received";
-    default:
-      return "awaiting quotes";
-  }
-}
-
-/** "deadline in 3 days" / "deadline today" / "deadline passed". */
-export function deadlineText(deadline: string | null, now: Date = new Date()): string | null {
-  if (!deadline) return null;
-  const days = Math.ceil((Date.parse(deadline) - now.getTime()) / DAY_MS);
-  if (days < 0) return "deadline passed";
-  if (days === 0) return "deadline today";
-  if (days === 1) return "deadline tomorrow";
-  return `deadline in ${days} days`;
+  return (RFQ_STATUS_LABELS[row.status] ?? row.status).toLowerCase();
 }
 
 export interface RfqSentence {
@@ -475,10 +441,7 @@ export interface RfqSentence {
 }
 
 /** The "what is going on" sentence under the stepper. */
-export function rfqSentence(
-  facts: LineFacts,
-  now: Date = new Date(),
-): RfqSentence | null {
+export function rfqSentence(facts: LineFacts): RfqSentence | null {
   if (!facts.rfqId) return null;
   const active = facts.activeRfq;
   if (!active) {
@@ -496,15 +459,7 @@ export function rfqSentence(
   if (vendors > 0) parts.push(`${vendors} ${plural(vendors, "vendor")}`);
   if (vendors > 0) parts.push(`${replied} replied`);
   if (active.status === "DRAFT") parts.push("not sent yet");
-  else if (
-    active.status === "AWAITING_QUOTES" ||
-    active.status === "QUOTES_RECEIVED"
-  ) {
-    const deadline = deadlineText(active.submissionDeadline, now);
-    if (deadline) parts.push(deadline);
-  } else if (active.status === "FINALISED") {
-    parts.push("finalised");
-  }
+  else if (active.status === "OPEN") parts.push(`${active.pendingCount} awaiting a reply`);
   return {
     rfqId: active.id,
     number: active.rfqNumber,
@@ -537,7 +492,7 @@ export interface LineActions {
  *
  * Once an RFQ exists, the line's only action is to open it. Comparison lives
  * inside the RFQ, where the terms and counter-offers can be read together, so
- * the enquiry never offers a competing "Compare quotes" shortcut.
+ * the enquiry never offers a competing quote-comparison shortcut.
  */
 export function lineActions(line: EnquiryLine, facts: LineFacts): LineActions {
   if (lineStatusOf(line) === "Cancelled") {
@@ -727,13 +682,13 @@ export function mapActivity(
           break;
         }
         case "remind":
-          text = `Reminder sent for ${number ?? "the RFQ"}`;
+          text = `Follow-up recorded for ${number ?? "the RFQ"}`;
           break;
         case "cancel":
           text = `${number ?? "RFQ"} cancelled`;
           break;
         case "extend_deadline":
-          text = `${number ?? "RFQ"} deadline extended`;
+          text = `${number ?? "RFQ"} updated`;
           break;
         case "award":
           text = `Quote awarded on ${number ?? "an RFQ"}`;

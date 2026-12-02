@@ -145,6 +145,13 @@ export const cancelLine = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+/** Explicitly lose an enquiry and end everything sourced from it. */
+export const markLost = asyncHandler(async (req: Request, res: Response) => {
+  res.json({
+    result: await enquiries.markEnquiryLost(param(req, "enquiryId"), req.body, actorOf(req)),
+  });
+});
+
 /** The manual internal availability check (P1 section 5). */
 export const internalCheck = asyncHandler(async (req: Request, res: Response) => {
   res.json({

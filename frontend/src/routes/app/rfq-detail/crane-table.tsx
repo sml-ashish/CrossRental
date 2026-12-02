@@ -2,7 +2,12 @@ import { Check, Clock, FileText, MapPin, MapPinOff, TriangleAlert } from "lucide
 import { cn } from "@/lib/cn";
 import type { CandidateCrane } from "@/lib/rfqs";
 import { craneAvailability } from "./crane-cells";
-import { shortDistance, type CraneRow } from "./picker-model";
+import {
+  isCraneAlreadySent,
+  PICKER_COPY,
+  shortDistance,
+  type CraneRow,
+} from "./picker-model";
 
 /** "exact", "+50 t", "50 t short" — measured against the RFQ. */
 function capacityVerdict(crane: CandidateCrane, requiredT: number): string {
@@ -59,7 +64,8 @@ function Badge({
  * The details are spread across the full width of the card in fixed columns
  * (crane, capacity, boom & jib, location, availability) so the eye scans down
  * a column to compare cranes. Ticking a card tags *that crane* to the RFQ; two
- * cranes from the same vendor are independent.
+ * cranes from the same vendor are independent. A crane already tagged to this
+ * RFQ is shown as already sent and cannot be selected again.
  */
 export function TopCranesTable({
   rows,
@@ -68,7 +74,7 @@ export function TopCranesTable({
   startLabel,
   showDistance,
   selectedCranes,
-  alreadySent,
+  sentCranes,
   contacted,
   onToggleCrane,
 }: {
@@ -78,8 +84,8 @@ export function TopCranesTable({
   startLabel: string;
   showDistance: boolean;
   selectedCranes: string[];
-  /** Vendors that already hold this RFQ; their cranes cannot be ticked. */
-  alreadySent: string[];
+  /** Cranes already tagged on this RFQ; shown as a note, never a block. */
+  sentCranes: Set<string>;
   /** Vendors already sent another RFQ for this enquiry line, by vendor id. */
   contacted: Set<string>;
   onToggleCrane: (craneId: string, vendorId: string) => void;
@@ -87,10 +93,10 @@ export function TopCranesTable({
   return (
     <ul className="space-y-2">
       {rows.map(({ crane, group }, index) => {
-        const already = alreadySent.includes(group.vendorId);
+        const already = isCraneAlreadySent(sentCranes, crane.craneId);
         const picked = selectedCranes.includes(crane.craneId);
         const availability = craneAvailability(crane, startDateTbc, startLabel);
-        const name = `${crane.make} ${crane.model}`;
+        const label = crane.serialRegistrationNo;
         const specs = specList(crane);
         const distance = showDistance ? shortDistance(crane.distanceKm, crane.distanceApproximate) : null;
         const hasDistance = distance !== null && distance !== "—";
@@ -104,13 +110,14 @@ export function TopCranesTable({
                   : "border-ink-800 hover:border-ink-700 hover:bg-ink-850",
                 already && "cursor-not-allowed opacity-55 hover:bg-ink-900",
               )}
+              title={already ? PICKER_COPY.blockedAlreadySent : undefined}
             >
               <input
                 type="checkbox"
                 checked={picked}
-                disabled={already}
+                aria-disabled={already}
                 onChange={() => onToggleCrane(crane.craneId, group.vendorId)}
-                aria-label={`${picked ? "Deselect" : "Select"} ${name} from ${group.vendorName}`}
+                aria-label={`${picked ? PICKER_COPY.deselect : PICKER_COPY.select} ${label} ${PICKER_COPY.fromVendor} ${group.vendorName}`}
                 className="sr-only"
               />
               <span
@@ -133,7 +140,7 @@ export function TopCranesTable({
                 {/* 1 · Crane */}
                 <div className="col-span-2 min-w-0 lg:col-span-1">
                   <div className="flex min-w-0 items-center gap-2">
-                    <p className="truncate text-[16px] font-semibold text-slate-900">{name}</p>
+                    <p className="truncate text-[16px] font-semibold text-slate-900">{label}</p>
                     <span className="shrink-0 rounded-md bg-ink-800 px-1.5 py-0.5 text-[13px] font-medium text-slate-600">
                       {crane.typeOfCraneName}
                     </span>
@@ -144,9 +151,9 @@ export function TopCranesTable({
                     {crane.ownershipType === "SML" ? " · SML-owned" : ""}
                   </p>
                   {already ? (
-                    <p className="text-[13px] text-slate-500">Already sent</p>
+                    <p className="text-[13px] text-slate-500">{PICKER_COPY.alreadySent}</p>
                   ) : contacted.has(group.vendorId) ? (
-                    <p className="text-[13px] text-amber-600">Sent for this line before</p>
+                    <p className="text-[13px] text-amber-600">{PICKER_COPY.sentForThisLine}</p>
                   ) : null}
                 </div>
 

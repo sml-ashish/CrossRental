@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { DurationUnit, EnquiryOverallStatus } from "../generated/prisma/client";
-import { submissionDeadlineField } from "./rfqFields";
 
 /**
  * Enquiry intake fields. The enquiry captures the crane requirement, the site
@@ -117,6 +116,13 @@ export const cancelLineSchema = z.object({
 
 export type CancelLineInput = z.infer<typeof cancelLineSchema>;
 
+/** A whole enquiry can be lost explicitly; the reason is mandatory and audited. */
+export const markEnquiryLostSchema = z.object({
+  reason: trimmed(500).min(3, "Give a reason for marking the enquiry lost"),
+});
+
+export type MarkEnquiryLostInput = z.infer<typeof markEnquiryLostSchema>;
+
 /**
  * Recording the internal availability check. There is no SML fleet in this
  * platform, so this is a manual CR outcome: either the requirement will be met
@@ -166,7 +172,7 @@ export type RfqLineFieldKey = (typeof RFQ_LINE_FIELD_KEYS)[number];
 
 /**
  * Raising an RFQ from a line. Everything else is prefilled from the line and
- * the enquiry city/state, so only the deadline is required.
+ * the enquiry city/state; the quote threads are created when it is dispatched.
  *
  * `includeFields` is the sales user's field picker. When it is omitted the
  * service copies every vendor-safe line field, which keeps older callers (and
@@ -174,7 +180,6 @@ export type RfqLineFieldKey = (typeof RFQ_LINE_FIELD_KEYS)[number];
  * the named fields are copied; everything else stays null/absent on the RFQ.
  */
 export const rfqFromLineSchema = z.object({
-  submissionDeadline: submissionDeadlineField,
   includeFields: z.array(z.enum(RFQ_LINE_FIELD_KEYS)).optional(),
   /** Optional sales remark. Lands in the RFQ's vendor-visible notes. */
   remark: optionalText(1000),
@@ -189,7 +194,7 @@ export const listEnquiriesQuerySchema = z.object({
       EnquiryOverallStatus.PARTIALLY_QUOTED,
       EnquiryOverallStatus.PARTIALLY_FINALISED,
       EnquiryOverallStatus.FULLY_FINALISED,
-      EnquiryOverallStatus.CLOSED,
+      EnquiryOverallStatus.LOST,
     ])
     .optional(),
   search: trimmed(120).optional(),
@@ -198,7 +203,7 @@ export const listEnquiriesQuerySchema = z.object({
   to: dateField.optional(),
   /**
    * The list screen's order. `newest` is the default; `startDate` puts the
-   * enquiries whose unsourced work begins soonest first; `progress` shows the
+   * enquiries whose listed start date is soonest first; `progress` shows the
    * least-sourced first, which is where attention is needed.
    */
   sort: z.enum(["newest", "startDate", "progress"]).optional(),
@@ -206,9 +211,17 @@ export const listEnquiriesQuerySchema = z.object({
 
 export type ListEnquiriesQuery = z.infer<typeof listEnquiriesQuerySchema>;
 
-/** The RFQ line picker: open lines that can carry a new RFQ. */
+/**
+ * The line picker has two audiences:
+ *
+ * - `raise` (default): lines that can still carry a new RFQ, so one line never
+ *   gets a second invitation.
+ * - `discovery`: every ongoing line, including lines that already carry an RFQ.
+ *   Find cranes must be able to work on partially quoted/finalised enquiries.
+ */
 export const listRaisableLinesQuerySchema = z.object({
   search: trimmed(120).optional(),
+  scope: z.enum(["raise", "discovery"]).default("raise"),
 });
 
 export type ListRaisableLinesQuery = z.infer<typeof listRaisableLinesQuerySchema>;

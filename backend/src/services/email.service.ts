@@ -21,21 +21,16 @@ export type TemplateKey =
   | "fleet_update_reminder"
   | "fleet_updated_on_behalf"
   | "rfq_invitation"
-  | "rfq_reminder"
   | "quotation_receipt"
   | "quotation_received"
-  | "quotation_awarded"
-  | "quotation_rejected"
-  | "rfq_deadline_changed"
   | "reservation_released"
   | "internal_user_created"
   | "internal_alert_digest"
-  // Counter-quote / negotiation (phase 1 + 2)
-  | "negotiation_counter_received"
-  | "negotiation_vendor_countered"
-  | "negotiation_accepted"
-  | "negotiation_declined"
-  | "negotiation_reminder";
+  // Quote threads
+  | "thread_counter_to_vendor"
+  | "thread_rejected"
+  | "thread_awarded"
+  | "thread_closed";
 
 export type TemplateVars = Record<string, string | number | null | undefined | Raw>;
 

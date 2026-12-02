@@ -264,7 +264,7 @@ describe("award (brief 6.7, M7)", () => {
     expect(detail.body.rfq.status).toBe("FINALISED");
 
     // The commitment is a reservation, and the award marks the winning crane
-    // Engaged with its availability date moved to the end of the booking.
+    // Reserved with its availability date moved to the first free day.
     const reservation = await appPrisma.reservation.findFirstOrThrow({
       where: { craneId: ctx.a.craneId, quotationId: quoteA.quotationId },
       select: { type: true, status: true, startDate: true, endDate: true, rfqId: true },
@@ -275,9 +275,9 @@ describe("award (brief 6.7, M7)", () => {
       where: { id: ctx.a.craneId },
       select: { currentStatus: true, availableFrom: true, updatedOnBehalf: true },
     });
-    expect(craneA?.currentStatus).toBe("ENGAGED");
+    expect(craneA?.currentStatus).toBe("RESERVED");
     expect(craneA?.availableFrom?.toISOString()).toBe(
-      reservation.endDate.toISOString(),
+      new Date(reservation.endDate.getTime() + 86_400_000).toISOString(),
     );
     expect(craneA?.updatedOnBehalf).toBe(true);
 
@@ -442,8 +442,16 @@ describe("award (brief 6.7, M7)", () => {
         rfqRow.requiredStartDate.getUTCDate(),
       ),
     );
-    // Four months at the calendar basis is 120 days, the end date included.
-    const end = new Date(start.getTime() + 119 * 86_400_000);
+    // Four actual months from the required start; the last booked day is the
+    // day before the crane becomes free again.
+    const release = new Date(
+      Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 4, 1),
+    );
+    const daysInReleaseMonth = new Date(
+      Date.UTC(release.getUTCFullYear(), release.getUTCMonth() + 1, 0),
+    ).getUTCDate();
+    release.setUTCDate(Math.min(start.getUTCDate(), daysInReleaseMonth));
+    const end = new Date(release.getTime() - 86_400_000);
 
     const reservation = await appPrisma.reservation.findFirstOrThrow({
       where: { rfqId: rfq.id },
@@ -525,24 +533,13 @@ describe("award (brief 6.7, M7)", () => {
     expect(res.body.error).toMatch(/maintenance/i);
   });
 
-  it("requires explicit dates when the RFQ's start date is TBC", async () => {
+  it("refuses to award when the RFQ's start date is TBC", async () => {
     const { rfq, quoteA } = await quotedRfq({ startDateTbc: true });
 
-    const missing = await award(rfq.id, quoteA.quotationId, ctx.adminToken);
-    expect(missing.status).toBe(400);
-    expect(missing.body.error).toMatch(/to be confirmed/i);
-
-    const dated = await award(rfq.id, quoteA.quotationId, ctx.adminToken, {
-      startDate: "2026-03-01",
-      endDate: "2026-03-05",
-    });
-    expect(dated.status).toBe(200);
-
-    const reservation = await appPrisma.reservation.findFirstOrThrow({
-      where: { rfqId: rfq.id },
-    });
-    expect(reservation.startDate.toISOString()).toBe("2026-03-01T00:00:00.000Z");
-    expect(reservation.endDate.toISOString()).toBe("2026-03-05T00:00:00.000Z");
+    const res = await award(rfq.id, quoteA.quotationId, ctx.adminToken);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/to be confirmed/i);
+    expect(await appPrisma.reservation.count({ where: { rfqId: rfq.id } })).toBe(0);
   });
 });
 
@@ -560,9 +557,9 @@ describe("vendor dashboard (brief 7.5, M7)", () => {
     });
     expect(dashboardA.status).toBe(200);
     expect(dashboardA.body.fleet.totalCranes).toBe(1);
-    // The award marked the winning crane Engaged; the overlapping reservation
+    // The award marked the winning crane Reserved; the overlapping reservation
     // still derives the Booked badge on top of that stored status.
-    expect(dashboardA.body.fleet.byStatus).toEqual({ ENGAGED: 1 });
+    expect(dashboardA.body.fleet.byStatus).toEqual({ RESERVED: 1 });
     expect(dashboardA.body.fleet.bookings.count).toBe(1);
     expect(dashboardA.body.fleet.bookings.cranes[0].craneId).toBe(ctx.a.craneId);
     expect(dashboardA.body.fleet.bookings.cranes[0].currentStatus).toBe("BOOKED");
@@ -604,12 +601,12 @@ describe("vendor dashboard (brief 7.5, M7)", () => {
     expect(dashboardB.body.fleet.dueForUpdate).toHaveLength(0);
   });
 
-  it("flags an Engaged crane whose availability date has lapsed (brief B3)", async () => {
+  it("flags an Reserved crane whose availability date has lapsed (brief B3)", async () => {
     // Fresh status, but the release date said "free from yesterday".
     await appPrisma.crane.update({
       where: { id: ctx.a.craneId },
       data: {
-        currentStatus: "ENGAGED",
+        currentStatus: "RESERVED",
         availableFrom: new Date(Date.now() - 86_400_000),
         statusUpdatedAt: new Date(),
       },

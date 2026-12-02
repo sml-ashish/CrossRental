@@ -8,6 +8,8 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { ROLE_HOME, useAuth } from "@/lib/auth";
+import { isVendorRfqStatus } from "@/lib/vendor-rfq-display";
+import type { VendorRfqStatus } from "@/lib/quotations";
 import { RedirectIfAuthenticated, RequireAuth } from "@/components/guards";
 import { FullPageSpinner } from "@/components/ui/spinner";
 import { LoginPage } from "@/routes/auth/login";
@@ -25,16 +27,14 @@ import { SettingsPage } from "@/routes/app/settings";
 import { ReplyQueuePage } from "@/routes/app/replies";
 import { RfqIndexPage } from "@/routes/app/rfqs";
 import { RfqNewPage } from "@/routes/app/rfq-new";
-import { RfqFormPage } from "@/routes/app/rfq-form";
+import { RfqEditRedirectPage } from "@/routes/app/rfq-form";
 import { RfqDetailPage } from "@/routes/app/rfq-detail";
-import { VendorDashboardPage } from "@/routes/app/dashboard";
 import { EnquiryIndexPage } from "@/routes/app/enquiries";
 import {
   EnquiryFormPage,
   EnquiryLineEditorPage,
 } from "@/routes/app/enquiry-form";
 import { EnquiryDetailPage } from "@/routes/app/enquiry-detail";
-import { LineComparisonPage } from "@/routes/app/line-comparison";
 import { BookingCalendarPage } from "@/routes/app/booking-calendar";
 import { VendorBookingCalendarPage } from "@/routes/app/vendor-calendar";
 import { DiscoveryPage } from "@/routes/app/discovery";
@@ -144,10 +144,10 @@ const appRoute = createRoute({
 });
 
 /**
- * Vendors land on their dashboard (brief 7.5); staff land on the queue or the
- * tracking list. ROLE_HOME is the single place that decides, so nothing else
- * has to branch per role. A component rather than a `beforeLoad` redirect,
- * because the signed-in user lives in React context, not in router state.
+ * Vendors land on their RFQ inbox; admin and sales users land on the enquiry
+ * list. ROLE_HOME is the single place that decides, so nothing else has to
+ * branch per role. A component rather than a `beforeLoad` redirect, because
+ * the signed-in user lives in React context, not in router state.
  */
 const indexRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -166,14 +166,16 @@ const indexRoute = createRoute({
   },
 });
 
-const dashboardRoute = createRoute({
+/**
+ * The vendor dashboard is gone. Keep the old address as a redirect so a saved
+ * link lands on the RFQ inbox instead of a dead page.
+ */
+const legacyDashboardRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/dashboard",
-  component: () => (
-    <RequireAuth roles={["vendor_user"]}>
-      <VendorDashboardPage />
-    </RequireAuth>
-  ),
+  beforeLoad: () => {
+    throw redirect({ to: "/app/rfqs" });
+  },
 });
 
 const profileRoute = createRoute({
@@ -268,15 +270,15 @@ const rfqsRoute = createRoute({
   // The admin dashboard links here with ?delivery=FAILED to land on the rows
   // whose dispatch failed.
   //
-  // `response` and `q` are the vendor inbox's view state. Keeping them in the
-  // URL is what makes Back from an RFQ return to the tab the vendor was on, and
-  // lets a filtered view be bookmarked. Internal users never set them, and the
-  // tracking screen ignores them.
+  // `status` and `q` are the vendor inbox's view state. Keeping them in the URL
+  // is what makes Back from an RFQ return to the same filtered view, and lets a
+  // filter be bookmarked. Internal users never set them; the tracking screen
+  // ignores them.
   validateSearch: (
     search: Record<string, unknown>,
-  ): { delivery?: "FAILED"; response?: string; q?: string } => ({
+  ): { delivery?: "FAILED"; status?: VendorRfqStatus; q?: string } => ({
     delivery: search.delivery === "FAILED" ? ("FAILED" as const) : undefined,
-    response: typeof search.response === "string" ? search.response : undefined,
+    status: isVendorRfqStatus(search.status) ? search.status : undefined,
     q: typeof search.q === "string" ? search.q : undefined,
   }),
   component: RfqIndexPage,
@@ -302,11 +304,15 @@ const rfqDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/rfqs/$rfqId",
   // The detail screen's sections are tabs; keeping the open one in the URL
-  // makes "look at the quotes" a link someone can send. `vendor` is the
-  // preselection a "Request this crane" window carries into the picker.
-  validateSearch: (search: Record<string, unknown>): { tab?: string; vendor?: string } => ({
+  // makes a quote link shareable. `vendor` preselects a vendor in the picker;
+  // `thread` opens one quote thread straight from a notification email.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: string; vendor?: string; thread?: string; edit?: "fields" } => ({
     tab: typeof search.tab === "string" ? search.tab : undefined,
     vendor: typeof search.vendor === "string" ? search.vendor : undefined,
+    thread: typeof search.thread === "string" ? search.thread : undefined,
+    edit: search.edit === "fields" ? ("fields" as const) : undefined,
   }),
   component: () => (
     <RequireAuth roles={["admin_user", "sales_user", "vendor_user"]}>
@@ -315,12 +321,16 @@ const rfqDetailRoute = createRoute({
   ),
 });
 
+/**
+ * The old standalone edit screen is gone. Keep the address as a redirect to the
+ * detail workspace with the same field window the raise flow uses opened.
+ */
 const rfqEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/rfqs/$rfqId/edit",
   component: () => (
     <RequireAuth roles={["admin_user", "sales_user"]}>
-      <RfqFormPage />
+      <RfqEditRedirectPage />
     </RequireAuth>
   ),
 });
@@ -386,21 +396,6 @@ const enquiryLineEditRoute = createRoute({
   component: () => (
     <RequireAuth roles={["admin_user", "sales_user"]}>
       <EnquiryLineEditorPage />
-    </RequireAuth>
-  ),
-});
-
-/**
- * Quote comparison and final selection (P3, BPD 6.15/6.16). Internal only: the
- * screen carries the internal rental budget, so vendors are kept off the route
- * and the backend re-checks `enquiry:view` on every call.
- */
-const lineComparisonRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: "/enquiries/lines/$lineId/comparison",
-  component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
-      <LineComparisonPage />
     </RequireAuth>
   ),
 });
@@ -574,7 +569,7 @@ const routeTree = rootRoute.addChildren([
   onboardingStartRoute,
   appRoute.addChildren([
     indexRoute,
-    dashboardRoute,
+    legacyDashboardRoute,
     profileRoute,
     fleetRoute,
     fleetNewRoute,
@@ -590,7 +585,6 @@ const routeTree = rootRoute.addChildren([
     enquiryEditRoute,
     enquiryLineNewRoute,
     enquiryLineEditRoute,
-    lineComparisonRoute,
     enquiryHistoryRoute,
     discoveryRoute,
     craneDetailRoute,

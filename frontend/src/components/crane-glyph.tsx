@@ -29,43 +29,14 @@ export const CRANE_VIEWBOX = {
   anchorY: 38,
 } as const;
 
+import { craneFill as statusFill } from "@/lib/craneStatus";
+
 /**
- * Status colours, from the approved discovery brief.
- *
- * Deliberately the same three words the list uses, so a crane is never "green on
- * the map, amber in the list". Maintenance is grey rather than red: on a dark
- * map a red pin reads as an error, and the word next to it already says what it
- * is.
+ * The pin artwork reads its status colour and word from `lib/craneStatus`, the
+ * same definition the list and the forms use. Re-exported here for callers that
+ * already import the glyph helpers.
  */
-const FILLS: Record<string, string> = {
-  AVAILABLE: "#3ecf8e",
-  ENGAGED: "#f5a623",
-  DEPLOYED: "#5b8def",
-  UNDER_MAINTENANCE: "#8a8d94",
-};
-
-/** Cranes in a state discovery does not colour (Booked, Hired) get a neutral grey. */
-const DEFAULT_FILL = "#8a8d94";
-
-export function craneFill(status: string): string {
-  return FILLS[status] ?? DEFAULT_FILL;
-}
-
-/** The human word for a status, so colour is never the only signal. */
-export function craneStatusLabel(status: string): string {
-  switch (status) {
-    case "AVAILABLE":
-      return "Available";
-    case "ENGAGED":
-      return "Engaged";
-    case "DEPLOYED":
-      return "Deployed";
-    case "UNDER_MAINTENANCE":
-      return "Maintenance";
-    default:
-      return status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ");
-  }
-}
+export { craneFill, craneStatusLabel } from "@/lib/craneStatus";
 
 export interface MarkerArtwork {
   html: string;
@@ -125,7 +96,7 @@ export function cranePillSvg(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height + tailH}" ` +
     `viewBox="0 0 ${width} ${height + tailH}" aria-hidden="true">` +
     `<path d="${outline}" fill="${fill}" stroke="${border}" stroke-width="1.5" stroke-linejoin="round"/>` +
-    `<circle cx="${dotX}" cy="${r}" r="${dotR}" fill="${craneFill(status)}"/>` +
+    `<circle cx="${dotX}" cy="${r}" r="${dotR}" fill="${statusFill(status)}"/>` +
     `<text x="${textX}" y="${r}" dominant-baseline="central" font-family="system-ui, sans-serif" ` +
     `font-size="${fontSize}" font-weight="600" fill="${ink}">${label}</text>` +
     `</svg>`;

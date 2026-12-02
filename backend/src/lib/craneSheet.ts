@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { AppError } from "../middleware/errorHandler";
+import { CRANE_STATUS_SHEET_HELP } from "./craneStatus";
 
 /**
  * Reading the crane upload workbook.
@@ -133,14 +134,14 @@ export const SHEET_COLUMNS: SheetColumn[] = [
     label: "Status",
     aliases: ["currentstatus", "status", "cranestatus"],
     required: false,
-    help: "Available (default), Engaged or Under Maintenance. Booked and Hired are set by the portal, not here.",
+    help: CRANE_STATUS_SHEET_HELP,
   },
   {
     key: "availableFrom",
     label: "Available from",
     aliases: ["availablefrom", "availablefromdate", "availabilitydate", "availableon"],
     required: false,
-    help: "Required when Status is Engaged. Today or later.",
+    help: "Required when Status is Reserved. Today or later.",
   },
   {
     key: "expectedReadyDate",

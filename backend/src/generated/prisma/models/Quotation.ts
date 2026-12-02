@@ -49,6 +49,7 @@ export type QuotationMinAggregateOutputType = {
   rfqId: string | null
   vendorId: string | null
   craneId: string | null
+  threadId: string | null
   version: number | null
   isLatest: boolean | null
   rentalRate: runtime.Decimal | null
@@ -64,6 +65,10 @@ export type QuotationMinAggregateOutputType = {
   acceptsCommercialTerms: boolean | null
   deviationText: string | null
   remarks: string | null
+  message: string | null
+  offeredBy: $Enums.OfferParty | null
+  onBehalfOfVendor: boolean | null
+  channel: $Enums.MessageChannel | null
   submittedAt: Date | null
   source: $Enums.QuoteSource | null
   distanceToSiteKm: runtime.Decimal | null
@@ -73,7 +78,6 @@ export type QuotationMinAggregateOutputType = {
   statusReasonText: string | null
   statusChangedAt: Date | null
   statusChangedById: string | null
-  negotiationId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -83,6 +87,7 @@ export type QuotationMaxAggregateOutputType = {
   rfqId: string | null
   vendorId: string | null
   craneId: string | null
+  threadId: string | null
   version: number | null
   isLatest: boolean | null
   rentalRate: runtime.Decimal | null
@@ -98,6 +103,10 @@ export type QuotationMaxAggregateOutputType = {
   acceptsCommercialTerms: boolean | null
   deviationText: string | null
   remarks: string | null
+  message: string | null
+  offeredBy: $Enums.OfferParty | null
+  onBehalfOfVendor: boolean | null
+  channel: $Enums.MessageChannel | null
   submittedAt: Date | null
   source: $Enums.QuoteSource | null
   distanceToSiteKm: runtime.Decimal | null
@@ -107,7 +116,6 @@ export type QuotationMaxAggregateOutputType = {
   statusReasonText: string | null
   statusChangedAt: Date | null
   statusChangedById: string | null
-  negotiationId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -117,6 +125,7 @@ export type QuotationCountAggregateOutputType = {
   rfqId: number
   vendorId: number
   craneId: number
+  threadId: number
   version: number
   isLatest: number
   rentalRate: number
@@ -132,6 +141,10 @@ export type QuotationCountAggregateOutputType = {
   acceptsCommercialTerms: number
   deviationText: number
   remarks: number
+  message: number
+  offeredBy: number
+  onBehalfOfVendor: number
+  channel: number
   warnings: number
   submittedAt: number
   source: number
@@ -143,7 +156,6 @@ export type QuotationCountAggregateOutputType = {
   statusReasonText: number
   statusChangedAt: number
   statusChangedById: number
-  negotiationId: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -173,6 +185,7 @@ export type QuotationMinAggregateInputType = {
   rfqId?: true
   vendorId?: true
   craneId?: true
+  threadId?: true
   version?: true
   isLatest?: true
   rentalRate?: true
@@ -188,6 +201,10 @@ export type QuotationMinAggregateInputType = {
   acceptsCommercialTerms?: true
   deviationText?: true
   remarks?: true
+  message?: true
+  offeredBy?: true
+  onBehalfOfVendor?: true
+  channel?: true
   submittedAt?: true
   source?: true
   distanceToSiteKm?: true
@@ -197,7 +214,6 @@ export type QuotationMinAggregateInputType = {
   statusReasonText?: true
   statusChangedAt?: true
   statusChangedById?: true
-  negotiationId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -207,6 +223,7 @@ export type QuotationMaxAggregateInputType = {
   rfqId?: true
   vendorId?: true
   craneId?: true
+  threadId?: true
   version?: true
   isLatest?: true
   rentalRate?: true
@@ -222,6 +239,10 @@ export type QuotationMaxAggregateInputType = {
   acceptsCommercialTerms?: true
   deviationText?: true
   remarks?: true
+  message?: true
+  offeredBy?: true
+  onBehalfOfVendor?: true
+  channel?: true
   submittedAt?: true
   source?: true
   distanceToSiteKm?: true
@@ -231,7 +252,6 @@ export type QuotationMaxAggregateInputType = {
   statusReasonText?: true
   statusChangedAt?: true
   statusChangedById?: true
-  negotiationId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -241,6 +261,7 @@ export type QuotationCountAggregateInputType = {
   rfqId?: true
   vendorId?: true
   craneId?: true
+  threadId?: true
   version?: true
   isLatest?: true
   rentalRate?: true
@@ -256,6 +277,10 @@ export type QuotationCountAggregateInputType = {
   acceptsCommercialTerms?: true
   deviationText?: true
   remarks?: true
+  message?: true
+  offeredBy?: true
+  onBehalfOfVendor?: true
+  channel?: true
   warnings?: true
   submittedAt?: true
   source?: true
@@ -267,7 +292,6 @@ export type QuotationCountAggregateInputType = {
   statusReasonText?: true
   statusChangedAt?: true
   statusChangedById?: true
-  negotiationId?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -364,6 +388,7 @@ export type QuotationGroupByOutputType = {
   rfqId: string
   vendorId: string
   craneId: string
+  threadId: string
   version: number
   isLatest: boolean
   rentalRate: runtime.Decimal
@@ -379,6 +404,10 @@ export type QuotationGroupByOutputType = {
   acceptsCommercialTerms: boolean
   deviationText: string | null
   remarks: string | null
+  message: string | null
+  offeredBy: $Enums.OfferParty
+  onBehalfOfVendor: boolean
+  channel: $Enums.MessageChannel | null
   warnings: runtime.JsonValue | null
   submittedAt: Date
   source: $Enums.QuoteSource
@@ -390,7 +419,6 @@ export type QuotationGroupByOutputType = {
   statusReasonText: string | null
   statusChangedAt: Date | null
   statusChangedById: string | null
-  negotiationId: string | null
   createdAt: Date
   updatedAt: Date
   _count: QuotationCountAggregateOutputType | null
@@ -423,6 +451,7 @@ export type QuotationWhereInput = {
   rfqId?: Prisma.StringFilter<"Quotation"> | string
   vendorId?: Prisma.StringFilter<"Quotation"> | string
   craneId?: Prisma.StringFilter<"Quotation"> | string
+  threadId?: Prisma.StringFilter<"Quotation"> | string
   version?: Prisma.IntFilter<"Quotation"> | number
   isLatest?: Prisma.BoolFilter<"Quotation"> | boolean
   rentalRate?: Prisma.DecimalFilter<"Quotation"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -438,6 +467,10 @@ export type QuotationWhereInput = {
   acceptsCommercialTerms?: Prisma.BoolFilter<"Quotation"> | boolean
   deviationText?: Prisma.StringNullableFilter<"Quotation"> | string | null
   remarks?: Prisma.StringNullableFilter<"Quotation"> | string | null
+  message?: Prisma.StringNullableFilter<"Quotation"> | string | null
+  offeredBy?: Prisma.EnumOfferPartyFilter<"Quotation"> | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFilter<"Quotation"> | boolean
+  channel?: Prisma.EnumMessageChannelNullableFilter<"Quotation"> | $Enums.MessageChannel | null
   warnings?: Prisma.JsonNullableFilter<"Quotation">
   submittedAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   source?: Prisma.EnumQuoteSourceFilter<"Quotation"> | $Enums.QuoteSource
@@ -449,18 +482,15 @@ export type QuotationWhereInput = {
   statusReasonText?: Prisma.StringNullableFilter<"Quotation"> | string | null
   statusChangedAt?: Prisma.DateTimeNullableFilter<"Quotation"> | Date | string | null
   statusChangedById?: Prisma.StringNullableFilter<"Quotation"> | string | null
-  negotiationId?: Prisma.StringNullableFilter<"Quotation"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
   crane?: Prisma.XOR<Prisma.CraneScalarRelationFilter, Prisma.CraneWhereInput>
+  thread?: Prisma.XOR<Prisma.QuoteThreadScalarRelationFilter, Prisma.QuoteThreadWhereInput>
   attachments?: Prisma.QuotationAttachmentListRelationFilter
   reservations?: Prisma.ReservationListRelationFilter
   inboundReply?: Prisma.XOR<Prisma.InboundReplyNullableScalarRelationFilter, Prisma.InboundReplyWhereInput> | null
-  negotiation?: Prisma.XOR<Prisma.QuotationNegotiationNullableScalarRelationFilter, Prisma.QuotationNegotiationWhereInput> | null
-  baseOfNegotiation?: Prisma.QuotationNegotiationListRelationFilter
-  agreedOfNegotiation?: Prisma.XOR<Prisma.QuotationNegotiationNullableScalarRelationFilter, Prisma.QuotationNegotiationWhereInput> | null
 }
 
 export type QuotationOrderByWithRelationInput = {
@@ -468,6 +498,7 @@ export type QuotationOrderByWithRelationInput = {
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   craneId?: Prisma.SortOrder
+  threadId?: Prisma.SortOrder
   version?: Prisma.SortOrder
   isLatest?: Prisma.SortOrder
   rentalRate?: Prisma.SortOrder
@@ -483,6 +514,10 @@ export type QuotationOrderByWithRelationInput = {
   acceptsCommercialTerms?: Prisma.SortOrder
   deviationText?: Prisma.SortOrderInput | Prisma.SortOrder
   remarks?: Prisma.SortOrderInput | Prisma.SortOrder
+  message?: Prisma.SortOrderInput | Prisma.SortOrder
+  offeredBy?: Prisma.SortOrder
+  onBehalfOfVendor?: Prisma.SortOrder
+  channel?: Prisma.SortOrderInput | Prisma.SortOrder
   warnings?: Prisma.SortOrderInput | Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
   source?: Prisma.SortOrder
@@ -494,18 +529,15 @@ export type QuotationOrderByWithRelationInput = {
   statusReasonText?: Prisma.SortOrderInput | Prisma.SortOrder
   statusChangedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   statusChangedById?: Prisma.SortOrderInput | Prisma.SortOrder
-  negotiationId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   rfq?: Prisma.RfqOrderByWithRelationInput
   vendor?: Prisma.VendorOrderByWithRelationInput
   crane?: Prisma.CraneOrderByWithRelationInput
+  thread?: Prisma.QuoteThreadOrderByWithRelationInput
   attachments?: Prisma.QuotationAttachmentOrderByRelationAggregateInput
   reservations?: Prisma.ReservationOrderByRelationAggregateInput
   inboundReply?: Prisma.InboundReplyOrderByWithRelationInput
-  negotiation?: Prisma.QuotationNegotiationOrderByWithRelationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationOrderByRelationAggregateInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationOrderByWithRelationInput
 }
 
 export type QuotationWhereUniqueInput = Prisma.AtLeast<{
@@ -517,6 +549,7 @@ export type QuotationWhereUniqueInput = Prisma.AtLeast<{
   rfqId?: Prisma.StringFilter<"Quotation"> | string
   vendorId?: Prisma.StringFilter<"Quotation"> | string
   craneId?: Prisma.StringFilter<"Quotation"> | string
+  threadId?: Prisma.StringFilter<"Quotation"> | string
   version?: Prisma.IntFilter<"Quotation"> | number
   isLatest?: Prisma.BoolFilter<"Quotation"> | boolean
   rentalRate?: Prisma.DecimalFilter<"Quotation"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -532,6 +565,10 @@ export type QuotationWhereUniqueInput = Prisma.AtLeast<{
   acceptsCommercialTerms?: Prisma.BoolFilter<"Quotation"> | boolean
   deviationText?: Prisma.StringNullableFilter<"Quotation"> | string | null
   remarks?: Prisma.StringNullableFilter<"Quotation"> | string | null
+  message?: Prisma.StringNullableFilter<"Quotation"> | string | null
+  offeredBy?: Prisma.EnumOfferPartyFilter<"Quotation"> | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFilter<"Quotation"> | boolean
+  channel?: Prisma.EnumMessageChannelNullableFilter<"Quotation"> | $Enums.MessageChannel | null
   warnings?: Prisma.JsonNullableFilter<"Quotation">
   submittedAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   source?: Prisma.EnumQuoteSourceFilter<"Quotation"> | $Enums.QuoteSource
@@ -543,18 +580,15 @@ export type QuotationWhereUniqueInput = Prisma.AtLeast<{
   statusReasonText?: Prisma.StringNullableFilter<"Quotation"> | string | null
   statusChangedAt?: Prisma.DateTimeNullableFilter<"Quotation"> | Date | string | null
   statusChangedById?: Prisma.StringNullableFilter<"Quotation"> | string | null
-  negotiationId?: Prisma.StringNullableFilter<"Quotation"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
   crane?: Prisma.XOR<Prisma.CraneScalarRelationFilter, Prisma.CraneWhereInput>
+  thread?: Prisma.XOR<Prisma.QuoteThreadScalarRelationFilter, Prisma.QuoteThreadWhereInput>
   attachments?: Prisma.QuotationAttachmentListRelationFilter
   reservations?: Prisma.ReservationListRelationFilter
   inboundReply?: Prisma.XOR<Prisma.InboundReplyNullableScalarRelationFilter, Prisma.InboundReplyWhereInput> | null
-  negotiation?: Prisma.XOR<Prisma.QuotationNegotiationNullableScalarRelationFilter, Prisma.QuotationNegotiationWhereInput> | null
-  baseOfNegotiation?: Prisma.QuotationNegotiationListRelationFilter
-  agreedOfNegotiation?: Prisma.XOR<Prisma.QuotationNegotiationNullableScalarRelationFilter, Prisma.QuotationNegotiationWhereInput> | null
 }, "id" | "rfqId_vendorId_craneId_version">
 
 export type QuotationOrderByWithAggregationInput = {
@@ -562,6 +596,7 @@ export type QuotationOrderByWithAggregationInput = {
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   craneId?: Prisma.SortOrder
+  threadId?: Prisma.SortOrder
   version?: Prisma.SortOrder
   isLatest?: Prisma.SortOrder
   rentalRate?: Prisma.SortOrder
@@ -577,6 +612,10 @@ export type QuotationOrderByWithAggregationInput = {
   acceptsCommercialTerms?: Prisma.SortOrder
   deviationText?: Prisma.SortOrderInput | Prisma.SortOrder
   remarks?: Prisma.SortOrderInput | Prisma.SortOrder
+  message?: Prisma.SortOrderInput | Prisma.SortOrder
+  offeredBy?: Prisma.SortOrder
+  onBehalfOfVendor?: Prisma.SortOrder
+  channel?: Prisma.SortOrderInput | Prisma.SortOrder
   warnings?: Prisma.SortOrderInput | Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
   source?: Prisma.SortOrder
@@ -588,7 +627,6 @@ export type QuotationOrderByWithAggregationInput = {
   statusReasonText?: Prisma.SortOrderInput | Prisma.SortOrder
   statusChangedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   statusChangedById?: Prisma.SortOrderInput | Prisma.SortOrder
-  negotiationId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.QuotationCountOrderByAggregateInput
@@ -606,6 +644,7 @@ export type QuotationScalarWhereWithAggregatesInput = {
   rfqId?: Prisma.StringWithAggregatesFilter<"Quotation"> | string
   vendorId?: Prisma.StringWithAggregatesFilter<"Quotation"> | string
   craneId?: Prisma.StringWithAggregatesFilter<"Quotation"> | string
+  threadId?: Prisma.StringWithAggregatesFilter<"Quotation"> | string
   version?: Prisma.IntWithAggregatesFilter<"Quotation"> | number
   isLatest?: Prisma.BoolWithAggregatesFilter<"Quotation"> | boolean
   rentalRate?: Prisma.DecimalWithAggregatesFilter<"Quotation"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -621,6 +660,10 @@ export type QuotationScalarWhereWithAggregatesInput = {
   acceptsCommercialTerms?: Prisma.BoolWithAggregatesFilter<"Quotation"> | boolean
   deviationText?: Prisma.StringNullableWithAggregatesFilter<"Quotation"> | string | null
   remarks?: Prisma.StringNullableWithAggregatesFilter<"Quotation"> | string | null
+  message?: Prisma.StringNullableWithAggregatesFilter<"Quotation"> | string | null
+  offeredBy?: Prisma.EnumOfferPartyWithAggregatesFilter<"Quotation"> | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolWithAggregatesFilter<"Quotation"> | boolean
+  channel?: Prisma.EnumMessageChannelNullableWithAggregatesFilter<"Quotation"> | $Enums.MessageChannel | null
   warnings?: Prisma.JsonNullableWithAggregatesFilter<"Quotation">
   submittedAt?: Prisma.DateTimeWithAggregatesFilter<"Quotation"> | Date | string
   source?: Prisma.EnumQuoteSourceWithAggregatesFilter<"Quotation"> | $Enums.QuoteSource
@@ -632,7 +675,6 @@ export type QuotationScalarWhereWithAggregatesInput = {
   statusReasonText?: Prisma.StringNullableWithAggregatesFilter<"Quotation"> | string | null
   statusChangedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Quotation"> | Date | string | null
   statusChangedById?: Prisma.StringNullableWithAggregatesFilter<"Quotation"> | string | null
-  negotiationId?: Prisma.StringNullableWithAggregatesFilter<"Quotation"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Quotation"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Quotation"> | Date | string
 }
@@ -654,6 +696,10 @@ export type QuotationCreateInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -670,12 +716,10 @@ export type QuotationCreateInput = {
   rfq: Prisma.RfqCreateNestedOneWithoutQuotationsInput
   vendor: Prisma.VendorCreateNestedOneWithoutQuotationsInput
   crane: Prisma.CraneCreateNestedOneWithoutQuotationsInput
+  thread: Prisma.QuoteThreadCreateNestedOneWithoutQuotationsInput
   attachments?: Prisma.QuotationAttachmentCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyCreateNestedOneWithoutConvertedQuotationInput
-  negotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutQuotationsInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationUncheckedCreateInput = {
@@ -683,6 +727,7 @@ export type QuotationUncheckedCreateInput = {
   rfqId: string
   vendorId: string
   craneId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -698,6 +743,10 @@ export type QuotationUncheckedCreateInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -709,14 +758,11 @@ export type QuotationUncheckedCreateInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyUncheckedCreateNestedOneWithoutConvertedQuotationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationUpdateInput = {
@@ -736,6 +782,10 @@ export type QuotationUpdateInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -752,12 +802,10 @@ export type QuotationUpdateInput = {
   rfq?: Prisma.RfqUpdateOneRequiredWithoutQuotationsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutQuotationsNestedInput
   crane?: Prisma.CraneUpdateOneRequiredWithoutQuotationsNestedInput
+  thread?: Prisma.QuoteThreadUpdateOneRequiredWithoutQuotationsNestedInput
   attachments?: Prisma.QuotationAttachmentUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUpdateOneWithoutConvertedQuotationNestedInput
-  negotiation?: Prisma.QuotationNegotiationUpdateOneWithoutQuotationsNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationUncheckedUpdateInput = {
@@ -765,6 +813,7 @@ export type QuotationUncheckedUpdateInput = {
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   craneId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -780,6 +829,10 @@ export type QuotationUncheckedUpdateInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -791,14 +844,11 @@ export type QuotationUncheckedUpdateInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUncheckedUpdateOneWithoutConvertedQuotationNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationCreateManyInput = {
@@ -806,6 +856,7 @@ export type QuotationCreateManyInput = {
   rfqId: string
   vendorId: string
   craneId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -821,6 +872,10 @@ export type QuotationCreateManyInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -832,7 +887,6 @@ export type QuotationCreateManyInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -854,6 +908,10 @@ export type QuotationUpdateManyMutationInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -874,6 +932,7 @@ export type QuotationUncheckedUpdateManyInput = {
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   craneId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -889,6 +948,10 @@ export type QuotationUncheckedUpdateManyInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -900,7 +963,6 @@ export type QuotationUncheckedUpdateManyInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -932,6 +994,7 @@ export type QuotationCountOrderByAggregateInput = {
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   craneId?: Prisma.SortOrder
+  threadId?: Prisma.SortOrder
   version?: Prisma.SortOrder
   isLatest?: Prisma.SortOrder
   rentalRate?: Prisma.SortOrder
@@ -947,6 +1010,10 @@ export type QuotationCountOrderByAggregateInput = {
   acceptsCommercialTerms?: Prisma.SortOrder
   deviationText?: Prisma.SortOrder
   remarks?: Prisma.SortOrder
+  message?: Prisma.SortOrder
+  offeredBy?: Prisma.SortOrder
+  onBehalfOfVendor?: Prisma.SortOrder
+  channel?: Prisma.SortOrder
   warnings?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
   source?: Prisma.SortOrder
@@ -958,7 +1025,6 @@ export type QuotationCountOrderByAggregateInput = {
   statusReasonText?: Prisma.SortOrder
   statusChangedAt?: Prisma.SortOrder
   statusChangedById?: Prisma.SortOrder
-  negotiationId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -977,6 +1043,7 @@ export type QuotationMaxOrderByAggregateInput = {
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   craneId?: Prisma.SortOrder
+  threadId?: Prisma.SortOrder
   version?: Prisma.SortOrder
   isLatest?: Prisma.SortOrder
   rentalRate?: Prisma.SortOrder
@@ -992,6 +1059,10 @@ export type QuotationMaxOrderByAggregateInput = {
   acceptsCommercialTerms?: Prisma.SortOrder
   deviationText?: Prisma.SortOrder
   remarks?: Prisma.SortOrder
+  message?: Prisma.SortOrder
+  offeredBy?: Prisma.SortOrder
+  onBehalfOfVendor?: Prisma.SortOrder
+  channel?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
   source?: Prisma.SortOrder
   distanceToSiteKm?: Prisma.SortOrder
@@ -1001,7 +1072,6 @@ export type QuotationMaxOrderByAggregateInput = {
   statusReasonText?: Prisma.SortOrder
   statusChangedAt?: Prisma.SortOrder
   statusChangedById?: Prisma.SortOrder
-  negotiationId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -1011,6 +1081,7 @@ export type QuotationMinOrderByAggregateInput = {
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   craneId?: Prisma.SortOrder
+  threadId?: Prisma.SortOrder
   version?: Prisma.SortOrder
   isLatest?: Prisma.SortOrder
   rentalRate?: Prisma.SortOrder
@@ -1026,6 +1097,10 @@ export type QuotationMinOrderByAggregateInput = {
   acceptsCommercialTerms?: Prisma.SortOrder
   deviationText?: Prisma.SortOrder
   remarks?: Prisma.SortOrder
+  message?: Prisma.SortOrder
+  offeredBy?: Prisma.SortOrder
+  onBehalfOfVendor?: Prisma.SortOrder
+  channel?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
   source?: Prisma.SortOrder
   distanceToSiteKm?: Prisma.SortOrder
@@ -1035,7 +1110,6 @@ export type QuotationMinOrderByAggregateInput = {
   statusReasonText?: Prisma.SortOrder
   statusChangedAt?: Prisma.SortOrder
   statusChangedById?: Prisma.SortOrder
-  negotiationId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -1204,6 +1278,14 @@ export type EnumTaxBasisOfQuotationFieldUpdateOperationsInput = {
   set?: $Enums.TaxBasisOfQuotation
 }
 
+export type EnumOfferPartyFieldUpdateOperationsInput = {
+  set?: $Enums.OfferParty
+}
+
+export type NullableEnumMessageChannelFieldUpdateOperationsInput = {
+  set?: $Enums.MessageChannel | null
+}
+
 export type EnumQuoteSourceFieldUpdateOperationsInput = {
   set?: $Enums.QuoteSource
 }
@@ -1230,75 +1312,45 @@ export type QuotationUpdateOneRequiredWithoutAttachmentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.QuotationUpdateToOneWithWhereWithoutAttachmentsInput, Prisma.QuotationUpdateWithoutAttachmentsInput>, Prisma.QuotationUncheckedUpdateWithoutAttachmentsInput>
 }
 
-export type QuotationCreateNestedOneWithoutBaseOfNegotiationInput = {
-  create?: Prisma.XOR<Prisma.QuotationCreateWithoutBaseOfNegotiationInput, Prisma.QuotationUncheckedCreateWithoutBaseOfNegotiationInput>
-  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutBaseOfNegotiationInput
-  connect?: Prisma.QuotationWhereUniqueInput
-}
-
-export type QuotationCreateNestedOneWithoutAgreedOfNegotiationInput = {
-  create?: Prisma.XOR<Prisma.QuotationCreateWithoutAgreedOfNegotiationInput, Prisma.QuotationUncheckedCreateWithoutAgreedOfNegotiationInput>
-  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutAgreedOfNegotiationInput
-  connect?: Prisma.QuotationWhereUniqueInput
-}
-
-export type QuotationCreateNestedManyWithoutNegotiationInput = {
-  create?: Prisma.XOR<Prisma.QuotationCreateWithoutNegotiationInput, Prisma.QuotationUncheckedCreateWithoutNegotiationInput> | Prisma.QuotationCreateWithoutNegotiationInput[] | Prisma.QuotationUncheckedCreateWithoutNegotiationInput[]
-  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutNegotiationInput | Prisma.QuotationCreateOrConnectWithoutNegotiationInput[]
-  createMany?: Prisma.QuotationCreateManyNegotiationInputEnvelope
+export type QuotationCreateNestedManyWithoutThreadInput = {
+  create?: Prisma.XOR<Prisma.QuotationCreateWithoutThreadInput, Prisma.QuotationUncheckedCreateWithoutThreadInput> | Prisma.QuotationCreateWithoutThreadInput[] | Prisma.QuotationUncheckedCreateWithoutThreadInput[]
+  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutThreadInput | Prisma.QuotationCreateOrConnectWithoutThreadInput[]
+  createMany?: Prisma.QuotationCreateManyThreadInputEnvelope
   connect?: Prisma.QuotationWhereUniqueInput | Prisma.QuotationWhereUniqueInput[]
 }
 
-export type QuotationUncheckedCreateNestedManyWithoutNegotiationInput = {
-  create?: Prisma.XOR<Prisma.QuotationCreateWithoutNegotiationInput, Prisma.QuotationUncheckedCreateWithoutNegotiationInput> | Prisma.QuotationCreateWithoutNegotiationInput[] | Prisma.QuotationUncheckedCreateWithoutNegotiationInput[]
-  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutNegotiationInput | Prisma.QuotationCreateOrConnectWithoutNegotiationInput[]
-  createMany?: Prisma.QuotationCreateManyNegotiationInputEnvelope
+export type QuotationUncheckedCreateNestedManyWithoutThreadInput = {
+  create?: Prisma.XOR<Prisma.QuotationCreateWithoutThreadInput, Prisma.QuotationUncheckedCreateWithoutThreadInput> | Prisma.QuotationCreateWithoutThreadInput[] | Prisma.QuotationUncheckedCreateWithoutThreadInput[]
+  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutThreadInput | Prisma.QuotationCreateOrConnectWithoutThreadInput[]
+  createMany?: Prisma.QuotationCreateManyThreadInputEnvelope
   connect?: Prisma.QuotationWhereUniqueInput | Prisma.QuotationWhereUniqueInput[]
 }
 
-export type QuotationUpdateOneRequiredWithoutBaseOfNegotiationNestedInput = {
-  create?: Prisma.XOR<Prisma.QuotationCreateWithoutBaseOfNegotiationInput, Prisma.QuotationUncheckedCreateWithoutBaseOfNegotiationInput>
-  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutBaseOfNegotiationInput
-  upsert?: Prisma.QuotationUpsertWithoutBaseOfNegotiationInput
-  connect?: Prisma.QuotationWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.QuotationUpdateToOneWithWhereWithoutBaseOfNegotiationInput, Prisma.QuotationUpdateWithoutBaseOfNegotiationInput>, Prisma.QuotationUncheckedUpdateWithoutBaseOfNegotiationInput>
-}
-
-export type QuotationUpdateOneWithoutAgreedOfNegotiationNestedInput = {
-  create?: Prisma.XOR<Prisma.QuotationCreateWithoutAgreedOfNegotiationInput, Prisma.QuotationUncheckedCreateWithoutAgreedOfNegotiationInput>
-  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutAgreedOfNegotiationInput
-  upsert?: Prisma.QuotationUpsertWithoutAgreedOfNegotiationInput
-  disconnect?: Prisma.QuotationWhereInput | boolean
-  delete?: Prisma.QuotationWhereInput | boolean
-  connect?: Prisma.QuotationWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.QuotationUpdateToOneWithWhereWithoutAgreedOfNegotiationInput, Prisma.QuotationUpdateWithoutAgreedOfNegotiationInput>, Prisma.QuotationUncheckedUpdateWithoutAgreedOfNegotiationInput>
-}
-
-export type QuotationUpdateManyWithoutNegotiationNestedInput = {
-  create?: Prisma.XOR<Prisma.QuotationCreateWithoutNegotiationInput, Prisma.QuotationUncheckedCreateWithoutNegotiationInput> | Prisma.QuotationCreateWithoutNegotiationInput[] | Prisma.QuotationUncheckedCreateWithoutNegotiationInput[]
-  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutNegotiationInput | Prisma.QuotationCreateOrConnectWithoutNegotiationInput[]
-  upsert?: Prisma.QuotationUpsertWithWhereUniqueWithoutNegotiationInput | Prisma.QuotationUpsertWithWhereUniqueWithoutNegotiationInput[]
-  createMany?: Prisma.QuotationCreateManyNegotiationInputEnvelope
+export type QuotationUpdateManyWithoutThreadNestedInput = {
+  create?: Prisma.XOR<Prisma.QuotationCreateWithoutThreadInput, Prisma.QuotationUncheckedCreateWithoutThreadInput> | Prisma.QuotationCreateWithoutThreadInput[] | Prisma.QuotationUncheckedCreateWithoutThreadInput[]
+  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutThreadInput | Prisma.QuotationCreateOrConnectWithoutThreadInput[]
+  upsert?: Prisma.QuotationUpsertWithWhereUniqueWithoutThreadInput | Prisma.QuotationUpsertWithWhereUniqueWithoutThreadInput[]
+  createMany?: Prisma.QuotationCreateManyThreadInputEnvelope
   set?: Prisma.QuotationWhereUniqueInput | Prisma.QuotationWhereUniqueInput[]
   disconnect?: Prisma.QuotationWhereUniqueInput | Prisma.QuotationWhereUniqueInput[]
   delete?: Prisma.QuotationWhereUniqueInput | Prisma.QuotationWhereUniqueInput[]
   connect?: Prisma.QuotationWhereUniqueInput | Prisma.QuotationWhereUniqueInput[]
-  update?: Prisma.QuotationUpdateWithWhereUniqueWithoutNegotiationInput | Prisma.QuotationUpdateWithWhereUniqueWithoutNegotiationInput[]
-  updateMany?: Prisma.QuotationUpdateManyWithWhereWithoutNegotiationInput | Prisma.QuotationUpdateManyWithWhereWithoutNegotiationInput[]
+  update?: Prisma.QuotationUpdateWithWhereUniqueWithoutThreadInput | Prisma.QuotationUpdateWithWhereUniqueWithoutThreadInput[]
+  updateMany?: Prisma.QuotationUpdateManyWithWhereWithoutThreadInput | Prisma.QuotationUpdateManyWithWhereWithoutThreadInput[]
   deleteMany?: Prisma.QuotationScalarWhereInput | Prisma.QuotationScalarWhereInput[]
 }
 
-export type QuotationUncheckedUpdateManyWithoutNegotiationNestedInput = {
-  create?: Prisma.XOR<Prisma.QuotationCreateWithoutNegotiationInput, Prisma.QuotationUncheckedCreateWithoutNegotiationInput> | Prisma.QuotationCreateWithoutNegotiationInput[] | Prisma.QuotationUncheckedCreateWithoutNegotiationInput[]
-  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutNegotiationInput | Prisma.QuotationCreateOrConnectWithoutNegotiationInput[]
-  upsert?: Prisma.QuotationUpsertWithWhereUniqueWithoutNegotiationInput | Prisma.QuotationUpsertWithWhereUniqueWithoutNegotiationInput[]
-  createMany?: Prisma.QuotationCreateManyNegotiationInputEnvelope
+export type QuotationUncheckedUpdateManyWithoutThreadNestedInput = {
+  create?: Prisma.XOR<Prisma.QuotationCreateWithoutThreadInput, Prisma.QuotationUncheckedCreateWithoutThreadInput> | Prisma.QuotationCreateWithoutThreadInput[] | Prisma.QuotationUncheckedCreateWithoutThreadInput[]
+  connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutThreadInput | Prisma.QuotationCreateOrConnectWithoutThreadInput[]
+  upsert?: Prisma.QuotationUpsertWithWhereUniqueWithoutThreadInput | Prisma.QuotationUpsertWithWhereUniqueWithoutThreadInput[]
+  createMany?: Prisma.QuotationCreateManyThreadInputEnvelope
   set?: Prisma.QuotationWhereUniqueInput | Prisma.QuotationWhereUniqueInput[]
   disconnect?: Prisma.QuotationWhereUniqueInput | Prisma.QuotationWhereUniqueInput[]
   delete?: Prisma.QuotationWhereUniqueInput | Prisma.QuotationWhereUniqueInput[]
   connect?: Prisma.QuotationWhereUniqueInput | Prisma.QuotationWhereUniqueInput[]
-  update?: Prisma.QuotationUpdateWithWhereUniqueWithoutNegotiationInput | Prisma.QuotationUpdateWithWhereUniqueWithoutNegotiationInput[]
-  updateMany?: Prisma.QuotationUpdateManyWithWhereWithoutNegotiationInput | Prisma.QuotationUpdateManyWithWhereWithoutNegotiationInput[]
+  update?: Prisma.QuotationUpdateWithWhereUniqueWithoutThreadInput | Prisma.QuotationUpdateWithWhereUniqueWithoutThreadInput[]
+  updateMany?: Prisma.QuotationUpdateManyWithWhereWithoutThreadInput | Prisma.QuotationUpdateManyWithWhereWithoutThreadInput[]
   deleteMany?: Prisma.QuotationScalarWhereInput | Prisma.QuotationScalarWhereInput[]
 }
 
@@ -1335,6 +1387,10 @@ export type QuotationCreateWithoutVendorInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1350,18 +1406,17 @@ export type QuotationCreateWithoutVendorInput = {
   updatedAt?: Date | string
   rfq: Prisma.RfqCreateNestedOneWithoutQuotationsInput
   crane: Prisma.CraneCreateNestedOneWithoutQuotationsInput
+  thread: Prisma.QuoteThreadCreateNestedOneWithoutQuotationsInput
   attachments?: Prisma.QuotationAttachmentCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyCreateNestedOneWithoutConvertedQuotationInput
-  negotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutQuotationsInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationUncheckedCreateWithoutVendorInput = {
   id?: string
   rfqId: string
   craneId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1377,6 +1432,10 @@ export type QuotationUncheckedCreateWithoutVendorInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1388,14 +1447,11 @@ export type QuotationUncheckedCreateWithoutVendorInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyUncheckedCreateNestedOneWithoutConvertedQuotationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationCreateOrConnectWithoutVendorInput = {
@@ -1432,6 +1488,7 @@ export type QuotationScalarWhereInput = {
   rfqId?: Prisma.StringFilter<"Quotation"> | string
   vendorId?: Prisma.StringFilter<"Quotation"> | string
   craneId?: Prisma.StringFilter<"Quotation"> | string
+  threadId?: Prisma.StringFilter<"Quotation"> | string
   version?: Prisma.IntFilter<"Quotation"> | number
   isLatest?: Prisma.BoolFilter<"Quotation"> | boolean
   rentalRate?: Prisma.DecimalFilter<"Quotation"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1447,6 +1504,10 @@ export type QuotationScalarWhereInput = {
   acceptsCommercialTerms?: Prisma.BoolFilter<"Quotation"> | boolean
   deviationText?: Prisma.StringNullableFilter<"Quotation"> | string | null
   remarks?: Prisma.StringNullableFilter<"Quotation"> | string | null
+  message?: Prisma.StringNullableFilter<"Quotation"> | string | null
+  offeredBy?: Prisma.EnumOfferPartyFilter<"Quotation"> | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFilter<"Quotation"> | boolean
+  channel?: Prisma.EnumMessageChannelNullableFilter<"Quotation"> | $Enums.MessageChannel | null
   warnings?: Prisma.JsonNullableFilter<"Quotation">
   submittedAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   source?: Prisma.EnumQuoteSourceFilter<"Quotation"> | $Enums.QuoteSource
@@ -1458,7 +1519,6 @@ export type QuotationScalarWhereInput = {
   statusReasonText?: Prisma.StringNullableFilter<"Quotation"> | string | null
   statusChangedAt?: Prisma.DateTimeNullableFilter<"Quotation"> | Date | string | null
   statusChangedById?: Prisma.StringNullableFilter<"Quotation"> | string | null
-  negotiationId?: Prisma.StringNullableFilter<"Quotation"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
 }
@@ -1480,6 +1540,10 @@ export type QuotationCreateWithoutCraneInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1495,18 +1559,17 @@ export type QuotationCreateWithoutCraneInput = {
   updatedAt?: Date | string
   rfq: Prisma.RfqCreateNestedOneWithoutQuotationsInput
   vendor: Prisma.VendorCreateNestedOneWithoutQuotationsInput
+  thread: Prisma.QuoteThreadCreateNestedOneWithoutQuotationsInput
   attachments?: Prisma.QuotationAttachmentCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyCreateNestedOneWithoutConvertedQuotationInput
-  negotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutQuotationsInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationUncheckedCreateWithoutCraneInput = {
   id?: string
   rfqId: string
   vendorId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1522,6 +1585,10 @@ export type QuotationUncheckedCreateWithoutCraneInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1533,14 +1600,11 @@ export type QuotationUncheckedCreateWithoutCraneInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyUncheckedCreateNestedOneWithoutConvertedQuotationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationCreateOrConnectWithoutCraneInput = {
@@ -1586,6 +1650,10 @@ export type QuotationCreateWithoutRfqInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1601,18 +1669,17 @@ export type QuotationCreateWithoutRfqInput = {
   updatedAt?: Date | string
   vendor: Prisma.VendorCreateNestedOneWithoutQuotationsInput
   crane: Prisma.CraneCreateNestedOneWithoutQuotationsInput
+  thread: Prisma.QuoteThreadCreateNestedOneWithoutQuotationsInput
   attachments?: Prisma.QuotationAttachmentCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyCreateNestedOneWithoutConvertedQuotationInput
-  negotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutQuotationsInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationUncheckedCreateWithoutRfqInput = {
   id?: string
   vendorId: string
   craneId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1628,6 +1695,10 @@ export type QuotationUncheckedCreateWithoutRfqInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1639,14 +1710,11 @@ export type QuotationUncheckedCreateWithoutRfqInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyUncheckedCreateNestedOneWithoutConvertedQuotationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationCreateOrConnectWithoutRfqInput = {
@@ -1692,6 +1760,10 @@ export type QuotationCreateWithoutReservationsInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1708,11 +1780,9 @@ export type QuotationCreateWithoutReservationsInput = {
   rfq: Prisma.RfqCreateNestedOneWithoutQuotationsInput
   vendor: Prisma.VendorCreateNestedOneWithoutQuotationsInput
   crane: Prisma.CraneCreateNestedOneWithoutQuotationsInput
+  thread: Prisma.QuoteThreadCreateNestedOneWithoutQuotationsInput
   attachments?: Prisma.QuotationAttachmentCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyCreateNestedOneWithoutConvertedQuotationInput
-  negotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutQuotationsInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationUncheckedCreateWithoutReservationsInput = {
@@ -1720,6 +1790,7 @@ export type QuotationUncheckedCreateWithoutReservationsInput = {
   rfqId: string
   vendorId: string
   craneId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1735,6 +1806,10 @@ export type QuotationUncheckedCreateWithoutReservationsInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1746,13 +1821,10 @@ export type QuotationUncheckedCreateWithoutReservationsInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyUncheckedCreateNestedOneWithoutConvertedQuotationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationCreateOrConnectWithoutReservationsInput = {
@@ -1788,6 +1860,10 @@ export type QuotationUpdateWithoutReservationsInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -1804,11 +1880,9 @@ export type QuotationUpdateWithoutReservationsInput = {
   rfq?: Prisma.RfqUpdateOneRequiredWithoutQuotationsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutQuotationsNestedInput
   crane?: Prisma.CraneUpdateOneRequiredWithoutQuotationsNestedInput
+  thread?: Prisma.QuoteThreadUpdateOneRequiredWithoutQuotationsNestedInput
   attachments?: Prisma.QuotationAttachmentUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUpdateOneWithoutConvertedQuotationNestedInput
-  negotiation?: Prisma.QuotationNegotiationUpdateOneWithoutQuotationsNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationUncheckedUpdateWithoutReservationsInput = {
@@ -1816,6 +1890,7 @@ export type QuotationUncheckedUpdateWithoutReservationsInput = {
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   craneId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1831,6 +1906,10 @@ export type QuotationUncheckedUpdateWithoutReservationsInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -1842,13 +1921,10 @@ export type QuotationUncheckedUpdateWithoutReservationsInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUncheckedUpdateOneWithoutConvertedQuotationNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationCreateWithoutAttachmentsInput = {
@@ -1868,6 +1944,10 @@ export type QuotationCreateWithoutAttachmentsInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1884,11 +1964,9 @@ export type QuotationCreateWithoutAttachmentsInput = {
   rfq: Prisma.RfqCreateNestedOneWithoutQuotationsInput
   vendor: Prisma.VendorCreateNestedOneWithoutQuotationsInput
   crane: Prisma.CraneCreateNestedOneWithoutQuotationsInput
+  thread: Prisma.QuoteThreadCreateNestedOneWithoutQuotationsInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyCreateNestedOneWithoutConvertedQuotationInput
-  negotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutQuotationsInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationUncheckedCreateWithoutAttachmentsInput = {
@@ -1896,6 +1974,7 @@ export type QuotationUncheckedCreateWithoutAttachmentsInput = {
   rfqId: string
   vendorId: string
   craneId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1911,6 +1990,10 @@ export type QuotationUncheckedCreateWithoutAttachmentsInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1922,13 +2005,10 @@ export type QuotationUncheckedCreateWithoutAttachmentsInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyUncheckedCreateNestedOneWithoutConvertedQuotationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationCreateOrConnectWithoutAttachmentsInput = {
@@ -1964,6 +2044,10 @@ export type QuotationUpdateWithoutAttachmentsInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -1980,11 +2064,9 @@ export type QuotationUpdateWithoutAttachmentsInput = {
   rfq?: Prisma.RfqUpdateOneRequiredWithoutQuotationsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutQuotationsNestedInput
   crane?: Prisma.CraneUpdateOneRequiredWithoutQuotationsNestedInput
+  thread?: Prisma.QuoteThreadUpdateOneRequiredWithoutQuotationsNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUpdateOneWithoutConvertedQuotationNestedInput
-  negotiation?: Prisma.QuotationNegotiationUpdateOneWithoutQuotationsNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationUncheckedUpdateWithoutAttachmentsInput = {
@@ -1992,6 +2074,7 @@ export type QuotationUncheckedUpdateWithoutAttachmentsInput = {
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   craneId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2007,6 +2090,10 @@ export type QuotationUncheckedUpdateWithoutAttachmentsInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2018,16 +2105,13 @@ export type QuotationUncheckedUpdateWithoutAttachmentsInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUncheckedUpdateOneWithoutConvertedQuotationNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateOneWithoutAgreedQuotationNestedInput
 }
 
-export type QuotationCreateWithoutBaseOfNegotiationInput = {
+export type QuotationCreateWithoutThreadInput = {
   id?: string
   version?: number
   isLatest?: boolean
@@ -2044,6 +2128,10 @@ export type QuotationCreateWithoutBaseOfNegotiationInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2063,11 +2151,9 @@ export type QuotationCreateWithoutBaseOfNegotiationInput = {
   attachments?: Prisma.QuotationAttachmentCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyCreateNestedOneWithoutConvertedQuotationInput
-  negotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutQuotationsInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutAgreedQuotationInput
 }
 
-export type QuotationUncheckedCreateWithoutBaseOfNegotiationInput = {
+export type QuotationUncheckedCreateWithoutThreadInput = {
   id?: string
   rfqId: string
   vendorId: string
@@ -2087,176 +2173,10 @@ export type QuotationUncheckedCreateWithoutBaseOfNegotiationInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
-  warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  submittedAt?: Date | string
-  source?: $Enums.QuoteSource
-  craneLocationSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  distanceToSiteKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  distanceMethod?: $Enums.DistanceMethod | null
-  status?: $Enums.QuotationStatus
-  statusReasonCode?: string | null
-  statusReasonText?: string | null
-  statusChangedAt?: Date | string | null
-  statusChangedById?: string | null
-  negotiationId?: string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  attachments?: Prisma.QuotationAttachmentUncheckedCreateNestedManyWithoutQuotationInput
-  reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutQuotationInput
-  inboundReply?: Prisma.InboundReplyUncheckedCreateNestedOneWithoutConvertedQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedOneWithoutAgreedQuotationInput
-}
-
-export type QuotationCreateOrConnectWithoutBaseOfNegotiationInput = {
-  where: Prisma.QuotationWhereUniqueInput
-  create: Prisma.XOR<Prisma.QuotationCreateWithoutBaseOfNegotiationInput, Prisma.QuotationUncheckedCreateWithoutBaseOfNegotiationInput>
-}
-
-export type QuotationCreateWithoutAgreedOfNegotiationInput = {
-  id?: string
-  version?: number
-  isLatest?: boolean
-  rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
-  rateBasis: $Enums.RateBasis
-  mobilisationCharges?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  demobilisationCharges?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  taxBasis?: $Enums.TaxBasisOfQuotation
-  totalQuotedValue: runtime.Decimal | runtime.DecimalJsLike | number | string
-  calculationNote?: string | null
-  availabilityConfirmed: boolean
-  availableFrom?: Date | string | null
-  validityDate: Date | string
-  acceptsCommercialTerms: boolean
-  deviationText?: string | null
-  remarks?: string | null
-  warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  submittedAt?: Date | string
-  source?: $Enums.QuoteSource
-  craneLocationSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  distanceToSiteKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  distanceMethod?: $Enums.DistanceMethod | null
-  status?: $Enums.QuotationStatus
-  statusReasonCode?: string | null
-  statusReasonText?: string | null
-  statusChangedAt?: Date | string | null
-  statusChangedById?: string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  rfq: Prisma.RfqCreateNestedOneWithoutQuotationsInput
-  vendor: Prisma.VendorCreateNestedOneWithoutQuotationsInput
-  crane: Prisma.CraneCreateNestedOneWithoutQuotationsInput
-  attachments?: Prisma.QuotationAttachmentCreateNestedManyWithoutQuotationInput
-  reservations?: Prisma.ReservationCreateNestedManyWithoutQuotationInput
-  inboundReply?: Prisma.InboundReplyCreateNestedOneWithoutConvertedQuotationInput
-  negotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutQuotationsInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationCreateNestedManyWithoutBaseQuotationInput
-}
-
-export type QuotationUncheckedCreateWithoutAgreedOfNegotiationInput = {
-  id?: string
-  rfqId: string
-  vendorId: string
-  craneId: string
-  version?: number
-  isLatest?: boolean
-  rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
-  rateBasis: $Enums.RateBasis
-  mobilisationCharges?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  demobilisationCharges?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  taxBasis?: $Enums.TaxBasisOfQuotation
-  totalQuotedValue: runtime.Decimal | runtime.DecimalJsLike | number | string
-  calculationNote?: string | null
-  availabilityConfirmed: boolean
-  availableFrom?: Date | string | null
-  validityDate: Date | string
-  acceptsCommercialTerms: boolean
-  deviationText?: string | null
-  remarks?: string | null
-  warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  submittedAt?: Date | string
-  source?: $Enums.QuoteSource
-  craneLocationSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  distanceToSiteKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  distanceMethod?: $Enums.DistanceMethod | null
-  status?: $Enums.QuotationStatus
-  statusReasonCode?: string | null
-  statusReasonText?: string | null
-  statusChangedAt?: Date | string | null
-  statusChangedById?: string | null
-  negotiationId?: string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  attachments?: Prisma.QuotationAttachmentUncheckedCreateNestedManyWithoutQuotationInput
-  reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutQuotationInput
-  inboundReply?: Prisma.InboundReplyUncheckedCreateNestedOneWithoutConvertedQuotationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutBaseQuotationInput
-}
-
-export type QuotationCreateOrConnectWithoutAgreedOfNegotiationInput = {
-  where: Prisma.QuotationWhereUniqueInput
-  create: Prisma.XOR<Prisma.QuotationCreateWithoutAgreedOfNegotiationInput, Prisma.QuotationUncheckedCreateWithoutAgreedOfNegotiationInput>
-}
-
-export type QuotationCreateWithoutNegotiationInput = {
-  id?: string
-  version?: number
-  isLatest?: boolean
-  rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
-  rateBasis: $Enums.RateBasis
-  mobilisationCharges?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  demobilisationCharges?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  taxBasis?: $Enums.TaxBasisOfQuotation
-  totalQuotedValue: runtime.Decimal | runtime.DecimalJsLike | number | string
-  calculationNote?: string | null
-  availabilityConfirmed: boolean
-  availableFrom?: Date | string | null
-  validityDate: Date | string
-  acceptsCommercialTerms: boolean
-  deviationText?: string | null
-  remarks?: string | null
-  warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  submittedAt?: Date | string
-  source?: $Enums.QuoteSource
-  craneLocationSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  distanceToSiteKm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  distanceMethod?: $Enums.DistanceMethod | null
-  status?: $Enums.QuotationStatus
-  statusReasonCode?: string | null
-  statusReasonText?: string | null
-  statusChangedAt?: Date | string | null
-  statusChangedById?: string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  rfq: Prisma.RfqCreateNestedOneWithoutQuotationsInput
-  vendor: Prisma.VendorCreateNestedOneWithoutQuotationsInput
-  crane: Prisma.CraneCreateNestedOneWithoutQuotationsInput
-  attachments?: Prisma.QuotationAttachmentCreateNestedManyWithoutQuotationInput
-  reservations?: Prisma.ReservationCreateNestedManyWithoutQuotationInput
-  inboundReply?: Prisma.InboundReplyCreateNestedOneWithoutConvertedQuotationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutAgreedQuotationInput
-}
-
-export type QuotationUncheckedCreateWithoutNegotiationInput = {
-  id?: string
-  rfqId: string
-  vendorId: string
-  craneId: string
-  version?: number
-  isLatest?: boolean
-  rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
-  rateBasis: $Enums.RateBasis
-  mobilisationCharges?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  demobilisationCharges?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  taxBasis?: $Enums.TaxBasisOfQuotation
-  totalQuotedValue: runtime.Decimal | runtime.DecimalJsLike | number | string
-  calculationNote?: string | null
-  availabilityConfirmed: boolean
-  availableFrom?: Date | string | null
-  validityDate: Date | string
-  acceptsCommercialTerms: boolean
-  deviationText?: string | null
-  remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2273,216 +2193,32 @@ export type QuotationUncheckedCreateWithoutNegotiationInput = {
   attachments?: Prisma.QuotationAttachmentUncheckedCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutQuotationInput
   inboundReply?: Prisma.InboundReplyUncheckedCreateNestedOneWithoutConvertedQuotationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedOneWithoutAgreedQuotationInput
 }
 
-export type QuotationCreateOrConnectWithoutNegotiationInput = {
+export type QuotationCreateOrConnectWithoutThreadInput = {
   where: Prisma.QuotationWhereUniqueInput
-  create: Prisma.XOR<Prisma.QuotationCreateWithoutNegotiationInput, Prisma.QuotationUncheckedCreateWithoutNegotiationInput>
+  create: Prisma.XOR<Prisma.QuotationCreateWithoutThreadInput, Prisma.QuotationUncheckedCreateWithoutThreadInput>
 }
 
-export type QuotationCreateManyNegotiationInputEnvelope = {
-  data: Prisma.QuotationCreateManyNegotiationInput | Prisma.QuotationCreateManyNegotiationInput[]
+export type QuotationCreateManyThreadInputEnvelope = {
+  data: Prisma.QuotationCreateManyThreadInput | Prisma.QuotationCreateManyThreadInput[]
   skipDuplicates?: boolean
 }
 
-export type QuotationUpsertWithoutBaseOfNegotiationInput = {
-  update: Prisma.XOR<Prisma.QuotationUpdateWithoutBaseOfNegotiationInput, Prisma.QuotationUncheckedUpdateWithoutBaseOfNegotiationInput>
-  create: Prisma.XOR<Prisma.QuotationCreateWithoutBaseOfNegotiationInput, Prisma.QuotationUncheckedCreateWithoutBaseOfNegotiationInput>
-  where?: Prisma.QuotationWhereInput
-}
-
-export type QuotationUpdateToOneWithWhereWithoutBaseOfNegotiationInput = {
-  where?: Prisma.QuotationWhereInput
-  data: Prisma.XOR<Prisma.QuotationUpdateWithoutBaseOfNegotiationInput, Prisma.QuotationUncheckedUpdateWithoutBaseOfNegotiationInput>
-}
-
-export type QuotationUpdateWithoutBaseOfNegotiationInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  version?: Prisma.IntFieldUpdateOperationsInput | number
-  isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  rateBasis?: Prisma.EnumRateBasisFieldUpdateOperationsInput | $Enums.RateBasis
-  mobilisationCharges?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  demobilisationCharges?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  taxBasis?: Prisma.EnumTaxBasisOfQuotationFieldUpdateOperationsInput | $Enums.TaxBasisOfQuotation
-  totalQuotedValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
-  craneLocationSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  distanceToSiteKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  distanceMethod?: Prisma.NullableEnumDistanceMethodFieldUpdateOperationsInput | $Enums.DistanceMethod | null
-  status?: Prisma.EnumQuotationStatusFieldUpdateOperationsInput | $Enums.QuotationStatus
-  statusReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  rfq?: Prisma.RfqUpdateOneRequiredWithoutQuotationsNestedInput
-  vendor?: Prisma.VendorUpdateOneRequiredWithoutQuotationsNestedInput
-  crane?: Prisma.CraneUpdateOneRequiredWithoutQuotationsNestedInput
-  attachments?: Prisma.QuotationAttachmentUpdateManyWithoutQuotationNestedInput
-  reservations?: Prisma.ReservationUpdateManyWithoutQuotationNestedInput
-  inboundReply?: Prisma.InboundReplyUpdateOneWithoutConvertedQuotationNestedInput
-  negotiation?: Prisma.QuotationNegotiationUpdateOneWithoutQuotationsNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUpdateOneWithoutAgreedQuotationNestedInput
-}
-
-export type QuotationUncheckedUpdateWithoutBaseOfNegotiationInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  rfqId?: Prisma.StringFieldUpdateOperationsInput | string
-  vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  craneId?: Prisma.StringFieldUpdateOperationsInput | string
-  version?: Prisma.IntFieldUpdateOperationsInput | number
-  isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  rateBasis?: Prisma.EnumRateBasisFieldUpdateOperationsInput | $Enums.RateBasis
-  mobilisationCharges?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  demobilisationCharges?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  taxBasis?: Prisma.EnumTaxBasisOfQuotationFieldUpdateOperationsInput | $Enums.TaxBasisOfQuotation
-  totalQuotedValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
-  craneLocationSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  distanceToSiteKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  distanceMethod?: Prisma.NullableEnumDistanceMethodFieldUpdateOperationsInput | $Enums.DistanceMethod | null
-  status?: Prisma.EnumQuotationStatusFieldUpdateOperationsInput | $Enums.QuotationStatus
-  statusReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  attachments?: Prisma.QuotationAttachmentUncheckedUpdateManyWithoutQuotationNestedInput
-  reservations?: Prisma.ReservationUncheckedUpdateManyWithoutQuotationNestedInput
-  inboundReply?: Prisma.InboundReplyUncheckedUpdateOneWithoutConvertedQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateOneWithoutAgreedQuotationNestedInput
-}
-
-export type QuotationUpsertWithoutAgreedOfNegotiationInput = {
-  update: Prisma.XOR<Prisma.QuotationUpdateWithoutAgreedOfNegotiationInput, Prisma.QuotationUncheckedUpdateWithoutAgreedOfNegotiationInput>
-  create: Prisma.XOR<Prisma.QuotationCreateWithoutAgreedOfNegotiationInput, Prisma.QuotationUncheckedCreateWithoutAgreedOfNegotiationInput>
-  where?: Prisma.QuotationWhereInput
-}
-
-export type QuotationUpdateToOneWithWhereWithoutAgreedOfNegotiationInput = {
-  where?: Prisma.QuotationWhereInput
-  data: Prisma.XOR<Prisma.QuotationUpdateWithoutAgreedOfNegotiationInput, Prisma.QuotationUncheckedUpdateWithoutAgreedOfNegotiationInput>
-}
-
-export type QuotationUpdateWithoutAgreedOfNegotiationInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  version?: Prisma.IntFieldUpdateOperationsInput | number
-  isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  rateBasis?: Prisma.EnumRateBasisFieldUpdateOperationsInput | $Enums.RateBasis
-  mobilisationCharges?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  demobilisationCharges?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  taxBasis?: Prisma.EnumTaxBasisOfQuotationFieldUpdateOperationsInput | $Enums.TaxBasisOfQuotation
-  totalQuotedValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
-  craneLocationSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  distanceToSiteKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  distanceMethod?: Prisma.NullableEnumDistanceMethodFieldUpdateOperationsInput | $Enums.DistanceMethod | null
-  status?: Prisma.EnumQuotationStatusFieldUpdateOperationsInput | $Enums.QuotationStatus
-  statusReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  rfq?: Prisma.RfqUpdateOneRequiredWithoutQuotationsNestedInput
-  vendor?: Prisma.VendorUpdateOneRequiredWithoutQuotationsNestedInput
-  crane?: Prisma.CraneUpdateOneRequiredWithoutQuotationsNestedInput
-  attachments?: Prisma.QuotationAttachmentUpdateManyWithoutQuotationNestedInput
-  reservations?: Prisma.ReservationUpdateManyWithoutQuotationNestedInput
-  inboundReply?: Prisma.InboundReplyUpdateOneWithoutConvertedQuotationNestedInput
-  negotiation?: Prisma.QuotationNegotiationUpdateOneWithoutQuotationsNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUpdateManyWithoutBaseQuotationNestedInput
-}
-
-export type QuotationUncheckedUpdateWithoutAgreedOfNegotiationInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  rfqId?: Prisma.StringFieldUpdateOperationsInput | string
-  vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  craneId?: Prisma.StringFieldUpdateOperationsInput | string
-  version?: Prisma.IntFieldUpdateOperationsInput | number
-  isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  rateBasis?: Prisma.EnumRateBasisFieldUpdateOperationsInput | $Enums.RateBasis
-  mobilisationCharges?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  demobilisationCharges?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  taxBasis?: Prisma.EnumTaxBasisOfQuotationFieldUpdateOperationsInput | $Enums.TaxBasisOfQuotation
-  totalQuotedValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
-  craneLocationSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  distanceToSiteKm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  distanceMethod?: Prisma.NullableEnumDistanceMethodFieldUpdateOperationsInput | $Enums.DistanceMethod | null
-  status?: Prisma.EnumQuotationStatusFieldUpdateOperationsInput | $Enums.QuotationStatus
-  statusReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  attachments?: Prisma.QuotationAttachmentUncheckedUpdateManyWithoutQuotationNestedInput
-  reservations?: Prisma.ReservationUncheckedUpdateManyWithoutQuotationNestedInput
-  inboundReply?: Prisma.InboundReplyUncheckedUpdateOneWithoutConvertedQuotationNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutBaseQuotationNestedInput
-}
-
-export type QuotationUpsertWithWhereUniqueWithoutNegotiationInput = {
+export type QuotationUpsertWithWhereUniqueWithoutThreadInput = {
   where: Prisma.QuotationWhereUniqueInput
-  update: Prisma.XOR<Prisma.QuotationUpdateWithoutNegotiationInput, Prisma.QuotationUncheckedUpdateWithoutNegotiationInput>
-  create: Prisma.XOR<Prisma.QuotationCreateWithoutNegotiationInput, Prisma.QuotationUncheckedCreateWithoutNegotiationInput>
+  update: Prisma.XOR<Prisma.QuotationUpdateWithoutThreadInput, Prisma.QuotationUncheckedUpdateWithoutThreadInput>
+  create: Prisma.XOR<Prisma.QuotationCreateWithoutThreadInput, Prisma.QuotationUncheckedCreateWithoutThreadInput>
 }
 
-export type QuotationUpdateWithWhereUniqueWithoutNegotiationInput = {
+export type QuotationUpdateWithWhereUniqueWithoutThreadInput = {
   where: Prisma.QuotationWhereUniqueInput
-  data: Prisma.XOR<Prisma.QuotationUpdateWithoutNegotiationInput, Prisma.QuotationUncheckedUpdateWithoutNegotiationInput>
+  data: Prisma.XOR<Prisma.QuotationUpdateWithoutThreadInput, Prisma.QuotationUncheckedUpdateWithoutThreadInput>
 }
 
-export type QuotationUpdateManyWithWhereWithoutNegotiationInput = {
+export type QuotationUpdateManyWithWhereWithoutThreadInput = {
   where: Prisma.QuotationScalarWhereInput
-  data: Prisma.XOR<Prisma.QuotationUpdateManyMutationInput, Prisma.QuotationUncheckedUpdateManyWithoutNegotiationInput>
+  data: Prisma.XOR<Prisma.QuotationUpdateManyMutationInput, Prisma.QuotationUncheckedUpdateManyWithoutThreadInput>
 }
 
 export type QuotationCreateWithoutInboundReplyInput = {
@@ -2502,6 +2238,10 @@ export type QuotationCreateWithoutInboundReplyInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2518,11 +2258,9 @@ export type QuotationCreateWithoutInboundReplyInput = {
   rfq: Prisma.RfqCreateNestedOneWithoutQuotationsInput
   vendor: Prisma.VendorCreateNestedOneWithoutQuotationsInput
   crane: Prisma.CraneCreateNestedOneWithoutQuotationsInput
+  thread: Prisma.QuoteThreadCreateNestedOneWithoutQuotationsInput
   attachments?: Prisma.QuotationAttachmentCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutQuotationInput
-  negotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutQuotationsInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationUncheckedCreateWithoutInboundReplyInput = {
@@ -2530,6 +2268,7 @@ export type QuotationUncheckedCreateWithoutInboundReplyInput = {
   rfqId: string
   vendorId: string
   craneId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2545,6 +2284,10 @@ export type QuotationUncheckedCreateWithoutInboundReplyInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2556,13 +2299,10 @@ export type QuotationUncheckedCreateWithoutInboundReplyInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedCreateNestedManyWithoutQuotationInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutQuotationInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutBaseQuotationInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedCreateNestedOneWithoutAgreedQuotationInput
 }
 
 export type QuotationCreateOrConnectWithoutInboundReplyInput = {
@@ -2598,6 +2338,10 @@ export type QuotationUpdateWithoutInboundReplyInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2614,11 +2358,9 @@ export type QuotationUpdateWithoutInboundReplyInput = {
   rfq?: Prisma.RfqUpdateOneRequiredWithoutQuotationsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutQuotationsNestedInput
   crane?: Prisma.CraneUpdateOneRequiredWithoutQuotationsNestedInput
+  thread?: Prisma.QuoteThreadUpdateOneRequiredWithoutQuotationsNestedInput
   attachments?: Prisma.QuotationAttachmentUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutQuotationNestedInput
-  negotiation?: Prisma.QuotationNegotiationUpdateOneWithoutQuotationsNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationUncheckedUpdateWithoutInboundReplyInput = {
@@ -2626,6 +2368,7 @@ export type QuotationUncheckedUpdateWithoutInboundReplyInput = {
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   craneId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2641,6 +2384,10 @@ export type QuotationUncheckedUpdateWithoutInboundReplyInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2652,19 +2399,17 @@ export type QuotationUncheckedUpdateWithoutInboundReplyInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutQuotationNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationCreateManyVendorInput = {
   id?: string
   rfqId: string
   craneId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2680,6 +2425,10 @@ export type QuotationCreateManyVendorInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2691,7 +2440,6 @@ export type QuotationCreateManyVendorInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -2713,6 +2461,10 @@ export type QuotationUpdateWithoutVendorInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2728,18 +2480,17 @@ export type QuotationUpdateWithoutVendorInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rfq?: Prisma.RfqUpdateOneRequiredWithoutQuotationsNestedInput
   crane?: Prisma.CraneUpdateOneRequiredWithoutQuotationsNestedInput
+  thread?: Prisma.QuoteThreadUpdateOneRequiredWithoutQuotationsNestedInput
   attachments?: Prisma.QuotationAttachmentUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUpdateOneWithoutConvertedQuotationNestedInput
-  negotiation?: Prisma.QuotationNegotiationUpdateOneWithoutQuotationsNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationUncheckedUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   craneId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2755,6 +2506,10 @@ export type QuotationUncheckedUpdateWithoutVendorInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2766,20 +2521,18 @@ export type QuotationUncheckedUpdateWithoutVendorInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUncheckedUpdateOneWithoutConvertedQuotationNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationUncheckedUpdateManyWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   craneId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2795,6 +2548,10 @@ export type QuotationUncheckedUpdateManyWithoutVendorInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2806,7 +2563,6 @@ export type QuotationUncheckedUpdateManyWithoutVendorInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -2815,6 +2571,7 @@ export type QuotationCreateManyCraneInput = {
   id?: string
   rfqId: string
   vendorId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2830,6 +2587,10 @@ export type QuotationCreateManyCraneInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2841,7 +2602,6 @@ export type QuotationCreateManyCraneInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -2863,6 +2623,10 @@ export type QuotationUpdateWithoutCraneInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2878,18 +2642,17 @@ export type QuotationUpdateWithoutCraneInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rfq?: Prisma.RfqUpdateOneRequiredWithoutQuotationsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutQuotationsNestedInput
+  thread?: Prisma.QuoteThreadUpdateOneRequiredWithoutQuotationsNestedInput
   attachments?: Prisma.QuotationAttachmentUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUpdateOneWithoutConvertedQuotationNestedInput
-  negotiation?: Prisma.QuotationNegotiationUpdateOneWithoutQuotationsNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationUncheckedUpdateWithoutCraneInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2905,6 +2668,10 @@ export type QuotationUncheckedUpdateWithoutCraneInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2916,20 +2683,18 @@ export type QuotationUncheckedUpdateWithoutCraneInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUncheckedUpdateOneWithoutConvertedQuotationNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationUncheckedUpdateManyWithoutCraneInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2945,6 +2710,10 @@ export type QuotationUncheckedUpdateManyWithoutCraneInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2956,7 +2725,6 @@ export type QuotationUncheckedUpdateManyWithoutCraneInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -2965,6 +2733,7 @@ export type QuotationCreateManyRfqInput = {
   id?: string
   vendorId: string
   craneId: string
+  threadId: string
   version?: number
   isLatest?: boolean
   rentalRate: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2980,6 +2749,10 @@ export type QuotationCreateManyRfqInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2991,7 +2764,6 @@ export type QuotationCreateManyRfqInput = {
   statusReasonText?: string | null
   statusChangedAt?: Date | string | null
   statusChangedById?: string | null
-  negotiationId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -3013,6 +2785,10 @@ export type QuotationUpdateWithoutRfqInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -3028,18 +2804,17 @@ export type QuotationUpdateWithoutRfqInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneRequiredWithoutQuotationsNestedInput
   crane?: Prisma.CraneUpdateOneRequiredWithoutQuotationsNestedInput
+  thread?: Prisma.QuoteThreadUpdateOneRequiredWithoutQuotationsNestedInput
   attachments?: Prisma.QuotationAttachmentUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUpdateOneWithoutConvertedQuotationNestedInput
-  negotiation?: Prisma.QuotationNegotiationUpdateOneWithoutQuotationsNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationUncheckedUpdateWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   craneId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3055,6 +2830,10 @@ export type QuotationUncheckedUpdateWithoutRfqInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -3066,20 +2845,18 @@ export type QuotationUncheckedUpdateWithoutRfqInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attachments?: Prisma.QuotationAttachmentUncheckedUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUncheckedUpdateOneWithoutConvertedQuotationNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateOneWithoutAgreedQuotationNestedInput
 }
 
 export type QuotationUncheckedUpdateManyWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   craneId?: Prisma.StringFieldUpdateOperationsInput | string
+  threadId?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rentalRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3095,6 +2872,10 @@ export type QuotationUncheckedUpdateManyWithoutRfqInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -3106,12 +2887,11 @@ export type QuotationUncheckedUpdateManyWithoutRfqInput = {
   statusReasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusChangedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  negotiationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
-export type QuotationCreateManyNegotiationInput = {
+export type QuotationCreateManyThreadInput = {
   id?: string
   rfqId: string
   vendorId: string
@@ -3131,6 +2911,10 @@ export type QuotationCreateManyNegotiationInput = {
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
+  message?: string | null
+  offeredBy?: $Enums.OfferParty
+  onBehalfOfVendor?: boolean
+  channel?: $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -3146,7 +2930,7 @@ export type QuotationCreateManyNegotiationInput = {
   updatedAt?: Date | string
 }
 
-export type QuotationUpdateWithoutNegotiationInput = {
+export type QuotationUpdateWithoutThreadInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   version?: Prisma.IntFieldUpdateOperationsInput | number
   isLatest?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3163,6 +2947,10 @@ export type QuotationUpdateWithoutNegotiationInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -3182,11 +2970,9 @@ export type QuotationUpdateWithoutNegotiationInput = {
   attachments?: Prisma.QuotationAttachmentUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUpdateOneWithoutConvertedQuotationNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUpdateOneWithoutAgreedQuotationNestedInput
 }
 
-export type QuotationUncheckedUpdateWithoutNegotiationInput = {
+export type QuotationUncheckedUpdateWithoutThreadInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3206,6 +2992,10 @@ export type QuotationUncheckedUpdateWithoutNegotiationInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -3222,11 +3012,9 @@ export type QuotationUncheckedUpdateWithoutNegotiationInput = {
   attachments?: Prisma.QuotationAttachmentUncheckedUpdateManyWithoutQuotationNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutQuotationNestedInput
   inboundReply?: Prisma.InboundReplyUncheckedUpdateOneWithoutConvertedQuotationNestedInput
-  baseOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutBaseQuotationNestedInput
-  agreedOfNegotiation?: Prisma.QuotationNegotiationUncheckedUpdateOneWithoutAgreedQuotationNestedInput
 }
 
-export type QuotationUncheckedUpdateManyWithoutNegotiationInput = {
+export type QuotationUncheckedUpdateManyWithoutThreadInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3246,6 +3034,10 @@ export type QuotationUncheckedUpdateManyWithoutNegotiationInput = {
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  message?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
+  onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -3269,13 +3061,11 @@ export type QuotationUncheckedUpdateManyWithoutNegotiationInput = {
 export type QuotationCountOutputType = {
   attachments: number
   reservations: number
-  baseOfNegotiation: number
 }
 
 export type QuotationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attachments?: boolean | QuotationCountOutputTypeCountAttachmentsArgs
   reservations?: boolean | QuotationCountOutputTypeCountReservationsArgs
-  baseOfNegotiation?: boolean | QuotationCountOutputTypeCountBaseOfNegotiationArgs
 }
 
 /**
@@ -3302,19 +3092,13 @@ export type QuotationCountOutputTypeCountReservationsArgs<ExtArgs extends runtim
   where?: Prisma.ReservationWhereInput
 }
 
-/**
- * QuotationCountOutputType without action
- */
-export type QuotationCountOutputTypeCountBaseOfNegotiationArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.QuotationNegotiationWhereInput
-}
-
 
 export type QuotationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   rfqId?: boolean
   vendorId?: boolean
   craneId?: boolean
+  threadId?: boolean
   version?: boolean
   isLatest?: boolean
   rentalRate?: boolean
@@ -3330,6 +3114,10 @@ export type QuotationSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   acceptsCommercialTerms?: boolean
   deviationText?: boolean
   remarks?: boolean
+  message?: boolean
+  offeredBy?: boolean
+  onBehalfOfVendor?: boolean
+  channel?: boolean
   warnings?: boolean
   submittedAt?: boolean
   source?: boolean
@@ -3341,18 +3129,15 @@ export type QuotationSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   statusReasonText?: boolean
   statusChangedAt?: boolean
   statusChangedById?: boolean
-  negotiationId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   crane?: boolean | Prisma.CraneDefaultArgs<ExtArgs>
+  thread?: boolean | Prisma.QuoteThreadDefaultArgs<ExtArgs>
   attachments?: boolean | Prisma.Quotation$attachmentsArgs<ExtArgs>
   reservations?: boolean | Prisma.Quotation$reservationsArgs<ExtArgs>
   inboundReply?: boolean | Prisma.Quotation$inboundReplyArgs<ExtArgs>
-  negotiation?: boolean | Prisma.Quotation$negotiationArgs<ExtArgs>
-  baseOfNegotiation?: boolean | Prisma.Quotation$baseOfNegotiationArgs<ExtArgs>
-  agreedOfNegotiation?: boolean | Prisma.Quotation$agreedOfNegotiationArgs<ExtArgs>
   _count?: boolean | Prisma.QuotationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["quotation"]>
 
@@ -3361,6 +3146,7 @@ export type QuotationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   rfqId?: boolean
   vendorId?: boolean
   craneId?: boolean
+  threadId?: boolean
   version?: boolean
   isLatest?: boolean
   rentalRate?: boolean
@@ -3376,6 +3162,10 @@ export type QuotationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   acceptsCommercialTerms?: boolean
   deviationText?: boolean
   remarks?: boolean
+  message?: boolean
+  offeredBy?: boolean
+  onBehalfOfVendor?: boolean
+  channel?: boolean
   warnings?: boolean
   submittedAt?: boolean
   source?: boolean
@@ -3387,13 +3177,12 @@ export type QuotationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   statusReasonText?: boolean
   statusChangedAt?: boolean
   statusChangedById?: boolean
-  negotiationId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   crane?: boolean | Prisma.CraneDefaultArgs<ExtArgs>
-  negotiation?: boolean | Prisma.Quotation$negotiationArgs<ExtArgs>
+  thread?: boolean | Prisma.QuoteThreadDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["quotation"]>
 
 export type QuotationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -3401,6 +3190,7 @@ export type QuotationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   rfqId?: boolean
   vendorId?: boolean
   craneId?: boolean
+  threadId?: boolean
   version?: boolean
   isLatest?: boolean
   rentalRate?: boolean
@@ -3416,6 +3206,10 @@ export type QuotationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   acceptsCommercialTerms?: boolean
   deviationText?: boolean
   remarks?: boolean
+  message?: boolean
+  offeredBy?: boolean
+  onBehalfOfVendor?: boolean
+  channel?: boolean
   warnings?: boolean
   submittedAt?: boolean
   source?: boolean
@@ -3427,13 +3221,12 @@ export type QuotationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   statusReasonText?: boolean
   statusChangedAt?: boolean
   statusChangedById?: boolean
-  negotiationId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   crane?: boolean | Prisma.CraneDefaultArgs<ExtArgs>
-  negotiation?: boolean | Prisma.Quotation$negotiationArgs<ExtArgs>
+  thread?: boolean | Prisma.QuoteThreadDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["quotation"]>
 
 export type QuotationSelectScalar = {
@@ -3441,6 +3234,7 @@ export type QuotationSelectScalar = {
   rfqId?: boolean
   vendorId?: boolean
   craneId?: boolean
+  threadId?: boolean
   version?: boolean
   isLatest?: boolean
   rentalRate?: boolean
@@ -3456,6 +3250,10 @@ export type QuotationSelectScalar = {
   acceptsCommercialTerms?: boolean
   deviationText?: boolean
   remarks?: boolean
+  message?: boolean
+  offeredBy?: boolean
+  onBehalfOfVendor?: boolean
+  channel?: boolean
   warnings?: boolean
   submittedAt?: boolean
   source?: boolean
@@ -3467,35 +3265,32 @@ export type QuotationSelectScalar = {
   statusReasonText?: boolean
   statusChangedAt?: boolean
   statusChangedById?: boolean
-  negotiationId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type QuotationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "craneId" | "version" | "isLatest" | "rentalRate" | "rateBasis" | "mobilisationCharges" | "demobilisationCharges" | "taxBasis" | "totalQuotedValue" | "calculationNote" | "availabilityConfirmed" | "availableFrom" | "validityDate" | "acceptsCommercialTerms" | "deviationText" | "remarks" | "warnings" | "submittedAt" | "source" | "craneLocationSnapshot" | "distanceToSiteKm" | "distanceMethod" | "status" | "statusReasonCode" | "statusReasonText" | "statusChangedAt" | "statusChangedById" | "negotiationId" | "createdAt" | "updatedAt", ExtArgs["result"]["quotation"]>
+export type QuotationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "craneId" | "threadId" | "version" | "isLatest" | "rentalRate" | "rateBasis" | "mobilisationCharges" | "demobilisationCharges" | "taxBasis" | "totalQuotedValue" | "calculationNote" | "availabilityConfirmed" | "availableFrom" | "validityDate" | "acceptsCommercialTerms" | "deviationText" | "remarks" | "message" | "offeredBy" | "onBehalfOfVendor" | "channel" | "warnings" | "submittedAt" | "source" | "craneLocationSnapshot" | "distanceToSiteKm" | "distanceMethod" | "status" | "statusReasonCode" | "statusReasonText" | "statusChangedAt" | "statusChangedById" | "createdAt" | "updatedAt", ExtArgs["result"]["quotation"]>
 export type QuotationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   crane?: boolean | Prisma.CraneDefaultArgs<ExtArgs>
+  thread?: boolean | Prisma.QuoteThreadDefaultArgs<ExtArgs>
   attachments?: boolean | Prisma.Quotation$attachmentsArgs<ExtArgs>
   reservations?: boolean | Prisma.Quotation$reservationsArgs<ExtArgs>
   inboundReply?: boolean | Prisma.Quotation$inboundReplyArgs<ExtArgs>
-  negotiation?: boolean | Prisma.Quotation$negotiationArgs<ExtArgs>
-  baseOfNegotiation?: boolean | Prisma.Quotation$baseOfNegotiationArgs<ExtArgs>
-  agreedOfNegotiation?: boolean | Prisma.Quotation$agreedOfNegotiationArgs<ExtArgs>
   _count?: boolean | Prisma.QuotationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type QuotationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   crane?: boolean | Prisma.CraneDefaultArgs<ExtArgs>
-  negotiation?: boolean | Prisma.Quotation$negotiationArgs<ExtArgs>
+  thread?: boolean | Prisma.QuoteThreadDefaultArgs<ExtArgs>
 }
 export type QuotationIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   crane?: boolean | Prisma.CraneDefaultArgs<ExtArgs>
-  negotiation?: boolean | Prisma.Quotation$negotiationArgs<ExtArgs>
+  thread?: boolean | Prisma.QuoteThreadDefaultArgs<ExtArgs>
 }
 
 export type $QuotationPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3504,18 +3299,17 @@ export type $QuotationPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     rfq: Prisma.$RfqPayload<ExtArgs>
     vendor: Prisma.$VendorPayload<ExtArgs>
     crane: Prisma.$CranePayload<ExtArgs>
+    thread: Prisma.$QuoteThreadPayload<ExtArgs>
     attachments: Prisma.$QuotationAttachmentPayload<ExtArgs>[]
     reservations: Prisma.$ReservationPayload<ExtArgs>[]
     inboundReply: Prisma.$InboundReplyPayload<ExtArgs> | null
-    negotiation: Prisma.$QuotationNegotiationPayload<ExtArgs> | null
-    baseOfNegotiation: Prisma.$QuotationNegotiationPayload<ExtArgs>[]
-    agreedOfNegotiation: Prisma.$QuotationNegotiationPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     rfqId: string
     vendorId: string
     craneId: string
+    threadId: string
     version: number
     isLatest: boolean
     rentalRate: runtime.Decimal
@@ -3531,6 +3325,10 @@ export type $QuotationPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     acceptsCommercialTerms: boolean
     deviationText: string | null
     remarks: string | null
+    message: string | null
+    offeredBy: $Enums.OfferParty
+    onBehalfOfVendor: boolean
+    channel: $Enums.MessageChannel | null
     warnings: runtime.JsonValue | null
     submittedAt: Date
     source: $Enums.QuoteSource
@@ -3542,7 +3340,6 @@ export type $QuotationPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     statusReasonText: string | null
     statusChangedAt: Date | null
     statusChangedById: string | null
-    negotiationId: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["quotation"]>
@@ -3942,12 +3739,10 @@ export interface Prisma__QuotationClient<T, Null = never, ExtArgs extends runtim
   rfq<T extends Prisma.RfqDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RfqDefaultArgs<ExtArgs>>): Prisma.Prisma__RfqClient<runtime.Types.Result.GetResult<Prisma.$RfqPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   vendor<T extends Prisma.VendorDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VendorDefaultArgs<ExtArgs>>): Prisma.Prisma__VendorClient<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   crane<T extends Prisma.CraneDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CraneDefaultArgs<ExtArgs>>): Prisma.Prisma__CraneClient<runtime.Types.Result.GetResult<Prisma.$CranePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  thread<T extends Prisma.QuoteThreadDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.QuoteThreadDefaultArgs<ExtArgs>>): Prisma.Prisma__QuoteThreadClient<runtime.Types.Result.GetResult<Prisma.$QuoteThreadPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   attachments<T extends Prisma.Quotation$attachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Quotation$attachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationAttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   reservations<T extends Prisma.Quotation$reservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Quotation$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inboundReply<T extends Prisma.Quotation$inboundReplyArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Quotation$inboundReplyArgs<ExtArgs>>): Prisma.Prisma__InboundReplyClient<runtime.Types.Result.GetResult<Prisma.$InboundReplyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-  negotiation<T extends Prisma.Quotation$negotiationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Quotation$negotiationArgs<ExtArgs>>): Prisma.Prisma__QuotationNegotiationClient<runtime.Types.Result.GetResult<Prisma.$QuotationNegotiationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-  baseOfNegotiation<T extends Prisma.Quotation$baseOfNegotiationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Quotation$baseOfNegotiationArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationNegotiationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  agreedOfNegotiation<T extends Prisma.Quotation$agreedOfNegotiationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Quotation$agreedOfNegotiationArgs<ExtArgs>>): Prisma.Prisma__QuotationNegotiationClient<runtime.Types.Result.GetResult<Prisma.$QuotationNegotiationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3981,6 +3776,7 @@ export interface QuotationFieldRefs {
   readonly rfqId: Prisma.FieldRef<"Quotation", 'String'>
   readonly vendorId: Prisma.FieldRef<"Quotation", 'String'>
   readonly craneId: Prisma.FieldRef<"Quotation", 'String'>
+  readonly threadId: Prisma.FieldRef<"Quotation", 'String'>
   readonly version: Prisma.FieldRef<"Quotation", 'Int'>
   readonly isLatest: Prisma.FieldRef<"Quotation", 'Boolean'>
   readonly rentalRate: Prisma.FieldRef<"Quotation", 'Decimal'>
@@ -3996,6 +3792,10 @@ export interface QuotationFieldRefs {
   readonly acceptsCommercialTerms: Prisma.FieldRef<"Quotation", 'Boolean'>
   readonly deviationText: Prisma.FieldRef<"Quotation", 'String'>
   readonly remarks: Prisma.FieldRef<"Quotation", 'String'>
+  readonly message: Prisma.FieldRef<"Quotation", 'String'>
+  readonly offeredBy: Prisma.FieldRef<"Quotation", 'OfferParty'>
+  readonly onBehalfOfVendor: Prisma.FieldRef<"Quotation", 'Boolean'>
+  readonly channel: Prisma.FieldRef<"Quotation", 'MessageChannel'>
   readonly warnings: Prisma.FieldRef<"Quotation", 'Json'>
   readonly submittedAt: Prisma.FieldRef<"Quotation", 'DateTime'>
   readonly source: Prisma.FieldRef<"Quotation", 'QuoteSource'>
@@ -4007,7 +3807,6 @@ export interface QuotationFieldRefs {
   readonly statusReasonText: Prisma.FieldRef<"Quotation", 'String'>
   readonly statusChangedAt: Prisma.FieldRef<"Quotation", 'DateTime'>
   readonly statusChangedById: Prisma.FieldRef<"Quotation", 'String'>
-  readonly negotiationId: Prisma.FieldRef<"Quotation", 'String'>
   readonly createdAt: Prisma.FieldRef<"Quotation", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Quotation", 'DateTime'>
 }
@@ -4475,68 +4274,6 @@ export type Quotation$inboundReplyArgs<ExtArgs extends runtime.Types.Extensions.
    */
   include?: Prisma.InboundReplyInclude<ExtArgs> | null
   where?: Prisma.InboundReplyWhereInput
-}
-
-/**
- * Quotation.negotiation
- */
-export type Quotation$negotiationArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the QuotationNegotiation
-   */
-  select?: Prisma.QuotationNegotiationSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the QuotationNegotiation
-   */
-  omit?: Prisma.QuotationNegotiationOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.QuotationNegotiationInclude<ExtArgs> | null
-  where?: Prisma.QuotationNegotiationWhereInput
-}
-
-/**
- * Quotation.baseOfNegotiation
- */
-export type Quotation$baseOfNegotiationArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the QuotationNegotiation
-   */
-  select?: Prisma.QuotationNegotiationSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the QuotationNegotiation
-   */
-  omit?: Prisma.QuotationNegotiationOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.QuotationNegotiationInclude<ExtArgs> | null
-  where?: Prisma.QuotationNegotiationWhereInput
-  orderBy?: Prisma.QuotationNegotiationOrderByWithRelationInput | Prisma.QuotationNegotiationOrderByWithRelationInput[]
-  cursor?: Prisma.QuotationNegotiationWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.QuotationNegotiationScalarFieldEnum | Prisma.QuotationNegotiationScalarFieldEnum[]
-}
-
-/**
- * Quotation.agreedOfNegotiation
- */
-export type Quotation$agreedOfNegotiationArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the QuotationNegotiation
-   */
-  select?: Prisma.QuotationNegotiationSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the QuotationNegotiation
-   */
-  omit?: Prisma.QuotationNegotiationOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.QuotationNegotiationInclude<ExtArgs> | null
-  where?: Prisma.QuotationNegotiationWhereInput
 }
 
 /**

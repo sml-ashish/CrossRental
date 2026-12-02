@@ -7,7 +7,6 @@ import { Field, TextInput } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
 import { confirmSitePin } from "@/lib/rfqs";
-import { DEADLINE_ZONE_LABEL, formatDeadline } from "./datetime";
 
 /**
  * The send bar: how many vendors are chosen, and the one button that sends.
@@ -77,19 +76,17 @@ export function ConfirmPinCard({ rfqId, onDone }: { rfqId: string; onDone: () =>
 
 /**
  * The confirm step. Sending is irreversible in the vendor's inbox, so the last
- * click names the recipients and the deadline it promises. The shared dialog
- * owns focus, Escape and the backdrop.
+ * click names the recipients. The shared dialog owns focus, Escape and the
+ * backdrop.
  */
 function SendConfirm({
   selected,
-  deadline,
   contacted,
   pending,
   onCancel,
   onConfirm,
 }: {
   selected: SelectedVendor[];
-  deadline: string;
   contacted: string[];
   pending: boolean;
   onCancel: () => void;
@@ -102,7 +99,7 @@ function SendConfirm({
         if (!open) onCancel();
       }}
       title={`Send this RFQ to ${selected.length} vendor${selected.length === 1 ? "" : "s"}?`}
-      description={`By email. Quotes are due ${formatDeadline(deadline)} (${DEADLINE_ZONE_LABEL}).`}
+      description="By email. Vendors can quote from their portal."
       className="sm:max-w-[520px]"
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -155,7 +152,6 @@ function SendConfirm({
 
 export function SendBar({
   selected,
-  deadline,
   canSend,
   blockReason,
   pending,
@@ -165,12 +161,11 @@ export function SendBar({
   onSend,
 }: {
   selected: SelectedVendor[];
-  deadline: string;
   canSend: boolean;
   blockReason: string | null;
   pending: boolean;
   error: string | null;
-  /** Names of selected vendors that were already sent this enquiry line. */
+  /** Names of ticked vendors that were already sent this enquiry line. */
   contacted: string[];
   onClear: () => void;
   onSend: () => void;
@@ -190,8 +185,8 @@ export function SendBar({
         <div className="min-w-0 flex-1">
           <p className="text-[16px] font-semibold text-slate-900 tabular-nums">
             {selected.length === 0
-              ? "No vendors selected"
-              : `${selected.length} vendor${selected.length === 1 ? "" : "s"} selected`}
+              ? "No vendors ticked"
+              : `${selected.length} vendor${selected.length === 1 ? "" : "s"} ticked`}
           </p>
           <p
             className={cn(
@@ -237,7 +232,6 @@ export function SendBar({
       {confirming ? (
         <SendConfirm
           selected={selected}
-          deadline={deadline}
           contacted={contacted}
           pending={pending}
           onCancel={() => setConfirming(false)}

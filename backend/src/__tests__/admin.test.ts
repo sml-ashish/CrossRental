@@ -85,7 +85,7 @@ describe("admin dashboard (P0 B1)", () => {
         latitude: null,
         longitude: null,
         coordinateSource: null,
-        currentStatus: "ENGAGED",
+        currentStatus: "RESERVED",
         availableFrom: new Date(Date.now() - 86_400_000),
       },
     });

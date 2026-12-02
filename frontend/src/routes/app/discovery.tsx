@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import {
-  CalendarDays,
-  ChevronDown,
-  MapPin,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { ChevronDown, MapPin, SlidersHorizontal, X } from "lucide-react";
 import {
   discoveryFacets,
   formatDriveTime,
@@ -31,8 +25,7 @@ import {
   type GoogleMapRoute,
   type GoogleMapMultiRoute,
 } from "@/components/google-crane-map";
-import { craneFill, craneStatusLabel } from "@/components/crane-glyph";
-import { DiscoveryCalendar } from "@/components/discovery-calendar";
+import { craneFill, craneStatusLabel } from "@/lib/craneStatus";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import {
   LinePanel,
@@ -74,7 +67,6 @@ interface FilterState {
   location: string;
   craneType: string;
   capacityT: string;
-  capacityRule: "AT_LEAST" | "EXACT";
   availability: DiscoveryAvailability | "";
   vendorName: string;
   yomFrom: string;
@@ -88,7 +80,6 @@ const EMPTY_FILTERS: FilterState = {
   location: "",
   craneType: "",
   capacityT: "",
-  capacityRule: "AT_LEAST",
   availability: "",
   vendorName: "",
   yomFrom: "",
@@ -112,10 +103,7 @@ function toQuery(filters: FilterState): DiscoveryFilters {
   const query: DiscoveryFilters = {};
   if (filters.location.trim()) query.location = filters.location.trim();
   if (filters.craneType) query.craneType = filters.craneType;
-  if (filters.capacityT) {
-    query.capacityT = filters.capacityT;
-    query.capacityRule = filters.capacityRule;
-  }
+  if (filters.capacityT) query.capacityT = filters.capacityT;
   if (filters.availability) query.availability = filters.availability;
   if (filters.vendorName.trim()) query.vendorName = filters.vendorName.trim();
   if (filters.yomFrom) query.yomFrom = filters.yomFrom;
@@ -149,10 +137,9 @@ function fromSearch(search: Record<string, unknown>): FilterState {
     if (typeof value === "string" && value !== "") record[key] = value;
     else if (typeof value === "number" && Number.isFinite(value)) record[key] = String(value);
   }
-  next.capacityRule = record.capacityRule === "EXACT" ? "EXACT" : "AT_LEAST";
   const availability = record.availability ?? "";
   next.availability = (
-    ["AVAILABLE", "ENGAGED", "UNDER_MAINTENANCE"] as string[]
+    ["AVAILABLE", "RESERVED", "UNDER_MAINTENANCE"] as string[]
   ).includes(availability)
     ? (availability as DiscoveryAvailability)
     : "";
@@ -168,12 +155,10 @@ function toSearch(
   const search: Record<string, string> = {};
   for (const [key, value] of Object.entries(filters)) {
     if (typeof value !== "string" || value.trim() === "") continue;
-    if (key === "capacityRule") continue;
     if ((key === "availableFrom" || key === "availableTo") && !filters.availableFrom) continue;
     if ((key === "availableFrom" || key === "availableTo") && !filters.availableTo) continue;
     search[key] = value;
   }
-  if (filters.capacityT) search.capacityRule = filters.capacityRule;
   // The enquiry choice is part of the shareable view, but only when it is on:
   // a plain browse must not grow a `mode=technical` it never asked for.
   if (lineId) {
@@ -197,16 +182,14 @@ function searchKeyOf(search: Record<string, unknown>): string {
 }
 
 /**
- * The browse filters (type, capacity, status, YOM, vendor, hire window) applied
- * to an enquiry's recommended cranes. The recommendation list comes from the
- * server already ranked for the line, so these narrow it on the client rather
- * than re-querying — which is why they keep working once an enquiry is chosen.
+ * The filters that still apply to an enquiry's recommended cranes. Status and
+ * crane type are not here: the server already recommends only AVAILABLE cranes
+ * of the exact type on the selected line, so those controls are hidden. The
+ * remaining fields narrow the ranked list on the client rather than re-query.
  */
 function lineFilterActive(filters: FilterState): boolean {
   return Boolean(
-    filters.craneType ||
-      filters.capacityT.trim() ||
-      filters.availability ||
+    filters.capacityT.trim() ||
       filters.vendorName.trim() ||
       filters.yomFrom.trim() ||
       filters.yomTo.trim() ||
@@ -215,16 +198,10 @@ function lineFilterActive(filters: FilterState): boolean {
 }
 
 function matchesLineFilters(crane: RecommendationCrane, filters: FilterState): boolean {
-  if (filters.craneType && crane.typeOfCraneCode !== filters.craneType) return false;
-
   const capacity = Number(filters.capacityT);
   if (filters.capacityT.trim() && Number.isFinite(capacity)) {
-    if (filters.capacityRule === "EXACT" ? crane.capacityT !== capacity : crane.capacityT < capacity) {
-      return false;
-    }
+    if (crane.capacityT < capacity) return false;
   }
-
-  if (filters.availability && crane.currentStatus !== filters.availability) return false;
 
   const vendor = filters.vendorName.trim().toLowerCase();
   if (vendor && !crane.vendorName.toLowerCase().includes(vendor)) return false;
@@ -328,10 +305,8 @@ export function DiscoveryPage() {
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   /** Cranes ticked in the recommendation list, to send an RFQ to their vendors. */
   const [checkedIds, setCheckedIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [availableOnly, setAvailableOnly] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
-  const [calendar, setCalendar] = useState(false);
   const [linePanelCollapsed, setLinePanelCollapsed] = useState(false);
   const [lineSheetOpen, setLineSheetOpen] = useState(false);
 
@@ -446,17 +421,16 @@ export function DiscoveryPage() {
 
   const data = results.data;
   const browseCranes = useMemo(() => flatten(data), [data]);
-  const requiredT = raisable.data?.lines.find((item) => item.id === lineId)?.capacityT ?? null;
   const recommendedCranes = useMemo(
     () =>
       filterRecommended(
-        cranesLocatedIn(orderedRecommendationCranes(recommendations, mode, requiredT, distanceSort), filters.location),
-        availableOnly,
+        cranesLocatedIn(orderedRecommendationCranes(recommendations, distanceSort), filters.location),
+        true,
         searchText,
       )
         .filter((crane) => matchesLineFilters(crane, filters))
         .map(toDisplayCrane),
-    [recommendations, filters, mode, distanceSort, availableOnly, searchText, requiredT],
+    [recommendations, filters, distanceSort, searchText],
   );
   const cranes = lineId ? recommendedCranes : browseCranes;
   const highlightedCraneId = selectedCraneId;
@@ -579,7 +553,7 @@ export function DiscoveryPage() {
   const routeSummary = useMemo<RouteSummary | null>(() => {
     if (!lineId || !selectedCrane) return null;
     const siteLabel = recommendations?.site.shipToCity ?? "Job site";
-    const craneLabel = `${selectedCrane.make} ${selectedCrane.model}`;
+    const craneLabel = selectedCrane.serialRegistrationNo;
 
     if (routeMissing) {
       return {
@@ -595,6 +569,7 @@ export function DiscoveryPage() {
 
     if (currentRoute && selectedRoute) {
       const fallback = currentRoute.method === "straight_line";
+      const approximate = fallback || currentRoute.approximate;
       const alternatives = currentRoute.routes.map((option) => ({
         id: option.id,
         selected: option.id === selectedRoute.id,
@@ -604,10 +579,10 @@ export function DiscoveryPage() {
       }));
       return {
         craneId: selectedCrane.craneId,
-        distanceLabel: fallback
-          ? `~${formatKm(selectedRoute.km)}`
+        distanceLabel: approximate
+          ? `≈${formatKm(selectedRoute.km)}`
           : formatRouteDistance(selectedRoute.km, selectedRoute.durationMin),
-        methodLabel: fallback ? "approx." : "road",
+        methodLabel: approximate ? "approx." : "road",
         fallback,
         estimatedPin: Boolean(currentRoute.destinationEstimated || currentRoute.originEstimated),
         fallbackReason: fallback ? (currentRoute.reason ?? null) : null,
@@ -625,7 +600,7 @@ export function DiscoveryPage() {
       craneId: selectedCrane.craneId,
       distanceLabel:
         listKm !== null
-          ? `~${formatKm(listKm)}`
+          ? `${selectedCrane.distanceApproximate ? "≈" : ""}${formatKm(listKm)}`
           : routeFailed
             ? "Road route unavailable"
             : "Distance unavailable",
@@ -686,7 +661,7 @@ export function DiscoveryPage() {
       const query = multiQueries[index];
       return {
         craneId: crane.craneId,
-        label: `${crane.make} ${crane.model}`,
+        label: crane.serialRegistrationNo,
         lat: Number(crane.latitude),
         lng: Number(crane.longitude),
         fallbackKm: crane.distanceKm ?? null,
@@ -743,7 +718,7 @@ export function DiscoveryPage() {
       to: {
         lat: craneEnd.lat,
         lng: craneEnd.lng,
-        label: `${selectedCrane.make} ${selectedCrane.model}`,
+        label: selectedCrane.serialRegistrationNo,
         craneId: selectedCrane.craneId,
       },
       routes,
@@ -770,17 +745,13 @@ export function DiscoveryPage() {
   // Picking an enquiry never picks a crane: a crane is selected only when the
   // person clicks one in the list or on the map.
 
-  // Esc closes the line sheet, then the calendar, then clears the crane. An open
-  // dialog owns its own Escape handling, so it is left alone.
+  // Esc closes the line sheet, then clears the crane. An open dialog owns its
+  // own Escape handling, so it is left alone.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (lineSheetOpen) {
         setLineSheetOpen(false);
-        return;
-      }
-      if (calendar) {
-        setCalendar(false);
         return;
       }
       if (document.querySelector('[aria-modal="true"]')) return;
@@ -790,7 +761,7 @@ export function DiscoveryPage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lineSheetOpen, calendar, selectedCraneId]);
+  }, [lineSheetOpen, selectedCraneId]);
 
   const readyNow = cranes.filter((crane) => crane.currentStatus === "AVAILABLE").length;
   const moreCount = countMore(committed);
@@ -828,7 +799,6 @@ export function DiscoveryPage() {
     setLineId(nextLineId);
     setMode("technical");
     setSelectedCraneId(null);
-    setCalendar(false);
   };
 
   const clearLine = () => {
@@ -913,8 +883,6 @@ export function DiscoveryPage() {
       route={routeSummary}
       selectedCraneId={selectedCraneId}
       fromText={filters.location}
-      availableOnly={availableOnly}
-      onAvailableOnlyChange={setAvailableOnly}
       searchText={searchText}
       onSearchChange={setSearchText}
       onFromChange={(value) => set("location", value)}
@@ -931,23 +899,24 @@ export function DiscoveryPage() {
     />
   );
 
-  /* Type, capacity, status chips and "More". Shared by the browse rail and the
-     enquiry (recommendation) rail so the filters do not vanish once a line is
-     picked. In browse mode they drive the server search; in enquiry mode they
-     narrow the recommended cranes (see matchesLineFilters). */
-  const filterBar = (
+  /* Browse-only controls. Once a line is selected the server has already fixed
+     the crane type and restricted the list to AVAILABLE cranes, so neither the
+     type selector nor the status chips can change the recommendation. */
+  const filterBar = (showStatus: boolean, showType: boolean) => (
     <>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Select
-            id="discovery-type"
-            value={filters.craneType}
-            onChange={(value) => set("craneType", value)}
-            placeholder="Any crane type"
-            options={(facets.data?.craneTypes ?? []).map((type) => ({
-              value: type.code,
-              label: type.name,
-            }))}
-          />
+        <div className={cn("mt-3 grid gap-2", showType ? "grid-cols-2" : "grid-cols-1")}>
+          {showType ? (
+            <Select
+              id="discovery-type"
+              value={filters.craneType}
+              onChange={(value) => set("craneType", value)}
+              placeholder="Any crane type"
+              options={(facets.data?.craneTypes ?? []).map((type) => ({
+                value: type.code,
+                label: type.name,
+              }))}
+            />
+          ) : null}
           <Select
             id="discovery-capacity"
             value={filters.capacityT}
@@ -958,27 +927,31 @@ export function DiscoveryPage() {
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <Chip active={filters.availability === ""} onClick={() => set("availability", "")}>
-            All
-          </Chip>
-          <Chip
-            active={filters.availability === "AVAILABLE"}
-            onClick={() => set("availability", "AVAILABLE")}
-          >
-            Available
-          </Chip>
-          <Chip
-            active={filters.availability === "ENGAGED"}
-            onClick={() => set("availability", "ENGAGED")}
-          >
-            Engaged
-          </Chip>
-          <Chip
-            active={filters.availability === "UNDER_MAINTENANCE"}
-            onClick={() => set("availability", "UNDER_MAINTENANCE")}
-          >
-            Maintenance
-          </Chip>
+          {showStatus ? (
+            <>
+              <Chip active={filters.availability === ""} onClick={() => set("availability", "")}>
+                All
+              </Chip>
+              <Chip
+                active={filters.availability === "AVAILABLE"}
+                onClick={() => set("availability", "AVAILABLE")}
+              >
+                Available
+              </Chip>
+              <Chip
+                active={filters.availability === "RESERVED"}
+                onClick={() => set("availability", "RESERVED")}
+              >
+                Reserved
+              </Chip>
+              <Chip
+                active={filters.availability === "UNDER_MAINTENANCE"}
+                onClick={() => set("availability", "UNDER_MAINTENANCE")}
+              >
+                Maintenance
+              </Chip>
+            </>
+          ) : null}
           <button
             type="button"
             onClick={() => setMoreOpen(true)}
@@ -1007,27 +980,11 @@ export function DiscoveryPage() {
   const browseRail = (
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0 px-4 pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[14px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-            Browse cranes
-          </p>
-          <button
-            type="button"
-            onClick={() => setCalendar((value) => !value)}
-            aria-pressed={calendar}
-            className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[14px] transition-colors",
-              calendar
-                ? "bg-ink-850 text-white"
-                : "text-neutral-400 hover:bg-ink-850 hover:text-white",
-            )}
-          >
-            <CalendarDays className="size-3.5" aria-hidden />
-            Calendar
-          </button>
-        </div>
+        <p className="text-[14px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
+          Browse cranes
+        </p>
 
-        {filterBar}
+        {filterBar(true, true)}
       </div>
 
       <div className="mt-2 flex shrink-0 items-center justify-between gap-2 border-y border-ink-800 px-4 py-2">
@@ -1097,59 +1054,11 @@ export function DiscoveryPage() {
   /* Enquiry mode: the same filters above the line's recommendations. */
   const enquiryRail = (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-b border-ink-800 px-4 pt-3 pb-3">{filterBar}</div>
+      <div className="shrink-0 border-b border-ink-800 px-4 pt-3 pb-3">{filterBar(false, false)}</div>
       <div className="min-h-0 flex-1">{recommendationPanel}</div>
     </div>
   );
   const leftRail = lineId ? enquiryRail : browseRail;
-
-  /* The calendar is a view of the same result set, opened over the workspace.
-     Kept as an overlay rather than swapping the map out so the map keeps its
-     viewport — and its Leaflet instance — when the calendar closes. */
-  const calendarOverlay = calendar ? (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Crane availability calendar"
-      className="fixed inset-0 z-[1000] flex items-stretch justify-center bg-black/70 p-3 sm:items-center sm:p-6"
-      onClick={() => setCalendar(false)}
-    >
-      <div
-        className="flex max-h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-ink-800 bg-ink-950"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ink-800 px-4 py-3">
-          <div className="min-w-0">
-            <p className="text-[13px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-              Availability
-            </p>
-            <p className="mt-0.5 truncate text-[16px] font-semibold text-white">
-              {data?.totalMatched ?? 0} crane{(data?.totalMatched ?? 0) === 1 ? "" : "s"} matched
-              {committed.availableFrom && committed.availableTo
-                ? ` · free from ${committed.availableFrom} to ${committed.availableTo}`
-                : ""}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCalendar(false)}
-            aria-label="Close calendar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-ink-800 text-neutral-400 transition-colors hover:bg-ink-850 hover:text-white"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <div className="rounded-xl bg-slate-100 p-4">
-            <p className="mb-3 text-xs text-slate-500">
-              Day states come from reservations; the crane&rsquo;s own status fills the rest
-            </p>
-            <DiscoveryCalendar filters={committedQuery} />
-          </div>
-        </div>
-      </div>
-    </div>
-  ) : null;
 
   const craneCard = selectedCrane && !lineId ? (
     <RouteCard
@@ -1213,6 +1122,7 @@ export function DiscoveryPage() {
             selectedCraneId={highlightedCraneId}
             route={mapRoute}
             multiRoutes={multiRoutes}
+            hideStatusLegend={Boolean(lineId)}
             onSelect={selectFromMap}
           />
           {craneCard ? (
@@ -1266,6 +1176,7 @@ export function DiscoveryPage() {
             selectedCraneId={highlightedCraneId}
             route={mapRoute}
             multiRoutes={multiRoutes}
+            hideStatusLegend={Boolean(lineId)}
             onSelect={selectFromMap}
           />
         </main>
@@ -1301,8 +1212,6 @@ export function DiscoveryPage() {
       </div>
       )}
 
-      {calendarOverlay}
-
       {moreOpen ? (
         <MoreFilters
           craneTypes={(facets.data?.craneTypes ?? []).map((type) => ({
@@ -1311,6 +1220,8 @@ export function DiscoveryPage() {
           }))}
           filters={filters}
           set={set}
+          showStatus={!lineId}
+          showType={!lineId}
           halfWindow={halfWindow}
           activeCount={moreCount}
           onClear={clearAll}
@@ -1425,7 +1336,7 @@ function CraneRow({
 
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[16px] font-semibold text-neutral-100">
-            {crane.make} {crane.model}
+            {crane.serialRegistrationNo}
           </span>
           <span className="mt-0.5 block truncate text-[14px] text-neutral-400">
             {crane.typeOfCraneName} · {crane.currentLocation}
@@ -1481,6 +1392,8 @@ function MoreFilters({
   craneTypes,
   filters,
   set,
+  showStatus,
+  showType,
   halfWindow,
   activeCount,
   onClear,
@@ -1489,6 +1402,8 @@ function MoreFilters({
   craneTypes: Array<{ value: string; label: string }>;
   filters: FilterState;
   set: <K extends keyof FilterState>(key: K, value: FilterState[K]) => void;
+  showStatus: boolean;
+  showType: boolean;
   halfWindow: boolean;
   activeCount: number;
   onClear: () => void;
@@ -1531,16 +1446,22 @@ function MoreFilters({
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
           <fieldset className="space-y-3">
             <legend className="text-[13px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-              Crane type and status
+              {showType
+                ? showStatus
+                  ? "Crane type and status"
+                  : "Crane type and capacity"
+                : "Capacity"}
             </legend>
-            <div className="grid grid-cols-2 gap-2">
-              <Select
-                id="more-type"
-                value={filters.craneType}
-                onChange={(value) => set("craneType", value)}
-                placeholder="Any crane type"
-                options={craneTypes}
-              />
+            <div className={cn("grid gap-2", showType ? "grid-cols-2" : "grid-cols-1")}>
+              {showType ? (
+                <Select
+                  id="more-type"
+                  value={filters.craneType}
+                  onChange={(value) => set("craneType", value)}
+                  placeholder="Any crane type"
+                  options={craneTypes}
+                />
+              ) : null}
               <Select
                 id="more-capacity"
                 value={filters.capacityT}
@@ -1549,29 +1470,31 @@ function MoreFilters({
                 options={capacityOptions(filters.capacityT)}
               />
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Chip active={filters.availability === ""} onClick={() => set("availability", "")}>
-                All
-              </Chip>
-              <Chip
-                active={filters.availability === "AVAILABLE"}
-                onClick={() => set("availability", "AVAILABLE")}
-              >
-                Available
-              </Chip>
-              <Chip
-                active={filters.availability === "ENGAGED"}
-                onClick={() => set("availability", "ENGAGED")}
-              >
-                Engaged
-              </Chip>
-              <Chip
-                active={filters.availability === "UNDER_MAINTENANCE"}
-                onClick={() => set("availability", "UNDER_MAINTENANCE")}
-              >
-                Maintenance
-              </Chip>
-            </div>
+            {showStatus ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Chip active={filters.availability === ""} onClick={() => set("availability", "")}>
+                  All
+                </Chip>
+                <Chip
+                  active={filters.availability === "AVAILABLE"}
+                  onClick={() => set("availability", "AVAILABLE")}
+                >
+                  Available
+                </Chip>
+                <Chip
+                  active={filters.availability === "RESERVED"}
+                  onClick={() => set("availability", "RESERVED")}
+                >
+                  Reserved
+                </Chip>
+                <Chip
+                  active={filters.availability === "UNDER_MAINTENANCE"}
+                  onClick={() => set("availability", "UNDER_MAINTENANCE")}
+                >
+                  Maintenance
+                </Chip>
+              </div>
+            ) : null}
           </fieldset>
 
           <fieldset className="space-y-3">
@@ -1645,17 +1568,6 @@ function MoreFilters({
                 />
               </Field>
             </div>
-            <label className="flex cursor-pointer items-center gap-2 text-[15px] text-neutral-300">
-              <input
-                type="checkbox"
-                checked={filters.capacityRule === "EXACT"}
-                onChange={(event) =>
-                  set("capacityRule", event.target.checked ? "EXACT" : "AT_LEAST")
-                }
-                className="size-3.5 accent-accent-500"
-              />
-              Match the minimum capacity exactly
-            </label>
           </fieldset>
 
           <fieldset className="space-y-3">

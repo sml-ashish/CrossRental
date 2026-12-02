@@ -149,8 +149,8 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
               />
               <NumberStepper
                 id="alert-quotation-expiry"
-                label="Quotation expiry warning"
-                hint="Quotations expiring within this many days appear as alerts."
+                label="Quotation validity window"
+                hint="Quotations nearing their stated validity date appear as alerts."
                 unit="days"
                 value={draft.quotationDays}
                 onChange={(value) => setDraft((prev) => ({ ...prev, quotationDays: value }))}

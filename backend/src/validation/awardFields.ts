@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { toUtcMidnight } from "./reservationFields";
 
 /**
  * Award action fields (brief 6.7 as revised, phase B2).
@@ -14,15 +13,9 @@ import { toUtcMidnight } from "./reservationFields";
  * quotation so the comparison screen shows why. The free-text `reason` stays —
  * the two are not exclusive.
  *
- * Phase B2 adds the reservation window. When the RFQ's start date is not TBC the
- * window is derived from the RFQ itself, so the dates are optional; when the
- * start date is TBC the caller must supply both, because there is nothing to
- * derive them from and a reservation must be dated.
+ * Phase B2 adds the reservation window. It is always derived from the RFQ's
+ * own start and duration; the award does not override either date.
  */
-
-const dateOnly = z.coerce
-  .date({ message: "Enter a valid date" })
-  .transform(toUtcMidnight);
 
 const optionalText = (max: number) =>
   z
@@ -37,17 +30,10 @@ const optionalText = (max: number) =>
       message: `Keep it under ${max} characters`,
     });
 
-export const awardQuotationSchema = z
-  .object({
-    reason: optionalText(1000),
-    /** P3: the picked reason code from the award master list. */
-    reasonCode: optionalText(120),
-    startDate: dateOnly.optional(),
-    endDate: dateOnly.optional(),
-  })
-  .refine(
-    (v) => !(v.startDate && v.endDate) || v.endDate.getTime() >= v.startDate.getTime(),
-    { message: "The end date cannot be before the start date", path: ["endDate"] },
-  );
+export const awardQuotationSchema = z.object({
+  reason: optionalText(1000),
+  /** P3: the picked reason code from the award master list. */
+  reasonCode: optionalText(120),
+});
 
 export type AwardQuotationInput = z.infer<typeof awardQuotationSchema>;

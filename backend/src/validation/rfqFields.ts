@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { INDIA_BOUNDS } from "../lib/geo";
 import {
-  CapacityRule,
   DurationUnit,
   RfqStatus,
 } from "../generated/prisma/client";
+import { RFQ_LINE_FIELD_KEYS } from "./enquiryFields";
 
 /**
  * RFQ field rules from brief 5.4, with the constraints of brief 6.7.
@@ -45,19 +45,6 @@ const optionalLength = () =>
     .positive("Length must be greater than 0")
     .max(200, "Length cannot exceed 200 m")
     .optional();
-
-/**
- * The submission deadline (brief 5.4): mandatory and in the future.
- *
- * "In the future" is checked here rather than in the service because the whole
- * point is to refuse it at the form, where the user can still fix it. A past
- * deadline is not a slow failure to detect later — it is an RFQ nobody can ever
- * answer.
- */
-export const submissionDeadlineField = dateField.refine(
-  (d) => d.getTime() > Date.now(),
-  "The submission deadline must be in the future",
-);
 
 /**
  * A pin the sales user confirmed for the job site (brief 6.9).
@@ -191,16 +178,17 @@ const enquiryIdentityFields = {
 };
 
 const baseRfqFields = {
+  /**
+   * Optional enquiry-line fields the sales user chose to send. The allow-list
+   * comes from the same picker the raise flow uses, so a draft edit cannot
+   * select a field the RFQ was never designed to carry.
+   */
+  includedLineFields: z.array(z.enum(RFQ_LINE_FIELD_KEYS)).optional(),
   craneType: trimmed(50).min(1, "Choose the crane type"),
   capacityT: z.coerce
     .number({ message: "Enter the required capacity in tonnes" })
     .positive("Required capacity must be greater than 0"),
-  // Brief A3: how candidates are matched on capacity. Defaults to "at least"
-  // so the M6 behaviour is preserved for RFQs that do not state a rule.
-  capacityRule: z.enum([CapacityRule.AT_LEAST, CapacityRule.EXACT]).default(
-    CapacityRule.AT_LEAST,
-  ),
-  // Context for the capacity choice, not a filter: matching keys on tonnes.
+  // Context for the capacity requirement, not a filter: matching keys on tonnes.
   capacityNote: optionalText(2000),
   quantity: z.coerce
     .number({ message: "Enter the quantity required" })
@@ -288,10 +276,11 @@ function requireLineOrLegacyIdentity(
 /**
  * Extra line-item measures the sales user can pick while raising an RFQ.
  *
- * Kept out of `baseRfqFields` deliberately: the RFQ edit form has no inputs for
- * them, so putting them in the update schema would silently null them the next
- * time a draft is saved. They are create-only, and `updateRfq` leaves the stored
- * values untouched.
+ * Kept out of `baseRfqFields` deliberately: the draft edit form changes these
+ * through `includedLineFields`, not through direct inputs. Putting them in the
+ * update schema would silently null them the next time a draft is saved. They
+ * are create-only, and `updateRfq` changes them through the shared line-field
+ * mapping instead.
  */
 const lineMeasureFields = {
   liftLoadT: z.coerce
@@ -319,7 +308,6 @@ export const createRfqSchema = z
     ...enquiryIdentityFields,
     ...baseRfqFields,
     ...lineMeasureFields,
-    submissionDeadline: submissionDeadlineField,
     ...sitePinFields,
   })
   .superRefine(requirePairedPin)
@@ -333,8 +321,7 @@ export type CreateRfqInput = z.infer<typeof createRfqSchema>;
  * Every requirement field stays required — this is a full-form `PUT`, matching
  * the crane edit, because a partially-saved RFQ is an RFQ that cannot be sent
  * and the form is the only place a sales user would notice a missing field.
- * The deadline may be moved here as well as through the dedicated extend action;
- * a *later* deadline is what `extendDeadline` is for, with its notification.
+ * There is no respond-by deadline: the quote threads say whose turn it is.
  *
  * The enquiry line is deliberately absent: an RFQ does not move between lines
  * after it is created, and the stored `enquiryNo`/`lineNo` are a snapshot the
@@ -343,7 +330,6 @@ export type CreateRfqInput = z.infer<typeof createRfqSchema>;
 export const updateRfqSchema = z
   .object({
     ...baseRfqFields,
-    submissionDeadline: submissionDeadlineField,
     ...sitePinFields,
   })
   .superRefine(requirePairedPin);
@@ -380,21 +366,6 @@ export const sendRfqSchema = z.object({
 
 export type SendRfqInput = z.infer<typeof sendRfqSchema>;
 
-/**
- * Extending the deadline (brief 6.7).
- *
- * Required to move *later* than the current deadline. An action called "extend"
- * that quietly shortens a deadline is how a vendor loses the chance to quote, so
- * the refusal is explicit and the dedicated action is the only way to move a
- * deadline backwards — by cancelling instead.
- */
-export const extendDeadlineSchema = z.object({
-  submissionDeadline: submissionDeadlineField,
-  reason: optionalText(500),
-});
-
-export type ExtendDeadlineInput = z.infer<typeof extendDeadlineSchema>;
-
 /** Cancelling. The reason is required: this is the audit trail of a dead enquiry. */
 export const cancelRfqSchema = z.object({
   reason: trimmed(500).min(
@@ -404,19 +375,6 @@ export const cancelRfqSchema = z.object({
 });
 
 export type CancelRfqInput = z.infer<typeof cancelRfqSchema>;
-
-/**
- * A manual reminder (brief 6.7).
- *
- * With no `recipientIds`, every still-Pending recipient is reminded. Named ids
- * let the sales user chase one vendor who opened the RFQ and did nothing, which
- * is the common case.
- */
-export const remindRfqSchema = z.object({
-  recipientIds: z.array(z.string().uuid()).optional(),
-});
-
-export type RemindRfqInput = z.infer<typeof remindRfqSchema>;
 
 /** Confirming the job-site pin without editing the rest of the RFQ. */
 export const confirmSitePinSchema = z
@@ -438,18 +396,12 @@ export const listRfqsQuerySchema = z.object({
   status: z
     .enum([
       RfqStatus.DRAFT,
-      RfqStatus.AWAITING_QUOTES,
-      RfqStatus.QUOTES_RECEIVED,
-      RfqStatus.FINALISED,
+      RfqStatus.OPEN,
+      RfqStatus.AWARDED,
       RfqStatus.CANCELLED,
     ])
     .optional(),
   search: trimmed(120).optional(),
-  /** Pending-only is the working queue a sales user actually wants. */
-  awaitingResponse: z
-    .union([z.literal("true"), z.literal("false"), z.boolean()])
-    .optional()
-    .transform((v) => v === true || v === "true"),
 });
 
 export type ListRfqsQuery = z.infer<typeof listRfqsQuerySchema>;

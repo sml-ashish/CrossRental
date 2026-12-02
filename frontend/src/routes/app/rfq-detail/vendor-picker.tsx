@@ -7,25 +7,27 @@ import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Segmented, SearchInput } from "@/components/ui/toolbar";
 import { cn } from "@/lib/cn";
+import { visibleCandidateNotice } from "@/lib/notices";
 import {
   listApprovedVendors,
   listRfqs,
   sendRfq,
   type CandidateList,
-  type CandidateMode,
   type RfqDetail,
   type RfqListRow,
 } from "@/lib/rfqs";
 import { TopCranesTable } from "./crane-table";
 import { dayMonth } from "./datetime";
 import {
-  MODE_HINTS,
+  PICKER_COPY,
   PICKER_SORT_OPTIONS,
   type PickerSort,
   TOP_CRANES,
   buildContactedIndex,
   contactFor,
   craneRows,
+  isCraneAlreadySent,
+  selectableCraneIds,
   topCraneRows,
   vendorIdsOf,
 } from "./picker-model";
@@ -35,17 +37,15 @@ import { SendBar, type SelectedVendor } from "./send-rail";
  * Choosing vendors for a draft.
  *
  * The sales user comes here to do one thing: read the recommendation, tick the
- * cranes they like, and send. The recommendation is the ten best cranes for the
- * ranking they pick (Technical or Distance). If it is not good enough, the same
- * screen switches to every approved vendor to choose from by name. Sending is by
- * email only, from the bar at the bottom.
+ * cranes they like, and send. The server supplies one best-fit set; the sort
+ * chips reorder it by fit or distance. If it is not good enough, the same screen
+ * switches to every approved vendor to choose from by name. Sending is by email
+ * only, from the bar at the bottom.
  */
 
 export interface SendOutcome {
   sent: number;
 }
-
-const MODE_KEY = "sml.rfq.picker.mode";
 
 function PickerSkeleton() {
   return (
@@ -68,20 +68,20 @@ function PickerSkeleton() {
 export function VendorPickerSection({
   rfq,
   alreadySent,
+  sentCraneIds,
   disabled,
-  mode,
   candidates,
   sendBlockedReason,
   onSent,
 }: {
   rfq: RfqDetail;
+  /** Vendor IDs already invited on this RFQ; powers the vendor-list note. */
   alreadySent: string[];
+  /** Crane IDs already tagged on this RFQ; powers the suggestion-card note. */
+  sentCraneIds: string[];
   disabled: boolean;
   /** Set when the signed-in account lacks the `rfq:dispatch` capability. */
   sendBlockedReason?: string | null;
-  mode: CandidateMode;
-  /** Kept for the screen that owns the mode; the picker no longer switches it. */
-  onModeChange?: (mode: CandidateMode) => void;
   candidates: UseQueryResult<{ candidates: CandidateList }, Error>;
   onSent: (outcome: SendOutcome) => void;
 }) {
@@ -91,7 +91,7 @@ export function VendorPickerSection({
   // a live read could lose the vendor between render and the first preselection.
   const [requestedVendorId] = useState<string | null>(() => routeSearch.vendor ?? null);
   const [selected, setSelected] = useState<string[]>([]);
-  /** Cranes tagged to the RFQ. A vendor stays selected while any of them is. */
+  /** Cranes tagged to the RFQ. A vendor stays ticked while any of them is. */
   const [selectedCranes, setSelectedCranes] = useState<string[]>([]);
   /** Set the moment the user changes the shortlist; stops any re-defaulting. */
   const [touched, setTouched] = useState(false);
@@ -123,9 +123,9 @@ export function VendorPickerSection({
   const unverified = candidates.data?.candidates.unverified ?? [];
   const startDateTbc = candidates.data?.candidates.startDateTbc ?? rfq.startDateTbc;
   const distancesAvailable = candidates.data?.candidates.distancesAvailable ?? false;
-  const notice = candidates.data?.candidates.notice ?? null;
+  const notice = visibleCandidateNotice(candidates.data?.candidates.notice);
+  const capacitySummary = candidates.data?.candidates.capacitySummary ?? "";
   const startLabel = dayMonth(rfq.requiredStartDate);
-  const deadlinePassed = new Date(rfq.submissionDeadline).getTime() <= Date.now();
 
   // A vendor can be picked from the approved list and have no crane in the
   // recommendation, so names come from every source we have.
@@ -151,8 +151,8 @@ export function VendorPickerSection({
     },
   });
 
-  // The recommendation: the ten best cranes for the ranking in force.
-  const topRows = useMemo(() => topCraneRows(located, mode, TOP_CRANES, sort), [located, mode, sort]);
+  // The server sends the best-fit set; the sort chips only reorder that set.
+  const topRows = useMemo(() => topCraneRows(located, TOP_CRANES, sort), [located, sort]);
   const totalCranes = useMemo(() => craneRows(located).length, [located]);
   const topVendorIds = useMemo(() => vendorIdsOf(topRows), [topRows]);
 
@@ -164,6 +164,8 @@ export function VendorPickerSection({
     return ids;
   }, [located, contactedIndex]);
 
+  const sentCranes = useMemo(() => new Set(sentCraneIds), [sentCraneIds]);
+
   const vendorOfCrane = useMemo(() => {
     const map = new Map<string, string>();
     for (const { crane, group } of topRows) map.set(crane.craneId, group.vendorId);
@@ -172,7 +174,7 @@ export function VendorPickerSection({
 
   const selectedVendors: SelectedVendor[] = selected.map((vendorId) => ({
     vendorId,
-    vendorName: nameById.get(vendorId) ?? "Selected vendor",
+    vendorName: nameById.get(vendorId) ?? "Vendor",
     craneCount: selectedCranes.filter((craneId) => vendorOfCrane.get(craneId) === vendorId)
       .length,
   }));
@@ -181,28 +183,26 @@ export function VendorPickerSection({
     .filter((vendor) => contactedIds.has(vendor.vendorId))
     .map((vendor) => vendor.vendorName);
 
-  const selectableTopCranes = topRows
-    .filter(({ group }) => !alreadySent.includes(group.vendorId))
-    .map(({ crane }) => crane.craneId);
+  // A vendor already holding this RFQ can still be sent more cranes, but a
+  // crane that was already sent cannot be selected again.
+  const selectableTopCranes = selectableCraneIds(topRows, sentCranes);
   const allTopCranesSelected =
     selectableTopCranes.length > 0 &&
     selectableTopCranes.every((craneId) => selectedCranes.includes(craneId));
 
-  const selectableTop = topVendorIds.filter((vendorId) => !alreadySent.includes(vendorId));
+  const selectableTop = topVendorIds;
 
   const blockReason = disabled
     ? "This RFQ was cancelled and cannot be sent."
-    : (sendBlockedReason ??
-      (deadlinePassed ? "The deadline has passed. Edit the draft before sending." : null));
+    : (sendBlockedReason ?? null);
   const canSend = blockReason === null && selected.length > 0 && !send.isPending;
 
   function announceSelection(count: number) {
-    setAnnounce(`${count} vendor${count === 1 ? "" : "s"} selected`);
+    setAnnounce(`${count} vendor${count === 1 ? "" : "s"} ticked`);
   }
 
   /** Picking a vendor by name (the approved list) tags no particular crane. */
   function toggle(vendorId: string) {
-    if (alreadySent.includes(vendorId)) return;
     setTouched(true);
     const dropping = selected.includes(vendorId);
     if (dropping) {
@@ -221,7 +221,7 @@ export function VendorPickerSection({
 
   /** One crane in, one crane out. The vendor follows its cranes. */
   function toggleCrane(craneId: string, vendorId: string) {
-    if (alreadySent.includes(vendorId)) return;
+    if (isCraneAlreadySent(sentCranes, craneId)) return;
     setTouched(true);
     const nextCranes = selectedCranes.includes(craneId)
       ? selectedCranes.filter((id) => id !== craneId)
@@ -258,19 +258,8 @@ export function VendorPickerSection({
     setTouched(true);
     setSelected([]);
     setSelectedCranes([]);
-    setAnnounce("Selection cleared");
+    setAnnounce("Shortlist cleared");
   }
-
-  // Remember the ranking this user last chose. The selection is intentionally
-  // not persisted: a half-made shortlist should not reappear days later.
-  useEffect(() => {
-    if (disabled) return;
-    try {
-      window.localStorage.setItem(MODE_KEY, mode);
-    } catch {
-      // Private browsing; the picker still works without the memory.
-    }
-  }, [mode, disabled]);
 
   // Nothing is ticked for the user. The one exception is a vendor named in
   // `?vendor=` (from the "Request this crane" window): the person has already
@@ -279,11 +268,11 @@ export function VendorPickerSection({
     if (preselectionApplied.current || touched) return;
     if (!candidates.data) return;
     preselectionApplied.current = true;
-    if (requestedVendorId && !alreadySent.includes(requestedVendorId)) {
+    if (requestedVendorId) {
       setSelected([requestedVendorId]);
       announceSelection(1);
     }
-  }, [candidates.data, touched, requestedVendorId, alreadySent]);
+  }, [candidates.data, touched, requestedVendorId]);
 
   if (candidates.isLoading) return <PickerSkeleton />;
 
@@ -355,13 +344,13 @@ export function VendorPickerSection({
                     className={cn(
                       "flex items-start gap-3 px-4 py-3",
                       checked && "bg-accent-500/[0.07]",
-                      (already || !sendable) && "opacity-60",
+                      !sendable && "opacity-60",
                     )}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
-                      disabled={already || !sendable}
+                      disabled={!sendable}
                       onChange={() => toggle(vendor.id)}
                       aria-label={`Select ${vendor.name}`}
                       className="mt-1 size-4 cursor-pointer rounded border-slate-400 accent-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 disabled:cursor-not-allowed"
@@ -377,7 +366,7 @@ export function VendorPickerSection({
                       {!sendable
                         ? "No active user"
                         : already
-                          ? "Already sent"
+                          ? PICKER_COPY.alreadySent
                           : hasCrane
                             ? "Has a matching crane"
                             : "No matching crane"}
@@ -404,11 +393,7 @@ export function VendorPickerSection({
                 options={PICKER_SORT_OPTIONS}
               />
               <p className="text-[15px] text-slate-500">
-                {sort === "best"
-                  ? MODE_HINTS[mode]
-                  : `Same cranes, ordered by distance from the job site — ${
-                      sort === "nearest" ? "nearest" : "farthest"
-                    } first.`}
+                {sort === "best" ? capacitySummary : PICKER_COPY.sortHints[sort]}
               </p>
             </div>
           </div>
@@ -417,11 +402,7 @@ export function VendorPickerSection({
 
           {topRows.length === 0 ? (
             <div className="rounded-lg border border-ink-800 bg-ink-900 px-4 py-5">
-              <p className="text-[15px] text-slate-700">
-                {mode === "technical"
-                  ? `No approved vendor has a crane of this type with ${rfq.capacityT} t or more.`
-                  : "No approved vendor has a crane of this type on record."}
-              </p>
+              <p className="text-[15px] text-slate-700">{PICKER_COPY.noMatchingCranes}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -466,7 +447,7 @@ export function VendorPickerSection({
                 startLabel={startLabel}
                 showDistance={distancesAvailable}
                 selectedCranes={selectedCranes}
-                alreadySent={alreadySent}
+                sentCranes={sentCranes}
                 contacted={contactedIds}
                 onToggleCrane={toggleCrane}
               />
@@ -490,7 +471,6 @@ export function VendorPickerSection({
 
       <SendBar
         selected={selectedVendors}
-        deadline={rfq.submissionDeadline}
         canSend={canSend}
         blockReason={blockReason}
         pending={send.isPending}

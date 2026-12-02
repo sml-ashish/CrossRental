@@ -401,8 +401,7 @@ export const ModelName = {
   RfqVendorRecipient: 'RfqVendorRecipient',
   Quotation: 'Quotation',
   QuotationAttachment: 'QuotationAttachment',
-  QuotationNegotiation: 'QuotationNegotiation',
-  NegotiationRound: 'NegotiationRound',
+  QuoteThread: 'QuoteThread',
   Enquiry: 'Enquiry',
   EnquiryLineItem: 'EnquiryLineItem',
   EnquirySequence: 'EnquirySequence',
@@ -430,7 +429,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "state" | "stateVendorRegion" | "craneType" | "vendor" | "vendorContact" | "vendorDocument" | "vendorInvitation" | "vendorDecision" | "user" | "loginOtp" | "crane" | "rfq" | "rfqAttachment" | "reservation" | "rfqVendorRecipient" | "quotation" | "quotationAttachment" | "quotationNegotiation" | "negotiationRound" | "enquiry" | "enquiryLineItem" | "enquirySequence" | "auditLog" | "emailLog" | "inboundReply" | "distanceCache" | "appSetting" | "rfqSequence" | "emailTemplate" | "recommendationSnapshot" | "mobilisationRate"
+    modelProps: "state" | "stateVendorRegion" | "craneType" | "vendor" | "vendorContact" | "vendorDocument" | "vendorInvitation" | "vendorDecision" | "user" | "loginOtp" | "crane" | "rfq" | "rfqAttachment" | "reservation" | "rfqVendorRecipient" | "quotation" | "quotationAttachment" | "quoteThread" | "enquiry" | "enquiryLineItem" | "enquirySequence" | "auditLog" | "emailLog" | "inboundReply" | "distanceCache" | "appSetting" | "rfqSequence" | "emailTemplate" | "recommendationSnapshot" | "mobilisationRate"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1692,151 +1691,77 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    QuotationNegotiation: {
-      payload: Prisma.$QuotationNegotiationPayload<ExtArgs>
-      fields: Prisma.QuotationNegotiationFieldRefs
+    QuoteThread: {
+      payload: Prisma.$QuoteThreadPayload<ExtArgs>
+      fields: Prisma.QuoteThreadFieldRefs
       operations: {
         findUnique: {
-          args: Prisma.QuotationNegotiationFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload> | null
+          args: Prisma.QuoteThreadFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload> | null
         }
         findUniqueOrThrow: {
-          args: Prisma.QuotationNegotiationFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload>
+          args: Prisma.QuoteThreadFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload>
         }
         findFirst: {
-          args: Prisma.QuotationNegotiationFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload> | null
+          args: Prisma.QuoteThreadFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload> | null
         }
         findFirstOrThrow: {
-          args: Prisma.QuotationNegotiationFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload>
+          args: Prisma.QuoteThreadFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload>
         }
         findMany: {
-          args: Prisma.QuotationNegotiationFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload>[]
+          args: Prisma.QuoteThreadFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload>[]
         }
         create: {
-          args: Prisma.QuotationNegotiationCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload>
+          args: Prisma.QuoteThreadCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload>
         }
         createMany: {
-          args: Prisma.QuotationNegotiationCreateManyArgs<ExtArgs>
+          args: Prisma.QuoteThreadCreateManyArgs<ExtArgs>
           result: BatchPayload
         }
         createManyAndReturn: {
-          args: Prisma.QuotationNegotiationCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload>[]
+          args: Prisma.QuoteThreadCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload>[]
         }
         delete: {
-          args: Prisma.QuotationNegotiationDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload>
+          args: Prisma.QuoteThreadDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload>
         }
         update: {
-          args: Prisma.QuotationNegotiationUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload>
+          args: Prisma.QuoteThreadUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload>
         }
         deleteMany: {
-          args: Prisma.QuotationNegotiationDeleteManyArgs<ExtArgs>
+          args: Prisma.QuoteThreadDeleteManyArgs<ExtArgs>
           result: BatchPayload
         }
         updateMany: {
-          args: Prisma.QuotationNegotiationUpdateManyArgs<ExtArgs>
+          args: Prisma.QuoteThreadUpdateManyArgs<ExtArgs>
           result: BatchPayload
         }
         updateManyAndReturn: {
-          args: Prisma.QuotationNegotiationUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload>[]
+          args: Prisma.QuoteThreadUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload>[]
         }
         upsert: {
-          args: Prisma.QuotationNegotiationUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuotationNegotiationPayload>
+          args: Prisma.QuoteThreadUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuoteThreadPayload>
         }
         aggregate: {
-          args: Prisma.QuotationNegotiationAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateQuotationNegotiation>
+          args: Prisma.QuoteThreadAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateQuoteThread>
         }
         groupBy: {
-          args: Prisma.QuotationNegotiationGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.QuotationNegotiationGroupByOutputType>[]
+          args: Prisma.QuoteThreadGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.QuoteThreadGroupByOutputType>[]
         }
         count: {
-          args: Prisma.QuotationNegotiationCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.QuotationNegotiationCountAggregateOutputType> | number
-        }
-      }
-    }
-    NegotiationRound: {
-      payload: Prisma.$NegotiationRoundPayload<ExtArgs>
-      fields: Prisma.NegotiationRoundFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.NegotiationRoundFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.NegotiationRoundFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload>
-        }
-        findFirst: {
-          args: Prisma.NegotiationRoundFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.NegotiationRoundFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload>
-        }
-        findMany: {
-          args: Prisma.NegotiationRoundFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload>[]
-        }
-        create: {
-          args: Prisma.NegotiationRoundCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload>
-        }
-        createMany: {
-          args: Prisma.NegotiationRoundCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.NegotiationRoundCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload>[]
-        }
-        delete: {
-          args: Prisma.NegotiationRoundDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload>
-        }
-        update: {
-          args: Prisma.NegotiationRoundUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload>
-        }
-        deleteMany: {
-          args: Prisma.NegotiationRoundDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.NegotiationRoundUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.NegotiationRoundUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload>[]
-        }
-        upsert: {
-          args: Prisma.NegotiationRoundUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$NegotiationRoundPayload>
-        }
-        aggregate: {
-          args: Prisma.NegotiationRoundAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateNegotiationRound>
-        }
-        groupBy: {
-          args: Prisma.NegotiationRoundGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.NegotiationRoundGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.NegotiationRoundCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.NegotiationRoundCountAggregateOutputType> | number
+          args: Prisma.QuoteThreadCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.QuoteThreadCountAggregateOutputType> | number
         }
       }
     }
@@ -2992,6 +2917,7 @@ export const CraneScalarFieldEnum = {
   geocodedBy: 'geocodedBy',
   geocodedAt: 'geocodedAt',
   availableFrom: 'availableFrom',
+  isDeployed: 'isDeployed',
   expectedReadyDate: 'expectedReadyDate',
   updatedOnBehalf: 'updatedOnBehalf',
   loadChartFileRef: 'loadChartFileRef',
@@ -3019,10 +2945,10 @@ export const RfqScalarFieldEnum = {
   craneType: 'craneType',
   capacityT: 'capacityT',
   quantity: 'quantity',
-  capacityRule: 'capacityRule',
   capacityNote: 'capacityNote',
   applicationDescription: 'applicationDescription',
   loadDescription: 'loadDescription',
+  includedLineFields: 'includedLineFields',
   mainBoomM: 'mainBoomM',
   jibLengthM: 'jibLengthM',
   liftLoadT: 'liftLoadT',
@@ -3061,9 +2987,7 @@ export const RfqScalarFieldEnum = {
   smlContactName: 'smlContactName',
   smlContactMobile: 'smlContactMobile',
   smlContactEmail: 'smlContactEmail',
-  submissionDeadline: 'submissionDeadline',
   status: 'status',
-  rollupStatus: 'rollupStatus',
   cancelledAt: 'cancelledAt',
   cancelReason: 'cancelReason',
   enquiryLineId: 'enquiryLineId',
@@ -3119,10 +3043,6 @@ export const RfqVendorRecipientScalarFieldEnum = {
   emails: 'emails',
   whatsappPhones: 'whatsappPhones',
   firstViewedAt: 'firstViewedAt',
-  responseStatus: 'responseStatus',
-  respondedAt: 'respondedAt',
-  reminderCount: 'reminderCount',
-  lastReminderAt: 'lastReminderAt',
   candidateSnapshot: 'candidateSnapshot',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -3136,6 +3056,7 @@ export const QuotationScalarFieldEnum = {
   rfqId: 'rfqId',
   vendorId: 'vendorId',
   craneId: 'craneId',
+  threadId: 'threadId',
   version: 'version',
   isLatest: 'isLatest',
   rentalRate: 'rentalRate',
@@ -3151,6 +3072,10 @@ export const QuotationScalarFieldEnum = {
   acceptsCommercialTerms: 'acceptsCommercialTerms',
   deviationText: 'deviationText',
   remarks: 'remarks',
+  message: 'message',
+  offeredBy: 'offeredBy',
+  onBehalfOfVendor: 'onBehalfOfVendor',
+  channel: 'channel',
   warnings: 'warnings',
   submittedAt: 'submittedAt',
   source: 'source',
@@ -3162,7 +3087,6 @@ export const QuotationScalarFieldEnum = {
   statusReasonText: 'statusReasonText',
   statusChangedAt: 'statusChangedAt',
   statusChangedById: 'statusChangedById',
-  negotiationId: 'negotiationId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -3184,56 +3108,20 @@ export const QuotationAttachmentScalarFieldEnum = {
 export type QuotationAttachmentScalarFieldEnum = (typeof QuotationAttachmentScalarFieldEnum)[keyof typeof QuotationAttachmentScalarFieldEnum]
 
 
-export const QuotationNegotiationScalarFieldEnum = {
+export const QuoteThreadScalarFieldEnum = {
   id: 'id',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
   craneId: 'craneId',
-  baseQuotationId: 'baseQuotationId',
-  agreedQuotationId: 'agreedQuotationId',
   status: 'status',
-  currentRound: 'currentRound',
-  maxRounds: 'maxRounds',
-  version: 'version',
   closedReason: 'closedReason',
   closedAt: 'closedAt',
+  version: 'version',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
-export type QuotationNegotiationScalarFieldEnum = (typeof QuotationNegotiationScalarFieldEnum)[keyof typeof QuotationNegotiationScalarFieldEnum]
-
-
-export const NegotiationRoundScalarFieldEnum = {
-  id: 'id',
-  negotiationId: 'negotiationId',
-  roundNumber: 'roundNumber',
-  offeredBy: 'offeredBy',
-  offeredByUserId: 'offeredByUserId',
-  onBehalfOfVendor: 'onBehalfOfVendor',
-  channel: 'channel',
-  rentalRate: 'rentalRate',
-  rateBasis: 'rateBasis',
-  mobilisationCharges: 'mobilisationCharges',
-  demobilisationCharges: 'demobilisationCharges',
-  taxBasis: 'taxBasis',
-  validityDate: 'validityDate',
-  availableFrom: 'availableFrom',
-  availabilityConfirmed: 'availabilityConfirmed',
-  deviationText: 'deviationText',
-  message: 'message',
-  totalQuotedValue: 'totalQuotedValue',
-  calculationNote: 'calculationNote',
-  warnings: 'warnings',
-  warningsAcknowledged: 'warningsAcknowledged',
-  isFinal: 'isFinal',
-  respondBy: 'respondBy',
-  outcome: 'outcome',
-  respondedAt: 'respondedAt',
-  createdAt: 'createdAt'
-} as const
-
-export type NegotiationRoundScalarFieldEnum = (typeof NegotiationRoundScalarFieldEnum)[keyof typeof NegotiationRoundScalarFieldEnum]
+export type QuoteThreadScalarFieldEnum = (typeof QuoteThreadScalarFieldEnum)[keyof typeof QuoteThreadScalarFieldEnum]
 
 
 export const EnquiryScalarFieldEnum = {
@@ -3793,20 +3681,6 @@ export type ListEnumCraneApprovalStatusFieldRefInput<$PrismaModel> = FieldRefInp
 
 
 /**
- * Reference to a field of type 'CapacityRule'
- */
-export type EnumCapacityRuleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CapacityRule'>
-    
-
-
-/**
- * Reference to a field of type 'CapacityRule[]'
- */
-export type ListEnumCapacityRuleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CapacityRule[]'>
-    
-
-
-/**
  * Reference to a field of type 'DurationUnit'
  */
 export type EnumDurationUnitFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DurationUnit'>
@@ -3845,20 +3719,6 @@ export type EnumRfqStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
  * Reference to a field of type 'RfqStatus[]'
  */
 export type ListEnumRfqStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RfqStatus[]'>
-    
-
-
-/**
- * Reference to a field of type 'RfqRollupStatus'
- */
-export type EnumRfqRollupStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RfqRollupStatus'>
-    
-
-
-/**
- * Reference to a field of type 'RfqRollupStatus[]'
- */
-export type ListEnumRfqRollupStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RfqRollupStatus[]'>
     
 
 
@@ -3905,20 +3765,6 @@ export type ListEnumReservationStatusFieldRefInput<$PrismaModel> = FieldRefInput
 
 
 /**
- * Reference to a field of type 'ResponseStatus'
- */
-export type EnumResponseStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ResponseStatus'>
-    
-
-
-/**
- * Reference to a field of type 'ResponseStatus[]'
- */
-export type ListEnumResponseStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ResponseStatus[]'>
-    
-
-
-/**
  * Reference to a field of type 'RateBasis'
  */
 export type EnumRateBasisFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RateBasis'>
@@ -3943,6 +3789,20 @@ export type EnumTaxBasisOfQuotationFieldRefInput<$PrismaModel> = FieldRefInputTy
  * Reference to a field of type 'TaxBasisOfQuotation[]'
  */
 export type ListEnumTaxBasisOfQuotationFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TaxBasisOfQuotation[]'>
+    
+
+
+/**
+ * Reference to a field of type 'OfferParty'
+ */
+export type EnumOfferPartyFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OfferParty'>
+    
+
+
+/**
+ * Reference to a field of type 'OfferParty[]'
+ */
+export type ListEnumOfferPartyFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OfferParty[]'>
     
 
 
@@ -4003,44 +3863,30 @@ export type ListEnumAttachmentKindFieldRefInput<$PrismaModel> = FieldRefInputTyp
 
 
 /**
- * Reference to a field of type 'NegotiationStatus'
+ * Reference to a field of type 'ThreadStatus'
  */
-export type EnumNegotiationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NegotiationStatus'>
+export type EnumThreadStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ThreadStatus'>
     
 
 
 /**
- * Reference to a field of type 'NegotiationStatus[]'
+ * Reference to a field of type 'ThreadStatus[]'
  */
-export type ListEnumNegotiationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NegotiationStatus[]'>
+export type ListEnumThreadStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ThreadStatus[]'>
     
 
 
 /**
- * Reference to a field of type 'NegotiationParty'
+ * Reference to a field of type 'ThreadClosedReason'
  */
-export type EnumNegotiationPartyFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NegotiationParty'>
+export type EnumThreadClosedReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ThreadClosedReason'>
     
 
 
 /**
- * Reference to a field of type 'NegotiationParty[]'
+ * Reference to a field of type 'ThreadClosedReason[]'
  */
-export type ListEnumNegotiationPartyFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NegotiationParty[]'>
-    
-
-
-/**
- * Reference to a field of type 'RoundOutcome'
- */
-export type EnumRoundOutcomeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RoundOutcome'>
-    
-
-
-/**
- * Reference to a field of type 'RoundOutcome[]'
- */
-export type ListEnumRoundOutcomeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RoundOutcome[]'>
+export type ListEnumThreadClosedReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ThreadClosedReason[]'>
     
 
 
@@ -4254,8 +4100,7 @@ export type GlobalOmitConfig = {
   rfqVendorRecipient?: Prisma.RfqVendorRecipientOmit
   quotation?: Prisma.QuotationOmit
   quotationAttachment?: Prisma.QuotationAttachmentOmit
-  quotationNegotiation?: Prisma.QuotationNegotiationOmit
-  negotiationRound?: Prisma.NegotiationRoundOmit
+  quoteThread?: Prisma.QuoteThreadOmit
   enquiry?: Prisma.EnquiryOmit
   enquiryLineItem?: Prisma.EnquiryLineItemOmit
   enquirySequence?: Prisma.EnquirySequenceOmit

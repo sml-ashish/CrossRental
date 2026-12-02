@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { INDIA_BOUNDS } from "../lib/geo";
 import { startOfUtcDay, todayUtcMidnight, parseDateInput } from "../lib/dates";
-import { CraneStatus } from "../generated/prisma/client";
+import {
+  BUSY_STATUSES,
+  CRANE_STATUS_VALUES,
+  DEFAULT_CRANE_STATUS,
+  VENDOR_SELECTABLE_STATUSES,
+  isBusyStatus,
+} from "../lib/craneStatus";
 
 /**
  * Crane field rules from brief 5.2, plus the status rules of brief 6.1.
@@ -10,45 +16,16 @@ import { CraneStatus } from "../generated/prisma/client";
  * same invariants (capacity > 0, YOM not in the future, coordinates inside
  * India) because a validation bug should not become corrupt data, but a vendor
  * typing "0" needs a sentence, not a constraint violation.
+ *
+ * The crane-status values, labels and busy rule are defined once in
+ * `lib/craneStatus.ts`; these exports keep existing callers on that definition.
  */
-
-export const CRANE_STATUS_VALUES = [
-  CraneStatus.AVAILABLE,
-  CraneStatus.ENGAGED,
-  CraneStatus.UNDER_MAINTENANCE,
-  CraneStatus.DEPLOYED,
-  CraneStatus.BOOKED,
-  CraneStatus.HIRED,
-] as const;
-
-/**
- * The four a vendor may choose (brief 6.1, plus Deployed). BOOKED and HIRED
- * exist in the enum because the award flow sets them, but they are never offered
- * here and never accepted from a vendor payload.
- */
-export const VENDOR_SELECTABLE_STATUSES = [
-  CraneStatus.AVAILABLE,
-  CraneStatus.ENGAGED,
-  CraneStatus.UNDER_MAINTENANCE,
-  CraneStatus.DEPLOYED,
-] as const;
-
-/**
- * Statuses that mean "working, free again on `availableFrom`". Deployed is the
- * same commitment as Engaged for everything about timing — it needs a release
- * date, and it is admitted to an RFQ only if free by the start — so every rule
- * that used to say Engaged says this instead.
- */
-export const BUSY_STATUSES = [CraneStatus.ENGAGED, CraneStatus.DEPLOYED] as const;
-
-export function isBusyStatus(status: string | null | undefined): boolean {
-  return status === CraneStatus.ENGAGED || status === CraneStatus.DEPLOYED;
-}
-
-export const SYSTEM_ONLY_STATUSES: CraneStatus[] = [
-  CraneStatus.BOOKED,
-  CraneStatus.HIRED,
-];
+export {
+  BUSY_STATUSES,
+  CRANE_STATUS_VALUES,
+  VENDOR_SELECTABLE_STATUSES,
+  isBusyStatus,
+} from "../lib/craneStatus";
 
 const trimmed = (max: number) => z.string().trim().max(max);
 
@@ -201,7 +178,7 @@ const baseCraneFields = {
  * Creating a crane.
  *
  * `currentStatus` is optional and defaults to AVAILABLE, because "add a crane"
- * most often means adding one that is ready to work. Engaged is only reachable
+ * most often means adding one that is ready to work. RESERVED is only reachable
  * by asking for it, and `availableFrom` is then required — see the refinement.
  */
 export const createCraneSchema = z
@@ -209,7 +186,7 @@ export const createCraneSchema = z
     ...baseCraneFields,
     currentStatus: z
       .enum(VENDOR_SELECTABLE_STATUSES)
-      .default(CraneStatus.AVAILABLE),
+      .default(DEFAULT_CRANE_STATUS),
     /**
      * Brief D1: only read for an internal actor adding a crane for a vendor.
      * A vendor's own payload is scoped to their token and this is ignored.
@@ -238,6 +215,8 @@ export const createCraneSchema = z
     /** Set by the vendor confirming or dragging a pin instead of geocoding. */
     latitude: z.coerce.number().optional().nullable(),
     longitude: z.coerce.number().optional().nullable(),
+    /** A crane only becomes deployed after it exists and is booked. */
+    isDeployed: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
     findUnpairedPin(value, ctx);
@@ -249,6 +228,13 @@ export const createCraneSchema = z
         code: "custom",
         path: ["expectedReadyDate"],
         message: "Enter a valid date",
+      });
+    }
+    if (value.isDeployed && !isBusyStatus(value.currentStatus)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["isDeployed"],
+        message: "Only a reserved crane can be marked deployed",
       });
     }
     if (isBusyStatus(value.currentStatus)) {
@@ -312,6 +298,7 @@ export const updateCraneSchema = z
       }),
     latitude: z.coerce.number().optional().nullable(),
     longitude: z.coerce.number().optional().nullable(),
+    isDeployed: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
     findUnpairedPin(value, ctx);
@@ -323,6 +310,13 @@ export const updateCraneSchema = z
         code: "custom",
         path: ["expectedReadyDate"],
         message: "Enter a valid date",
+      });
+    }
+    if (value.isDeployed === true && value.currentStatus && !isBusyStatus(value.currentStatus)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["isDeployed"],
+        message: "Only a reserved crane can be marked deployed",
       });
     }
     if (
@@ -392,6 +386,7 @@ export const quickUpdateSchema = z
         if (v === null || v === "") return null;
         return parseDateInput(v) ?? new Date(NaN);
       }),
+    isDeployed: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
     findUnpairedPin(value, ctx);
@@ -405,6 +400,15 @@ export const quickUpdateSchema = z
         path: ["expectedReadyDate"],
         message: "Enter a valid date",
       });
+    }
+
+    if (value.isDeployed === true && !isBusyStatus(value.currentStatus)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["isDeployed"],
+        message: "Only a reserved crane can be marked deployed",
+      });
+      return;
     }
 
     if (!isBusyStatus(value.currentStatus)) return;

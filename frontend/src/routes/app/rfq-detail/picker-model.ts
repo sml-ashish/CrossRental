@@ -1,10 +1,5 @@
-import type {
-  CandidateCrane,
-  CandidateGroup,
-  CandidateMode,
-  RfqDetail,
-  RfqListRow,
-} from "@/lib/rfqs";
+import type { CandidateCrane, CandidateGroup, RfqDetail, RfqListRow } from "@/lib/rfqs";
+import type { ThreadStatus } from "@/lib/threads";
 
 /**
  * The draft picker's decision logic, kept separate from its markup.
@@ -18,14 +13,26 @@ import type {
 /** How many cranes the recommendation shows. */
 export const TOP_CRANES = 10;
 
-/** The words under the ranking switch, so the rule is always on screen. */
-export const MODE_HINTS: Record<CandidateMode, string> = {
-  technical:
-    "Cranes that meet the capacity requirement, free in time, smallest adequate capacity first.",
-  distance: "Cranes nearest to the job site first, including lighter cranes.",
-};
+/** Picker copy. Contact notes inform; an already-sent crane is blocked. */
+export const PICKER_COPY = {
+  alreadySent: "Already sent",
+  blockedAlreadySent: "Blocked — already sent",
+  sentForThisLine: "Sent for this line before",
+  select: "Select",
+  deselect: "Deselect",
+  fromVendor: "from",
+  noMatchingCranes:
+    "No available crane matches the best-fit rule for this requirement.",
+  sortHints: {
+    best: "",
+    nearest:
+      "Same best-fit cranes, ordered by distance from the job site — nearest first.",
+    farthest:
+      "Same best-fit cranes, ordered by distance from the job site — farthest first.",
+  },
+} as const;
 
-/** Best fit is the technical order; nearest/farthest order the same cranes by distance. */
+/** Best fit keeps the server order; nearest/farthest reorder the same set by distance. */
 export type PickerSort = "best" | "nearest" | "farthest";
 
 export const PICKER_SORT_OPTIONS: ReadonlyArray<{ value: PickerSort; label: string }> = [
@@ -41,36 +48,7 @@ export function shortDistance(km: number | null, approximate: boolean): string {
   return `${approximate ? "≈ " : ""}${rounded.toLocaleString("en-IN")} km`;
 }
 
-/** "exact", "+50 t", or "below", measured against what the RFQ asks for. */
-export function headroomShort(crane: CandidateCrane, requiredT: number): string {
-  if (crane.belowRequiredCapacity) return "below";
-  const headroom = crane.capacityT - requiredT;
-  return headroom <= 0 ? "exact" : `+${headroom} t`;
-}
-
 // --- ranking ---------------------------------------------------------------
-
-/** The fit order behind the Technical ranking. */
-function fitTuple(crane: CandidateCrane): [number, number, number, number, number] {
-  return [
-    crane.availableInTime ? 0 : 1,
-    crane.belowRequiredCapacity ? 1 : 0,
-    crane.capacityT,
-    crane.yom === null ? 9999 : -crane.yom,
-    crane.distanceKm === null ? 9999 : crane.distanceKm,
-  ];
-}
-
-/** Available in time, smallest adequate capacity, newest, then nearest. */
-export function compareFit(left: CandidateCrane, right: CandidateCrane): number {
-  const a = fitTuple(left);
-  const b = fitTuple(right);
-  for (let index = 0; index < a.length; index += 1) {
-    const diff = a[index]! - b[index]!;
-    if (diff !== 0) return diff;
-  }
-  return left.craneId.localeCompare(right.craneId);
-}
 
 export interface CraneRow {
   crane: CandidateCrane;
@@ -86,47 +64,53 @@ export function craneRows(groups: CandidateGroup[]): CraneRow[] {
   return rows;
 }
 
+/** A crane already tagged on this RFQ cannot be selected again. */
+export function isCraneAlreadySent(
+  sentCranes: ReadonlySet<string>,
+  craneId: string,
+): boolean {
+  return sentCranes.has(craneId);
+}
+
+/** The cranes "Select all" may tick; earlier sends are excluded. */
+export function selectableCraneIds(
+  rows: CraneRow[],
+  sentCranes: ReadonlySet<string>,
+): string[] {
+  return rows
+    .filter(({ crane }) => !isCraneAlreadySent(sentCranes, crane.craneId))
+    .map(({ crane }) => crane.craneId);
+}
+
 /**
- * The recommendation: the best `limit` cranes for the ranking the user chose.
- *
- * Technical reads like a spec sheet — the crane that fits the job most closely
- * comes first. Distance reads like a map — the crane closest to the site comes
- * first, with fit only breaking ties. A crane with no distance never outranks
- * one with a distance in Distance mode.
+ * The recommendation is the server's best-fit set. Best fit keeps the server
+ * order; Nearest/Farthest only reorder that same set by distance. Eligibility
+ * and capacity fit are never recomputed here.
  */
 export function topCraneRows(
   groups: CandidateGroup[],
-  mode: CandidateMode,
   limit: number = TOP_CRANES,
   sort: PickerSort = "best",
 ): CraneRow[] {
-  const km = (row: CraneRow) => row.crane.distanceKm ?? Number.POSITIVE_INFINITY;
-  const byFit = (a: CraneRow, b: CraneRow) =>
-    compareFit(a.crane, b.crane) || a.group.vendorName.localeCompare(b.group.vendorName);
-
   const rows = craneRows(groups);
-  if (sort !== "best") {
-    // A crane with no distance sits last whichever way the list runs.
-    const byDistance = (a: CraneRow, b: CraneRow) => {
-      const x = a.crane.distanceKm;
-      const y = b.crane.distanceKm;
-      if (x === null && y === null) return 0;
-      if (x === null) return 1;
-      if (y === null) return -1;
-      return sort === "nearest" ? x - y : y - x;
-    };
-    return rows.sort((a, b) => byDistance(a, b) || byFit(a, b)).slice(0, limit);
-  }
-  const sorted =
-    mode === "distance"
-      ? rows.sort((a, b) => {
-          const gap = km(a) - km(b);
-          if (Number.isFinite(gap) && gap !== 0) return gap;
-          return byFit(a, b);
-        })
-      : rows.sort(byFit);
+  if (sort === "best") return rows.slice(0, limit);
 
-  return sorted.slice(0, limit);
+  // A crane with no distance sits last whichever way the list runs. Ties keep
+  // the server's order instead of inventing a local fit rank.
+  const byDistance = (a: CraneRow, b: CraneRow) => {
+    const x = a.crane.distanceKm;
+    const y = b.crane.distanceKm;
+    if (x === null && y === null) return 0;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return sort === "nearest" ? x - y : y - x;
+  };
+
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => byDistance(a.row, b.row) || a.index - b.index)
+    .map(({ row }) => row)
+    .slice(0, limit);
 }
 
 /** The distinct vendors behind a list of rows, in first-seen order. */
@@ -141,7 +125,7 @@ export interface ContactedVendor {
   rfqId: string;
   rfqNumber: string;
   sentAt: string | null;
-  responseStatus: string;
+  threadStatus: ThreadStatus | null;
 }
 
 export interface ContactedIndex {
@@ -194,7 +178,7 @@ export function buildContactedIndex(
         rfqId: row.id,
         rfqNumber: row.rfqNumber,
         sentAt: row.sentAt,
-        responseStatus: recipient.responseStatus,
+        threadStatus: recipient.threadStatus,
       });
     }
   }

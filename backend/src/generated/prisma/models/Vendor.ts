@@ -761,7 +761,7 @@ export type VendorWhereInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
-  negotiations?: Prisma.QuotationNegotiationListRelationFilter
+  threads?: Prisma.QuoteThreadListRelationFilter
 }
 
 export type VendorOrderByWithRelationInput = {
@@ -849,7 +849,7 @@ export type VendorOrderByWithRelationInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientOrderByRelationAggregateInput
   quotations?: Prisma.QuotationOrderByRelationAggregateInput
   inboundReplies?: Prisma.InboundReplyOrderByRelationAggregateInput
-  negotiations?: Prisma.QuotationNegotiationOrderByRelationAggregateInput
+  threads?: Prisma.QuoteThreadOrderByRelationAggregateInput
 }
 
 export type VendorWhereUniqueInput = Prisma.AtLeast<{
@@ -940,7 +940,7 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   rfqRecipients?: Prisma.RfqVendorRecipientListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
-  negotiations?: Prisma.QuotationNegotiationListRelationFilter
+  threads?: Prisma.QuoteThreadListRelationFilter
 }, "id" | "sapVendorCode" | "pan" | "gstn">
 
 export type VendorOrderByWithAggregationInput = {
@@ -1181,7 +1181,7 @@ export type VendorCreateInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateInput = {
@@ -1266,7 +1266,7 @@ export type VendorUncheckedCreateInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUpdateInput = {
@@ -1351,7 +1351,7 @@ export type VendorUpdateInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateInput = {
@@ -1436,7 +1436,7 @@ export type VendorUncheckedUpdateInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateManyInput = {
@@ -2218,18 +2218,18 @@ export type VendorUpdateOneRequiredWithoutQuotationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutQuotationsInput, Prisma.VendorUpdateWithoutQuotationsInput>, Prisma.VendorUncheckedUpdateWithoutQuotationsInput>
 }
 
-export type VendorCreateNestedOneWithoutNegotiationsInput = {
-  create?: Prisma.XOR<Prisma.VendorCreateWithoutNegotiationsInput, Prisma.VendorUncheckedCreateWithoutNegotiationsInput>
-  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutNegotiationsInput
+export type VendorCreateNestedOneWithoutThreadsInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutThreadsInput, Prisma.VendorUncheckedCreateWithoutThreadsInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutThreadsInput
   connect?: Prisma.VendorWhereUniqueInput
 }
 
-export type VendorUpdateOneRequiredWithoutNegotiationsNestedInput = {
-  create?: Prisma.XOR<Prisma.VendorCreateWithoutNegotiationsInput, Prisma.VendorUncheckedCreateWithoutNegotiationsInput>
-  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutNegotiationsInput
-  upsert?: Prisma.VendorUpsertWithoutNegotiationsInput
+export type VendorUpdateOneRequiredWithoutThreadsNestedInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutThreadsInput, Prisma.VendorUncheckedCreateWithoutThreadsInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutThreadsInput
+  upsert?: Prisma.VendorUpsertWithoutThreadsInput
   connect?: Prisma.VendorWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutNegotiationsInput, Prisma.VendorUpdateWithoutNegotiationsInput>, Prisma.VendorUncheckedUpdateWithoutNegotiationsInput>
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutThreadsInput, Prisma.VendorUpdateWithoutThreadsInput>, Prisma.VendorUncheckedUpdateWithoutThreadsInput>
 }
 
 export type VendorCreateNestedOneWithoutInboundRepliesInput = {
@@ -2329,7 +2329,7 @@ export type VendorCreateWithoutAddressStateInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutAddressStateInput = {
@@ -2413,7 +2413,7 @@ export type VendorUncheckedCreateWithoutAddressStateInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutAddressStateInput = {
@@ -2600,7 +2600,7 @@ export type VendorCreateWithoutOperatingRegionsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutOperatingRegionsInput = {
@@ -2684,7 +2684,7 @@ export type VendorUncheckedCreateWithoutOperatingRegionsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutOperatingRegionsInput = {
@@ -2784,7 +2784,7 @@ export type VendorUpdateWithoutOperatingRegionsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutOperatingRegionsInput = {
@@ -2868,7 +2868,7 @@ export type VendorUncheckedUpdateWithoutOperatingRegionsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutContactsInput = {
@@ -2952,7 +2952,7 @@ export type VendorCreateWithoutContactsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutContactsInput = {
@@ -3036,7 +3036,7 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutContactsInput = {
@@ -3136,7 +3136,7 @@ export type VendorUpdateWithoutContactsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutContactsInput = {
@@ -3220,7 +3220,7 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutDocumentsInput = {
@@ -3304,7 +3304,7 @@ export type VendorCreateWithoutDocumentsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutDocumentsInput = {
@@ -3388,7 +3388,7 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutDocumentsInput = {
@@ -3488,7 +3488,7 @@ export type VendorUpdateWithoutDocumentsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutDocumentsInput = {
@@ -3572,7 +3572,7 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutInvitationsInput = {
@@ -3656,7 +3656,7 @@ export type VendorCreateWithoutInvitationsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutInvitationsInput = {
@@ -3740,7 +3740,7 @@ export type VendorUncheckedCreateWithoutInvitationsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutInvitationsInput = {
@@ -3840,7 +3840,7 @@ export type VendorUpdateWithoutInvitationsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutInvitationsInput = {
@@ -3924,7 +3924,7 @@ export type VendorUncheckedUpdateWithoutInvitationsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutDecisionsInput = {
@@ -4008,7 +4008,7 @@ export type VendorCreateWithoutDecisionsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutDecisionsInput = {
@@ -4092,7 +4092,7 @@ export type VendorUncheckedCreateWithoutDecisionsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutDecisionsInput = {
@@ -4192,7 +4192,7 @@ export type VendorUpdateWithoutDecisionsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutDecisionsInput = {
@@ -4276,7 +4276,7 @@ export type VendorUncheckedUpdateWithoutDecisionsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutUsersInput = {
@@ -4360,7 +4360,7 @@ export type VendorCreateWithoutUsersInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutUsersInput = {
@@ -4444,7 +4444,7 @@ export type VendorUncheckedCreateWithoutUsersInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutUsersInput = {
@@ -4533,7 +4533,7 @@ export type VendorCreateWithoutApprovedByInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutApprovedByInput = {
@@ -4617,7 +4617,7 @@ export type VendorUncheckedCreateWithoutApprovedByInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutApprovedByInput = {
@@ -4711,7 +4711,7 @@ export type VendorCreateWithoutSuspendedByInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutSuspendedByInput = {
@@ -4795,7 +4795,7 @@ export type VendorUncheckedCreateWithoutSuspendedByInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutSuspendedByInput = {
@@ -4900,7 +4900,7 @@ export type VendorUpdateWithoutUsersInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutUsersInput = {
@@ -4984,7 +4984,7 @@ export type VendorUncheckedUpdateWithoutUsersInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUpsertWithWhereUniqueWithoutApprovedByInput = {
@@ -5100,7 +5100,7 @@ export type VendorCreateWithoutCranesInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutCranesInput = {
@@ -5184,7 +5184,7 @@ export type VendorUncheckedCreateWithoutCranesInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutCranesInput = {
@@ -5284,7 +5284,7 @@ export type VendorUpdateWithoutCranesInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutCranesInput = {
@@ -5368,7 +5368,7 @@ export type VendorUncheckedUpdateWithoutCranesInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutRfqRecipientsInput = {
@@ -5452,7 +5452,7 @@ export type VendorCreateWithoutRfqRecipientsInput = {
   cranes?: Prisma.CraneCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
@@ -5536,7 +5536,7 @@ export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
   cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutRfqRecipientsInput = {
@@ -5636,7 +5636,7 @@ export type VendorUpdateWithoutRfqRecipientsInput = {
   cranes?: Prisma.CraneUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
@@ -5720,7 +5720,7 @@ export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
   cranes?: Prisma.CraneUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutQuotationsInput = {
@@ -5804,7 +5804,7 @@ export type VendorCreateWithoutQuotationsInput = {
   cranes?: Prisma.CraneCreateNestedManyWithoutVendorInput
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutQuotationsInput = {
@@ -5888,7 +5888,7 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutVendorInput
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutQuotationsInput = {
@@ -5988,7 +5988,7 @@ export type VendorUpdateWithoutQuotationsInput = {
   cranes?: Prisma.CraneUpdateManyWithoutVendorNestedInput
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutQuotationsInput = {
@@ -6072,10 +6072,10 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   cranes?: Prisma.CraneUncheckedUpdateManyWithoutVendorNestedInput
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
-export type VendorCreateWithoutNegotiationsInput = {
+export type VendorCreateWithoutThreadsInput = {
   id?: string
   sapVendorCode?: string | null
   name?: string | null
@@ -6159,7 +6159,7 @@ export type VendorCreateWithoutNegotiationsInput = {
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
 }
 
-export type VendorUncheckedCreateWithoutNegotiationsInput = {
+export type VendorUncheckedCreateWithoutThreadsInput = {
   id?: string
   sapVendorCode?: string | null
   name?: string | null
@@ -6243,23 +6243,23 @@ export type VendorUncheckedCreateWithoutNegotiationsInput = {
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
 }
 
-export type VendorCreateOrConnectWithoutNegotiationsInput = {
+export type VendorCreateOrConnectWithoutThreadsInput = {
   where: Prisma.VendorWhereUniqueInput
-  create: Prisma.XOR<Prisma.VendorCreateWithoutNegotiationsInput, Prisma.VendorUncheckedCreateWithoutNegotiationsInput>
+  create: Prisma.XOR<Prisma.VendorCreateWithoutThreadsInput, Prisma.VendorUncheckedCreateWithoutThreadsInput>
 }
 
-export type VendorUpsertWithoutNegotiationsInput = {
-  update: Prisma.XOR<Prisma.VendorUpdateWithoutNegotiationsInput, Prisma.VendorUncheckedUpdateWithoutNegotiationsInput>
-  create: Prisma.XOR<Prisma.VendorCreateWithoutNegotiationsInput, Prisma.VendorUncheckedCreateWithoutNegotiationsInput>
+export type VendorUpsertWithoutThreadsInput = {
+  update: Prisma.XOR<Prisma.VendorUpdateWithoutThreadsInput, Prisma.VendorUncheckedUpdateWithoutThreadsInput>
+  create: Prisma.XOR<Prisma.VendorCreateWithoutThreadsInput, Prisma.VendorUncheckedCreateWithoutThreadsInput>
   where?: Prisma.VendorWhereInput
 }
 
-export type VendorUpdateToOneWithWhereWithoutNegotiationsInput = {
+export type VendorUpdateToOneWithWhereWithoutThreadsInput = {
   where?: Prisma.VendorWhereInput
-  data: Prisma.XOR<Prisma.VendorUpdateWithoutNegotiationsInput, Prisma.VendorUncheckedUpdateWithoutNegotiationsInput>
+  data: Prisma.XOR<Prisma.VendorUpdateWithoutThreadsInput, Prisma.VendorUncheckedUpdateWithoutThreadsInput>
 }
 
-export type VendorUpdateWithoutNegotiationsInput = {
+export type VendorUpdateWithoutThreadsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6343,7 +6343,7 @@ export type VendorUpdateWithoutNegotiationsInput = {
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
 }
 
-export type VendorUncheckedUpdateWithoutNegotiationsInput = {
+export type VendorUncheckedUpdateWithoutThreadsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6508,7 +6508,7 @@ export type VendorCreateWithoutInboundRepliesInput = {
   cranes?: Prisma.CraneCreateNestedManyWithoutVendorInput
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutInboundRepliesInput = {
@@ -6592,7 +6592,7 @@ export type VendorUncheckedCreateWithoutInboundRepliesInput = {
   cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutVendorInput
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutInboundRepliesInput = {
@@ -6692,7 +6692,7 @@ export type VendorUpdateWithoutInboundRepliesInput = {
   cranes?: Prisma.CraneUpdateManyWithoutVendorNestedInput
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
@@ -6776,7 +6776,7 @@ export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
   cranes?: Prisma.CraneUncheckedUpdateManyWithoutVendorNestedInput
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateManyAddressStateInput = {
@@ -6933,7 +6933,7 @@ export type VendorUpdateWithoutAddressStateInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutAddressStateInput = {
@@ -7017,7 +7017,7 @@ export type VendorUncheckedUpdateWithoutAddressStateInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateManyWithoutAddressStateInput = {
@@ -7320,7 +7320,7 @@ export type VendorUpdateWithoutApprovedByInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutApprovedByInput = {
@@ -7404,7 +7404,7 @@ export type VendorUncheckedUpdateWithoutApprovedByInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateManyWithoutApprovedByInput = {
@@ -7561,7 +7561,7 @@ export type VendorUpdateWithoutSuspendedByInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutSuspendedByInput = {
@@ -7645,7 +7645,7 @@ export type VendorUncheckedUpdateWithoutSuspendedByInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateManyWithoutSuspendedByInput = {
@@ -7737,7 +7737,7 @@ export type VendorCountOutputType = {
   rfqRecipients: number
   quotations: number
   inboundReplies: number
-  negotiations: number
+  threads: number
 }
 
 export type VendorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -7751,7 +7751,7 @@ export type VendorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   rfqRecipients?: boolean | VendorCountOutputTypeCountRfqRecipientsArgs
   quotations?: boolean | VendorCountOutputTypeCountQuotationsArgs
   inboundReplies?: boolean | VendorCountOutputTypeCountInboundRepliesArgs
-  negotiations?: boolean | VendorCountOutputTypeCountNegotiationsArgs
+  threads?: boolean | VendorCountOutputTypeCountThreadsArgs
 }
 
 /**
@@ -7837,8 +7837,8 @@ export type VendorCountOutputTypeCountInboundRepliesArgs<ExtArgs extends runtime
 /**
  * VendorCountOutputType without action
  */
-export type VendorCountOutputTypeCountNegotiationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.QuotationNegotiationWhereInput
+export type VendorCountOutputTypeCountThreadsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.QuoteThreadWhereInput
 }
 
 
@@ -7927,7 +7927,7 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   rfqRecipients?: boolean | Prisma.Vendor$rfqRecipientsArgs<ExtArgs>
   quotations?: boolean | Prisma.Vendor$quotationsArgs<ExtArgs>
   inboundReplies?: boolean | Prisma.Vendor$inboundRepliesArgs<ExtArgs>
-  negotiations?: boolean | Prisma.Vendor$negotiationsArgs<ExtArgs>
+  threads?: boolean | Prisma.Vendor$threadsArgs<ExtArgs>
   _count?: boolean | Prisma.VendorCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["vendor"]>
 
@@ -8174,7 +8174,7 @@ export type VendorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   rfqRecipients?: boolean | Prisma.Vendor$rfqRecipientsArgs<ExtArgs>
   quotations?: boolean | Prisma.Vendor$quotationsArgs<ExtArgs>
   inboundReplies?: boolean | Prisma.Vendor$inboundRepliesArgs<ExtArgs>
-  negotiations?: boolean | Prisma.Vendor$negotiationsArgs<ExtArgs>
+  threads?: boolean | Prisma.Vendor$threadsArgs<ExtArgs>
   _count?: boolean | Prisma.VendorCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type VendorIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -8204,7 +8204,7 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     rfqRecipients: Prisma.$RfqVendorRecipientPayload<ExtArgs>[]
     quotations: Prisma.$QuotationPayload<ExtArgs>[]
     inboundReplies: Prisma.$InboundReplyPayload<ExtArgs>[]
-    negotiations: Prisma.$QuotationNegotiationPayload<ExtArgs>[]
+    threads: Prisma.$QuoteThreadPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -8685,7 +8685,7 @@ export interface Prisma__VendorClient<T, Null = never, ExtArgs extends runtime.T
   rfqRecipients<T extends Prisma.Vendor$rfqRecipientsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$rfqRecipientsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqVendorRecipientPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   quotations<T extends Prisma.Vendor$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inboundReplies<T extends Prisma.Vendor$inboundRepliesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$inboundRepliesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InboundReplyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  negotiations<T extends Prisma.Vendor$negotiationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$negotiationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationNegotiationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  threads<T extends Prisma.Vendor$threadsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$threadsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuoteThreadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -9484,27 +9484,27 @@ export type Vendor$inboundRepliesArgs<ExtArgs extends runtime.Types.Extensions.I
 }
 
 /**
- * Vendor.negotiations
+ * Vendor.threads
  */
-export type Vendor$negotiationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+export type Vendor$threadsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
-   * Select specific fields to fetch from the QuotationNegotiation
+   * Select specific fields to fetch from the QuoteThread
    */
-  select?: Prisma.QuotationNegotiationSelect<ExtArgs> | null
+  select?: Prisma.QuoteThreadSelect<ExtArgs> | null
   /**
-   * Omit specific fields from the QuotationNegotiation
+   * Omit specific fields from the QuoteThread
    */
-  omit?: Prisma.QuotationNegotiationOmit<ExtArgs> | null
+  omit?: Prisma.QuoteThreadOmit<ExtArgs> | null
   /**
    * Choose, which related nodes to fetch as well
    */
-  include?: Prisma.QuotationNegotiationInclude<ExtArgs> | null
-  where?: Prisma.QuotationNegotiationWhereInput
-  orderBy?: Prisma.QuotationNegotiationOrderByWithRelationInput | Prisma.QuotationNegotiationOrderByWithRelationInput[]
-  cursor?: Prisma.QuotationNegotiationWhereUniqueInput
+  include?: Prisma.QuoteThreadInclude<ExtArgs> | null
+  where?: Prisma.QuoteThreadWhereInput
+  orderBy?: Prisma.QuoteThreadOrderByWithRelationInput | Prisma.QuoteThreadOrderByWithRelationInput[]
+  cursor?: Prisma.QuoteThreadWhereUniqueInput
   take?: number
   skip?: number
-  distinct?: Prisma.QuotationNegotiationScalarFieldEnum | Prisma.QuotationNegotiationScalarFieldEnum[]
+  distinct?: Prisma.QuoteThreadScalarFieldEnum | Prisma.QuoteThreadScalarFieldEnum[]
 }
 
 /**

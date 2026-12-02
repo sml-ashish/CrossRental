@@ -15,8 +15,8 @@
  * across deployments.
  *
  * A real moment in time is a different thing and deliberately not routed through
- * here: `submissionDeadline` is a `datetime-local`, and it is compared against
- * `now`, so it stays a genuine instant.
+ * here: offer validity and available-from dates are compared against `now`, so
+ * they stay genuine instants.
  */
 
 /** `YYYY-MM-DD`, and nothing else — a bare month or a locale format is not a date. */

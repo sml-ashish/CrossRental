@@ -10,7 +10,7 @@ export function AlertList({ alerts }: { alerts: AlertItem[] }) {
   if (alerts.length === 0) {
     return (
       <Alert tone="success" title="Nothing needs attention">
-        No overdue RFQs, expiring quotations or unanswered lines right now.
+        No items need attention right now.
       </Alert>
     );
   }

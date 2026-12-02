@@ -1,5 +1,4 @@
 import { api, apiUpload, getStoredToken } from "@/lib/api";
-import type { RfqRollupStatus } from "@/lib/rfqs";
 
 /**
  * Client for the native enquiry endpoints (P1).
@@ -7,7 +6,7 @@ import type { RfqRollupStatus } from "@/lib/rfqs";
  * An enquiry holds the ship-to city, the state and the crane requirement.
  * Customer details, the site pin and the terms a vendor is asked to price live
  * on the RFQ, where they can be chosen per invitation. `createRfqFromLine` takes
- * a deadline plus the optional line fields the user ticked, and the backend
+ * the optional line fields the user ticked, and the backend
  * copies only that subset.
  */
 
@@ -16,7 +15,7 @@ export type EnquiryOverallStatus =
   | "PARTIALLY_QUOTED"
   | "PARTIALLY_FINALISED"
   | "FULLY_FINALISED"
-  | "CLOSED";
+  | "LOST";
 
 export type EnquiryLineTrailStatus =
   | "NEW"
@@ -32,8 +31,7 @@ export type EnquiryLineTrailStatus =
   | "FULFILLED_INTERNALLY"
   | "CANCELLED";
 
-/** Kept for the RFQ match helpers; the enquiry no longer stores a rule. */
-export type CapacityRule = "AT_LEAST" | "EXACT";
+/** Kept for the RFQ match helpers. */
 export type DurationUnit = "DAYS" | "MONTHS";
 
 export const ENQUIRY_STATUS_LABELS: Record<EnquiryOverallStatus, string> = {
@@ -41,7 +39,7 @@ export const ENQUIRY_STATUS_LABELS: Record<EnquiryOverallStatus, string> = {
   PARTIALLY_QUOTED: "Partially Quoted",
   PARTIALLY_FINALISED: "Partially Finalised",
   FULLY_FINALISED: "Fully Finalised",
-  CLOSED: "Closed",
+  LOST: "Lost",
 };
 
 /**
@@ -140,11 +138,6 @@ export function lineStatusOf(line: LineStatusInput): EnquiryLineStatus {
   return lineStatusFromTrail(line.trailStatus, line.quoteCount ?? 0);
 }
 
-export const CAPACITY_RULE_LABELS: Record<CapacityRule, string> = {
-  AT_LEAST: "At least",
-  EXACT: "Exactly",
-};
-
 export interface EnquiryLine {
   id: string;
   enquiryId: string;
@@ -217,7 +210,7 @@ export interface EnquiryDetail extends Enquiry {
  * The enquiry screen's KPI buckets. They are mutually exclusive and computed by
  * the server, so the cards and the rows can never disagree.
  */
-export type EnquiryBucket = "pending" | "awaiting" | "quotes" | "finalised" | "closed";
+export type EnquiryBucket = "pending" | "awaiting" | "quotes" | "finalised" | "lost";
 
 export interface EnquiryListRow extends Enquiry {
   lineCount: number;
@@ -228,7 +221,9 @@ export interface EnquiryListRow extends Enquiry {
   sourcedPercent: number;
   rfqCount: number;
   quoteCount: number;
-  /** The soonest start among lines that are not sourced yet. */
+  /** The soonest required start among live lines, including sourced ones. */
+  startDate: string | null;
+  /** The soonest start among lines that still need sourcing; drives warnings. */
   nextUnsourcedStart: string | null;
   bucket: EnquiryBucket;
   /**
@@ -247,10 +242,17 @@ export interface EnquirySummaryCounts {
   awaitingQuotes: number;
   quotesIn: number;
   finalised: number;
-  closed: number;
+  lost: number;
   raisedToday: number;
   /** Per-card delta: how many of each bucket arrived today. */
   raisedTodayByBucket: Record<EnquiryBucket, number>;
+  /**
+   * Exact counts for the five stored overall statuses. The bucket figures above
+   * answer "what needs doing"; these answer "where is every enquiry?".
+   */
+  byStatus: Record<EnquiryOverallStatus, number>;
+  /** The same status split, limited to enquiries raised today. */
+  raisedTodayByStatus: Record<EnquiryOverallStatus, number>;
 }
 
 // --- line detail -----------------------------------------------------------
@@ -263,9 +265,6 @@ export interface EnquirySummaryCounts {
 export interface LineDetail {
   line: EnquiryLine;
 }
-
-/** The RFQ status a raised RFQ reports back on its own detail screen. */
-export type { RfqRollupStatus };
 
 // --- form shapes -----------------------------------------------------------
 
@@ -486,9 +485,21 @@ export interface RaisableLine {
   rfqCount: number;
 }
 
-export function listRaisableLines(search = ""): Promise<{ lines: RaisableLine[] }> {
-  const query = search ? `?search=${encodeURIComponent(search)}` : "";
-  return api(`/enquiries/lines${query}`);
+export type RaisableLineScope = "raise" | "discovery";
+
+/**
+ * `raise` is the RFQ creation picker; `discovery` also returns ongoing lines
+ * that already carry an RFQ so Find cranes can work on partly sourced work.
+ */
+export function listRaisableLines(
+  search = "",
+  scope: RaisableLineScope = "raise",
+): Promise<{ lines: RaisableLine[] }> {
+  const params = new URLSearchParams();
+  if (search) params.set("search", search);
+  if (scope === "discovery") params.set("scope", scope);
+  const query = params.toString();
+  return api(`/enquiries/lines${query ? `?${query}` : ""}`);
 }
 
 export function getEnquiry(enquiryId: string): Promise<{ enquiry: EnquiryDetail }> {
@@ -537,20 +548,47 @@ export function cancelLine(lineId: string, reason: string): Promise<{ line: Enqu
 }
 
 /**
- * Raise an RFQ from a line. The deadline is always sent; `includeFields` is the
- * sales user's field picker. Every raise screen now passes it. Omitting it keeps
- * the server's original copy-everything behaviour for older integrations.
+ * Lose the whole enquiry. The server cancels its lines and RFQs and rejects its
+ * open quotes; the client only sends the mandatory reason.
+ */
+export function markEnquiryLost(
+  enquiryId: string,
+  reason: string,
+): Promise<{
+  result: {
+    status: EnquiryOverallStatus;
+    cancelledLines: number;
+    cancelledRfqs: number;
+    closedQuotations: number;
+    notified: number;
+  };
+}> {
+  return api(`/enquiries/${enquiryId}/mark-lost`, { method: "POST", body: { reason } });
+}
+
+/** Every user-facing word for the explicit "lose this enquiry" action. */
+export const ENQUIRY_LOST_ACTION = {
+  button: "Mark as lost",
+  title: "Mark enquiry as lost",
+  description:
+    "Every line, RFQ and quotation on this enquiry will be cancelled or closed. The reason is kept in the sourcing history. This cannot be undone.",
+  reasonLabel: "Why is this enquiry being lost?",
+  confirm: "Mark as lost",
+  keep: "Keep enquiry",
+} as const;
+
+/**
+ * Raise an RFQ from a line. `includeFields` is the sales user's field picker;
+ * omitting it keeps the server's copy-everything behaviour for older callers.
  */
 export function createRfqFromLine(
   lineId: string,
-  submissionDeadline: string,
   includeFields?: readonly string[],
   remark?: string,
 ): Promise<{ rfq: { id: string; rfqNumber: string; enquiryLineId: string } }> {
   return api(`/enquiries/lines/${lineId}/rfq`, {
     method: "POST",
     body: {
-      submissionDeadline: new Date(submissionDeadline).toISOString(),
       ...(includeFields ? { includeFields: [...includeFields] } : {}),
       ...(remark?.trim() ? { remark: remark.trim() } : {}),
     },

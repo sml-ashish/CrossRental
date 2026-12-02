@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
 
 /**
@@ -102,24 +101,4 @@ export function Fact({
       ) : null}
     </div>
   );
-}
-
-/** A quotation status is always a dot and a word, never colour alone. */
-export function quotationTone(status: string): StatusPillTone {
-  switch (status) {
-    case "AWARDED":
-      return "emerald";
-    case "SUBMITTED":
-      return "blue";
-    case "REJECTED":
-      return "red";
-    case "WITHDRAWN":
-      return "muted";
-    default:
-      return "neutral";
-  }
-}
-
-export function QuotationStatusPill({ status, label }: { status: string; label: string }) {
-  return <StatusPill tone={quotationTone(status)}>{label}</StatusPill>;
 }

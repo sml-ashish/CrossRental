@@ -37,8 +37,10 @@ import type { DiscoveryTheme } from "@/lib/discoveryTheme";
 
 export function useRaisableLines() {
   return useQuery({
-    queryKey: ["enquiries", "raisable-lines"],
-    queryFn: () => listRaisableLines(),
+    // Find cranes uses the discovery scope, which includes ongoing lines that
+    // already carry an RFQ; keep it out of the RFQ creation picker's cache.
+    queryKey: ["enquiries", "raisable-lines", "discovery"],
+    queryFn: () => listRaisableLines("", "discovery"),
     staleTime: 60_000,
   });
 }
@@ -51,7 +53,7 @@ export function lineReference(line: RaisableLine): string {
 
 export function capacityText(line: Pick<RaisableLine, "capacityT">): string {
   if (line.capacityT === null) return "Capacity not set";
-  return `≥ ${line.capacityT} t`;
+  return `${line.capacityT} t`;
 }
 
 function durationText(line: Pick<RaisableLine, "durationValue" | "durationUnit">): string {
@@ -143,8 +145,8 @@ type LineFilter = "all" | "rfq" | "no-rfq";
 
 const LINE_FILTERS: Array<{ value: LineFilter; label: string }> = [
   { value: "all", label: "All" },
-  { value: "rfq", label: "Enquiries raised" },
-  { value: "no-rfq", label: "No enquiries yet" },
+  { value: "rfq", label: "RFQ raised" },
+  { value: "no-rfq", label: "No RFQ yet" },
 ];
 
 export interface LinePanelProps {

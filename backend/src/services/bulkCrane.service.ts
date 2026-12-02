@@ -9,7 +9,11 @@ import { buildCraneTemplate } from "../lib/craneTemplate";
 import { createCraneSchema } from "../validation/craneFields";
 import { createCrane, resolveImportTarget, type Actor } from "./crane.service";
 import { recordAudit } from "./audit.service";
-import { CraneStatus } from "../generated/prisma/client";
+import {
+  CRANE_STATUS_CHOICE_SENTENCE,
+  CRANE_STATUS_IMPORT_ALIASES,
+} from "../lib/craneStatus";
+import type { CraneStatus } from "../generated/prisma/client";
 
 /**
  * Bulk crane upload for a vendor (sales and admin).
@@ -34,16 +38,6 @@ import { CraneStatus } from "../generated/prisma/client";
  * fleet, or repeated earlier in the same file, is skipped. Silently updating an
  * existing crane from a spreadsheet is a different, far more dangerous feature.
  */
-
-const STATUS_BY_LABEL = new Map<string, CraneStatus>([
-  ["available", CraneStatus.AVAILABLE],
-  ["engaged", CraneStatus.ENGAGED],
-  ["booked", CraneStatus.BOOKED],
-  ["hired", CraneStatus.HIRED],
-  ["undermaintenance", CraneStatus.UNDER_MAINTENANCE],
-  ["maintenance", CraneStatus.UNDER_MAINTENANCE],
-  ["underrepair", CraneStatus.UNDER_MAINTENANCE],
-]);
 
 const FIELD_LABELS = new Map(
   SHEET_COLUMNS.map((column) => [column.key, column.label] as const),
@@ -203,21 +197,14 @@ export async function importCranes(input: {
       continue;
     }
 
-    // A row cannot ask for a status the portal sets itself.
+    // All five statuses are vendor-settable; Booked and Hired are badges derived
+    // from reservations and are not accepted here.
     let status: CraneStatus | undefined;
     const statusText = (values["currentStatus"] ?? "").trim();
     if (statusText) {
-      status = STATUS_BY_LABEL.get(normalise(statusText));
+      status = CRANE_STATUS_IMPORT_ALIASES.get(normalise(statusText));
       if (!status) {
-        fail(
-          `Status: “${statusText}” is not Available, Engaged or Under Maintenance`,
-        );
-        continue;
-      }
-      if (status === CraneStatus.BOOKED || status === CraneStatus.HIRED) {
-        fail(
-          `Status: ${statusText} is set by the portal when a crane is awarded, not in an upload`,
-        );
+        fail(`Status: “${statusText}” is not ${CRANE_STATUS_CHOICE_SENTENCE}`);
         continue;
       }
     }

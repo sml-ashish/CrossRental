@@ -12,7 +12,11 @@ import {
 } from "./recommendation.service";
 import { getLineRoute as resolveLineRoute } from "./route.service";
 import { compareQuotationsForLine } from "./comparison.service";
-import { createRfq, type Actor } from "./rfq.service";
+import { cancelRfqRecord, createRfq, type Actor } from "./rfq.service";
+import {
+  createLineFieldPatch,
+  selectedRfqLineFields,
+} from "../lib/rfq-line-fields";
 import * as trail from "./enquiryTrail.service";
 import {
   createEnquirySchema,
@@ -20,6 +24,7 @@ import {
   addLineSchema,
   updateLineSchema,
   cancelLineSchema,
+  markEnquiryLostSchema,
   internalCheckSchema,
   rfqFromLineSchema,
   listEnquiriesQuerySchema,
@@ -31,17 +36,18 @@ import {
   type AddLineInput,
   type UpdateLineInput,
   type CancelLineInput,
+  type MarkEnquiryLostInput,
   type InternalCheckInput,
   type RfqFromLineInput,
-  type RfqLineFieldKey,
   type ListEnquiriesQuery,
   type ListRaisableLinesQuery,
 } from "../validation/enquiryFields";
 import {
-  CapacityRule,
   DurationUnit,
   EnquiryLineTrailStatus,
   EnquiryOverallStatus,
+  QuotationStatus,
+  RfqStatus,
 } from "../generated/prisma/client";
 
 /**
@@ -374,6 +380,10 @@ function metricsOf(lines: ListLineRow[]) {
     )
     .map((line) => new Date(line.requiredStartDate as string).getTime())
     .filter((value) => Number.isFinite(value));
+  const starts = live
+    .filter((line) => line.requiredStartDate)
+    .map((line) => new Date(line.requiredStartDate as string).getTime())
+    .filter((value) => Number.isFinite(value));
 
   const sourcedLines = live.filter((line) => SOURCED_TRAIL_STATUSES.includes(line.trailStatus));
 
@@ -386,19 +396,22 @@ function metricsOf(lines: ListLineRow[]) {
     sourcedPercent: craneCount === 0 ? 0 : Math.round((sourcedCranes / craneCount) * 100),
     rfqCount,
     quoteCount,
+    // The list's Start date column: sourced lines keep their start date too.
+    startDate: starts.length ? new Date(Math.min(...starts)) : null,
+    // Only unsourced work needs a start warning or a "Starts by" nudge.
     nextUnsourcedStart: upcoming.length ? new Date(Math.min(...upcoming)) : null,
   };
 }
 
-/** The four KPI buckets, plus closed. Mutually exclusive, checked in this order. */
-export type EnquiryBucket = "pending" | "awaiting" | "quotes" | "finalised" | "closed";
+/** The four KPI buckets, plus lost. Mutually exclusive, checked in this order. */
+export type EnquiryBucket = "pending" | "awaiting" | "quotes" | "finalised" | "lost";
 
 function bucketOf(
   status: EnquiryOverallStatus,
   metrics: ReturnType<typeof metricsOf>,
   lines: ListLineRow[],
 ): EnquiryBucket {
-  if (status === EnquiryOverallStatus.CLOSED) return "closed";
+  if (status === EnquiryOverallStatus.LOST) return "lost";
   const live = lines.filter((line) => !line.cancelledAt);
   if (live.length > 0 && live.every((line) => SOURCED_TRAIL_STATUSES.includes(line.trailStatus))) {
     return "finalised";
@@ -455,7 +468,7 @@ const STATUS_SEARCH_WORDS: Record<EnquiryOverallStatus, string> = {
   PARTIALLY_QUOTED: "partially quoted",
   PARTIALLY_FINALISED: "partially finalised finalized",
   FULLY_FINALISED: "fully finalised finalized",
-  CLOSED: "closed",
+  LOST: "lost",
 };
 
 function normaliseSearch(value: string): string {
@@ -538,8 +551,8 @@ export async function listEnquiries(rawQuery: unknown, actor: Actor) {
   // they are applied after the read rather than pushed into the query.
   if (query.sort === "startDate") {
     mapped.sort((a, b) => {
-      const left = a.nextUnsourcedStart?.getTime() ?? Number.POSITIVE_INFINITY;
-      const right = b.nextUnsourcedStart?.getTime() ?? Number.POSITIVE_INFINITY;
+      const left = a.startDate?.getTime() ?? Number.POSITIVE_INFINITY;
+      const right = b.startDate?.getTime() ?? Number.POSITIVE_INFINITY;
       return left - right;
     });
   } else if (query.sort === "progress") {
@@ -577,7 +590,7 @@ export async function enquirySummary(actor: Actor) {
     awaitingQuotes: 0,
     quotesIn: 0,
     finalised: 0,
-    closed: 0,
+    lost: 0,
     raisedToday: 0,
     /** The KPI card's delta: how many of each bucket arrived today. */
     raisedTodayByBucket: {
@@ -585,14 +598,31 @@ export async function enquirySummary(actor: Actor) {
       awaiting: 0,
       quotes: 0,
       finalised: 0,
-      closed: 0,
+      lost: 0,
     } as Record<EnquiryBucket, number>,
+    /** Exact overall-status counts for the status KPI cards. */
+    byStatus: {
+      [EnquiryOverallStatus.RECEIVED_PENDING_SOURCING]: 0,
+      [EnquiryOverallStatus.PARTIALLY_QUOTED]: 0,
+      [EnquiryOverallStatus.PARTIALLY_FINALISED]: 0,
+      [EnquiryOverallStatus.FULLY_FINALISED]: 0,
+      [EnquiryOverallStatus.LOST]: 0,
+    } as Record<EnquiryOverallStatus, number>,
+    /** The same per-status split, limited to enquiries raised today. */
+    raisedTodayByStatus: {
+      [EnquiryOverallStatus.RECEIVED_PENDING_SOURCING]: 0,
+      [EnquiryOverallStatus.PARTIALLY_QUOTED]: 0,
+      [EnquiryOverallStatus.PARTIALLY_FINALISED]: 0,
+      [EnquiryOverallStatus.FULLY_FINALISED]: 0,
+      [EnquiryOverallStatus.LOST]: 0,
+    } as Record<EnquiryOverallStatus, number>,
   };
 
   for (const row of rows) {
     const lines = (row.lines ?? []) as ListLineRow[];
     const bucket = bucketOf(row.overallStatus, metricsOf(lines), lines);
-    if (bucket === "closed") counts.closed += 1;
+    counts.byStatus[row.overallStatus] += 1;
+    if (bucket === "lost") counts.lost += 1;
     else counts.active += 1;
     if (bucket === "pending") counts.pendingSourcing += 1;
     if (bucket === "awaiting") counts.awaitingQuotes += 1;
@@ -601,6 +631,7 @@ export async function enquirySummary(actor: Actor) {
     if (new Date(row.enquiryDate) >= startOfToday) {
       counts.raisedToday += 1;
       counts.raisedTodayByBucket[bucket] += 1;
+      counts.raisedTodayByStatus[row.overallStatus] += 1;
     }
   }
 
@@ -608,24 +639,42 @@ export async function enquirySummary(actor: Actor) {
 }
 
 /**
- * The lines an RFQ can still be raised against.
+ * Lines for two different pickers.
  *
- * The RFQ creation screen is line-driven, so it needs a list of lines rather
- * than a free-form enquiry/line pair. A line is raisable when it still has a
- * crane type and capacity (otherwise `createRfqFromLine` refuses it) and has not
- * been cancelled or fulfilled internally. The customer block is deliberately not
- * selected: this list is only used to choose a line, and there is no reason to
- * carry the customer's name into a second screen.
+ * `raise` (the default) is the RFQ creation list: a line must have crane type
+ * and capacity, no RFQ yet, and must not be cancelled or fulfilled internally.
+ * `discovery` is Find cranes: it also shows lines that already carry an RFQ, as
+ * long as the line is still ongoing and its enquiry has not reached LOST or
+ * FULLY_FINALISED. The customer block is deliberately not selected: this list
+ * is only used to choose a line, and there is no reason to carry the customer's
+ * name into a second screen.
  */
 export async function listRaisableLines(rawQuery: unknown, actor: Actor) {
   assertInternal(actor);
   const query: ListRaisableLinesQuery = listRaisableLinesQuerySchema.parse(
     rawQuery ?? {},
   );
+  // Find cranes needs ongoing lines even after an RFQ has gone out; the RFQ
+  // creation picker must never offer a line that already carries one.
+  const discovery = query.scope === "discovery";
 
   const rows = await prisma.enquiryLineItem.findMany({
     where: {
       cancelledAt: null,
+      ...(discovery
+        ? {
+            // LOST and FULLY_FINALISED enquiries have no sourcing left to do.
+            enquiry: {
+              overallStatus: {
+                in: [
+                  EnquiryOverallStatus.RECEIVED_PENDING_SOURCING,
+                  EnquiryOverallStatus.PARTIALLY_QUOTED,
+                  EnquiryOverallStatus.PARTIALLY_FINALISED,
+                ],
+              },
+            },
+          }
+        : { rfqs: { none: {} } }),
       trailStatus: {
         in: [
           EnquiryLineTrailStatus.NEW,
@@ -796,16 +845,126 @@ export async function updateLine(lineId: string, raw: unknown, actor: Actor) {
 export async function cancelLine(lineId: string, raw: unknown, actor: Actor) {
   assertInternal(actor);
   const input: CancelLineInput = cancelLineSchema.parse(raw);
-  const line = await loadLine(lineId);
-
-  await prisma.enquiryLineItem.update({
-    where: { id: lineId },
-    data: { cancelledAt: new Date(), cancelReason: input.reason },
-  });
   await trail.onCancelledLine(lineId, actor, input.reason);
   return toLineView(
     (await prisma.enquiryLineItem.findUnique({ where: { id: lineId }, select: LINE_SELECT })) as LineRow,
   );
+}
+
+/**
+ * Explicitly lose a whole enquiry. This is the one bulk terminal action: lines
+ * go through the same trail helper as a single-line cancel, RFQs through the
+ * same cancellation write as a single-RFQ cancel, and every still-open quote is
+ * rejected with the reason on the row. The trail helper recomputes the roll-up,
+ * so the header cannot disagree with its lines. Every write carries the reason
+ * into the audit trail.
+ */
+export async function markEnquiryLost(enquiryId: string, raw: unknown, actor: Actor) {
+  assertInternal(actor);
+  const input: MarkEnquiryLostInput = markEnquiryLostSchema.parse(raw);
+  const enquiry = await prisma.enquiry.findUnique({
+    where: { id: enquiryId },
+    select: {
+      id: true,
+      enquiryNo: true,
+      overallStatus: true,
+      lines: { select: { id: true, cancelledAt: true } },
+    },
+  });
+  if (!enquiry) throw AppError.notFound("That enquiry does not exist");
+  if (enquiry.overallStatus === EnquiryOverallStatus.LOST) {
+    throw AppError.conflict("This enquiry is already lost");
+  }
+
+  // Match by the native line link and by enquiry number: older RFQs carry only
+  // the SAP pair, and "every RFQ on this enquiry" has to include them too.
+  const rfqs = await prisma.rfq.findMany({
+    where: {
+      OR: [
+        { enquiryLineId: { in: enquiry.lines.map((line) => line.id) } },
+        { enquiryNo: enquiry.enquiryNo },
+      ],
+    },
+    select: { id: true, status: true },
+  });
+
+  let cancelledLines = 0;
+  for (const line of enquiry.lines) {
+    if (line.cancelledAt) continue;
+    await trail.onCancelledLine(line.id, actor, input.reason);
+    cancelledLines += 1;
+  }
+
+  let cancelledRfqs = 0;
+  let notified = 0;
+  for (const rfq of rfqs) {
+    if (rfq.status === RfqStatus.CANCELLED) continue;
+    const result = await cancelRfqRecord(rfq.id, input.reason, actor);
+    cancelledRfqs += 1;
+    notified += result.notified;
+  }
+
+  const rfqIds = rfqs.map((rfq) => rfq.id);
+  const openQuotations = rfqIds.length
+    ? await prisma.quotation.findMany({
+        where: {
+          rfqId: { in: rfqIds },
+          status: { in: [QuotationStatus.SUBMITTED, QuotationStatus.AWARDED] },
+        },
+        select: { id: true, status: true },
+      })
+    : [];
+
+  for (const quotation of openQuotations) {
+    await prisma.quotation.update({
+      where: { id: quotation.id },
+      data: {
+        status: QuotationStatus.REJECTED,
+        statusReasonCode: "ENQUIRY_LOST",
+        statusReasonText: input.reason,
+        statusChangedAt: new Date(),
+        statusChangedById: actor.id,
+      },
+    });
+    await recordAudit({
+      entity: "quotation",
+      entityId: quotation.id,
+      action: "mark_lost",
+      oldValue: { status: quotation.status },
+      newValue: { status: QuotationStatus.REJECTED, reason: input.reason },
+      actor: auditActor(actor),
+    });
+  }
+
+  // The trail helpers recompute the roll-up as lines change, but an enquiry with
+  // no live lines (or no lines at all) needs the header set explicitly. The
+  // reason is audited here too, so it is visible even when nothing else was open.
+  const latest = await prisma.enquiry.findUnique({
+    where: { id: enquiryId },
+    select: { overallStatus: true },
+  });
+  if (latest && latest.overallStatus !== EnquiryOverallStatus.LOST) {
+    await prisma.enquiry.update({
+      where: { id: enquiryId },
+      data: { overallStatus: EnquiryOverallStatus.LOST },
+    });
+    await recordAudit({
+      entity: "enquiry",
+      entityId: enquiry.id,
+      action: "mark_lost",
+      oldValue: { overallStatus: latest.overallStatus },
+      newValue: { overallStatus: EnquiryOverallStatus.LOST, reason: input.reason },
+      actor: auditActor(actor),
+    });
+  }
+
+  return {
+    status: EnquiryOverallStatus.LOST,
+    cancelledLines,
+    cancelledRfqs,
+    closedQuotations: openQuotations.length,
+    notified,
+  };
 }
 
 /**
@@ -848,25 +1007,6 @@ export async function markUnderEvaluation(lineId: string, actor: Actor) {
 
 // --- RFQ from a line ------------------------------------------------------
 
-/** The vendor-safe terms with no column of their own, filtered to the picker. */
-function selectedExtraTerms(
-  line: {
-    additionalManpowerScope: unknown;
-    rowScope: unknown;
-  },
-  want: (key: RfqLineFieldKey) => boolean,
-): Record<string, string | null> {
-  const extra: Record<string, string | null> = {};
-  const pairs: Array<[RfqLineFieldKey, string, unknown]> = [
-    ["additionalManpowerScope", "additionalManpowerScope", line.additionalManpowerScope],
-    ["rowScope", "rowScope", line.rowScope],
-  ];
-  for (const [key, target, value] of pairs) {
-    if (want(key)) extra[target] = value === null || value === undefined ? null : String(value);
-  }
-  return extra;
-}
-
 /**
  * Raise an RFQ from an enquiry line (P1 section 2).
  *
@@ -904,12 +1044,13 @@ export async function createRfqFromLine(lineId: string, raw: unknown, actor: Act
   }
 
   // Omitted includeFields means "copy everything", which keeps every older
-  // caller (and the enquiry-screen shortcuts) behaving exactly as before. When
-  // the picker is present, only the named keys are copied through.
-  const selected = input.includeFields;
-  const want = (key: RfqLineFieldKey) => selected === undefined || selected.includes(key);
-  const pick = (lineKey: RfqLineFieldKey, rfqKey: string, value: unknown) =>
-    want(lineKey) ? { [rfqKey]: value } : {};
+  // caller (and the enquiry-screen shortcuts) behaving exactly as before. The
+  // resolved keys are stored on the draft so its field picker opens with the
+  // same choice that was used to raise it.
+  const includedLineFields = selectedRfqLineFields(
+    line as Record<string, unknown>,
+    input.includeFields,
+  );
 
   // The sales user's optional remark is the only free-text note on the RFQ.
   const notes = input.remark?.trim() || null;
@@ -920,7 +1061,6 @@ export async function createRfqFromLine(lineId: string, raw: unknown, actor: Act
       enquiryLineId: line.id,
       craneType: line.craneTypeCode,
       capacityT: num(line.capacityT),
-      capacityRule: CapacityRule.AT_LEAST,
       quantity: 1,
       // A line without a start date means "to be confirmed"; the template's
       // free-text TBC is represented by the absence of a date.
@@ -931,28 +1071,12 @@ export async function createRfqFromLine(lineId: string, raw: unknown, actor: Act
       requiredStartDate: line.requiredStartDate ?? new Date(),
       durationValue: num(line.durationValue) ?? 1,
       durationUnit: line.durationUnit ?? DurationUnit.DAYS,
-      submissionDeadline: input.submissionDeadline,
 
-      // Everything below is chosen by the sales user. Unselected keys are
-      // absent from this payload, so createRfq stores them as null. Where the
-      // enquiry and RFQ use different names, the second argument is the RFQ
-      // column the picked value lands in.
-      ...pick("applicationDescription", "applicationDescription", line.applicationDescription),
-      ...pick("liftLoadT", "liftLoadT", num(line.liftLoadT) ?? undefined),
-      ...pick("liftHeightM", "liftHeightM", num(line.liftHeightM) ?? undefined),
-      ...pick("craneConfiguration", "configuration", line.craneConfiguration),
-      ...pick("workingDaysPerMonth", "workingDaysPerMonth", line.workingDaysPerMonth ?? undefined),
-      ...pick("otCharges", "otCharges", line.otCharges),
-      ...pick("breakdownTerms", "breakdownTerms", line.breakdownTerms),
-      ...pick("dieselScope", "dieselScope", line.dieselScope),
-      ...pick("workingHoursShift", "workingHoursShift", line.workingHoursShift),
-      ...pick("craneAgeCriteriaYears", "craneAgeCriteriaYears", line.craneAgeCriteriaYears),
-      ...pick("supportCraneScope", "supportCrane", line.supportCraneScope),
-      ...pick("steelMatsGroundPrepScope", "steelMatsGroundPrep", line.steelMatsGroundPrepScope),
-      ...pick("ehsHrCompliance", "ehsHrRequirements", line.ehsHrCompliance),
-      ...pick("insuranceTerms", "insuranceTerms", line.insuranceTerms),
+      // The shared mapping owns the line-name → RFQ-column differences. Keys
+      // not chosen here are absent, so createRfq stores their columns as null.
+      includedLineFields,
+      ...createLineFieldPatch(line as Record<string, unknown>, includedLineFields),
       notes: notes ?? undefined,
-      commercialTermsExtra: selectedExtraTerms(line, want),
     },
     actor,
   );

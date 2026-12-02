@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   CalendarDays,
-  Clock,
   Inbox,
   MapPin,
   Send,
@@ -47,31 +46,6 @@ import { cn } from "@/lib/cn";
  */
 
 const DAY = 86_400_000;
-
-/** The value a `type="date"` input wants, `n` days from today. */
-function deadlineInDays(days: number): string {
-  const date = new Date(Date.now() + days * DAY);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-/** Whole days between today and a `YYYY-MM-DD` value, read as a calendar day. */
-function daysToRespond(deadline: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(deadline);
-  if (!match) return null;
-  const target = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  const now = new Date();
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((target - today) / DAY);
-}
-
-function respondLabel(days: number | null): string {
-  if (days === null) return "Choose a submission deadline";
-  if (days < 0) return "That deadline has already passed";
-  if (days === 0) return "Vendors must quote today";
-  return `${days} day${days === 1 ? "" : "s"} to respond`;
-}
 
 function capacityLabel(line: RaisableLine): string {
   if (line.capacityT === null) return "TBC";
@@ -116,7 +90,6 @@ export function RfqNewPage() {
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [deadline, setDeadline] = useState(() => deadlineInDays(7));
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stateFilter, setStateFilter] = useState("");
@@ -141,7 +114,7 @@ export function RfqNewPage() {
       line: RaisableLine;
       fields: RfqLineFieldKey[];
       remark?: string;
-    }) => createRfqFromLine(line.id, deadline, fields, remark),
+    }) => createRfqFromLine(line.id, fields, remark),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: ["raisable-lines"] });
       void queryClient.invalidateQueries({ queryKey: ["enquiries"] });
@@ -207,7 +180,6 @@ export function RfqNewPage() {
   const selected = rows.find((line) => line.id === selectedId) ?? null;
 
   const warnings = lineWarnings(selected);
-  const days = daysToRespond(deadline);
   const filtersOn = Boolean(stateFilter || tbcOnly || hasRfqOnly);
 
   function clearFilters() {
@@ -246,9 +218,6 @@ export function RfqNewPage() {
   const preview = (
     <DraftPreview
       line={selected}
-      deadline={deadline}
-      onDeadline={setDeadline}
-      days={days}
       warnings={warnings}
       error={error}
       pending={raise.isPending}
@@ -447,8 +416,6 @@ export function RfqNewPage() {
               } · ${capacityLabel(selected)}`
             : undefined
         }
-        deadline={deadline}
-        onDeadline={setDeadline}
         confirmLabel="Create draft RFQ"
         pending={raise.isPending}
         error={error}
@@ -569,18 +536,12 @@ function RaisableLineCard({
 
 function DraftPreview({
   line,
-  deadline,
-  onDeadline,
-  days,
   warnings,
   error,
   pending,
   onCreate,
 }: {
   line: RaisableLine | null;
-  deadline: string;
-  onDeadline: (value: string) => void;
-  days: number | null;
   warnings: string[];
   error: string | null;
   pending: boolean;
@@ -590,7 +551,7 @@ function DraftPreview({
     return (
       <div className="flex h-full flex-col items-center justify-center px-8 text-center">
         <Send className="size-6 text-slate-500" aria-hidden />
-        <p className="mt-2 text-sm font-medium text-white">Nothing selected</p>
+        <p className="mt-2 text-sm font-medium text-white">Nothing chosen</p>
         <p className="mt-1 text-xs text-slate-500">
           Pick an enquiry line to see exactly what the vendor will be sent.
         </p>
@@ -600,7 +561,6 @@ function DraftPreview({
 
   const status = lineStatusOf(line);
   const trail = { label: status, tone: LINE_STATUS_TONES[status] };
-  const presets = [3, 7, 14] as const;
   const start = line.startDateTbc
     ? "To be confirmed"
     : line.requiredStartDate
@@ -643,59 +603,6 @@ function DraftPreview({
           Sales Partner&rsquo;s name and internal notes are never copied into an RFQ.
         </p>
 
-        <div className="rounded-xl border border-ink-800 bg-ink-850/60 p-3">
-          <label
-            htmlFor="rfq-new-deadline"
-            className="text-[12px] font-medium tracking-[0.12em] text-slate-500 uppercase"
-          >
-            Submission deadline
-          </label>
-          <div className="mt-1.5 flex items-center gap-2">
-            <input
-              id="rfq-new-deadline"
-              type="date"
-              value={deadline}
-              onChange={(event) => onDeadline(event.target.value)}
-              className="field-input h-9 flex-1 py-0 text-[15px]"
-            />
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {presets.map((preset) => {
-              const value = deadlineInDays(preset);
-              const active = deadline === value;
-              return (
-                <button
-                  key={preset}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onDeadline(value)}
-                  className={cn(
-                    "rounded-full px-2.5 py-1 text-[13px] font-medium transition-colors duration-150",
-                    active
-                      ? "bg-white text-ink-950"
-                      : "border border-ink-700 text-slate-500 hover:bg-ink-800 hover:text-white",
-                  )}
-                >
-                  +{preset}d
-                </button>
-              );
-            })}
-          </div>
-          <p
-            className={cn(
-              "mt-2 flex items-center gap-1.5 text-[13px] tabular-nums",
-              days !== null && days < 0
-                ? "text-red-600"
-                : days !== null && days <= 3
-                  ? "text-amber-600"
-                  : "text-slate-500",
-            )}
-          >
-            <Clock className="size-3" aria-hidden />
-            {respondLabel(days)}
-          </p>
-        </div>
-
         {warnings.length > 0 ? (
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
             <p className="flex items-center gap-1.5 text-[13px] font-medium text-amber-600">
@@ -717,7 +624,7 @@ function DraftPreview({
         <button
           type="button"
           onClick={onCreate}
-          disabled={pending || deadline === ""}
+          disabled={pending}
           className="btn-primary w-full py-2 text-[15px]"
         >
           {pending ? <Spinner /> : <Send className="size-4" aria-hidden />}

@@ -212,7 +212,7 @@ two audiences under one set of rules.
 | `GET`    | `/rfqs/:rfqId`            | `rfq:track`            | Detail: recipients, snapshots, quotations. |
 | `PUT`    | `/rfqs/:rfqId`            | `rfq:create`           | Drafts only. 409 once sent. |
 | `PATCH`  | `/rfqs/:rfqId/site-pin`   | `rfq:create`           | Confirms or corrects the job-site pin. |
-| `GET`    | `/rfqs/:rfqId/candidates` | `rfq:track`            | The picker, grouped by vendor. `?mode=technical` (default: type + capacity, smallest adequate capacity first, then nearest) or `?mode=distance` (same type, any capacity, nearest first). |
+| `GET`    | `/rfqs/:rfqId/candidates` | `rfq:track`            | The Vendors-tab recommendation, grouped by vendor: exact type, capacity within 50 t either way, available for the whole hire window. `?mode=technical` (default) orders by best fit; `?mode=distance` supplies the same set with route distances. |
 | `POST`   | `/rfqs/:rfqId/send`       | `rfq:dispatch`         | Body is vendor IDs. Re-checks approval and active users. |
 | `PATCH`  | `/rfqs/:rfqId/deadline`   | `rfq:extend_deadline`  | Must be later than the current one. Notifies `PENDING` recipients. |
 | `POST`   | `/rfqs/:rfqId/cancel`     | `rfq:cancel`           | Requires a reason. |
@@ -238,14 +238,13 @@ The rules worth knowing before changing any of this:
   addresses.** Any address list in the request body is ignored outright, so a
   crafted request cannot mail a third party. Approval and the presence of an
   active user are re-checked at send time rather than trusted from the picker.
-- **Capacity matches "at least" by default; the RFQ can demand exact (brief A3).**
-  `capacityRule` on the RFQ switches the picker's tonnage filter for that enquiry
-  alone; `capacityNote`, `applicationDescription`, `loadDescription` and the
-  structured `mainBoomM` / `jibLengthM` travel with the requirement and appear on
-  the vendor's screen and in the invitation mail. A crane whose boom is shorter
-  than required raises a stored warning, and a quotation against an RFQ whose
-  start date is TBC neither asks for nor stores an availability confirmation —
-  the vendor is told why instead.
+- **Capacity uses one best-fit band, not an at-least/exact switch (brief A3).**
+  `capacityNote`, `applicationDescription`, `loadDescription` and the structured
+  `mainBoomM` / `jibLengthM` travel with the requirement and appear on the vendor's
+  screen and in the invitation mail. A crane whose boom is shorter than required
+  raises a stored warning, and a quotation against an RFQ whose start date is TBC
+  neither asks for nor stores an availability confirmation — the vendor is told
+  why instead.
 - **The day basis is an admin setting (brief 6).** `RATE_DAY_BASIS` in
   `app_settings` picks between 30 calendar days per month and the RFQ's own
   `workingDaysPerMonth`; it changes only the month-to-days conversion shown in
@@ -255,8 +254,11 @@ The rules worth knowing before changing any of this:
 - **Candidates are snapshotted at send time** (`candidate_snapshot` on the
   recipient) and never recomputed, so what the vendor was shown and what the
   audit trail records cannot drift.
-- **Capacity matches "at least".** See `CAPACITY_MATCH` in `candidate.service.ts`
-  — flipping it to exact is a one-line change and a different product.
+- **Capacity matches the best-fit band.** See `bestFitCapacityRange()` in
+  `candidate.service.ts`: the exact crane type within `BEST_FIT_CAPACITY_TOLERANCE_T`
+  (50 t) of the required tonnage, free for the whole hire window. The band is
+  shared by Find cranes and the RFQ Vendors tab; distance sorting only reorders
+  that same set.
 - **An `ENGAGED` crane with no release date is excluded, not parked.** The fleet
   service already refuses to write one, so it can only be legacy data or a direct
   database write; admitting it would offer a crane whose availability nobody

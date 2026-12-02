@@ -17,7 +17,7 @@ const PLACEHOLDER = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
 /** Names the portal fills with trusted markup rather than escaped text. */
 const RAW_SAMPLES: Record<string, string> = {
   alertItems:
-    "<li>2 RFQs are past their response SLA.</li><li>1 quotation expires this week.</li><li>1 booking starts next week without confirmed availability.</li>",
+    "<li>2 RFQs are waiting on a vendor offer.</li><li>1 crane quote is waiting for a response.</li><li>1 booking starts next week without confirmed availability.</li>",
   warningsBlock:
     '<div style="margin:0 0 16px;padding:12px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:14px;color:#78350f"><strong>Advisories (not blocking)</strong><br/>The offered crane is older than the customer asked for.</div>',
   reasonBlock:
@@ -53,7 +53,7 @@ const SAMPLES: Record<string, string> = {
   siteLocation: "JNPT, Nhava Sheva",
   siteState: "Maharashtra",
   craneType: "Truck mounted crane",
-  capacityRule: "At least",
+  capacityT: "100",
   capacityNote: "A 150 T lift at a 20 m radius.",
   quantity: "2",
   applicationDescription: "Unloading turbine components at the site.",
@@ -76,7 +76,6 @@ const SAMPLES: Record<string, string> = {
   ehsHrRequirements: "SML EHS rules apply",
   insuranceTerms: "Vendor scope",
   extensionClause: "By mutual agreement",
-  submissionDeadline: "24 November 2026, 5:00 pm",
   smlContactName: "Cross Rental Desk",
   smlContactMobile: "+91 20 0000 0000",
   smlContactEmail: "crossrental@sanghvimovers.example",
@@ -158,15 +157,15 @@ const FRIENDLY_NAMES: Record<string, string> = {
   login_otp: "Sign-in code",
   fleet_update_reminder: "Fleet update reminder",
   rfq_invitation: "RFQ sent to vendor",
-  rfq_reminder: "RFQ reminder",
   quotation_receipt: "Quotation receipt (to vendor)",
   quotation_received: "Quotation received (to SML)",
-  quotation_awarded: "Quotation awarded",
-  quotation_rejected: "Quotation rejected",
-  rfq_deadline_changed: "RFQ deadline changed",
   reservation_released: "Reservation released",
   internal_user_created: "Staff account created",
   internal_alert_digest: "Daily alert digest",
+  thread_counter_to_vendor: "Revised offer sent to vendor",
+  thread_rejected: "Offer not taken forward",
+  thread_awarded: "Offer awarded",
+  thread_closed: "Crane quote closed",
 };
 
 export function friendlyTemplateName(key: string): string {

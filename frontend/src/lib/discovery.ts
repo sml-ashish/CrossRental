@@ -1,5 +1,4 @@
 import { api } from "@/lib/api";
-import type { CalendarView } from "@/lib/calendar";
 
 /**
  * Client for manual vendor discovery (P4, BPD 6.8 / 5.9).
@@ -11,12 +10,15 @@ import type { CalendarView } from "@/lib/calendar";
  * (the stub today, item 13).
  */
 
-export type DiscoveryAvailability = "AVAILABLE" | "ENGAGED" | "UNDER_MAINTENANCE" | "ALL";
+export type DiscoveryAvailability =
+  | "AVAILABLE"
+  | "RESERVED"
+  | "UNDER_MAINTENANCE"
+  | "ALL";
 
 export interface DiscoveryFilters {
   craneType?: string;
   capacityT?: string;
-  capacityRule?: "AT_LEAST" | "EXACT";
   location?: string;
   region?: string;
   vendorName?: string;
@@ -135,59 +137,58 @@ export function discoveryFacets(): Promise<DiscoveryFacets> {
   return api("/discovery/facets");
 }
 
-/**
- * The calendar tab's range on top of the same discovery filters.
- *
- * The server applies `discoveryWhere` before drawing the grid, so the calendar
- * shows exactly the cranes the list would — the range only decides which days
- * are painted.
- */
-export interface DiscoveryCalendarFilters extends DiscoveryFilters {
-  /** `YYYY-MM-DD`, inclusive. The server caps the span at 92 days. */
-  from: string;
-  to: string;
-}
-
-export interface DiscoveryCalendarResult {
-  calendar: CalendarView;
-  totalMatched: number;
-}
-
-export function searchDiscoveryCalendar(
-  filters: DiscoveryCalendarFilters,
-): Promise<DiscoveryCalendarResult> {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    if (value !== undefined && value !== null && String(value) !== "") {
-      params.set(key, String(value));
-    }
-  }
-  return api(`/discovery/calendar?${params.toString()}`);
-}
-
 /* ------------------------------------------------- enquiry recommendations */
 
 /**
  * The two lists the enquiry section can show.
  *
- * `technical` is the snapshot the recommendation engine stored — the list sales
- * actually acted on. `distance` is computed live and is never stored, which is
- * why the response carries no `snapshotId` for it.
+ * Both are the same server-owned best-fit set: exact crane type, capacity
+ * within 50 t either way, and free for the whole hire window. `technical` is
+ * the snapshot the recommendation engine stored; `distance` is computed live
+ * and never stored, which is why the response carries no `snapshotId` for it.
  */
 export type RecommendationMode = "technical" | "distance";
 
-/**
- * How the recommended list is ordered. `best` is the technical order (smallest
- * adequate capacity first); `nearest` and `farthest` re-order the same cranes by
- * distance from the job site, ascending or descending.
- */
+/** How the one best-fit set is ordered on screen. */
 export type DistanceSort = "best" | "nearest" | "farthest";
 
-export const DISTANCE_SORT_OPTIONS: ReadonlyArray<{ value: DistanceSort; label: string }> = [
-  { value: "best", label: "Best fit" },
-  { value: "nearest", label: "Nearest first" },
-  { value: "farthest", label: "Farthest first" },
-];
+export interface DistanceSortOption {
+  value: DistanceSort;
+  label: string;
+  /** The order shown under the count, kept beside the label in one map. */
+  hint: string;
+  /** Direction marker appended to the chip label. */
+  suffix: string;
+}
+
+/** Every user-facing word for the sort chips and their order hints. */
+export const RECOMMENDATION_COPY = {
+  sorts: {
+    best: {
+      label: "Best fit",
+      hint: "exact capacity first, then closest within 50 t",
+      suffix: "",
+    },
+    nearest: {
+      label: "Nearest",
+      hint: "nearest to farthest",
+      suffix: "↑",
+    },
+    farthest: {
+      label: "Farthest",
+      hint: "farthest to nearest",
+      suffix: "↓",
+    },
+  },
+  belowCapacity: "Below capacity",
+} as const satisfies {
+  sorts: Record<DistanceSort, { label: string; hint: string; suffix: string }>;
+  belowCapacity: string;
+};
+
+export const DISTANCE_SORT_OPTIONS: ReadonlyArray<DistanceSortOption> = (
+  ["best", "nearest", "farthest"] as const
+).map((value) => ({ value, ...RECOMMENDATION_COPY.sorts[value] }));
 
 export interface RecommendationParticipation {
   invitations: number;
@@ -205,10 +206,11 @@ export interface RecommendationCrane {
   typeOfCraneCode: string;
   typeOfCraneName: string;
   capacityT: number;
-  /** True in distance mode for a crane below the line's tonnage. */
+  /** True within the best-fit band for a crane below the line's tonnage. */
   belowRequiredCapacity: boolean;
   make: string;
   model: string;
+  serialRegistrationNo: string;
   yom: number | null;
   currentStatus: string;
   currentLocation: string;
@@ -266,7 +268,7 @@ export interface LineRecommendations {
   site: RecommendationSite;
   distancesAvailable: boolean;
   startDateTbc: boolean;
-  capacityRule: string;
+  capacitySummary: string;
   notice: string | null;
   sml: {
     ownership: string;
@@ -390,7 +392,7 @@ export function toDisplayCrane(crane: RecommendationCrane): DisplayCrane {
     vendorCompanySize: null,
     vendorFleetSize: 0,
     expectedReadyDate: null,
-    serialRegistrationNo: `${crane.make} ${crane.model}`,
+    serialRegistrationNo: crane.serialRegistrationNo,
     // The recommendation payload allows a missing year; the browse shape does
     // not. Zero is the card's "not recorded" signal, never a real model year.
     yom: crane.yom ?? 0,
@@ -431,69 +433,56 @@ export function cranesLocatedIn<T extends { currentLocation: string; stateName?:
 }
 
 /**
- * One flat list of cranes in the order the chosen view asks for — no vendor
- * grouping, so the vendor is just a line on each crane's card.
+ * One flat list of the server's best-fit cranes in the order the chosen chip
+ * asks for — no vendor grouping, so the vendor is just a line on each card.
  *
- * - `distance`: nearest first.
- * - `technical`: smallest adequate capacity first, nearest breaking ties.
- *
- * Cranes with no distance (location unverified) always sit last. This only orders
- * rows for display; every figure on a row still comes from the server.
+ * `best` keeps the server's capacity-fit order. `nearest` and `farthest` reorder
+ * that same set by the server-measured route distance. Cranes with no distance
+ * sit last whichever way the list runs. Nothing here filters by capacity: the
+ * server owns the exact-type, ±50 t and full-window availability decision.
  */
-/**
- * Distance view: a 300 t line shows nothing under 250 t. The floor is a sixth
- * below the requirement, so a small line is not asked to take a crane that is
- * half its size.
- */
-export function capacityFloorT(requiredT: number | null | undefined): number | null {
-  return typeof requiredT === "number" && requiredT > 0 ? Math.floor((requiredT * 5) / 6) : null;
-}
-
 export function orderedRecommendationCranes(
   recommendations: LineRecommendations | undefined,
-  mode: RecommendationMode,
-  requiredT?: number | null,
-  sort: DistanceSort = "best",
+  sort: DistanceSort,
 ): RecommendationCrane[] {
-  const floor = mode === "distance" ? capacityFloorT(requiredT) : null;
-  const km = (crane: RecommendationCrane) =>
-    crane.distanceKm !== null && Number.isFinite(crane.distanceKm) && crane.distanceKm > 0
-      ? crane.distanceKm
+  const list = recommendationCranes(recommendations);
+  if (sort === "best") return list;
+  const km = (crane: RecommendationCrane) => {
+    const distance = crane.distanceKm;
+    return distance !== null && Number.isFinite(distance) && distance > 0
+      ? distance
       : Number.POSITIVE_INFINITY;
-  const byDistance = (a: RecommendationCrane, b: RecommendationCrane) => {
+  };
+  return [...list].sort((a, b) => {
     const x = km(a);
     const y = km(b);
-    if (x === y) return 0;
-    return x < y ? -1 : 1;
-  };
-  return [...recommendationCranes(recommendations)]
-    .filter((crane) => floor === null || crane.capacityT >= floor)
-    .sort((a, b) => {
-    if (sort !== "best") {
-      // A crane with no distance sits last whichever way the list runs.
-      const x = km(a);
-      const y = km(b);
-      if (x !== y) {
-        if (x === Number.POSITIVE_INFINITY) return 1;
-        if (y === Number.POSITIVE_INFINITY) return -1;
-        return sort === "nearest" ? x - y : y - x;
-      }
-      return a.capacityT - b.capacityT || a.vendorName.localeCompare(b.vendorName);
+    if (x !== y) {
+      if (x === Number.POSITIVE_INFINITY) return 1;
+      if (y === Number.POSITIVE_INFINITY) return -1;
+      return sort === "nearest" ? x - y : y - x;
     }
-    if (mode === "technical" && a.capacityT !== b.capacityT) return a.capacityT - b.capacityT;
-    return byDistance(a, b) || a.vendorName.localeCompare(b.vendorName);
+    return a.capacityT - b.capacityT || a.vendorName.localeCompare(b.vendorName);
   });
 }
 
-/** Extra filters on the recommended list: free in time, and a make/model/vendor search. */
+/** Extra filters on the recommended list: free in time, and a serial/vendor search. */
 export function filterRecommended<
-  T extends { availableInTime: boolean; make: string; model: string; vendorName: string },
+  T extends {
+    availableInTime: boolean;
+    serialRegistrationNo: string;
+    make: string;
+    model: string;
+    vendorName: string;
+  },
 >(list: T[], availableOnly: boolean, query: string): T[] {
   const needle = query.trim().toLowerCase();
   return list.filter(
     (crane) =>
       (!availableOnly || crane.availableInTime) &&
-      (!needle || `${crane.make} ${crane.model} ${crane.vendorName}`.toLowerCase().includes(needle)),
+      (!needle ||
+        `${crane.serialRegistrationNo} ${crane.make} ${crane.model} ${crane.vendorName}`
+          .toLowerCase()
+          .includes(needle)),
   );
 }
 

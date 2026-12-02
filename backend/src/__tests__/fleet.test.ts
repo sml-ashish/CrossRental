@@ -15,6 +15,7 @@ import {
   type SeededVendor,
 } from "./harness";
 import { INTERNAL_USERS, VENDOR_USERS } from "./fixtures";
+import { CRANE_STATUS_CHOICE_SENTENCE } from "../lib/craneStatus";
 
 /**
  * Milestone 3: fleet management (brief 6.1-6.8, 7.4).
@@ -22,7 +23,7 @@ import { INTERNAL_USERS, VENDOR_USERS } from "./fixtures";
  * The rules here are the ones that would otherwise only be enforced in the UI,
  * which is the wrong place for them:
  *
- * - the four vendor-selectable statuses, with Engaged's available_from rule and
+ * - the four vendor-selectable statuses, with Reserved's available_from rule and
  *   Booked/Hired locked to SML (6.1, 6.2);
  * - duplicate detection across a vendor's active cranes only, so a deactivated
  *   serial can be reused but an active one cannot (6.3);
@@ -230,11 +231,11 @@ describe("fleet: creating a crane", () => {
 
 describe("fleet: status rules", () => {
   it("accepts the three vendor-selectable statuses", async () => {
-    for (const status of ["AVAILABLE", "ENGAGED", "UNDER_MAINTENANCE"]) {
+    for (const status of ["AVAILABLE", "RESERVED", "UNDER_MAINTENANCE"]) {
       const res = await createCrane(tokenA, {
         serialRegistrationNo: `S-${status}`,
         currentStatus: status,
-        availableFrom: status === "ENGAGED" ? "2999-01-01" : undefined,
+        availableFrom: status === "RESERVED" ? "2999-01-01" : undefined,
       });
       expect(res.status, `${status}: ${JSON.stringify(res.body)}`).toBe(201);
     }
@@ -248,14 +249,14 @@ describe("fleet: status rules", () => {
     }
   });
 
-  it("requires available_from on Engaged and refuses a date in the past", async () => {
-    const missing = await createCrane(tokenA, { currentStatus: "ENGAGED" });
+  it("requires available_from on Reserved and refuses a date in the past", async () => {
+    const missing = await createCrane(tokenA, { currentStatus: "RESERVED" });
     expect(missing.status).toBe(400);
     expect(JSON.stringify(missing.body)).toMatch(/available/i);
 
     const past = await createCrane(tokenA, {
-      serialRegistrationNo: "ENGAGED-PAST",
-      currentStatus: "ENGAGED",
+      serialRegistrationNo: "RESERVED-PAST",
+      currentStatus: "RESERVED",
       availableFrom: "2020-01-01",
     });
     expect(past.status).toBe(400);
@@ -263,7 +264,7 @@ describe("fleet: status rules", () => {
 
   it("clears available_from when a crane returns to Available", async () => {
     const created = await createCrane(tokenA, {
-      currentStatus: "ENGAGED",
+      currentStatus: "RESERVED",
       availableFrom: "2999-06-01",
     });
     expect(created.status).toBe(201);
@@ -283,8 +284,8 @@ describe("fleet: status rules", () => {
     // stored — and the suite never saw it, because tests ran at UTC where both
     // readings agree. Asserting the literal is what makes this timezone-proof.
     const created = await createCrane(tokenA, {
-      serialRegistrationNo: "ENGAGED-TZ",
-      currentStatus: "ENGAGED",
+      serialRegistrationNo: "RESERVED-TZ",
+      currentStatus: "RESERVED",
       availableFrom: "2999-10-05",
     });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
@@ -302,8 +303,8 @@ describe("fleet: status rules", () => {
     // server's yesterday for part of the day and rejected a legitimate date.
     const today = new Date().toISOString().slice(0, 10);
     const res = await createCrane(tokenA, {
-      serialRegistrationNo: "ENGAGED-TODAY",
-      currentStatus: "ENGAGED",
+      serialRegistrationNo: "RESERVED-TODAY",
+      currentStatus: "RESERVED",
       availableFrom: today,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
@@ -312,27 +313,21 @@ describe("fleet: status rules", () => {
 
   it("rejects a date that does not exist instead of rolling it into the next month", async () => {
     const res = await createCrane(tokenA, {
-      serialRegistrationNo: "ENGAGED-FAKEDAY",
-      currentStatus: "ENGAGED",
+      serialRegistrationNo: "RESERVED-FAKEDAY",
+      currentStatus: "RESERVED",
       availableFrom: "2999-02-31",
     });
     expect(res.status).toBe(400);
   });
 
-  it("keeps a Booked or Hired crane immutable to the vendor", async () => {
-    // SML books the crane on a contract; that is the only thing that may move it.
-    await testPrisma.crane.update({
-      where: { id: ctx.a.craneId },
-      data: { currentStatus: "BOOKED" },
-    });
-
+  it("refuses a retired crane status from the vendor", async () => {
     const res = await call(app, "PATCH", `/api/cranes/${ctx.a.craneId}/status-location`, {
       token: tokenA,
-      body: { currentStatus: "AVAILABLE", currentLocation: "Surat Yard", stateCode: "GJ" },
+      body: { currentStatus: "BOOKED", currentLocation: "Surat Yard", stateCode: "GJ" },
     });
 
-    expect(res.status).toBe(409);
-    expect(JSON.stringify(res.body)).toMatch(/booked|contract/i);
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).toContain(CRANE_STATUS_CHOICE_SENTENCE);
   });
 });
 
@@ -598,10 +593,10 @@ describe("fleet: quick actions", () => {
     expect(res.body.crane).toMatchObject({ latitude: 22.5, coordinateSource: "manual" });
   });
 
-  it("applies the Engaged date rule through the quick path too", async () => {
+  it("applies the Reserved date rule through the quick path too", async () => {
     const res = await call(app, "PATCH", `/api/cranes/${ctx.a.craneId}/status-location`, {
       token: tokenA,
-      body: { currentStatus: "ENGAGED", currentLocation: "A Yard", stateCode: "GJ" },
+      body: { currentStatus: "RESERVED", currentLocation: "A Yard", stateCode: "GJ" },
     });
     expect(res.status).toBe(400);
   });
@@ -620,10 +615,10 @@ describe("fleet: quick actions", () => {
     expect(res.body.prefill.serialRegistrationNo).toBe("");
   });
 
-  it("never prefills a system-only status", async () => {
+  it("never prefills a deployed state on a new crane", async () => {
     await testPrisma.crane.update({
       where: { id: ctx.a.craneId },
-      data: { currentStatus: "HIRED" },
+      data: { currentStatus: "RESERVED", isDeployed: true },
     });
 
     const res = await call(app, "GET", `/api/cranes/${ctx.a.craneId}/duplicate`, { token: tokenA });

@@ -58,26 +58,26 @@ export async function salesAlerts(): Promise<AlertItem[]> {
   const slaBefore = hoursAgo(settings.alertRfqSlaHours);
   const expiryBefore = daysFromNow(settings.alertQuotationExpiryDays);
 
-  const [slaRecipients, expiringQuotations, silentLines, unconfirmedBookings] =
+  const [slaThreads, expiringQuotations, silentLines, unconfirmedBookings] =
     await Promise.all([
-    // (a) An RFQ awaiting a response beyond the SLA and still before its
-    // deadline: there is still room to chase.
-    prisma.rfqVendorRecipient.findMany({
+    // (a) A quote thread still waiting for the vendor beyond the SLA. Threads
+    // have no deadline, so age since dispatch is the only chase signal.
+    prisma.quoteThread.findMany({
       where: {
-        responseStatus: "PENDING",
+        status: "WAITING_FOR_VENDOR",
+        quotations: { none: {} },
         rfq: {
           sentAt: { not: null, lt: slaBefore },
-          submissionDeadline: { gt: now },
-          status: { in: ["AWAITING_QUOTES", "QUOTES_RECEIVED"] },
+          status: { in: ["OPEN", "AWARDED"] },
         },
       },
       select: {
         id: true,
         rfqId: true,
-        rfq: { select: { rfqNumber: true, submissionDeadline: true } },
+        rfq: { select: { rfqNumber: true } },
         vendor: { select: { name: true } },
       },
-      orderBy: { rfq: { submissionDeadline: "asc" } },
+      orderBy: { rfq: { sentAt: "asc" } },
       take: MAX_ALERTS_PER_KIND,
     }),
 
@@ -107,8 +107,9 @@ export async function salesAlerts(): Promise<AlertItem[]> {
         rfqs: {
           some: {
             sentAt: { not: null, lt: slaBefore },
-            recipients: {
-              none: { responseStatus: "QUOTED" },
+            threads: {
+              some: {},
+              every: { quotations: { none: {} } },
             },
           },
         },
@@ -150,14 +151,14 @@ export async function salesAlerts(): Promise<AlertItem[]> {
 
   const alerts: AlertItem[] = [];
 
-  for (const row of slaRecipients) {
+  for (const row of slaThreads) {
     alerts.push({
       id: `rfq-sla:${row.id}`,
       kind: "RFQ_SLA",
       tone: "warning",
       title: `${row.rfq.rfqNumber}: no response from ${row.vendor.name ?? "vendor"}`,
-      detail: `Awaiting response beyond ${settings.alertRfqSlaHours}h. Deadline ${row.rfq.submissionDeadline.toLocaleDateString()}.`,
-      to: `/app/rfqs/${row.rfqId}`,
+      detail: `Awaiting an offer for more than ${settings.alertRfqSlaHours}h.`,
+      to: `/app/rfqs/${row.rfqId}/threads/${row.id}`,
     });
   }
 

@@ -13,14 +13,17 @@ import {
   updateCraneSchema,
   quickUpdateSchema,
   listCranesQuerySchema,
-  SYSTEM_ONLY_STATUSES,
-  VENDOR_SELECTABLE_STATUSES,
-  isBusyStatus,
   type CreateCraneInput,
   type UpdateCraneInput,
   type QuickUpdateInput,
   type ListCranesQuery,
 } from "../validation/craneFields";
+import {
+  CRANE_STATUS_CHOICE_SENTENCE,
+  VENDOR_SELECTABLE_STATUSES,
+  clearsAvailableFrom,
+  isBusyStatus,
+} from "../lib/craneStatus";
 import { CraneApprovalStatus, CraneStatus, ReservationStatus } from "../generated/prisma/client";
 import type { ValidatedUpload } from "../middleware/upload";
 
@@ -35,10 +38,9 @@ import type { ValidatedUpload } from "../middleware/upload";
  * `loadScoped`, so there is no query in this file that can return another
  * vendor's crane.
  *
- * **Booked and Hired are not the vendor's to set.** They are created by the
- * award flow (brief 6.7) and mean the crane is committed to an SML contract.
- * The vendor dropdown never offers them and any attempt to write one is
- * refused, rather than quietly accepted and ignored.
+ * **Deployed is a flag, not a status.** It can only be set on a RESERVED crane
+ * and it moves the crane to the booked enquiry's city and state. Booked and
+ * Hired are reservation-derived badges, never stored crane statuses.
  *
  * **Geocoding never blocks a save.** Brief 6.3 requires the crane to be stored
  * even when the lookup fails, flagged "location unverified" so future distance
@@ -144,6 +146,7 @@ const CRANE_SELECT = {
   typeOfCraneCode: true,
   capacityT: true,
   currentStatus: true,
+  isDeployed: true,
   currentLocation: true,
   stateCode: true,
   make: true,
@@ -185,6 +188,7 @@ const CRANE_SELECT = {
  */
 const AUDITED_MOVE_FIELDS: string[] = [
   "currentStatus",
+  "isDeployed",
   "currentLocation",
   "stateCode",
   "availableFrom",
@@ -209,6 +213,8 @@ export interface CraneView {
   typeOfCrane: { code: string; name: string } | null;
   capacityT: number;
   currentStatus: CraneStatus;
+  /** Only true while the crane is RESERVED and booked for an enquiry. */
+  isDeployed: boolean;
   currentLocation: string;
   stateCode: string;
   state: { code: string; name: string } | null;
@@ -311,6 +317,7 @@ async function toView(row: any): Promise<CraneView> {
     typeOfCrane: row.typeOfCrane ?? null,
     capacityT: Number(row.capacityT),
     currentStatus: row.currentStatus,
+    isDeployed: Boolean(row.isDeployed),
     currentLocation: row.currentLocation,
     stateCode: row.stateCode,
     state: row.state ?? null,
@@ -438,37 +445,19 @@ async function assertNoDuplicate(
   }
 }
 
-/**
- * Refuses a vendor write to a crane the award flow has committed.
- *
- * Brief 6.1: the status is shown read-only with a message. 409 rather than 403
- * because the caller is allowed to edit cranes generally — this one is simply
- * not theirs to change right now.
- */
-function assertNotSystemLocked(row: {
-  currentStatus: CraneStatus;
-  id: string;
-}) {
-  if (SYSTEM_ONLY_STATUSES.includes(row.currentStatus)) {
-    throw AppError.conflict(
-      `This crane is ${row.currentStatus === CraneStatus.BOOKED ? "booked" : "hired"} on an SML contract, so its status cannot be changed.`,
-      { craneId: row.id, status: row.currentStatus },
-    );
-  }
-}
-
-/** A vendor may only ever write one of the three statuses they can choose. */
+/** A vendor may only ever write one of the five crane statuses. */
 function assertVendorStatus(status: CraneStatus) {
   if (!VENDOR_SELECTABLE_STATUSES.includes(status as never)) {
-    throw AppError.badRequest("Choose Available, Engaged, Deployed or Under Maintenance");
+    throw AppError.badRequest(`Choose ${CRANE_STATUS_CHOICE_SENTENCE}`);
   }
 }
 
 /**
- * Works out `availableFrom` from a requested status and date (brief 6.1).
+ * Works out `availableFrom` from a requested status and date.
  *
- * Engaged and Deployed require a date of today or later. Going back to Available clears it,
- * because a crane that is free now has no future availability date to hold.
+ * RESERVED needs a date of today or later. Going to a free-now state clears
+ * it, because those states assert no future availability. Under Maintenance
+ * keeps whatever date was there.
  */
 function resolveAvailableFrom(
   status: CraneStatus,
@@ -487,7 +476,9 @@ function resolveAvailableFrom(
     }
     return day;
   }
-  if (status === CraneStatus.AVAILABLE) return null;
+  if (clearsAvailableFrom(status)) {
+    return null;
+  }
   // Under Maintenance keeps whatever was there: it is not asserting availability,
   // and clearing it would lose a date the vendor may still need.
   return requested === undefined ? existing : requested;
@@ -691,9 +682,9 @@ export async function createCrane(
   assertVendorStatus(input.currentStatus);
   // A crane is deployed *to* an enquiry, and a crane that has just been added
   // has none, so there is no site to move it to.
-  if (input.currentStatus === CraneStatus.DEPLOYED) {
+  if (input.isDeployed) {
     throw AppError.badRequest(
-      "A new crane cannot be Deployed. Add it, then set Deployed once it is booked for an enquiry.",
+      "A new crane cannot be deployed. Add it, then mark it deployed once it is reserved for an enquiry.",
     );
   }
   await assertReferences(input);
@@ -719,6 +710,7 @@ export async function createCrane(
       typeOfCraneCode: input.typeOfCraneCode,
       capacityT: input.capacityT,
       currentStatus: input.currentStatus,
+      isDeployed: false,
       currentLocation: input.currentLocation,
       stateCode: input.stateCode,
       make: input.make,
@@ -921,7 +913,6 @@ export async function updateCrane(
   const input = parsed.data as UpdateCraneInput;
 
   const existing = await loadScoped(actor, craneId);
-  assertNotSystemLocked(existing);
   const onBehalf = onBehalfOf(actor, existing);
 
   if (input.currentStatus) assertVendorStatus(input.currentStatus);
@@ -934,26 +925,28 @@ export async function updateCrane(
   );
 
   const nextStatus = input.currentStatus ?? existing.currentStatus;
+  // The flag can only be on while the crane is reserved. Leaving RESERVED drops
+  // it automatically, even if an older client kept sending the old value.
+  const nextDeployed =
+    (input.isDeployed ?? existing.isDeployed) && isBusyStatus(nextStatus);
 
-  // Deployed means "on site", so the crane's location becomes the enquiry's job
-  // site, whoever makes the change and whatever location they typed. It applies
-  // when the status *becomes* Deployed; an ordinary edit of a crane that is
-  // already Deployed leaves its location alone. The enquiry's ship-to city
-  // becomes the crane's location and is geocoded from there, so an old pin is
-  // never left pointing at the previous site. A crane with no enquiry booking
-  // keeps the location it was given.
-  if (
-    nextStatus === CraneStatus.DEPLOYED &&
-    existing.currentStatus !== CraneStatus.DEPLOYED
-  ) {
+  // Deployed means "on site": turning the flag on copies the booked enquiry's
+  // ship-to city and state onto the crane, whoever makes the change and whatever
+  // location they typed. An ordinary edit of an already deployed crane leaves
+  // its location alone. The old pin is cleared so it is geocoded from the new
+  // site rather than left pointing at the previous one.
+  if (nextDeployed && !existing.isDeployed) {
     const site = await enquirySiteFor(craneId);
-    if (site) {
-      input.currentLocation = site.location;
-      input.stateCode = site.stateCode;
-      input.pincode = site.pincode;
-      input.latitude = site.latitude;
-      input.longitude = site.longitude;
+    if (!site) {
+      throw AppError.badRequest(
+        "This crane is not booked for an enquiry, so there is no site to deploy it to",
+      );
     }
+    input.currentLocation = site.location;
+    input.stateCode = site.stateCode;
+    input.pincode = site.pincode;
+    input.latitude = site.latitude;
+    input.longitude = site.longitude;
   }
 
   const availableFrom = resolveAvailableFrom(
@@ -982,6 +975,7 @@ export async function updateCrane(
 
   const statusOrLocationChanged =
     input.currentStatus !== undefined ||
+    nextDeployed !== existing.isDeployed ||
     input.currentLocation !== before.currentLocation ||
     input.stateCode !== before.stateCode ||
     (input.pincode ?? null) !== (before.pincode ?? null) ||
@@ -1002,6 +996,7 @@ export async function updateCrane(
       typeOfCraneCode: input.typeOfCraneCode,
       capacityT: input.capacityT,
       currentStatus: nextStatus,
+      isDeployed: nextDeployed,
       currentLocation: input.currentLocation,
       stateCode: input.stateCode,
       make: input.make,
@@ -1045,6 +1040,7 @@ export async function updateCrane(
   const change = diff(
     {
       currentStatus: existing.currentStatus,
+      isDeployed: existing.isDeployed,
       currentLocation: existing.currentLocation,
       stateCode: existing.stateCode,
       availableFrom: existing.availableFrom,
@@ -1052,6 +1048,7 @@ export async function updateCrane(
     },
     {
       currentStatus: row.currentStatus,
+      isDeployed: row.isDeployed,
       currentLocation: row.currentLocation,
       stateCode: row.stateCode,
       availableFrom: row.availableFrom,
@@ -1081,7 +1078,7 @@ export async function updateCrane(
  *
  * Reads the existing crane and routes through `updateCrane` so there is one
  * implementation of the status rules, one geocode decision and one audit shape.
- * That matters more than the saving: two implementations of "set Engaged" is how
+ * That matters more than the saving: two implementations of "set RESERVED" is how
  * the available_from rule ends up enforced in one and forgotten in the other.
  */
 export async function quickUpdateCrane(
@@ -1094,7 +1091,6 @@ export async function quickUpdateCrane(
   const quick = parsed.data as QuickUpdateInput;
 
   const existing = await loadScoped(actor, craneId);
-  assertNotSystemLocked(existing);
 
   return updateCrane(
     craneId,
@@ -1126,6 +1122,7 @@ export async function quickUpdateCrane(
       currentStatus: quick.currentStatus,
       availableFrom: quick.availableFrom,
       expectedReadyDate: quick.expectedReadyDate,
+      isDeployed: quick.isDeployed,
     },
     actor,
   );
@@ -1150,10 +1147,9 @@ export async function duplicateCranePrefill(actor: Actor, craneId: string) {
     fixedJibM: row.fixedJibM === null ? null : Number(row.fixedJibM),
     luffingJibM: row.luffingJibM === null ? null : Number(row.luffingJibM),
     windJibM: row.windJibM === null ? null : Number(row.windJibM),
-    // The new crane starts AVAILABLE. Copying a Booked/Hired status would
-    // prefill something the create schema rejects and no vendor can choose.
-    currentStatus:
-      row.currentStatus === "AVAILABLE" ? "AVAILABLE" : "AVAILABLE",
+    // A new crane starts AVAILABLE and never inherits a deployment: it has no
+    // booking of its own, so the create schema would reject that state.
+    currentStatus: "AVAILABLE" as const,
     serialRegistrationNo: "",
     currentLocation: row.currentLocation,
     stateCode: row.stateCode,

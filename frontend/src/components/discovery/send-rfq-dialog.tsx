@@ -7,7 +7,6 @@ import type { RfqLineFieldKey } from "@/lib/rfqLineFields";
 import { ApiError } from "@/lib/api";
 import { createRfqFromLine } from "@/lib/enquiries";
 import { listApprovedVendors, sendRfq, type SendResult } from "@/lib/rfqs";
-import { addDays, todayDay } from "@/lib/enquiryDetail";
 import type { RecommendationCrane } from "@/lib/discovery";
 
 /**
@@ -15,8 +14,8 @@ import type { RecommendationCrane } from "@/lib/discovery";
  * list.
  *
  * The RFQ itself is always raised from the enquiry line (the backend prefills
- * the core requirement; the deadline and the chosen fields are sent) and then
- * dispatched to the chosen vendors by id. Picking a crane picks its vendor: a
+ * the core requirement; the chosen fields are sent) and then dispatched to the
+ * chosen vendors by id. Picking a crane picks its vendor: a
  * vendor with three ticked cranes gets one RFQ, not three, and a vendor with no
  * ticked crane is never contacted.
  */
@@ -60,7 +59,6 @@ export function SendRfqDialog({
 }: SendRfqDialogProps) {
   const queryClient = useQueryClient();
   const vendors = useMemo(() => groupByVendor(cranes), [cranes]);
-  const [deadline, setDeadline] = useState(() => addDays(todayDay(), 7));
   /** Email every approved vendor instead of only the vendors of the ticked cranes. */
   const [allApproved, setAllApproved] = useState(false);
   /** Tag the ticked cranes against the RFQ. Off, and ignored, for "all approved vendors". */
@@ -74,7 +72,6 @@ export function SendRfqDialog({
   // A fresh dialog is a fresh RFQ.
   useEffect(() => {
     if (!open) return;
-    setDeadline(addDays(todayDay(), 7));
     setError(null);
     setRfq(null);
     setResult(null);
@@ -89,7 +86,7 @@ export function SendRfqDialog({
     try {
       let target = rfq;
       if (!target) {
-        const created = await createRfqFromLine(lineId, deadline, fieldKeys, remark);
+        const created = await createRfqFromLine(lineId, fieldKeys, remark);
         target = { id: created.rfq.id, rfqNumber: created.rfq.rfqNumber };
         setRfq(target);
       }
@@ -118,8 +115,8 @@ export function SendRfqDialog({
   const optionBox =
     "flex cursor-pointer items-start gap-2.5 rounded-md border border-ink-800 bg-ink-900 px-3 py-2.5 text-[14px] text-slate-700";
 
-  // The one window: choose recipients, deadline and fields together, then raise
-  // and email in a single confirmation. The result replaces the body in place.
+  // The one window: choose recipients and fields together, then raise and email
+  // in a single confirmation. The result replaces the body in place.
   return (
     <RfqFieldsScreen
       open={open}
@@ -130,8 +127,6 @@ export function SendRfqDialog({
           ? `${lineLabel} · every approved vendor, by email`
           : `${lineLabel} · ${vendors.length} vendor${vendors.length === 1 ? "" : "s"}, ${cranes.length} crane${cranes.length === 1 ? "" : "s"} selected`
       }
-      deadline={deadline}
-      onDeadline={setDeadline}
       confirmLabel={
         busy
           ? "Sending…"
@@ -199,7 +194,10 @@ export function SendRfqDialog({
                     <p className="text-[14px] font-medium text-white">{vendor.vendorName}</p>
                     <p className="mt-0.5 text-[13px] text-slate-600">
                       {vendor.cranes
-                        .map((crane) => `${crane.make} ${crane.model} (${Math.round(crane.capacityT)} t)`)
+                        .map(
+                          (crane) =>
+                            `${crane.serialRegistrationNo} (${Math.round(crane.capacityT)} t)`,
+                        )
                         .join(" · ")}
                     </p>
                   </li>

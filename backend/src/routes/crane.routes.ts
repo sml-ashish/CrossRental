@@ -64,6 +64,10 @@ router.get("/", canReadFleet, crane.list);
 router.get("/:craneId", canReadFleet, crane.detail);
 /** BPD 6.11 crane detail: calendar, maintenance flags and transport cost. */
 router.get("/:craneId/profile", requireCapability("fleet:view_all"), crane.profile);
+/** Request window: is this crane free for the requirement's whole hire window? */
+router.get("/:craneId/availability", requireCapability("fleet:view_all"), crane.availability);
+/** Request window: road distance from this crane to the requirement's site. */
+router.get("/:craneId/distance", requireCapability("fleet:view_all"), crane.distance);
 
 // --- the vendor's own fleet, or any vendor's on their behalf ---
 router.post("/", canWriteFleet, crane.create);

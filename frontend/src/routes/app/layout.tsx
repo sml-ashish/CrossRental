@@ -41,12 +41,6 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   {
-    to: "/app/dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    roles: ["vendor_user"],
-  },
-  {
     to: "/app/management",
     label: "Dashboard",
     icon: LayoutDashboard,

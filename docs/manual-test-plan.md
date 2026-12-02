@@ -88,12 +88,12 @@ for a vendor address deliberately does nothing.
 - [ ] Repeat OTP login for `admin@sanghvimovers.com`. Expect to land on
       `/app/approvals`.
 - [ ] Vendor: sign in with `vendor1@example.com`. Expect to land on
-      `/app/dashboard`.
+      `/app/rfqs`.
 - [ ] Confirm the nav differs by role. Internal nav is grouped: **Overview**
       (Dashboard), **Sourcing** (Enquiries, Discovery, RFQs, Quotations),
       **Operations** (Booking calendar), **Network** (Vendor onboarding),
       **Insights** (Reports, Admin, Reply queue, Settings). Vendors see
-      Dashboard, RFQs, My fleet.
+      RFQs, Calendar, My fleet.
 - [ ] Below `lg` width, confirm the sidebar collapses to a hamburger that opens
       a drawer; Escape and following a link close it.
 - [ ] Sign out; confirm redirect to `/auth/login`.
@@ -318,13 +318,11 @@ before suspecting the map.
 
 ## 4. Vendor portal
 
-### 4.1 Vendor dashboard (BPD 6.18)
+### 4.1 RFQ inbox (BPD 6.18)
 
-- [ ] `/app/dashboard` as `vendor1@example.com`. Confirm counters: Active cranes,
-      Need a status update, Booked / hired, Open RFQs, Awaiting my quote,
-      Quotations submitted.
-- [ ] Confirm sections "Awaiting my response", "Cranes needing a status update"
-      and "Booked and hired cranes" link into the owning screens.
+- [ ] `/app/rfqs` as `vendor1@example.com` is the vendor landing page. Confirm
+      the RFQs sent to the vendor are listed with their thread status.
+- [ ] Confirm `/app/dashboard` redirects to the RFQ inbox and shows no dashboard.
 
 ### 4.2 Fleet management (BPD 6.19)
 

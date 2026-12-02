@@ -58,8 +58,8 @@ export function formatDate(iso: string | null): string {
  * from) at UTC midnight so the stored date means the same thing everywhere.
  * Formatting that instant in the browser's own zone shifts it by a day for
  * anyone west of UTC — `2026-01-01T00:00:00Z` would print as 31 December, which
- * is a deadline stated wrongly. Only calendar dates belong here; a real moment in
- * time, such as a submission deadline, still uses `formatDateTime`.
+ * is a calendar date stated wrongly. Only whole days belong here; a real moment
+ * in time still uses `formatDateTime`.
  */
 export function formatCalendarDate(iso: string | null): string {
   if (!iso) return "—";

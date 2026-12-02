@@ -1,98 +1,74 @@
-import { useState } from "react";
-import { useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CalendarPlus,
-  ClipboardCopy,
-  Mail,
-  Phone,
-  Printer,
-  Send,
-  X,
-} from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
-import { CountdownChip } from "@/components/ui/countdown-chip";
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
+import { Tabs } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatDateTime } from "@/lib/format";
+import { formatCalendarDate } from "@/lib/format";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
-import { getVendorRfqNegotiations, type NegotiationThread } from "@/lib/negotiations";
+import { getVendorRfq } from "@/lib/quotations";
 import {
-  formatInr,
-  getVendorRfq,
-  QUOTATION_STATUS_LABELS,
-  VENDOR_RESPONSE_LABELS,
-  type VendorQuotation,
-  type VendorRfqDetail,
-} from "@/lib/quotations";
+  VENDOR_STATUS_LABELS,
+  VENDOR_STATUS_TONES,
+} from "@/lib/vendor-rfq-display";
 import { useTheme } from "@/lib/theme";
-import { VendorNegotiations } from "./vendor-rfq-detail/negotiation";
-import { QuotePanel } from "./vendor-rfq-detail/quote-panel";
-import { QuotesList } from "./vendor-rfq-detail/quotes-list";
+import { ThreadComparisonSection } from "@/components/threads/thread-comparison";
+import { FirstQuoteLocationCheck } from "./vendor-rfq-detail/first-quote-location";
 import { RequirementFull } from "./vendor-rfq-detail/requirement";
-import {
-  buildRfqSummary,
-  copyText,
-  deadlineInfo,
-  downloadIcs,
-  durationLabel,
-  expectedEndDate,
-  printRequirement,
-  shortDate,
-} from "./vendor-rfq-detail/rfq-utils";
-import {
-  Fact,
-  FactGrid,
-  QuotationStatusPill,
-  WorkspaceSection,
-} from "./vendor-rfq-detail/workspace";
+import { durationLabel } from "./vendor-rfq-detail/rfq-utils";
+import { Fact, FactGrid, WorkspaceSection } from "./vendor-rfq-detail/workspace";
 
 /**
- * The vendor's single RFQ worksheet (brief 7.8, M5).
+ * The vendor's RFQ worksheet, split like the internal detail screen.
  *
- * One ruled sheet answers the dispatcher's questions in order: what is needed,
- * what was quoted, and what SML is negotiating. The status, deadline and totals
- * are projections of `/api/vendor/rfqs/:id`; the browser never re-prices a quote
- * or re-derives a status.
- *
- * The customer, other vendors, delivery state and SML's internal notes are not
- * in the payload, so this screen cannot reveal them by accident.
+ * The requirement is one tab; every quote thread is another. Thread status,
+ * totals, history and buttons all come from the thread API — the browser never
+ * re-prices an offer or re-derives whose turn it is. Both panels stay mounted so
+ * a half-made quote is not lost by checking the requirement and coming back.
  */
-type DetailTab = "requirement" | "quotations" | "negotiations";
+type VendorTab = "requirement" | "quotations";
+
+const VENDOR_TABS: Array<{ value: VendorTab; label: string }> = [
+  { value: "requirement", label: "Requirement" },
+  { value: "quotations", label: "Quotations" },
+];
 
 export function VendorRfqDetailPage() {
   const { rfqId } = useParams({ from: "/app/rfqs/$rfqId" }) as { rfqId: string };
+  const routeSearch = useSearch({ strict: false }) as { tab?: string; thread?: string };
+  const linkedThreadId = routeSearch.thread;
+  const navigate = useNavigate();
   const { theme } = useTheme();
   const queryClient = useQueryClient();
-  const [quotingAnother, setQuotingAnother] = useState(false);
-  const [step, setStep] = useState<DetailTab | null>(null);
-  const [copied, setCopied] = useState(false);
+
+  // A thread deep link always opens the quotations panel, even when an old link
+  // has no `tab` parameter. The choice lives in the URL so a panel can be linked.
+  const tab: VendorTab =
+    linkedThreadId || routeSearch.tab === "quotations" ? "quotations" : "requirement";
+
+  const setTab = (next: VendorTab) => {
+    void navigate({
+      to: "/app/rfqs/$rfqId",
+      params: { rfqId },
+      search: { tab: next },
+      replace: true,
+    });
+  };
 
   const detail = useQuery({
     queryKey: ["vendor-rfq", rfqId],
     queryFn: () => getVendorRfq(rfqId),
   });
-  const negotiations = useQuery({
-    queryKey: ["vendor-rfq-negotiations", rfqId],
-    queryFn: () => getVendorRfqNegotiations(rfqId),
-  });
 
-  const goTo = (next: DetailTab) => {
-    setStep(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const startQuote = () => {
-    setQuotingAnother(true);
-    goTo("quotations");
-  };
-
-  const refreshNegotiations = () => {
-    void queryClient.invalidateQueries({ queryKey: ["vendor-rfq-negotiations", rfqId] });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["vendor-rfq", rfqId] });
+    void queryClient.invalidateQueries({ queryKey: ["vendor-rfqs"] });
+    void queryClient.invalidateQueries({ queryKey: ["rfq-threads", rfqId] });
   };
 
   if (detail.isLoading || !detail.data) {
@@ -114,74 +90,28 @@ export function VendorRfqDetailPage() {
     );
   }
 
-  const { rfq, response, quotations } = detail.data;
-  const threads: NegotiationThread[] = negotiations.data?.negotiations ?? [];
-  const quoteFormOpen = response.canRespond && (quotations.length === 0 || quotingAnother);
-  const showQuoteForm = quoteFormOpen;
-  const defaultTab: DetailTab =
-    quotations.length > 0 || !response.canRespond ? "quotations" : "requirement";
-  const activeTab: DetailTab =
-    step && !(step === "negotiations" && threads.length === 0) ? step : defaultTab;
-  const latestQuote =
-    quotations.find((quotation) => quotation.isLatest && quotation.status !== "WITHDRAWN") ??
-    quotations[0] ??
-    null;
+  const { rfq, response } = detail.data;
+  const site = [rfq.siteStateName, rfq.siteLocation, rfq.sitePincode].filter(Boolean).join(", ");
 
-  const countdown = deadlineInfo(rfq);
-  const status = response.responseStatus;
-  const statusTone: StatusPillTone =
-    status === "PENDING" ? "amber" : status === "QUOTED" ? "emerald" : "muted";
-
+  const rollupStatus = response.rollupStatus;
+  const statusTone = VENDOR_STATUS_TONES[rollupStatus];
+  const statusLabel = VENDOR_STATUS_LABELS[rollupStatus];
+  const quoteWord = response.threadCount === 1 ? "crane quote" : "crane quotes";
   const message =
-    status === "CLOSED"
-      ? "This RFQ closed before you quoted. It stays here as a record."
-      : rfq.locked
-        ? "This RFQ is finalised. You can still read it and your quotes remain on record."
-        : status === "QUOTED"
-          ? "Quote received. You can revise it or quote another crane until the deadline."
-          : status === "EXPIRED"
-            ? "This RFQ expired without a quote from you."
-            : null;
-
-  const primary = !response.canRespond || (quoteFormOpen && quotations.length === 0)
-    ? null
-    : quotingAnother
-      ? {
-          label: "Close form",
-          onClick: () => setQuotingAnother(false),
-          quiet: true,
-          icon: <X className="size-4" aria-hidden />,
-        }
-      : {
-          label: "Quote another crane",
-          onClick: startQuote,
-          quiet: false,
-          icon: <Send className="size-4" aria-hidden />,
-        };
+    rollupStatus === "YOUR_TURN"
+      ? response.threadCount === 1
+        ? "Your response is needed on this crane quote."
+        : `Your response is needed on ${response.awaitingVendorCount} of ${response.threadCount} crane quotes.`
+      : rollupStatus === "AWAITING_SML"
+        ? response.acceptedCount > 0
+          ? "You accepted SML's counter. SML will confirm the award from here."
+          : "Your offer is with SML. You can still update or withdraw it from the Quotations tab."
+        : rollupStatus === "AWARDED"
+          ? "A crane quote on this RFQ was awarded. Open it to read the outcome."
+          : `All ${quoteWord} are closed. Open the Quotations tab to read the history.`;
 
   const tel = rfq.smlContact.mobile?.replace(/[^+\d]/g, "") ?? null;
-  const copy = async () => {
-    const done = await copyText(buildRfqSummary(rfq));
-    if (!done) return;
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
-  };
   const actionItems: MenuItem[] = [
-    {
-      label: copied ? "Copied to clipboard" : "Copy RFQ summary",
-      icon: <ClipboardCopy className="size-4" aria-hidden />,
-      onSelect: () => void copy(),
-    },
-    {
-      label: "Add deadline to calendar",
-      icon: <CalendarPlus className="size-4" aria-hidden />,
-      onSelect: () => downloadIcs(rfq),
-    },
-    {
-      label: "Print requirement",
-      icon: <Printer className="size-4" aria-hidden />,
-      onSelect: printRequirement,
-    },
     ...(tel
       ? [
           {
@@ -206,40 +136,12 @@ export function VendorRfqDetailPage() {
       : []),
   ];
 
-  const tabs: Array<{ value: DetailTab; label: string; count?: number }> = [
-    { value: "requirement", label: "Requirement" },
-    { value: "quotations", label: "Quotations", count: quotations.length || undefined },
-    ...(threads.length > 0
-      ? [{ value: "negotiations" as const, label: "Negotiations", count: threads.length }]
-      : []),
-  ];
-
-  const site = [rfq.siteStateName, rfq.siteLocation, rfq.sitePincode]
-    .filter(Boolean)
-    .join(", ");
-  const end = expectedEndDate(rfq);
-
   return (
     <div className={enquiryPageClass(theme)}>
       <div className="mx-auto w-full max-w-[1400px] space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3 pb-1">
-          <PageBackButton className="text-slate-400 hover:text-white" />
-          <div className="flex items-center gap-2">
-            <Menu label="RFQ actions" items={actionItems} />
-            {primary ? (
-              <button
-                type="button"
-                onClick={primary.onClick}
-                className={cn(
-                  "inline-flex min-h-9 items-center gap-2 px-3.5 py-1.5 text-[14px]",
-                  primary.quiet ? "btn-secondary" : "btn-primary",
-                )}
-              >
-                {primary.icon}
-                {primary.label}
-              </button>
-            ) : null}
-          </div>
+          <PageBackButton to="/app/approvals" className="text-slate-400 hover:text-white" />
+          {actionItems.length > 0 ? <Menu label="RFQ actions" items={actionItems} /> : null}
         </header>
 
         <section className="enq-card overflow-hidden">
@@ -248,7 +150,7 @@ export function VendorRfqDetailPage() {
               <div className="min-w-0">
                 <p className="enq-label">Request for quotation</p>
                 <h1 className="enq-serif mt-1 text-[28px] leading-tight font-semibold text-white">
-                  RFQ {rfq.rfqNumber}
+                  {rfq.rfqNumber}
                 </h1>
                 <p className="mt-1.5 text-[14px] text-slate-500">
                   {rfq.enquiryNo}
@@ -256,222 +158,82 @@ export function VendorRfqDetailPage() {
                   {site ? ` · ${site}` : ""}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusPill tone={statusTone}>{VENDOR_RESPONSE_LABELS[status]}</StatusPill>
-                <CountdownChip
-                  label={countdown.label}
-                  tone={countdown.tone}
-                  urgent={countdown.tone === "soon" && response.canRespond}
-                />
-              </div>
+              <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
             </div>
-            {message ? (
-              <p className="mt-4 max-w-3xl text-[14px] text-slate-500">
-                {message}
-                {response.respondedAt && status !== "PENDING"
-                  ? ` You responded ${formatDateTime(response.respondedAt)}.`
-                  : ""}
-                {response.reminderCount > 0
-                  ? ` SML sent ${response.reminderCount} reminder${
-                      response.reminderCount === 1 ? "" : "s"
-                    } about this RFQ.`
-                  : ""}
-              </p>
-            ) : null}
+            <p className="mt-4 max-w-3xl text-[14px] text-slate-500">{message}</p>
           </header>
+        </section>
 
-          <FactGrid className="rounded-none border-x-0 border-t-0 lg:grid-cols-6">
-            <Fact
-              label="Crane"
-              value={`${rfq.capacityT} t ${rfq.craneTypeName}`}
-              note={rfq.capacityRule === "EXACT" ? "Exact capacity" : "At least this capacity"}
-            />
-            <Fact label="Quantity" value={String(rfq.quantity)} mono />
-            <Fact label="Site" value={site || "—"} title={site} />
-            <Fact
-              label="Starts"
-              value={rfq.startDateTbc ? "To be confirmed" : shortDate(rfq.requiredStartDate)}
-              mono={!rfq.startDateTbc}
-            />
-            <Fact
-              label="Duration"
-              value={durationLabel(rfq)}
-              note={end ? `Ends ${shortDate(end)}` : undefined}
-            />
-            <Fact
-              label="Quotes due"
-              value={formatDateTime(rfq.submissionDeadline)}
-              tone={countdown.tone === "overdue" ? "red" : countdown.tone === "soon" ? "amber" : "neutral"}
-              note={countdown.label}
-            />
-          </FactGrid>
+        <div className="sticky top-[49px] z-20 -mx-1 bg-ink-950/95 px-1 backdrop-blur">
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            label="RFQ sections"
+            idPrefix="vendor-rfq-tab"
+            className="w-full justify-start"
+            tabs={VENDOR_TABS.map((entry) => ({
+              ...entry,
+              count: entry.value === "quotations" ? response.threadCount : undefined,
+            }))}
+          />
+        </div>
 
+        <div className="enq-card overflow-hidden">
           <div
-            role="tablist"
-            aria-label="RFQ sections"
-            className="flex gap-6 overflow-x-auto border-b border-ink-800 px-5 sm:px-6"
+            role="tabpanel"
+            id="vendor-rfq-tab-panel-requirement"
+            aria-labelledby="vendor-rfq-tab-requirement"
+            className={cn(tab !== "requirement" && "hidden")}
           >
-            {tabs.map((tab) => {
-              const active = activeTab === tab.value;
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => goTo(tab.value)}
-                  className={cn(
-                    "relative shrink-0 border-b-2 py-3 text-[14px] whitespace-nowrap transition-colors",
-                    active
-                      ? "border-accent-500 font-medium text-white"
-                      : "border-transparent text-slate-500 hover:text-slate-900",
-                  )}
-                >
-                  {tab.label}
-                  {tab.count ? (
-                    <span className="ml-1.5 font-mono text-[13px] text-slate-600">{tab.count}</span>
-                  ) : null}
-                </button>
-              );
-            })}
+            <FactGrid className="rounded-none border-x-0 border-t-0 lg:grid-cols-6">
+              <Fact
+                label="Crane"
+                value={`${rfq.capacityT} t ${rfq.craneTypeName}`}
+                note="Required capacity"
+              />
+              <Fact label="Quantity" value={String(rfq.quantity)} mono />
+              <Fact label="Site" value={site || "—"} title={site} />
+              <Fact
+                label="Starts"
+                value={rfq.startDateTbc ? "To be confirmed" : formatCalendarDate(rfq.requiredStartDate)}
+                mono={!rfq.startDateTbc}
+              />
+              <Fact label="Duration" value={durationLabel(rfq)} />
+              <Fact label="Crane quotes" value={String(response.threadCount)} mono />
+            </FactGrid>
+
+            <div id="rfq-print">
+              <RequirementFull rfq={rfq} canQuote={false} onQuote={() => undefined} />
+            </div>
           </div>
 
-          {activeTab === "requirement" ? (
-            <div id="rfq-print">
-              <RequirementFull
-                rfq={rfq}
-                canQuote={response.canRespond}
-                onQuote={startQuote}
-              />
-            </div>
-          ) : null}
-
-          {activeTab === "quotations" ? (
+          <div
+            role="tabpanel"
+            id="vendor-rfq-tab-panel-quotations"
+            aria-labelledby="vendor-rfq-tab-quotations"
+            className={cn(tab !== "quotations" && "hidden")}
+          >
             <WorkspaceSection
-              index="02"
-              title="Quotations"
-              description="Every version you have sent. Totals come from SML."
+              id="vendor-quote-threads"
+              index="05"
+              title="Your crane quotes"
+              description="One row per crane. Open a row to read the latest offer and respond."
             >
-              <div className="space-y-5">
-                {showQuoteForm ? (
-                  <div id="quote-panel" className="scroll-mt-24">
-                    <QuotePanel
-                      rfqId={rfqId}
-                      rfq={rfq}
-                      quotations={quotations}
-                      onQuoted={() => setQuotingAnother(false)}
-                    />
-                  </div>
-                ) : latestQuote ? (
-                  <LatestQuote
-                    quotation={latestQuote}
-                    canRespond={response.canRespond}
-                    onQuote={startQuote}
-                  />
-                ) : (
-                  <ReadOnlyCard rfq={rfq} response={response} />
+              <ThreadComparisonSection
+                rfqId={rfqId}
+                actor="VENDOR"
+                initialThreadId={linkedThreadId}
+                onDone={refresh}
+                canQuoteAnother={response.canRespond}
+                taggedCraneIds={rfq.taggedCraneIds ?? []}
+                renderBeforeOffer={(thread) => (
+                  <FirstQuoteLocationCheck thread={thread} onSaved={refresh} />
                 )}
-
-                {quotations.length > 0 ? (
-                  <QuotesList rfqId={rfqId} rfq={rfq} quotations={quotations} />
-                ) : null}
-              </div>
-            </WorkspaceSection>
-          ) : null}
-
-          {activeTab === "negotiations" && threads.length > 0 ? (
-            <WorkspaceSection
-              index="03"
-              title="Negotiations"
-              description="Counter-offers from SML on this RFQ."
-            >
-              <VendorNegotiations
-                threads={threads}
-                submissionDeadline={rfq.submissionDeadline}
-                onDone={refreshNegotiations}
               />
             </WorkspaceSection>
-          ) : null}
-        </section>
-      </div>
-    </div>
-  );
-}
-
-/** The calm rail when a quote exists and the form is put away. */
-function LatestQuote({
-  quotation,
-  canRespond,
-  onQuote,
-}: {
-  quotation: VendorQuotation;
-  canRespond: boolean;
-  onQuote: () => void;
-}) {
-  return (
-    <div className="rounded-lg border border-ink-800 bg-ink-900 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="enq-label">Latest quote</p>
-          <p className="mt-1 text-[24px] leading-tight font-semibold text-white tabular-nums">
-            {formatInr(quotation.totalQuotedValue)}
-          </p>
-          <p className="mt-1 text-[14px] text-slate-700">{quotation.craneLabel}</p>
+          </div>
         </div>
-        <QuotationStatusPill
-          status={quotation.status}
-          label={QUOTATION_STATUS_LABELS[quotation.status]}
-        />
       </div>
-      <FactGrid className="mt-3">
-        <Fact label="Version" value={String(quotation.version)} mono />
-        <Fact label="Valid until" value={shortDate(quotation.validityDate)} mono />
-        <Fact
-          label="Rate"
-          value={`${formatInr(quotation.rentalRate)} ${
-            quotation.rateBasis === "PER_MONTH" ? "per month" : quotation.rateBasis === "PER_DAY" ? "per day" : "lump sum"
-          }`}
-        />
-      </FactGrid>
-      <div className="mt-4 flex flex-wrap gap-2 border-t border-ink-800 pt-3">
-        {canRespond ? (
-          <button type="button" className="btn-primary min-h-10 px-4 text-[14px]" onClick={onQuote}>
-            <Send className="size-4" aria-hidden />
-            Quote another crane
-          </button>
-        ) : null}
-        <a href="#your-quotes" className="btn-secondary min-h-10 px-4 text-[14px]">
-          See all quotes
-        </a>
-      </div>
-    </div>
-  );
-}
-
-/** Closed, expired or locked: quiet, complete, and clearly final. */
-function ReadOnlyCard({
-  rfq,
-  response,
-}: {
-  rfq: VendorRfqDetail["rfq"];
-  response: VendorRfqDetail["response"];
-}) {
-  const message =
-    response.responseStatus === "CLOSED"
-      ? "This RFQ is closed. It stays here so you can read the requirement again, and any quote you sent remains on record."
-      : rfq.locked
-        ? "This RFQ is finalised. It stays here so you can read the requirement again, and any quote you sent remains on record."
-        : response.responseStatus === "EXPIRED"
-          ? "This RFQ expired without a quote from you. It stays here as a record."
-          : "This RFQ is not accepting quotes right now.";
-
-  return (
-    <div className="rounded-lg border border-ink-800 bg-ink-900 px-4 py-3">
-      <p className="enq-label">Read only</p>
-      <p className="mt-1 text-[14px] leading-relaxed text-slate-700">{message}</p>
-      <p className="mt-1 text-[13px] text-slate-500">
-        Nothing on this page can be changed. Use RFQ actions to contact SML if you need to discuss it.
-      </p>
     </div>
   );
 }

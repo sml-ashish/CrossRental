@@ -20,7 +20,7 @@ export interface SalesDashboard {
     rfqSent: number;
     quotesReceived: number;
     finalised: number;
-    closedEnquiries: number;
+    lostEnquiries: number;
     overdueRfqs: number;
     expiringQuotations: number;
     needsAction: number;
@@ -47,21 +47,25 @@ export async function salesDashboard(): Promise<SalesDashboard> {
 
   const [
     newEnquiries,
-    closedEnquiries,
+    lostEnquiries,
     stageGroups,
     overdueRfqs,
     expiringQuotations,
     alerts,
   ] = await Promise.all([
     prisma.enquiry.count({ where: { overallStatus: "RECEIVED_PENDING_SOURCING" } }),
-    prisma.enquiry.count({ where: { overallStatus: "CLOSED" } }),
+    prisma.enquiry.count({ where: { overallStatus: "LOST" } }),
     prisma.enquiryLineItem.groupBy({ by: ["trailStatus"], _count: { _all: true } }),
-    prisma.rfqVendorRecipient.count({
+    prisma.quoteThread.count({
       where: {
-        responseStatus: "PENDING",
+        status: "WAITING_FOR_VENDOR",
+        quotations: { none: {} },
         rfq: {
-          status: { in: ["AWAITING_QUOTES", "QUOTES_RECEIVED"] },
-          submissionDeadline: { lt: now },
+          status: { in: ["OPEN", "AWARDED"] },
+          sentAt: {
+            not: null,
+            lt: new Date(now.getTime() - settings.alertRfqSlaHours * 3_600_000),
+          },
         },
       },
     }),
@@ -94,7 +98,7 @@ export async function salesDashboard(): Promise<SalesDashboard> {
       rfqSent,
       quotesReceived,
       finalised,
-      closedEnquiries,
+      lostEnquiries,
       overdueRfqs,
       expiringQuotations,
       needsAction: overdueRfqs + expiringQuotations + silentLines,
@@ -176,7 +180,7 @@ export async function managementDashboard(
     ...(filters.craneCategory ? { craneTypeCode: filters.craneCategory } : {}),
   };
 
-  const recipientWhere = {
+  const threadWhere = {
     rfq: {
       is: {
         enquiryLine: { is: lineWhere },
@@ -187,9 +191,8 @@ export async function managementDashboard(
   const [
     enquiriesProcessed,
     linesProcessed,
-    totalRecipients,
-    respondedRecipients,
-    quotedRecipients,
+    totalThreads,
+    respondedThreads,
     quotedRows,
     rfqs,
     selectedQuotations,
@@ -200,18 +203,13 @@ export async function managementDashboard(
   ] = await Promise.all([
     prisma.enquiry.count({ where }),
     prisma.enquiryLineItem.count({ where: lineWhere }),
-    prisma.rfqVendorRecipient.count({ where: recipientWhere }),
-    prisma.rfqVendorRecipient.count({
-      where: { ...recipientWhere, responseStatus: "QUOTED" },
+    prisma.quoteThread.count({ where: threadWhere }),
+    prisma.quoteThread.count({
+      where: { ...threadWhere, quotations: { some: {} } },
     }),
-    prisma.rfqVendorRecipient.count({
-      where: { ...recipientWhere, responseStatus: "QUOTED" },
-    }),
-    prisma.rfqVendorRecipient.findMany({
+    prisma.quotation.findMany({
       where: {
-        ...recipientWhere,
-        responseStatus: "QUOTED",
-        respondedAt: { not: null },
+        isLatest: true,
         rfq: {
           is: {
             sentAt: { not: null },
@@ -221,7 +219,7 @@ export async function managementDashboard(
       },
       select: {
         rfqId: true,
-        respondedAt: true,
+        submittedAt: true,
         rfq: { select: { sentAt: true } },
       },
       take: 10_000,
@@ -231,7 +229,7 @@ export async function managementDashboard(
         sentAt: { not: null },
         enquiryLine: { is: lineWhere },
       },
-      select: { id: true, quotations: { where: { isLatest: true }, select: { id: true } } },
+      select: { id: true, threads: { select: { id: true } } },
       take: 10_000,
     }),
     prisma.quotation.findMany({
@@ -272,16 +270,16 @@ export async function managementDashboard(
   const responseHours = quotedRows
     .map((row) => {
       const sentAt = row.rfq.sentAt;
-      if (!sentAt || !row.respondedAt) return null;
-      return (row.respondedAt.getTime() - sentAt.getTime()) / 3_600_000;
+      if (!sentAt) return null;
+      return (row.submittedAt.getTime() - sentAt.getTime()) / 3_600_000;
     })
     .filter((value): value is number => value !== null && value >= 0);
 
   const turnaroundByRfq = new Map<string, number[]>();
   for (const row of quotedRows) {
     const sentAt = row.rfq.sentAt;
-    if (!sentAt || !row.respondedAt) continue;
-    const hours = (row.respondedAt.getTime() - sentAt.getTime()) / 3_600_000;
+    if (!sentAt) continue;
+    const hours = (row.submittedAt.getTime() - sentAt.getTime()) / 3_600_000;
     if (hours < 0) continue;
     const list = turnaroundByRfq.get(row.rfqId) ?? [];
     list.push(hours);
@@ -305,7 +303,7 @@ export async function managementDashboard(
     (row) => Number(row.mobilisationCharges) + Number(row.demobilisationCharges),
   );
 
-  const rfqsWithQuotes = rfqs.filter((rfq) => rfq.quotations.length > 0).length;
+  const rfqsWithQuotes = rfqs.filter((rfq) => rfq.threads.length > 0).length;
 
   const regionByState = new Map(states.map((state) => [state.code, state.region ?? null]));
   const regionCounts = new Map<string | null, number>();
@@ -329,7 +327,7 @@ export async function managementDashboard(
     metrics: {
       enquiriesProcessed,
       linesProcessed,
-      vendorParticipationRate: percentage(respondedRecipients, totalRecipients),
+      vendorParticipationRate: percentage(respondedThreads, totalThreads),
       rfqResponseRate: percentage(rfqsWithQuotes, rfqs.length),
       averageResponseTimeHours: mean(responseHours),
       rfqTurnaroundFirstHours: mean(firstResponses),

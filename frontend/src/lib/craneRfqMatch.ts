@@ -1,4 +1,5 @@
 import type { RaisableLine } from "@/lib/enquiries";
+import type { RequirementDistance, WindowAvailability } from "@/lib/craneProfile";
 import { formatStartShort } from "@/lib/rfq-display";
 import type { DurationUnit, RfqListRow } from "@/lib/rfqs";
 
@@ -7,12 +8,14 @@ import type { DurationUnit, RfqListRow } from "@/lib/rfqs";
  *
  * The server stays the source of truth. Nothing here decides whether an RFQ can
  * be sent or a line raised — it only sorts and explains, so a mismatch is
- * visible before someone spends a message on it. A failed check is a warning,
- * never a block. Capacity is nominal (50 t of headroom) and location is
- * informational only — neither state nor distance fails the hint.
+ * visible before someone spends a message on it. Best means exact crane type,
+ * exact capacity and free for the whole hire window. Possible means the same
+ * exact type and full availability, with capacity within 50 t either way. A
+ * crane outside those rules is not offered at all. Distance is context only,
+ * measured by the server's route pipeline, never by local geometry.
  */
 
-export type MatchLevel = "best" | "possible" | "check";
+export type MatchLevel = "best" | "possible";
 
 export interface MatchReason {
   ok: boolean;
@@ -21,8 +24,10 @@ export interface MatchReason {
 
 export interface CraneMatch {
   level: MatchLevel;
+  /** False when the crane fails either badge rule; the row is never offered. */
+  eligible: boolean;
   reasons: MatchReason[];
-  /** Straight-line distance when both sides carry a pin. */
+  /** Server-measured route distance when both ends can be placed. */
   distanceKm: number | null;
 }
 
@@ -30,16 +35,15 @@ export interface MatchCrane {
   craneId: string;
   vendorId: string;
   vendorName: string;
+  /** Equipment / serial registration number shown in the request window. */
+  equipmentNumber: string | null;
   typeOfCraneCode: string;
   typeOfCraneName: string;
   capacityT: number;
-  mainBoomM: number | null;
   currentLocation: string;
   stateCode: string;
   stateName: string;
   availableFrom: string | null;
-  latitude: number | null;
-  longitude: number | null;
 }
 
 /** The calendar's free run for one crane, not the whole period on screen. */
@@ -52,16 +56,9 @@ export interface MatchRequirement {
   craneTypeCode: string | null;
   craneTypeName: string | null;
   capacityT: number | null;
-  mainBoomM: number | null;
-  startDateTbc: boolean;
   requiredStartDate: string | null;
   durationValue: number | null;
   durationUnit: DurationUnit | null;
-  siteStateCode: string | null;
-  siteStateName: string | null;
-  siteLocation: string | null;
-  siteLatitude: number | null;
-  siteLongitude: number | null;
 }
 
 const DAY_MS = 86_400_000;
@@ -83,28 +80,30 @@ function roundCapacity(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-function durationDays(requirement: MatchRequirement): number | null {
-  if (requirement.durationValue === null || requirement.durationValue <= 0) return null;
-  return requirement.durationUnit === "MONTHS"
-    ? requirement.durationValue * 30
-    : requirement.durationValue;
-}
+/**
+ * The last booked day for a hire starting on `startMs`.
+ *
+ * Months are calendar months with month-end clamping, never the 30-day pricing
+ * conversion. The same rule lives in the reservation service; this copy only
+ * lets the fit hint describe a window the server has already measured.
+ */
+function hireEnd(startMs: number, requirement: MatchRequirement): number | null {
+  const { durationValue, durationUnit } = requirement;
+  if (durationValue === null || durationValue <= 0 || durationUnit === null) return null;
+  const units = Math.max(1, Math.ceil(durationValue));
+  const start = new Date(startMs);
 
-/** Great-circle distance, labelled as straight-line wherever it is shown. */
-function distanceKm(
-  fromLat: number | null,
-  fromLng: number | null,
-  toLat: number | null,
-  toLng: number | null,
-): number | null {
-  if (fromLat === null || fromLng === null || toLat === null || toLng === null) return null;
-  const radians = (degrees: number) => (degrees * Math.PI) / 180;
-  const dLat = radians(toLat - fromLat);
-  const dLng = radians(toLng - fromLng);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(radians(fromLat)) * Math.cos(radians(toLat)) * Math.sin(dLng / 2) ** 2;
-  return Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  if (durationUnit === "MONTHS") {
+    const firstOfTarget = new Date(
+      Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + units, 1),
+    );
+    const daysInTarget = new Date(
+      Date.UTC(firstOfTarget.getUTCFullYear(), firstOfTarget.getUTCMonth() + 1, 0),
+    ).getUTCDate();
+    firstOfTarget.setUTCDate(Math.min(start.getUTCDate(), daysInTarget));
+    return firstOfTarget.getTime() - DAY_MS;
+  }
+  return startMs + (units - 1) * DAY_MS;
 }
 
 export function requirementFromRfq(rfq: RfqListRow): MatchRequirement {
@@ -112,16 +111,9 @@ export function requirementFromRfq(rfq: RfqListRow): MatchRequirement {
     craneTypeCode: rfq.craneType || null,
     craneTypeName: rfq.craneTypeRef?.name ?? rfq.craneType ?? null,
     capacityT: rfq.capacityT,
-    mainBoomM: rfq.mainBoomM,
-    startDateTbc: rfq.startDateTbc,
     requiredStartDate: rfq.requiredStartDate,
     durationValue: rfq.durationValue,
     durationUnit: rfq.durationUnit,
-    siteStateCode: rfq.siteStateCode || null,
-    siteStateName: rfq.siteState?.name ?? null,
-    siteLocation: rfq.siteLocation,
-    siteLatitude: rfq.siteLatitude,
-    siteLongitude: rfq.siteLongitude,
   };
 }
 
@@ -130,16 +122,9 @@ export function requirementFromLine(line: RaisableLine): MatchRequirement {
     craneTypeCode: line.craneTypeCode,
     craneTypeName: line.craneTypeName,
     capacityT: line.capacityT,
-    mainBoomM: null,
-    startDateTbc: line.startDateTbc,
     requiredStartDate: line.requiredStartDate,
-    durationValue: null,
-    durationUnit: null,
-    siteStateCode: null,
-    siteStateName: line.siteStateName,
-    siteLocation: line.shipToCity,
-    siteLatitude: null,
-    siteLongitude: null,
+    durationValue: line.durationValue,
+    durationUnit: line.durationUnit,
   };
 }
 
@@ -147,6 +132,8 @@ export function matchRequirement(
   crane: MatchCrane,
   requirement: MatchRequirement,
   freeWindow?: FreeWindow,
+  availability?: WindowAvailability,
+  distance?: RequirementDistance,
 ): CraneMatch {
   const reasons: MatchReason[] = [];
 
@@ -163,36 +150,53 @@ export function matchRequirement(
   }
 
   // --- Capacity -----------------------------------------------------------
-  // There is no "at least"/"exactly" choice on the enquiry form, so the hint
-  // treats the stated capacity as nominal: a crane up to 50 t under it can
-  // still cover the lift (e.g. 400 t required matches 350 t and above).
+  // Exact capacity is the Best match. A crane within 50 t either way stays on
+  // the list as Possible, but it can never outrank an exact crane. Anything
+  // further away is not offered.
   let capacityOk = true;
+  let capacityExact = true;
   if (requirement.capacityT !== null) {
     const required = requirement.capacityT;
-    capacityOk = crane.capacityT >= required - 50;
+    const difference = crane.capacityT - required;
+    capacityExact = difference === 0;
+    capacityOk = Math.abs(difference) <= 50;
     reasons.push({
       ok: capacityOk,
-      text: `${roundCapacity(crane.capacityT)} t vs ${roundCapacity(required)} t required`,
+      text: capacityExact
+        ? `${roundCapacity(crane.capacityT)} t exact for ${roundCapacity(required)} t required`
+        : capacityOk
+          ? `${roundCapacity(crane.capacityT)} t vs ${roundCapacity(required)} t required · within 50 t`
+          : `${roundCapacity(crane.capacityT)} t vs ${roundCapacity(required)} t required · outside 50 t`,
     });
   }
 
-  // --- Boom (only when the requirement names one) -------------------------
-  let boomOk = true;
-  if (requirement.mainBoomM !== null) {
-    boomOk = crane.mainBoomM !== null && crane.mainBoomM >= requirement.mainBoomM;
-    reasons.push({
-      ok: boomOk,
-      text:
-        crane.mainBoomM === null
-          ? `${requirement.mainBoomM} m main boom required; the crane's boom is not recorded`
-          : `${crane.mainBoomM} m main boom vs ${requirement.mainBoomM} m required`,
-    });
-  }
-
-  // --- Dates --------------------------------------------------------------
+  // --- Availability -------------------------------------------------------
+  // The server owns the answer: free from the required start through the last
+  // booked day, with real calendar months. The local branch only covers the
+  // moment before that answer arrives.
   let datesOk = true;
   const start = dayValue(requirement.requiredStartDate);
-  if (!requirement.startDateTbc && start !== null) {
+  if (start === null) {
+    datesOk = false;
+    reasons.push({ ok: false, text: "Required start date is missing" });
+  } else if (availability) {
+    if (!availability.available) {
+      datesOk = false;
+      reasons.push({
+        ok: false,
+        text: availability.message ?? "Not free for the whole hire window",
+      });
+    } else {
+      reasons.push({
+        ok: true,
+        text:
+          availability.startDate && availability.endDate
+            ? `Free ${formatStartShort(availability.startDate)} – ${formatStartShort(availability.endDate)}`
+            : "Free for the whole hire window",
+      });
+    }
+  } else {
+    const end = hireEnd(start, requirement);
     const freeFrom = dayValue(crane.availableFrom) ?? dayValue(freeWindow?.from ?? null);
     const freeTo = dayValue(freeWindow?.to ?? null);
 
@@ -205,15 +209,12 @@ export function matchRequirement(
           : `Free from ${dayLabel(freeFrom)}, job starts ${dayLabel(start)}`,
       });
     } else {
-      reasons.push({
-        ok: true,
-        text: `Availability not recorded · job starts ${dayLabel(start)}`,
-      });
+      // A crane with no release date is not "unrecorded" — AVAILABLE cranes do
+      // not carry one. The server answer replaces this line when it arrives.
+      reasons.push({ ok: true, text: `Hire starts ${dayLabel(start)}` });
     }
 
-    const days = durationDays(requirement);
-    if (days !== null && freeTo !== null) {
-      const end = start + (days - 1) * DAY_MS;
+    if (end !== null && freeTo !== null) {
       const covered = end <= freeTo;
       datesOk = datesOk && covered;
       if (!covered) {
@@ -226,59 +227,62 @@ export function matchRequirement(
   }
 
   // --- Location -----------------------------------------------------------
-  // State mismatch and distance are context only for now: neither fails the
-  // match. Distance stays visible so it can be discussed before we set a rule.
-  const km = distanceKm(
-    crane.latitude,
-    crane.longitude,
-    requirement.siteLatitude,
-    requirement.siteLongitude,
-  );
+  // State mismatch and distance are context only: neither fails the match.
+  // The number comes from the server's road pipeline; a fallback is marked
+  // approximate here, never presented as a road distance.
+  const km = distance?.km ?? null;
   if (km !== null) {
-    reasons.push({ ok: true, text: `${km} km straight line to the site` });
+    reasons.push({
+      ok: true,
+      text: distance?.approximate ? `≈${km} km to the site` : `${km} km by road to the site`,
+    });
   }
 
-  return finish(typeOk, capacityOk, boomOk, datesOk, reasons, km);
+  return finish(typeOk, capacityOk, capacityExact, datesOk, reasons, km);
 }
 
 function finish(
   typeOk: boolean,
   capacityOk: boolean,
-  boomOk: boolean,
+  capacityExact: boolean,
   datesOk: boolean,
   reasons: MatchReason[],
   km: number | null,
 ): CraneMatch {
-  if (!typeOk || !capacityOk) {
-    return { level: "check", reasons, distanceKm: km };
-  }
-  if (boomOk && datesOk) {
-    return { level: "best", reasons, distanceKm: km };
-  }
-  return { level: "possible", reasons, distanceKm: km };
+  const eligible = typeOk && capacityOk && datesOk;
+  return {
+    level: eligible && capacityExact ? "best" : "possible",
+    eligible,
+    reasons,
+    distanceKm: km,
+  };
 }
 
 export function matchRfq(
   crane: MatchCrane,
   rfq: RfqListRow,
   freeWindow?: FreeWindow,
+  availability?: WindowAvailability,
+  distance?: RequirementDistance,
 ): CraneMatch {
-  return matchRequirement(crane, requirementFromRfq(rfq), freeWindow);
+  return matchRequirement(crane, requirementFromRfq(rfq), freeWindow, availability, distance);
 }
 
 export function matchLine(
   crane: MatchCrane,
   line: RaisableLine,
   freeWindow?: FreeWindow,
+  availability?: WindowAvailability,
+  distance?: RequirementDistance,
 ): CraneMatch {
-  return matchRequirement(crane, requirementFromLine(line), freeWindow);
+  return matchRequirement(crane, requirementFromLine(line), freeWindow, availability, distance);
 }
 
-const LEVEL_RANK: Record<MatchLevel, number> = { best: 0, possible: 1, check: 2 };
+const LEVEL_RANK: Record<MatchLevel, number> = { best: 0, possible: 1 };
 
 /**
- * Best first, then the soonest required start. An unknown or TBC start sorts
- * last rather than pretending to be urgent.
+ * Best first, then the soonest required start. A missing start sorts last
+ * rather than pretending to be urgent.
  */
 export function sortByFit<T extends { match: CraneMatch; requiredStartDate: string | null }>(
   rows: readonly T[],

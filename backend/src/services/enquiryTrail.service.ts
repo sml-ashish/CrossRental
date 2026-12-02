@@ -81,7 +81,7 @@ export function rollupOf(
     return EnquiryOverallStatus.RECEIVED_PENDING_SOURCING;
   }
   if (statuses.every((s) => CLOSED.includes(s))) {
-    return EnquiryOverallStatus.CLOSED;
+    return EnquiryOverallStatus.LOST;
   }
   if (statuses.every((s) => DONE.includes(s))) {
     return EnquiryOverallStatus.FULLY_FINALISED;
@@ -161,9 +161,19 @@ export async function advanceLine(
     return { changed: false, status: line.trailStatus };
   }
 
+  // Cancellation is also a business state, not just a trail event: every live
+  // filter reads cancelledAt, so a line cancellation sets both together.
+  const cancellation =
+    next === EnquiryLineTrailStatus.CANCELLED
+      ? {
+          cancelledAt: new Date(),
+          cancelReason: typeof detail.reason === "string" ? detail.reason : null,
+        }
+      : {};
+
   await prisma.enquiryLineItem.update({
     where: { id: lineId },
-    data: { trailStatus: next },
+    data: { trailStatus: next, ...cancellation },
   });
   await recordAudit({
     entity: "enquiry_line",
@@ -230,6 +240,7 @@ export function onAvailabilityCheck(lineId: string, actor: TrailActor) {
   return advanceLine(lineId, EnquiryLineTrailStatus.AVAILABILITY_CHECK, actor);
 }
 
+/** Cancels a line from the line screen. An RFQ cancellation never calls this. */
 export function onCancelledLine(
   lineId: string,
   actor: TrailActor,

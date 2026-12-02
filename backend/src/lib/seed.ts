@@ -5,9 +5,10 @@ import { PrismaClient } from "../generated/prisma/client";
 import { CRANE_TYPES, STATES } from "./referenceData";
 import { MOBILISATION_RATES } from "./mobilisationRates";
 import { seedMobilisationRates } from "../services/mobilisationCost.service";
-import { DEFAULT_EMAIL_TEMPLATES } from "../services/emailTemplates";
+import { DEFAULT_EMAIL_TEMPLATES, EMAIL_TEMPLATE_KEYS } from "../services/emailTemplates";
 import { seedSettings } from "../utils/settings";
 import { encryptField, last4 } from "../utils/crypto";
+import type { VendorCraneStatus } from "./craneStatus";
 
 /**
  * Idempotent seed. Running it repeatedly tops up reference data and demo
@@ -45,16 +46,32 @@ async function seedReferenceData() {
 }
 
 async function seedEmailTemplates() {
-  // Set EMAIL_TEMPLATE_RESET=1 once to replace stored HTML templates with the
-  // new plain-text copy. Normal seeding still preserves UI customisations.
+  // Deadline, reminder and negotiation templates no longer have a sender. Drop
+  // them so the admin template list cannot offer a message nobody will use.
+  await prisma.emailTemplate.deleteMany({
+    where: { key: { notIn: [...EMAIL_TEMPLATE_KEYS] } },
+  });
+
+  // Normal seeding preserves UI customisations, except for legacy rows that
+  // still hold markup: every outbound message is plain text now, and leaving
+  // HTML in the table would make the preview disagree with what is sent.
+  const markup = /<\/?[a-z][^>]*>/i;
+  const stored = await prisma.emailTemplate.findMany({
+    select: { key: true, bodyHtml: true },
+  });
+  const htmlKeys = stored
+    .filter((row) => markup.test(row.bodyHtml))
+    .map((row) => row.key);
+
   const reset = process.env["EMAIL_TEMPLATE_RESET"] === "1";
   for (const template of DEFAULT_EMAIL_TEMPLATES) {
     await prisma.emailTemplate.upsert({
       where: { key: template.key },
       create: template,
-      // Intentionally does not overwrite: once someone has customised a
-      // template in the UI, re-seeding must not revert their wording.
-      update: reset ? { subject: template.subject, bodyHtml: template.bodyHtml } : {},
+      update:
+        reset || htmlKeys.includes(template.key)
+          ? { subject: template.subject, bodyHtml: template.bodyHtml }
+          : {},
     });
   }
   console.log(`  email templates: ${DEFAULT_EMAIL_TEMPLATES.length}`);
@@ -324,7 +341,7 @@ async function seedDemoCranes() {
     serial: string;
     type: string;
     capacityT: number;
-    status: "AVAILABLE" | "ENGAGED" | "UNDER_MAINTENANCE";
+    status: VendorCraneStatus;
     location: string;
     stateCode: string;
     latitude: number | null;
@@ -346,19 +363,24 @@ async function seedDemoCranes() {
     // --- West: Gujarat, Maharashtra, Madhya Pradesh -------------------------
     { vendorEmail: V1, serial: "DEMO-MK-0101", type: "CRAWLER", capacityT: 400, status: "AVAILABLE", location: "Ahmedabad", stateCode: "GJ", latitude: 23.0225, longitude: 72.5714, make: "XCMG", model: "XGC400", yom: 2021, mainBoomM: 60, fixedJibM: 12, luffingJibM: 60 },
     { vendorEmail: V1, serial: "DEMO-MK-0102", type: "CRAWLER", capacityT: 400, status: "AVAILABLE", location: "Ahmedabad", stateCode: "GJ", latitude: 23.041, longitude: 72.5905, make: "XCMG", model: "XGC400", yom: 2022, mainBoomM: 60, fixedJibM: 12, luffingJibM: 60 },
-    { vendorEmail: V1, serial: "DEMO-MK-0103", type: "TYRE_MOUNTED", capacityT: 700, status: "ENGAGED", location: "Vadodara", stateCode: "GJ", latitude: 22.3072, longitude: 73.1812, make: "SANY", model: "SCC7000S", yom: 2025, mainBoomM: 72, fixedJibM: 58, luffingJibM: 61, windJibM: 20, availableFrom: inDays(21) },
+    { vendorEmail: V1, serial: "DEMO-MK-0103", type: "TYRE_MOUNTED", capacityT: 700, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.3072, longitude: 73.1812, make: "SANY", model: "SCC7000S", yom: 2025, mainBoomM: 72, fixedJibM: 58, luffingJibM: 61, windJibM: 20 },
     { vendorEmail: V1, serial: "DEMO-MK-0104", type: "ALL_TERRAIN", capacityT: 200, status: "AVAILABLE", location: "Surat", stateCode: "GJ", latitude: 21.1702, longitude: 72.8311, make: "Liebherr", model: "LTM 1200", yom: 2020, mainBoomM: 60 },
     { vendorEmail: V1, serial: "DEMO-MK-0105", type: "CRAWLER", capacityT: 250, status: "AVAILABLE", location: "Rajkot", stateCode: "GJ", latitude: 22.3039, longitude: 70.8022, make: "Zoomlion", model: "ZCC250", yom: 2019, mainBoomM: 55 },
     { vendorEmail: V1, serial: "DEMO-MK-0106", type: "TRUCK_MOUNTED", capacityT: 80, status: "AVAILABLE", location: "Mumbai", stateCode: "MH", latitude: 19.076, longitude: 72.8777, make: "ACE", model: "NX 300", yom: 2021, mainBoomM: 40 },
     { vendorEmail: V1, serial: "DEMO-MK-0107", type: "CRAWLER", capacityT: 600, status: "AVAILABLE", location: "Pune", stateCode: "MH", latitude: 18.5204, longitude: 73.8567, make: "Kobelco", model: "CK1600", yom: 2022, mainBoomM: 70 },
-    { vendorEmail: V1, serial: "DEMO-MK-0108", type: "ROUGH_TERRAIN", capacityT: 100, status: "UNDER_MAINTENANCE", location: "Pune", stateCode: "MH", latitude: 18.545, longitude: 73.88, make: "Terex", model: "RT 100", yom: 2018, mainBoomM: 45, expectedReadyDate: inDays(10) },
-    { vendorEmail: V1, serial: "DEMO-MK-0109", type: "CRAWLER", capacityT: 800, status: "ENGAGED", location: "Nagpur", stateCode: "MH", latitude: 21.1458, longitude: 79.0882, make: "Manitowoc", model: "18000", yom: 2020, mainBoomM: 80, availableFrom: inDays(30) },
+    { vendorEmail: V1, serial: "DEMO-MK-0108", type: "ROUGH_TERRAIN", capacityT: 100, status: "AVAILABLE", location: "Pune", stateCode: "MH", latitude: 18.545, longitude: 73.88, make: "Terex", model: "RT 100", yom: 2018, mainBoomM: 45 },
+    { vendorEmail: V1, serial: "DEMO-MK-0109", type: "CRAWLER", capacityT: 800, status: "AVAILABLE", location: "Nagpur", stateCode: "MH", latitude: 21.1458, longitude: 79.0882, make: "Manitowoc", model: "18000", yom: 2020, mainBoomM: 80 },
     { vendorEmail: V1, serial: "DEMO-MK-0110", type: "ALL_TERRAIN", capacityT: 300, status: "AVAILABLE", location: "Nashik", stateCode: "MH", latitude: 19.9975, longitude: 73.7898, make: "Liebherr", model: "LTM 1300", yom: 2021, mainBoomM: 60 },
     { vendorEmail: V1, serial: "DEMO-MK-0111", type: "MINI_CRAWLER", capacityT: 50, status: "AVAILABLE", location: "Panvel", stateCode: "MH", latitude: 18.9894, longitude: 73.1175, make: "Maeda", model: "MC 405", yom: 2022, mainBoomM: 25 },
     { vendorEmail: V1, serial: "DEMO-MK-0112", type: "CRAWLER", capacityT: 400, status: "AVAILABLE", location: "Indore", stateCode: "MP", latitude: 22.7196, longitude: 75.8577, make: "XCMG", model: "XGC400", yom: 2020, mainBoomM: 60, staleDays: 75 },
     { vendorEmail: V1, serial: "DEMO-MK-0113", type: "TOWER", capacityT: 40, status: "AVAILABLE", location: "Bhopal", stateCode: "MP", latitude: 23.2599, longitude: 77.4126, make: "Potain", model: "MC 85", yom: 2019, mainBoomM: 50 },
     { vendorEmail: V1, serial: "DEMO-MK-0114", type: "CRAWLER", capacityT: 2500, status: "AVAILABLE", location: "Mundra", stateCode: "GJ", latitude: 22.8396, longitude: 69.7219, make: "SANY", model: "SCC2600A", yom: 2023, mainBoomM: 85.5, fixedJibM: 31, luffingJibM: 58 },
     { vendorEmail: V1, serial: "DEMO-MK-0115", type: "TRACTOR_MOUNTED", capacityT: 25, status: "AVAILABLE", location: "Rajula", stateCode: "GJ", latitude: 21.05, longitude: 71.4318, make: "Escorts", model: "25T", yom: 2018, mainBoomM: 20 },
+    // The recommendation picker matches a ±50 t best-fit band, so a 100 t
+    // All Terrain RFQ needs an All Terrain crane between 50 and 150 t. Without
+    // this row the smallest All Terrain in the demo fleet is 200 t and such an
+    // RFQ has no candidates at all.
+    { vendorEmail: V1, serial: "DEMO-MK-0116", type: "ALL_TERRAIN", capacityT: 100, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.3072, longitude: 73.1812, make: "Liebherr", model: "LTM 1100-4.2", yom: 2021, mainBoomM: 60 },
 
     // --- West: VJ Cranes ----------------------------------------------------
     { vendorEmail: V2, serial: "DEMO-VJ-0101", type: "CRAWLER", capacityT: 2500, status: "AVAILABLE", location: "Mundra", stateCode: "GJ", latitude: 22.8396, longitude: 69.7219, make: "SANY", model: "SCC2600A", yom: 2023, mainBoomM: 85.5, fixedJibM: 31, luffingJibM: 58 },
@@ -369,7 +391,7 @@ async function seedDemoCranes() {
     { vendorEmail: V2, serial: "DEMO-VJ-0106", type: "CRAWLER", capacityT: 600, status: "AVAILABLE", location: "Jodhpur", stateCode: "RJ", latitude: 26.2389, longitude: 73.0243, make: "Kobelco", model: "CK1600", yom: 2019, mainBoomM: 70, staleDays: 65 },
     { vendorEmail: V2, serial: "DEMO-VJ-0107", type: "TRUCK_MOUNTED", capacityT: 100, status: "AVAILABLE", location: "Udaipur", stateCode: "RJ", latitude: 24.5854, longitude: 73.7125, make: "ACE", model: "NX 400", yom: 2021, mainBoomM: 40 },
     { vendorEmail: V2, serial: "DEMO-VJ-0108", type: "CRAWLER", capacityT: 800, status: "AVAILABLE", location: "Bhavnagar", stateCode: "GJ", latitude: 21.7645, longitude: 72.1519, make: "Manitowoc", model: "16000", yom: 2020, mainBoomM: 80 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0109", type: "ROUGH_TERRAIN", capacityT: 60, status: "UNDER_MAINTENANCE", location: "Rajkot", stateCode: "GJ", latitude: 22.32, longitude: 70.79, make: "Terex", model: "RT 60", yom: 2017, mainBoomM: 35, expectedReadyDate: inDays(5) },
+    { vendorEmail: V2, serial: "DEMO-VJ-0109", type: "ROUGH_TERRAIN", capacityT: 60, status: "AVAILABLE", location: "Rajkot", stateCode: "GJ", latitude: 22.32, longitude: 70.79, make: "Terex", model: "RT 60", yom: 2017, mainBoomM: 35 },
     { vendorEmail: V2, serial: "DEMO-VJ-0110", type: "CRAWLER", capacityT: 300, status: "AVAILABLE", location: "Mumbai", stateCode: "MH", latitude: 19.076, longitude: 72.8777, make: "Zoomlion", model: "ZCC300", yom: 2021, mainBoomM: 55 },
     { vendorEmail: V2, serial: "DEMO-VJ-0111", type: "MINI_CRAWLER", capacityT: 30, status: "AVAILABLE", location: "Surat", stateCode: "GJ", latitude: 21.18, longitude: 72.84, make: "Maeda", model: "MC 305", yom: 2020, mainBoomM: 20 },
     { vendorEmail: V2, serial: "DEMO-VJ-0112", type: "CRAWLER", capacityT: 1600, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.31, longitude: 73.19, make: "Kobelco", model: "CK2500", yom: 2022, mainBoomM: 80 },
@@ -590,7 +612,7 @@ async function seedDemoBookings() {
 
   // [serial, start offset in days, end offset in days, type]
   const bookings: Array<[string, number, number, "BOOKED" | "BLOCKED"]> = [
-    // Running now: the two cranes the fleet data already calls ENGAGED, with
+    // Running now: the two cranes the fleet data already calls RESERVED, with
     // their end dates matching the `availableFrom` those rows declare.
     ["DEMO-MK-0103", -9, 21, "BOOKED"],
     ["DEMO-MK-0109", -6, 30, "BOOKED"],

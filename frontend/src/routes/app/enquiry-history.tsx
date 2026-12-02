@@ -25,7 +25,11 @@ const ENTITY_LABELS: Record<string, string> = {
 };
 
 function isVisible(entry: HistoryEntry): boolean {
-  if (entry.action === "trail") return false;
+  // Internal trail moves are audit machinery, except when they carry a reason:
+  // the "why" of a cancellation belongs in the human-readable history.
+  if (entry.action === "trail") {
+    return entry.changes.some((change) => change.field === "reason");
+  }
   return entry.changes.some((change) => change.field !== "trailStatus") || entry.changes.length === 0;
 }
 

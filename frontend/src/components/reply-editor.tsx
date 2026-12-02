@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
-import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox, Field, Section, Select, TextArea, TextInput } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -10,6 +10,8 @@ import {
   dismissReply,
   loadReply,
   updateReply,
+  REPLY_STATUS_LABELS,
+  REPLY_STATUS_TONES,
   type InboundReplyDetail,
   type ReplyPatch,
   type ReplyRateBasis,
@@ -145,7 +147,9 @@ export function ReplyEditor({
       description={`${reply.channel === "WHATSAPP" ? "WhatsApp" : "Email"} from ${reply.fromAddress} · ${new Date(reply.receivedAt).toLocaleString("en-IN")}`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={reply.status} />
+        <Badge tone={REPLY_STATUS_TONES[reply.status]}>
+          {REPLY_STATUS_LABELS[reply.status]}
+        </Badge>
         {reply.matchedBy ? <Badge tone="blue">Matched by {reply.matchedBy}</Badge> : null}
         {reply.parsedCraneRef ? <Badge tone="neutral">Ref: {reply.parsedCraneRef}</Badge> : null}
       </div>

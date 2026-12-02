@@ -1,149 +1,91 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Inbox, Search, X } from "lucide-react";
-import { formatInr, listVendorRfqs, type VendorInboxRow } from "@/lib/quotations";
+import { Inbox, Search, X } from "lucide-react";
+import {
+  formatInr,
+  listVendorRfqs,
+  type VendorInboxRow,
+  type VendorRfqStatus,
+} from "@/lib/quotations";
 import { Badge } from "@/components/ui/badge";
 import { PageBackButton } from "@/components/ui/page-back-button";
-import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { useTheme } from "@/lib/theme";
+import {
+  VENDOR_RESPONSE_COPY,
+  VENDOR_STATUS_LABELS,
+  VENDOR_STATUS_TONES,
+  VENDOR_STATUS_VALUES,
+  isVendorRfqStatus,
+} from "@/lib/vendor-rfq-display";
 
 /**
- * The vendor's RFQ inbox (brief 7.6).
+ * The vendor's RFQ inbox (briefs 7.6 and 7.8).
  *
- * The server decides which RFQs exist — one recipient row per enquiry SML
- * actually sent this vendor — and this page fetches that list once. Tabs,
- * counts, search and sort are all derived here, so moving between views is
- * instant and the counts can never disagree with each other.
+ * Every fact comes from `/api/vendor/rfqs`. The server scopes the rows to the
+ * signed-in vendor and shapes the thread counts, so the browser never invents a
+ * response status or does arithmetic over offer versions. Each row carries the
+ * same `rollupStatus` the detail header uses; the list only names it.
  *
- * The view lives in the URL: `?response=` selects the tab and `?q=` the search
- * term, so Back from an RFQ returns to the list the vendor left and a filtered
- * list can be bookmarked. The server still governs visibility; the URL only
- * decides which rows are shown.
- *
- * Nothing here may reveal the end customer, the site address, the rental budget
- * or the Sales Partner — `VendorInboxRow` does not carry those fields, so the
- * page cannot print them even by accident.
+ * The reading order matches the internal RFQ report: which RFQ, what crane,
+ * where and when, how many quotes and requirements, then the response state.
+ * The view lives in the URL so Back from a detail screen returns to this list.
  */
 
-type Tab = "to-quote" | "quoted" | "closed" | "all";
-type Bucket = Exclude<Tab, "all">;
-type SortKey = "closing" | "newest" | "biggest" | "counter";
-type Group = "soon" | "week" | "later";
+type StatusFilter = VendorRfqStatus | "ALL";
+type SortKey = "turn" | "threads" | "newest" | "rfq";
+type InboxSearch = { status?: VendorRfqStatus; q?: string; delivery?: "FAILED" };
 
-type InboxSearch = { response?: string; q?: string; delivery?: "FAILED" };
-
-const TABS: Array<{ value: Tab; label: string }> = [
-  { value: "to-quote", label: "To quote" },
-  { value: "quoted", label: "Quoted" },
-  { value: "closed", label: "Closed" },
-  { value: "all", label: "All" },
+const STATUS_FILTERS: ReadonlyArray<{ value: StatusFilter; label: string }> = [
+  { value: "ALL", label: "All statuses" },
+  ...VENDOR_STATUS_VALUES.map((value) => ({
+    value,
+    label: VENDOR_STATUS_LABELS[value],
+  })),
 ];
 
-const SORTS: Array<{ value: SortKey; label: string }> = [
-  { value: "closing", label: "Closing soonest" },
-  { value: "counter", label: "Counter-offers first" },
-  { value: "newest", label: "Newest" },
-  { value: "biggest", label: "Biggest crane" },
+const SORTS: ReadonlyArray<{ value: SortKey; label: string }> = [
+  { value: "turn", label: VENDOR_RESPONSE_COPY.sortFirst },
+  { value: "threads", label: "Most crane quotes" },
+  { value: "newest", label: "Newest RFQ" },
+  { value: "rfq", label: "RFQ number A–Z" },
 ];
 
-const GROUPS: Array<{ value: Group; label: string }> = [
-  { value: "soon", label: "Closing soon" },
-  { value: "week", label: "This week" },
-  { value: "later", label: "Later" },
-];
+const TH = "px-3 py-2.5 text-left text-[13px] font-semibold tracking-[0.08em] text-slate-600 uppercase whitespace-nowrap";
 
-/** Old bookmarks used response statuses as tab values. */
-const LEGACY_TABS: Record<string, Tab> = {
-  PENDING: "to-quote",
-  QUOTED: "quoted",
-  CLOSED: "closed",
-  EXPIRED: "closed",
-  ALL: "all",
-};
+const CELL_CONTROL =
+  "rounded-sm transition-colors hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
 
-const MINUTE = 60_000;
-const HOUR = 3_600_000;
-const DAY = 86_400_000;
-
-function parseTab(value: unknown): Tab {
-  if (typeof value !== "string") return "to-quote";
-  if (TABS.some((tab) => tab.value === value)) return value as Tab;
-  return LEGACY_TABS[value] ?? "to-quote";
+function parseStatus(value: unknown): StatusFilter {
+  return isVendorRfqStatus(value) ? value : "ALL";
 }
 
-/**
- * One row, one tab. A closed RFQ can never be counted as live: terminal
- * statuses, a passed deadline and a server refusal all win over anything else.
- * A part-quoted job belongs to Quoted, where it keeps its "quote the other
- * crane" action.
- */
-function tabOf(row: VendorInboxRow): Bucket {
-  if (
-    row.responseStatus === "CLOSED" ||
-    row.responseStatus === "EXPIRED" ||
-    row.overdue
-  ) {
-    return "closed";
-  }
-  // A cancelled or fully awarded RFQ with no quote from this vendor has nothing
-  // left to quote. It must leave To quote even when the recipient row was never
-  // moved off Pending. A vendor who did quote keeps the Quoted row — their offer
-  // stays on record, with its award outcome shown on the detail screen.
-  if (
-    (row.rfqStatus === "FINALISED" || row.rfqStatus === "CANCELLED") &&
-    row.responseStatus !== "QUOTED" &&
-    row.quotationCount === 0
-  ) {
-    return "closed";
-  }
-  if (row.responseStatus === "QUOTED") return "quoted";
-  if (row.quotationCount > 0) return "quoted";
-  return row.canRespond ? "to-quote" : "closed";
-}
-
-/** Where a live row sits inside the To quote tab. */
-function groupOf(row: VendorInboxRow, now: number): Group {
-  const diff = deadlineValue(row) - now;
-  if (diff < 48 * HOUR) return "soon";
-  if (diff <= 7 * DAY) return "week";
-  return "later";
-}
-
-function deadlineValue(row: VendorInboxRow): number {
-  const value = new Date(row.submissionDeadline).getTime();
-  return Number.isNaN(value) ? Number.MAX_SAFE_INTEGER : value;
-}
-
-function respondByValue(row: VendorInboxRow): number {
-  if (!row.respondBy) return Number.MAX_SAFE_INTEGER;
-  const value = new Date(row.respondBy).getTime();
-  return Number.isNaN(value) ? Number.MAX_SAFE_INTEGER : value;
+function byRfqNumber(a: VendorInboxRow, b: VendorInboxRow): number {
+  return b.rfqNumber.localeCompare(a.rfqNumber, undefined, { numeric: true });
 }
 
 function compareRows(a: VendorInboxRow, b: VendorInboxRow, sort: SortKey): number {
-  if (sort === "counter") {
-    // Counter-offers needing a response float to the top, soonest response first.
-    if (a.counterOffer !== b.counterOffer) return a.counterOffer ? -1 : 1;
-    if (a.counterOffer) return respondByValue(a) - respondByValue(b);
-    return deadlineValue(a) - deadlineValue(b);
+  switch (sort) {
+    case "turn": {
+      const aTurn = a.rollupStatus === "YOUR_TURN";
+      const bTurn = b.rollupStatus === "YOUR_TURN";
+      if (aTurn !== bTurn) return aTurn ? -1 : 1;
+      return byRfqNumber(a, b);
+    }
+    case "threads":
+      return (
+        b.threadCount - a.threadCount ||
+        b.quotationCount - a.quotationCount ||
+        byRfqNumber(a, b)
+      );
+    case "rfq":
+      return a.rfqNumber.localeCompare(b.rfqNumber, undefined, { numeric: true });
+    default:
+      return byRfqNumber(a, b);
   }
-  if (sort === "biggest") {
-    return (
-      b.capacityT - a.capacityT ||
-      b.quantity - a.quantity ||
-      deadlineValue(a) - deadlineValue(b)
-    );
-  }
-  if (sort === "newest") {
-    // Recipient rows carry no received-at timestamp; the RFQ number is the
-    // closest stable proxy for arrival order. Deadlines break ties.
-    const byNumber = b.rfqNumber.localeCompare(a.rfqNumber, undefined, { numeric: true });
-    return byNumber !== 0 ? byNumber : deadlineValue(a) - deadlineValue(b);
-  }
-  return deadlineValue(a) - deadlineValue(b);
 }
 
 function plural(value: number, noun: string): string {
@@ -197,113 +139,30 @@ function neededLine(row: VendorInboxRow): string {
   return start ? `Needed from ${start} · ${duration}` : `Needed for ${duration}`;
 }
 
-/** "Wed 18 Nov, 9:05 am" — the deadline in the reader's local time. */
-function formatExact(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "No deadline";
-
-  const day = date
-    .toLocaleDateString("en-GB", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    })
-    .replace(/,/g, "");
-  const time = date
-    .toLocaleTimeString("en-GB", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    })
-    .replace(/\u202f/g, " ")
-    .toLowerCase();
-
-  return `${day}, ${time}`;
+function activityLine(row: VendorInboxRow): string {
+  if (row.needsMyActionCount === 0) return "No action needed";
+  const count = row.needsMyActionCount;
+  return `${count} crane quote${count === 1 ? "" : "s"} need${count === 1 ? "s" : ""} action`;
 }
 
-function timeUntil(ms: number): string {
-  const minutes = Math.max(1, Math.round(ms / MINUTE));
-  if (minutes < 60) return plural(minutes, "minute");
-
-  const hours = Math.round(ms / HOUR);
-  if (hours < 24) return plural(hours, "hour");
-
-  const days = Math.round(ms / DAY);
-  if (days < 60) return plural(days, "day");
-
-  return plural(Math.round(days / 30), "month");
+function offerValue(row: VendorInboxRow): string {
+  return row.latestQuotationTotal === null ? "—" : formatInr(row.latestQuotationTotal, 0);
 }
 
-function timeAgo(ms: number): string {
-  const minutes = Math.floor(ms / MINUTE);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${plural(minutes, "minute")} ago`;
-
-  const hours = Math.floor(ms / HOUR);
-  if (hours < 24) return `${plural(hours, "hour")} ago`;
-
-  const days = Math.floor(ms / DAY);
-  if (days < 60) return `${plural(days, "day")} ago`;
-
-  return `${plural(Math.floor(days / 30), "month")} ago`;
+function offerCaption(row: VendorInboxRow): string {
+  return row.latestQuotationTotal !== null ? "Latest offer" : "No offer yet";
 }
 
-function countdownFor(
-  row: VendorInboxRow,
-  now: number,
-  closed: boolean,
-): { text: string; tone: "closed" | "soon" | "normal" } {
-  const deadline = new Date(row.submissionDeadline).getTime();
-  if (Number.isNaN(deadline)) {
-    return { text: closed ? "Closed" : "No deadline", tone: closed ? "closed" : "normal" };
-  }
-
-  const diff = deadline - now;
-  if (diff <= 0) return { text: `Closed ${timeAgo(-diff)}`, tone: "closed" };
-  if (closed) return { text: "Closed", tone: "closed" };
-
-  return {
-    text: `Closes in ${timeUntil(diff)}`,
-    tone: diff < 48 * HOUR ? "soon" : "normal",
-  };
-}
-
-function quoteLine(row: VendorInboxRow, bucket: Bucket): string {
-  if (bucket === "closed") {
-    if (row.rfqStatus === "CANCELLED") return "SML cancelled this job.";
-    if (row.rfqStatus === "FINALISED") return "Finalised. You can no longer quote.";
-    return "Closed. You can no longer quote.";
-  }
-  if (row.quotationCount === 0) return "No quote yet";
-
-  const amount =
-    row.latestQuotationTotal !== null ? formatInr(row.latestQuotationTotal, 0) : null;
-
-  if (row.quotationCount < row.quantity) {
-    const cranes = row.quantity === 1 ? "crane" : "cranes";
-    return `You quoted ${row.quotationCount} of ${row.quantity} ${cranes}${
-      amount ? ` · ${amount}` : ""
-    }`;
-  }
-
-  return amount ? `Quoted · ${amount}` : "Quoted";
-}
-
-function primaryLabel(row: VendorInboxRow): string {
-  if (row.counterOffer) return "Respond to counter-offer";
-  if (row.quotationCount === 0) return "Send quote";
-  if (row.quotationCount < row.quantity) return "Quote the other crane";
-  return "Edit quote";
-}
-
-function emptyMessage(tab: Tab): string {
-  switch (tab) {
-    case "to-quote":
-      return "You're all caught up. New RFQs from SML appear here.";
-    case "quoted":
-      return "No quotes sent yet. Jobs you quote appear here.";
-    case "closed":
-      return "No closed RFQs yet.";
+function emptyMessage(filter: StatusFilter): string {
+  switch (filter) {
+    case "YOUR_TURN":
+      return "Nothing needs your response right now. New requests from SML appear here.";
+    case "AWAITING_SML":
+      return "Nothing is waiting on SML right now.";
+    case "AWARDED":
+      return "No RFQs have been awarded yet.";
+    case "CLOSED":
+      return "No RFQs are closed.";
     default:
       return "Nothing has been sent to your company yet.";
   }
@@ -314,17 +173,12 @@ export function VendorRfqIndexPage() {
   const routeSearch = useSearch({ strict: false }) as InboxSearch;
   const navigate = useNavigate();
 
-  // An unrecognised ?response= (a hand-edited URL, an old bookmark) falls back
-  // to To quote rather than rendering an empty screen for a tab that no longer
-  // exists.
-  const tab = parseTab(routeSearch.response);
+  const statusFilter = parseStatus(routeSearch.status);
   const search = routeSearch.q?.trim() ?? "";
 
   const [searchInput, setSearchInput] = useState(search);
-  const [sort, setSort] = useState<SortKey>("closing");
+  const [sort, setSort] = useState<SortKey>("turn");
 
-  // One live field: typing settles into the URL after 250 ms, and the fetch
-  // below is never repeated for a search.
   useEffect(() => {
     const nextQuery = searchInput.trim();
     if (nextQuery === search) return;
@@ -335,17 +189,15 @@ export function VendorRfqIndexPage() {
         replace: true,
         search: {
           delivery: routeSearch.delivery,
-          response: tab === "to-quote" ? undefined : tab,
+          status: statusFilter === "ALL" ? undefined : statusFilter,
           q: nextQuery || undefined,
         },
       });
     }, 250);
 
     return () => window.clearTimeout(timer);
-  }, [searchInput, search, tab, routeSearch.delivery, navigate]);
+  }, [searchInput, search, statusFilter, routeSearch.delivery, navigate]);
 
-  // Clear, Back and a hand-edited URL all change ?q=; mirror that into the
-  // field. Only react to the URL changing, or each keystroke would be erased.
   useEffect(() => {
     setSearchInput((current) => (current.trim() === search ? current : search));
   }, [search]);
@@ -355,47 +207,43 @@ export function VendorRfqIndexPage() {
     queryFn: () => listVendorRfqs({}),
   });
 
+  // The filter, its count and the status pill all read the server's rollup, so
+  // an RFQ can never appear under "Awaiting your response" while showing a different status.
   const rows = rfqs.data?.rfqs ?? [];
 
-  const counts = useMemo(() => {
-    const next: Record<Bucket, number> = {
-      "to-quote": 0,
-      quoted: 0,
-      closed: 0,
-    };
-    for (const row of rows) next[tabOf(row)] += 1;
-    return next;
-  }, [rows]);
+  const counts = useMemo<Record<StatusFilter, number>>(
+    () => ({
+      ALL: rows.length,
+      YOUR_TURN: rows.filter((row) => row.rollupStatus === "YOUR_TURN").length,
+      AWAITING_SML: rows.filter((row) => row.rollupStatus === "AWAITING_SML").length,
+      AWARDED: rows.filter((row) => row.rollupStatus === "AWARDED").length,
+      CLOSED: rows.filter((row) => row.rollupStatus === "CLOSED").length,
+    }),
+    [rows],
+  );
 
   const visible = useMemo(() => {
     const needle = search.toLowerCase();
     return rows
       .filter((row) => {
-        if (tab !== "all" && tabOf(row) !== tab) return false;
+        if (statusFilter !== "ALL" && row.rollupStatus !== statusFilter) return false;
         if (!needle) return true;
         return [row.rfqNumber, row.siteLocation, row.siteStateName, row.craneTypeName].some(
           (value) => value.toLowerCase().includes(needle),
         );
       })
       .sort((a, b) => compareRows(a, b, sort));
-  }, [rows, tab, search, sort]);
+  }, [rows, statusFilter, search, sort]);
 
-  const now = Date.now();
-  const grouped =
-    tab === "to-quote"
-      ? GROUPS.map((group) => ({
-          ...group,
-          rows: visible.filter((row) => groupOf(row, now) === group.value),
-        })).filter((group) => group.rows.length > 0)
-      : null;
+  const activeFilters = statusFilter !== "ALL" || Boolean(search);
 
-  function changeTab(next: Tab) {
+  function changeStatus(next: StatusFilter) {
     void navigate({
       to: "/app/rfqs",
       replace: true,
       search: {
         delivery: routeSearch.delivery,
-        response: next === "to-quote" ? undefined : next,
+        status: next === "ALL" ? undefined : next,
         q: search || undefined,
       },
     });
@@ -408,9 +256,22 @@ export function VendorRfqIndexPage() {
       replace: true,
       search: {
         delivery: routeSearch.delivery,
-        response: tab === "to-quote" ? undefined : tab,
+        status: statusFilter === "ALL" ? undefined : statusFilter,
       },
     });
+  }
+
+  function clearFilters() {
+    setSearchInput("");
+    void navigate({
+      to: "/app/rfqs",
+      replace: true,
+      search: { delivery: routeSearch.delivery },
+    });
+  }
+
+  function openRfq(rfqId: string) {
+    void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId } });
   }
 
   return (
@@ -419,118 +280,115 @@ export function VendorRfqIndexPage() {
         <header className="shrink-0 border-b border-ink-800 bg-ink-900 px-5 pt-4 pb-3 sm:px-6">
           <PageBackButton className="text-slate-400 hover:text-white" />
 
-          <div className="mt-3">
-            <h1 className="enq-serif text-[26px] leading-tight font-semibold text-white">
-              My RFQs
-            </h1>
-            <p className="mt-1 text-[14px] text-slate-500">
-              Jobs SML has asked you to quote for.
-            </p>
-          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+            <div className="min-w-[140px] flex-1">
+              <h1 className="enq-serif text-[26px] leading-tight font-semibold text-white">
+                My RFQs
+              </h1>
+              <p className="mt-1 text-[14px] text-slate-500">
+                {rows.length} total
+                {activeFilters ? ` · ${visible.length} matching` : ""}
+              </p>
+            </div>
 
-          <nav
-            aria-label="RFQ views"
-            className="mt-4 -mx-1 flex gap-5 overflow-x-auto border-b border-ink-800 px-1"
-          >
-            {TABS.map((option) => {
-              const active = option.value === tab;
-              const count = option.value === "all" ? rows.length : counts[option.value];
-
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-current={active ? "true" : undefined}
-                  onClick={() => changeTab(option.value)}
-                  className={cn(
-                    "shrink-0 border-b-2 pt-1 pb-2.5 text-[14px] leading-5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
-                    active
-                      ? "-mb-px border-accent-500 text-white"
-                      : "border-transparent text-slate-500 hover:text-slate-300",
-                  )}
+            <div className="flex w-full flex-wrap items-end justify-start gap-3 sm:w-auto sm:justify-end">
+              <div className="flex w-[190px] flex-col gap-1">
+                <label
+                  htmlFor="vendor-rfq-status"
+                  className="text-[13px] font-medium tracking-[0.1em] text-slate-400 uppercase"
                 >
-                  {option.label}
-                  {rfqs.data ? (
-                    <span
-                      className={cn(
-                        "ml-1.5 text-[13px] tabular-nums",
-                        active ? "text-slate-400" : "text-slate-600",
-                      )}
-                    >
-                      {count}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="mt-3 flex flex-wrap items-end gap-3">
-            <div className="flex min-w-[240px] flex-1 flex-col gap-1">
-              <label
-                htmlFor="vendor-rfq-search"
-                className="text-[13px] font-medium tracking-[0.1em] text-slate-400 uppercase"
-              >
-                Search
-              </label>
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
-                  aria-hidden
-                />
-                <input
-                  id="vendor-rfq-search"
-                  type="search"
-                  value={searchInput}
-                  onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="RFQ number, city or crane type"
-                  className="field-input h-9 w-full py-0 pr-9 pl-9 text-[14px]"
-                />
-                {searchInput ? (
-                  <button
-                    type="button"
-                    onClick={clearSearch}
-                    aria-label="Clear search"
-                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-white"
-                  >
-                    <X className="size-4" aria-hidden />
-                  </button>
-                ) : null}
+                  Status
+                </label>
+                <select
+                  id="vendor-rfq-status"
+                  value={statusFilter}
+                  onChange={(event) => changeStatus(parseStatus(event.target.value))}
+                  className="field-input h-9 px-2 text-[14px]"
+                >
+                  {STATUS_FILTERS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                      {rfqs.data ? ` (${counts[option.value]})` : ""}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </div>
 
-            <div className="flex w-[190px] flex-col gap-1">
-              <label
-                htmlFor="vendor-rfq-sort"
-                className="text-[13px] font-medium tracking-[0.1em] text-slate-400 uppercase"
-              >
-                Sort
-              </label>
-              <select
-                id="vendor-rfq-sort"
-                value={sort}
-                onChange={(event) => setSort(event.target.value as SortKey)}
-                className="field-input h-9 px-2 text-[14px]"
-              >
-                {SORTS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <div className="flex w-[190px] flex-col gap-1">
+                <label
+                  htmlFor="vendor-rfq-sort"
+                  className="text-[13px] font-medium tracking-[0.1em] text-slate-400 uppercase"
+                >
+                  Sort
+                </label>
+                <select
+                  id="vendor-rfq-sort"
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value as SortKey)}
+                  className="field-input h-9 px-2 text-[14px]"
+                >
+                  {SORTS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex w-[240px] flex-col gap-1">
+                <label
+                  htmlFor="vendor-rfq-search"
+                  className="text-[13px] font-medium tracking-[0.1em] text-slate-400 uppercase"
+                >
+                  Search
+                </label>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
+                    aria-hidden
+                  />
+                  <input
+                    id="vendor-rfq-search"
+                    type="search"
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    placeholder="RFQ, site or crane"
+                    className="field-input h-9 w-full py-0 pr-9 pl-9 text-[14px]"
+                  />
+                  {searchInput ? (
+                    <button
+                      type="button"
+                      onClick={clearSearch}
+                      aria-label="Clear search"
+                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-white"
+                    >
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              {activeFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="btn-secondary !h-9 !py-0 !text-[14px]"
+                >
+                  Clear filters
+                </button>
+              ) : null}
             </div>
           </div>
+
         </header>
 
         <div className="min-h-0 flex-1 overflow-auto">
           {rfqs.isLoading ? (
-            <RfqSkeletons />
+            <TableSkeleton />
           ) : rfqs.error ? (
             <div className="mx-auto max-w-xl p-6">
               <p className="text-[16px] font-medium text-white">Could not load your RFQs.</p>
-              <p className="mt-1 text-[14px] text-slate-500">
-                {(rfqs.error as Error).message}
-              </p>
+              <p className="mt-1 text-[14px] text-slate-500">{(rfqs.error as Error).message}</p>
               <button
                 type="button"
                 onClick={() => void rfqs.refetch()}
@@ -559,165 +417,129 @@ export function VendorRfqIndexPage() {
                 </>
               ) : (
                 <p className="mt-4 text-[14px] leading-relaxed text-slate-600">
-                  {emptyMessage(tab)}
+                  {emptyMessage(statusFilter)}
                 </p>
               )}
             </div>
-          ) : grouped ? (
-            <div>
-              {grouped.map((group) => (
-                <section key={group.value} className="border-b border-ink-800 last:border-b-0">
-                  <div className="flex items-center justify-between bg-ink-850/40 px-5 py-2.5">
-                    <h2 className="enq-label">{group.label}</h2>
-                    <span className="text-[13px] text-slate-500 tabular-nums">
-                      {group.rows.length}
-                    </span>
-                  </div>
-                  <ul className="divide-y divide-ink-800">
-                    {group.rows.map((row) => (
-                      <li key={row.recipientId}>
-                        <RfqCard row={row} bucket={tabOf(row)} now={now} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
           ) : (
-            <ul className="divide-y divide-ink-800">
-              {visible.map((row) => (
-                <li key={row.recipientId}>
-                  <RfqCard row={row} bucket={tabOf(row)} now={now} />
-                </li>
-              ))}
-            </ul>
+            <table className="w-full min-w-[980px] border-collapse text-[15px]">
+              <caption className="sr-only">
+                RFQs sent to your company. Open an RFQ number to read it and quote.
+              </caption>
+              <thead className="sticky top-0 z-10 border-b border-ink-800 bg-ink-900">
+                <tr>
+                  <th scope="col" className={cn(TH, "pl-6")}>
+                    RFQ
+                  </th>
+                  <th scope="col" className={TH}>
+                    Crane
+                  </th>
+                  <th scope="col" className={TH}>
+                    Site / start
+                  </th>
+                  <th scope="col" className={TH}>
+                    Quotes
+                  </th>
+                  <th scope="col" className={TH}>
+                    Offer
+                  </th>
+                  <th scope="col" className={cn(TH, "pr-6")}>
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink-800 bg-ink-900">
+                {visible.map((row) => {
+                  return (
+                    <tr
+                      key={row.recipientId}
+                      onClick={() => openRfq(row.rfqId)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          openRfq(row.rfqId);
+                        }
+                      }}
+                      tabIndex={0}
+                      aria-label={`Open RFQ ${row.rfqNumber}`}
+                      className="fiori-row cursor-pointer align-top"
+                    >
+                      <td className="py-3.5 pr-3 pl-6 align-top whitespace-nowrap">
+                        <Link
+                          to="/app/rfqs/$rfqId"
+                          params={{ rfqId: row.rfqId }}
+                          onClick={(event) => event.stopPropagation()}
+                          onKeyDown={(event) => event.stopPropagation()}
+                          className={cn(CELL_CONTROL, "font-mono font-medium text-white tabular-nums")}
+                        >
+                          {row.rfqNumber}
+                        </Link>
+                        <div className="mt-0.5">
+                          {row.unread ? <Badge tone="blue">New</Badge> : null}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3.5 align-top">
+                        <p className="font-medium text-white">{row.craneTypeName}</p>
+                        <p className="enq-value-mono mt-0.5 text-[13px] whitespace-nowrap">
+                          {row.capacityT} t · qty {row.quantity}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3.5 align-top">
+                        <p className="text-[14px] text-slate-300">{placeOf(row)}</p>
+                        <p className="mt-0.5 text-[13px] whitespace-nowrap text-slate-500">
+                          {neededLine(row)}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3.5 align-top whitespace-nowrap">
+                        <p className="text-[14px] text-slate-300 tabular-nums">
+                          {plural(row.quotationCount, "quote")}
+                        </p>
+                        <p className="mt-0.5 text-[13px] whitespace-nowrap text-slate-500 tabular-nums">
+                          {plural(row.threadCount, "crane")} required
+                        </p>
+                      </td>
+                      <td className="px-3 py-3.5 align-top whitespace-nowrap">
+                        <p className="text-[14px] text-slate-300 tabular-nums">
+                          {offerValue(row)}
+                        </p>
+                        <p className="mt-0.5 text-[13px] whitespace-nowrap text-slate-500">
+                          {offerCaption(row)}
+                        </p>
+                      </td>
+                      <td className="py-3.5 pr-6 pl-3 align-top whitespace-nowrap">
+                        <StatusPill tone={VENDOR_STATUS_TONES[row.rollupStatus]}>
+                          {VENDOR_STATUS_LABELS[row.rollupStatus]}
+                        </StatusPill>
+                        <p className="mt-0.5 text-[13px] whitespace-nowrap text-slate-500">
+                          {activityLine(row)}
+                        </p>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           )}
         </div>
       </section>
     </div>
   );
-
 }
 
-function RfqCard({
-  row,
-  bucket,
-  now,
-}: {
-  row: VendorInboxRow;
-  bucket: Bucket;
-  now: number;
-}) {
-  const closed = bucket === "closed";
-  const countdown = countdownFor(row, now, closed);
-  // `canRespond` is the server's answer for an unanswered enquiry, so a quoted
-  // row reports false even while its deadline is open. Quoted and To quote are
-  // therefore the live tabs; only Closed loses the action.
-  const live = bucket === "to-quote" || bucket === "quoted";
-
+/** Holds the shape of the report while the server read is in flight. */
+function TableSkeleton() {
   return (
-    <article className="px-5 py-4 transition-colors hover:bg-ink-850/60">
-      <Link
-        to="/app/rfqs/$rfqId"
-        params={{ rfqId: row.rfqId }}
-        className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-[17px] leading-6 font-semibold text-white">
-                {row.craneTypeName} · {row.capacityT} t × {row.quantity}
-              </h3>
-              {row.unread ? <Badge tone="blue">New</Badge> : null}
-              {row.counterOffer ? <Badge tone="amber">Counter-offer received</Badge> : null}
-            </div>
-            <p className="mt-1 text-[14px] leading-5 text-slate-500">
-              {row.rfqNumber} · {placeOf(row)}
-            </p>
-            <p className="mt-0.5 text-[14px] leading-5 text-slate-600">{neededLine(row)}</p>
-            {row.counterOffer && row.respondBy ? (
-              <p className="mt-1 text-[13px] leading-5 text-amber-600">
-                Respond by {formatExact(row.respondBy)}
-              </p>
-            ) : null}
-            {row.reminderCount > 0 ? (
-              <p className="mt-1 text-[13px] leading-5 text-slate-500">
-                SML sent {plural(row.reminderCount, "reminder")}
-              </p>
-            ) : null}
-            <p className="mt-2 text-[14px] leading-5 text-slate-300">{quoteLine(row, bucket)}</p>
-          </div>
-
-          <div className="min-w-[180px] sm:text-right">
-            <StatusPill tone={vendorStatusTone(row, bucket)}>
-              {vendorStatusLabel(bucket)}
-            </StatusPill>
-            <p
-              className={cn(
-                "mt-2 text-[15px] font-medium",
-                countdown.tone === "closed"
-                  ? "text-red-600"
-                  : countdown.tone === "soon"
-                    ? "text-amber-600"
-                    : "text-white",
-              )}
-            >
-              {countdown.text}
-            </p>
-            <p className="mt-0.5 text-[13px] leading-5 text-slate-500">
-              {formatExact(row.submissionDeadline)}
-            </p>
-            <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-medium text-accent-400">
-              {live ? primaryLabel(row) : "View details"}
-              <ArrowRight className="size-3.5" aria-hidden />
-            </span>
-          </div>
-        </div>
-      </Link>
-    </article>
-  );
-}
-
-function vendorStatusLabel(bucket: Bucket): string {
-  switch (bucket) {
-    case "to-quote":
-      return "To quote";
-    case "quoted":
-      return "Quoted";
-    default:
-      return "Closed";
-  }
-}
-
-function vendorStatusTone(row: VendorInboxRow, bucket: Bucket): StatusPillTone {
-  if (row.counterOffer && bucket === "to-quote") return "amber";
-  switch (bucket) {
-    case "to-quote":
-      return "blue";
-    case "quoted":
-      return "emerald";
-    default:
-      return "muted";
-  }
-}
-
-function RfqSkeletons() {
-  return (
-    <div aria-hidden className="divide-y divide-ink-800">
-      {[0, 1, 2].map((index) => (
+    <div className="divide-y divide-ink-800" aria-busy="true" aria-label="Loading RFQs">
+      {[0, 1, 2, 3, 4].map((index) => (
         <div
           key={index}
-          className="flex animate-pulse items-start gap-8 px-5 py-4 motion-reduce:animate-none"
+          className="flex animate-pulse items-center gap-8 px-6 py-4 motion-reduce:animate-none"
         >
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-3.5 w-52 max-w-full rounded bg-ink-800" />
-            <div className="h-3 w-40 max-w-full rounded bg-ink-800" />
-            <div className="h-3 w-64 max-w-full rounded bg-ink-800" />
-          </div>
-          <div className="hidden w-44 space-y-2 sm:block">
-            <div className="h-5 w-24 rounded bg-ink-800" />
-            <div className="h-3 w-32 rounded bg-ink-800" />
-          </div>
+          <div className="h-3 w-24 rounded bg-ink-800" />
+          <div className="h-3 w-40 rounded bg-ink-800" />
+          <div className="hidden h-3 w-32 rounded bg-ink-800 md:block" />
+          <div className="hidden h-3 w-28 rounded bg-ink-800 md:block" />
+          <div className="ml-auto h-5 w-24 rounded bg-ink-800" />
         </div>
       ))}
     </div>

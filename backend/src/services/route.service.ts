@@ -9,6 +9,8 @@ import {
   type RouteWaypoint,
   type RoutesResult,
 } from "../lib/geo";
+import { distanceBetween } from "./distance.service";
+import { resolveSiteAnchor, type SiteAnchorRfq } from "./site-anchor.service";
 import type { Actor } from "./rfq.service";
 
 /**
@@ -20,10 +22,12 @@ import type { Actor } from "./rfq.service";
  * picture of one journey, and the two need different guarantees.
  *
  * **The server owns both ends.** The endpoint takes a line id and a crane id
- * and nothing else. The job site is geocoded from the enquiry's ship-to city and
- * state, and the crane end comes from its stored pin (or its place name), so a
- * caller cannot ask us to draw a line between two points of their choosing and
- * then screenshot it as fact.
+ * and nothing else. The job site comes from the same `resolveSiteAnchor` used by
+ * every distance list, and the crane end comes from its stored pin (or its place
+ * name), so a caller cannot ask us to draw a line between two points of their
+ * choosing and then screenshot it as fact. The primary number is the shared
+ * road distance for those same pins, which keeps the clicked card in step with
+ * the suggested list.
  *
  * **A straight line is a labelled failure, never a route.** Google's Routes
  * API can decline (quota, key restriction, no drivable path), and `stub` and
@@ -101,13 +105,20 @@ interface CacheEntry {
  */
 const cache = new Map<string, CacheEntry>();
 
-function routeKey(origin: GeoPoint, destination: GeoPoint): string {
+function routeKey(
+  origin: GeoPoint,
+  destination: GeoPoint,
+  originEstimated: boolean,
+  destinationEstimated: boolean,
+): string {
   const coord = (value: number) => value.toFixed(PRECISION);
   return [
     coord(origin.lat),
     coord(origin.lng),
     coord(destination.lat),
     coord(destination.lng),
+    originEstimated ? "site-estimate" : "site-pin",
+    destinationEstimated ? "crane-estimate" : "crane-pin",
   ].join(":");
 }
 
@@ -213,17 +224,21 @@ export async function getLineRoute(
     return [...parts, "India"].filter(Boolean).join(", ");
   };
 
-  // The enquiry stores a city, not a pin, so the job site is placed from the
-  // city and state on every request. This is read-only: a failed lookup costs
-  // the caller an estimate, it never writes a guessed coordinate anywhere.
+  // The enquiry stores a city, not a pin. Use the same resolver as the
+  // suggestion list so both surfaces place the site at exactly the same point:
+  // confirmed pin, authoritative geocode, then a real city/fleet anchor. The
+  // estimate is marked here and never written back to the enquiry.
   const siteState = line.enquiry.siteState?.name ?? line.enquiry.siteStateCode;
-  let origin: GeoPoint | null = null;
-  let originEstimated = true;
-  const geocoded = await tryGeocode({
-    location: line.enquiry.shipToCity,
-    state: siteState,
-  });
-  if (geocoded.ok) origin = geocoded.point;
+  const siteSource: SiteAnchorRfq = {
+    siteLocation: line.enquiry.shipToCity,
+    siteStateCode: line.enquiry.siteStateCode,
+    siteLatitude: null,
+    siteLongitude: null,
+    siteState: line.enquiry.siteState,
+  };
+  const siteAnchor = await resolveSiteAnchor(siteSource);
+  let origin: GeoPoint | null = siteAnchor?.point ?? null;
+  let originEstimated = siteAnchor?.approximate ?? false;
 
   let destination = point(crane.latitude, crane.longitude);
   let destinationEstimated = false;
@@ -263,14 +278,16 @@ export async function getLineRoute(
   }
 
   const siteLabel = label([line.enquiry.shipToCity, siteState], "Job site");
-  const craneLabel = label(
-    [crane.make, crane.model],
-    crane.serialRegistrationNo?.trim() || "Crane",
-  );
+  const craneLabel = crane.serialRegistrationNo?.trim() || label([crane.make, crane.model], "Crane");
 
   const ends = { origin, destination, originEstimated, destinationEstimated };
 
-  const key = routeKey(origin, destination);
+  // The number on the card is the same number the suggestion list sorted by:
+  // one shared, cached road distance for these two pins, in the direction the
+  // route is drawn. Route geometry is still fetched separately for the map.
+  const measured = await distanceBetween(origin, destination);
+
+  const key = routeKey(origin, destination, originEstimated, destinationEstimated);
   const cached = namedRoad ? null : cacheGet(key);
   if (cached) return { ...cached, siteLabel, craneLabel, ...ends };
 
@@ -285,9 +302,10 @@ export async function getLineRoute(
       {
         id: "r0",
         isPrimary: true,
-        // A real great-circle figure, not a detour guess: the card must not
-        // show a number that implies a road it never found.
-        km: Number(straightLineKm(origin, destination).toFixed(2)),
+        // Prefer the shared distance when it answered: even without polylines,
+        // the card must agree with the suggestion list. Only a genuinely
+        // unmeasurable pair falls back to a labelled great-circle figure.
+        km: measured?.km ?? Number(straightLineKm(origin, destination).toFixed(2)),
         durationMin: null,
         via: null,
         encodedPolyline: null,
@@ -312,12 +330,14 @@ export async function getLineRoute(
 
   const geometry: RouteGeometry = {
     method: "road",
-    approximate: false,
+    approximate: Boolean(measured?.approximate || originEstimated || destinationEstimated),
     reason: null,
     routes: road.routes.map((route, index) => ({
       id: route.id || `r${index}`,
       isPrimary: index === 0,
-      km: route.km,
+      // Only the primary option is overridden. Alternatives are different roads
+      // and keep their own Google-reported kilometres when a user picks one.
+      km: index === 0 ? (measured?.km ?? route.km) : route.km,
       durationMin: route.durationMin,
       via: route.via,
       encodedPolyline: route.encodedPolyline,
