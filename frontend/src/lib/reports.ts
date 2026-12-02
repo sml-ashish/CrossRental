@@ -27,11 +27,16 @@ export interface Report {
   summary: {
     enquiriesProcessed: number;
     linesProcessed: number;
+    lostEnquiries: number;
+    cancelledLines: number;
+    lostOpportunityRate: number | null;
     vendorParticipationRate: number | null;
     rfqResponseRate: number | null;
     averageResponseTimeHours: number | null;
     rfqTurnaroundFirstHours: number | null;
     rfqTurnaroundLastHours: number | null;
+    submittedQuotations: number;
+    awardedQuotations: number;
     quotationConversionRate: number | null;
     averageMobilisationDistanceKm: number | null;
     averageTransportCost: number | null;
@@ -81,3 +86,4 @@ export async function downloadReportCsv(filters: ReportFilters): Promise<void> {
   anchor.click();
   URL.revokeObjectURL(url);
 }
+

@@ -27,7 +27,11 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell as RechartsCell,
   LabelList,
+  Legend,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -60,6 +64,7 @@ import {
   buildInsights,
   categorySeries,
   columnMeta,
+  conversionOutcomeSeries,
   enquiryVolumeSeries,
   filterByRegion,
   formatCell,
@@ -73,6 +78,7 @@ import {
   kpiDelta,
   kpiSpecs,
   lineStageSeries,
+  lostOpportunitySeries,
   parseReportSearch,
   previousRange,
   reportSearchParams,
@@ -82,6 +88,7 @@ import {
   sortReportRows,
   stageDot,
   stageLabel,
+  vendorAwardedSeries,
   vendorWinSeries,
   type ChartPoint,
   type ColumnMeta,
@@ -228,14 +235,15 @@ function ChartTooltip({
   payload,
   unit,
 }: {
-  active: boolean;
-  payload: TooltipPayload;
-  unit: "enquiry" | "line" | "percent";
+  active?: boolean;
+  payload?: TooltipPayload;
+  unit: "enquiry" | "line" | "percent" | "quote";
 }) {
-  const entry = payload[0];
+  const entry = payload?.[0];
   const point = entry?.payload as ChartPoint | undefined;
   if (!active || !point) return null;
-  const noun = unit === "enquiry" ? "enquiry" : "line";
+  const noun =
+    unit === "enquiry" ? "enquiry" : unit === "quote" ? "quote" : "line";
   const amount =
     unit === "percent"
       ? `${formatNumber(point.value)}%`
@@ -262,89 +270,252 @@ function ChartEmpty({ title }: { title: string }) {
   );
 }
 
-function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod }) {
-  const colors = chartColors(useTheme().theme);
-  const view = report.view;
-  const { points, granularity } = useMemo(() => {
-    if (view === "enquiry") {
-      const series = enquiryVolumeSeries(report.rows, range);
-      return { points: series.points, granularity: series.granularity };
-    }
-    const other: ChartPoint[] =
-      view === "line"
-        ? lineStageSeries(report.rows)
-        : view === "vendor"
-          ? vendorWinSeries(report.rows)
-          : categorySeries(report.rows);
-    return { points: other, granularity: "day" as Granularity };
-  }, [view, report.rows, range.from, range.to]);
+const PIE_COLORS = ["#c4443f", "#64748b", "#0f766e", "#b45309", "#7c3aed", "#0369a1"];
 
-  const total = points.reduce((sum, point) => sum + point.value, 0);
-  const empty = points.length === 0 || total === 0 && view === "enquiry";
-  const unit =
-    view === "vendor" ? "percent" : view === "enquiry" ? "enquiry" : "line";
-
-  const title =
-    view === "enquiry"
-      ? `Enquiries per ${granularity}`
-      : view === "line"
-        ? "Lines by pipeline stage"
-        : view === "vendor"
-          ? "Win rate by vendor"
-          : "Lines by crane category";
-
-  const description =
-    view === "enquiry"
-      ? `${formatRange(range.from, range.to)} · ${plural(total, "enquiry", "enquiries")}`
-      : view === "line"
-        ? "Ordered along the pipeline, from new to booked"
-        : view === "vendor"
-          ? "Share of submitted quotations won · top 10 by wins"
-          : "Bars show lines; the label shows average mobilisation distance";
-
-  const emptyTitle =
-    view === "enquiry"
-      ? "No enquiries in this period"
-      : view === "line"
-        ? "No lines to show"
-        : view === "vendor"
-          ? "No vendor replies to compare"
-          : "No crane categories to show";
-
-  const summary =
-    view === "enquiry"
-      ? `${plural(total, "enquiry", "enquiries")} in ${formatRange(range.from, range.to)}, shown per ${granularity}.`
-      : view === "line"
-        ? `${plural(total, "line", "lines")} across ${plural(points.length, "pipeline stage", "pipeline stages")}.`
-        : view === "vendor"
-          ? `Win rate for ${plural(points.length, "vendor", "vendors")}. ${
-              points[0]
-                ? `${points[0].label} leads with ${formatPercent(points[0].value)}.`
-                : ""
-            }`
-          : `${plural(total, "line", "lines")} across ${plural(points.length, "crane category", "crane categories")}.`;
-
+function MiniPie({
+  points,
+  colors,
+  title,
+  description,
+}: {
+  points: ChartPoint[];
+  colors: ReturnType<typeof chartColors>;
+  title: string;
+  description: string;
+}) {
+  if (points.length === 0) {
+    return (
+      <section className="card px-4 py-3.5 print:break-inside-avoid">
+        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+        <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>
+        <ChartEmpty title="No data for this period" />
+      </section>
+    );
+  }
+  const total = points.reduce((s, p) => s + p.value, 0);
   return (
-    <section
-      className="card mt-4 px-4 py-3.5 print:break-inside-avoid"
-      aria-labelledby="report-chart-title"
-    >
-      <div>
-        <h2 id="report-chart-title" className="text-base font-semibold text-slate-900">
-          {title}
-        </h2>
-        <p className="mt-0.5 text-[15px] text-slate-500">{description}</p>
+    <section className="card px-4 py-3.5 print:break-inside-avoid">
+      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+      <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>
+      <div className="mt-2 h-[220px]" role="img" aria-label={title}>
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={points}
+              dataKey="value"
+              nameKey="label"
+              cx="50%"
+              cy="50%"
+              innerRadius={48}
+              outerRadius={78}
+              paddingAngle={2}
+              isAnimationActive={false}
+            >
+              {points.map((entry, index) => (
+                <RechartsCell
+                  key={entry.key}
+                  fill={PIE_COLORS[index % PIE_COLORS.length]}
+                  stroke="transparent"
+                />
+              ))}
+            </Pie>
+            <Tooltip
+              formatter={(value, name) => {
+                const n = typeof value === "number" ? value : Number(value);
+                const safe = Number.isFinite(n) ? n : 0;
+                const pct = total ? Math.round((safe / total) * 1000) / 10 : 0;
+                return [`${formatNumber(safe)} (${pct}%)`, String(name ?? "")];
+              }}
+            />
+            <Legend
+              verticalAlign="bottom"
+              height={36}
+              formatter={(value) => <span className="text-[12px] text-slate-600">{value}</span>}
+            />
+          </PieChart>
+        </ResponsiveContainer>
       </div>
+    </section>
+  );
+}
 
+function VerticalBarPanel({
+  points,
+  colors,
+  title,
+  description,
+  unit,
+  domain,
+  tickFormatter,
+  emptyTitle,
+}: {
+  points: ChartPoint[];
+  colors: ReturnType<typeof chartColors>;
+  title: string;
+  description: string;
+  unit: "enquiry" | "line" | "percent" | "quote";
+  domain?: [number, number];
+  tickFormatter?: (v: number) => string;
+  emptyTitle: string;
+}) {
+  const total = points.reduce((s, p) => s + p.value, 0);
+  const empty = points.length === 0 || total === 0;
+  return (
+    <section className="card px-4 py-3.5 print:break-inside-avoid">
+      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+      <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>
       {empty ? (
         <ChartEmpty title={emptyTitle} />
       ) : (
-        <div role="img" aria-label={summary} className="mt-3 h-[260px]">
-          <div aria-hidden="true" className="h-full">
+        <div className="mt-2 h-[260px]" role="img" aria-label={title}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              layout="vertical"
+              data={points}
+              margin={{ top: 4, right: 56, bottom: 4, left: 4 }}
+              barCategoryGap="26%"
+            >
+              <CartesianGrid horizontal={false} stroke={colors.grid} />
+              <XAxis
+                type="number"
+                domain={domain}
+                allowDecimals={unit !== "percent"}
+                tickFormatter={tickFormatter}
+                tick={{ fill: colors.tick, fontSize: 12 }}
+                tickLine={false}
+                axisLine={{ stroke: colors.axis }}
+              />
+              <YAxis
+                type="category"
+                dataKey="label"
+                width={140}
+                tick={{ fill: colors.tickStrong, fontSize: 12 }}
+                tickLine={false}
+                axisLine={false}
+              />
+              <Tooltip
+                cursor={{ fill: colors.cursor }}
+                content={(props) => (
+                  <ChartTooltip active={props.active} payload={props.payload} unit={unit} />
+                )}
+              />
+              <Bar
+                dataKey="value"
+                fill="#c4443f"
+                radius={[0, 3, 3, 0]}
+                barSize={14}
+                isAnimationActive={false}
+              >
+                <LabelList
+                  dataKey="meta"
+                  position="right"
+                  style={{ fill: colors.tick, fontSize: 11 }}
+                />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod }) {
+  const colors = chartColors(useTheme().theme);
+  const view = report.view;
+
+  const volume = useMemo(() => {
+    if (view !== "enquiry") return null;
+    return enquiryVolumeSeries(report.rows, range);
+  }, [view, report.rows, range.from, range.to]);
+
+  const stagePoints = useMemo(
+    () => (view === "line" ? lineStageSeries(report.rows) : []),
+    [view, report.rows],
+  );
+
+  const winPoints = useMemo(
+    () => (view === "vendor" ? vendorWinSeries(report.rows) : []),
+    [view, report.rows],
+  );
+
+  const awardedPoints = useMemo(
+    () => (view === "vendor" ? vendorAwardedSeries(report.rows) : []),
+    [view, report.rows],
+  );
+
+  const categoryPoints = useMemo(
+    () => (view === "category" ? categorySeries(report.rows) : []),
+    [view, report.rows],
+  );
+
+  const conversionPoints = useMemo(() => conversionOutcomeSeries(report), [report]);
+  const lostPoints = useMemo(() => lostOpportunitySeries(report), [report]);
+
+  // Primary volume / stage / category bar
+  const primaryPoints =
+    view === "enquiry"
+      ? volume?.points ?? []
+      : view === "line"
+        ? stagePoints
+        : view === "category"
+          ? categoryPoints
+          : winPoints;
+
+  const primaryTotal = primaryPoints.reduce((s, p) => s + p.value, 0);
+  const primaryEmpty =
+    primaryPoints.length === 0 || (view === "enquiry" && primaryTotal === 0);
+
+  const primaryTitle =
+    view === "enquiry"
+      ? `Enquiries per ${volume?.granularity ?? "day"}`
+      : view === "line"
+        ? "Lines by pipeline stage"
+        : view === "vendor"
+          ? "Vendor conversion rate (win %)"
+          : "Lines by crane category";
+
+  const primaryDescription =
+    view === "enquiry"
+      ? `${formatRange(range.from, range.to)} · volume trend`
+      : view === "line"
+        ? "Pipeline from new to booked / cancelled"
+        : view === "vendor"
+          ? "Share of submitted quotations won · top vendors by wins"
+          : "Bars = lines; annotation = avg mobilisation distance";
+
+  return (
+    <div className="mt-4 space-y-4">
+      {/* Primary chart */}
+      <section
+        className="card px-4 py-3.5 print:break-inside-avoid"
+        aria-labelledby="report-chart-title"
+      >
+        <div>
+          <h2 id="report-chart-title" className="text-base font-semibold text-slate-900">
+            {primaryTitle}
+          </h2>
+          <p className="mt-0.5 text-[15px] text-slate-500">{primaryDescription}</p>
+        </div>
+
+        {primaryEmpty ? (
+          <ChartEmpty
+            title={
+              view === "enquiry"
+                ? "No enquiries in this period"
+                : view === "line"
+                  ? "No lines to show"
+                  : view === "vendor"
+                    ? "No vendor replies to compare"
+                    : "No crane categories to show"
+            }
+          />
+        ) : (
+          <div className="mt-3 h-[260px]" role="img" aria-label={primaryTitle}>
             <ResponsiveContainer width="100%" height="100%">
               {view === "enquiry" ? (
                 <BarChart
-                  data={points}
+                  data={primaryPoints}
                   margin={{ top: 8, right: 8, bottom: 0, left: -12 }}
                   barCategoryGap="22%"
                 >
@@ -370,7 +541,7 @@ function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod 
                       <ChartTooltip
                         active={props.active}
                         payload={props.payload}
-                        unit={unit}
+                        unit="enquiry"
                       />
                     )}
                   />
@@ -384,7 +555,7 @@ function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod 
               ) : (
                 <BarChart
                   layout="vertical"
-                  data={points}
+                  data={primaryPoints}
                   margin={{ top: 4, right: 56, bottom: 4, left: 4 }}
                   barCategoryGap={view === "vendor" ? "28%" : "26%"}
                 >
@@ -393,7 +564,7 @@ function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod 
                     type="number"
                     domain={view === "vendor" ? ([0, 100] as [number, number]) : undefined}
                     allowDecimals={view !== "vendor"}
-                    tickFormatter={view === "vendor" ? (value) => `${value}%` : undefined}
+                    tickFormatter={view === "vendor" ? (v) => `${v}%` : undefined}
                     tick={{ fill: colors.tick, fontSize: 12 }}
                     tickLine={false}
                     axisLine={{ stroke: colors.axis }}
@@ -412,7 +583,7 @@ function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod 
                       <ChartTooltip
                         active={props.active}
                         payload={props.payload}
-                        unit={unit}
+                        unit={view === "vendor" ? "percent" : "line"}
                       />
                     )}
                   />
@@ -435,9 +606,72 @@ function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod 
               )}
             </ResponsiveContainer>
           </div>
-        </div>
-      )}
-    </section>
+        )}
+      </section>
+
+      {/* Analytics row: conversion + lost opportunity pies + vendor performance */}
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <MiniPie
+          points={conversionPoints}
+          colors={colors}
+          title="Conversion rate"
+          description="Awarded vs not-awarded quotations in this period"
+        />
+        <MiniPie
+          points={lostPoints}
+          colors={colors}
+          title="Lost opportunity"
+          description="Enquiries marked LOST vs retained / in progress"
+        />
+        {view === "vendor" ? (
+          <VerticalBarPanel
+            points={awardedPoints}
+            colors={colors}
+            title="Vendor performance (awarded quotes)"
+            description="Ranked by number of awarded quotations · top 12"
+            unit="quote"
+            emptyTitle="No awarded quotations yet"
+          />
+        ) : (
+          <section className="card px-4 py-3.5 print:break-inside-avoid">
+            <h3 className="text-sm font-semibold text-slate-900">RFQ response TAT</h3>
+            <p className="mt-0.5 text-[13px] text-slate-500">
+              Average time from RFQ send to vendor quotation
+            </p>
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              <div className="rounded-lg bg-slate-50 px-3 py-3 text-center">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                  Typical
+                </p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">
+                  {formatMetric(report.summary.averageResponseTimeHours, "hours")}
+                </p>
+              </div>
+              <div className="rounded-lg bg-slate-50 px-3 py-3 text-center">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                  First reply
+                </p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">
+                  {formatMetric(report.summary.rfqTurnaroundFirstHours, "hours")}
+                </p>
+              </div>
+              <div className="rounded-lg bg-slate-50 px-3 py-3 text-center">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                  Last reply
+                </p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">
+                  {formatMetric(report.summary.rfqTurnaroundLastHours, "hours")}
+                </p>
+              </div>
+            </div>
+            <p className="mt-3 text-[12px] text-slate-500">
+              Lower TAT means faster sourcing. First reply is the speed signal vendors see;
+              last reply reflects how long the full quote set takes to arrive.
+            </p>
+          </section>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -1469,3 +1703,4 @@ export function ReportsPage() {
     </div>
   );
 }
+

@@ -116,7 +116,37 @@ export function ManagementDashboardPage() {
             <MetricCard label="Enquiries processed" value={metric(metrics.enquiriesProcessed)} />
             <MetricCard label="Lines processed" value={metric(metrics.linesProcessed)} />
             <MetricCard
-              label="Vendor participation rate"
+              label="Conversion rate"
+              value={metric(metrics.quotationConversionRate, "%")}
+              hint="Awarded / submitted quotations"
+            />
+            <MetricCard
+              label="Lost opportunity"
+              value={metric(metrics.lostOpportunityRate, "%")}
+              hint={`${metric(metrics.lostEnquiries)} enquiries marked LOST`}
+            />
+            <MetricCard
+              label="Awarded quotes"
+              value={metric(metrics.awardedQuotations)}
+              hint={`of ${metric(metrics.submittedQuotations)} submitted`}
+            />
+            <MetricCard
+              label="Avg RFQ response TAT"
+              value={metric(metrics.averageResponseTimeHours, " h")}
+              hint="RFQ sent → vendor quotation"
+            />
+            <MetricCard
+              label="Time to first reply"
+              value={metric(metrics.rfqTurnaroundFirstHours, " h")}
+              hint="Sent to first quote"
+            />
+            <MetricCard
+              label="Time to last reply"
+              value={metric(metrics.rfqTurnaroundLastHours, " h")}
+              hint="Sent to last quote"
+            />
+            <MetricCard
+              label="Vendor participation"
               value={metric(metrics.vendorParticipationRate, "%")}
               hint="Quoted / recipients"
             />
@@ -126,32 +156,12 @@ export function ManagementDashboardPage() {
               hint="RFQs with at least one quote"
             />
             <MetricCard
-              label="Average response time"
-              value={metric(metrics.averageResponseTimeHours, " h")}
-              hint="RFQ sent to quote received"
-            />
-            <MetricCard
-              label="RFQ turnaround (first)"
-              value={metric(metrics.rfqTurnaroundFirstHours, " h")}
-              hint="Sent to first quote"
-            />
-            <MetricCard
-              label="RFQ turnaround (last)"
-              value={metric(metrics.rfqTurnaroundLastHours, " h")}
-              hint="Sent to last quote"
-            />
-            <MetricCard
-              label="Quotation conversion"
-              value={metric(metrics.quotationConversionRate, "%")}
-              hint="Awarded / submitted"
-            />
-            <MetricCard
-              label="Average mobilisation distance"
+              label="Avg mobilisation distance"
               value={metric(metrics.averageMobilisationDistanceKm, " km")}
-              hint="Selected cranes"
+              hint="Selected / awarded cranes"
             />
             <MetricCard
-              label="Average transport cost"
+              label="Avg transport cost"
               value={
                 metrics.averageTransportCost === null
                   ? "—"
@@ -192,3 +202,4 @@ export function ManagementDashboardPage() {
     </div>
   );
 }
+
