@@ -30,7 +30,7 @@ export function craneAvailability(
     return { text: "Free now", tone: "ok" };
   }
   if (crane.availableInTime) {
-    return crane.currentStatus === "ENGAGED" || crane.currentStatus === "DEPLOYED"
+    return crane.currentStatus === "RESERVED"
       ? { text: `Free by ${startLabel}`, tone: "ok" }
       : { text: "Free now", tone: "ok" };
   }

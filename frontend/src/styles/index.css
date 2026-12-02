@@ -576,6 +576,13 @@
     padding: 0;
   }
 
+  /* The requirement panel can be an inactive tab when Print is chosen. Make
+     just that panel printable; the other panels stay display:none. */
+  html[data-print="rfq"] #rfq-tab-panel-overview.hidden,
+  html[data-print="rfq"] #vendor-rfq-tab-panel-requirement.hidden {
+    display: block !important;
+  }
+
   html[data-print="rfq"] #rfq-print,
   html[data-print="rfq"] #rfq-print * {
     background: transparent !important;
@@ -613,7 +620,6 @@
   --enq-card-shadow: none;
   --enq-card-shadow-hover: none;
   --enq-card-border: var(--color-ink-800);
-  --enq-mesh-opacity: 0.2;
 }
 
 .enq.theme-light {
@@ -633,7 +639,6 @@
   --enq-card-shadow: 0 1px 2px rgba(45, 30, 80, 0.04), 0 10px 28px -14px rgba(45, 30, 80, 0.16);
   --enq-card-shadow-hover: 0 1px 2px rgba(45, 30, 80, 0.05), 0 16px 34px -14px rgba(45, 30, 80, 0.24);
   --enq-card-border: #efe8dc;
-  --enq-mesh-opacity: 0.7;
 }
 
 .enq-serif {
@@ -663,24 +668,6 @@
   font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--color-slate-600);
-}
-
-/* Soft colour wash behind the page header. Decorative and static: it fades out
-   downwards so the list always sits on a calm surface. */
-.enq-mesh {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 260px;
-  pointer-events: none;
-  opacity: var(--enq-mesh-opacity);
-  background:
-    radial-gradient(34% 70% at 12% 28%, rgba(240, 177, 62, 0.75), transparent 72%),
-    radial-gradient(32% 78% at 42% 8%, rgba(246, 110, 84, 0.6), transparent 72%),
-    radial-gradient(34% 70% at 74% 30%, rgba(160, 146, 244, 0.6), transparent 72%),
-    radial-gradient(28% 60% at 96% 12%, rgba(120, 170, 245, 0.55), transparent 72%);
-  filter: blur(36px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
 }
 
 .enq-card {

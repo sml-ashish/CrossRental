@@ -39,3 +39,42 @@ export interface CraneProfile {
 export function getCraneProfile(craneId: string): Promise<{ profile: CraneProfile }> {
   return api(`/cranes/${craneId}/profile`);
 }
+
+/** The server's answer to "is this crane free for the whole hire window?" */
+export interface WindowAvailability {
+  available: boolean;
+  startDate: string | null;
+  endDate: string | null;
+  code: string | null;
+  message: string | null;
+  blocker: { startDate: string; endDate: string } | null;
+}
+
+export type AvailabilitySource = { rfqId: string } | { lineId: string };
+
+export function checkCraneWindowAvailability(
+  craneId: string,
+  source: AvailabilitySource,
+): Promise<{ availability: WindowAvailability }> {
+  const params = new URLSearchParams();
+  if ("rfqId" in source) params.set("rfqId", source.rfqId);
+  else params.set("lineId", source.lineId);
+  return api(`/cranes/${craneId}/availability?${params.toString()}`);
+}
+
+/** The server's road distance from the crane to one requirement's site. */
+export interface RequirementDistance {
+  km: number | null;
+  approximate: boolean;
+  method: string | null;
+}
+
+export function checkCraneRequirementDistance(
+  craneId: string,
+  source: AvailabilitySource,
+): Promise<{ distance: RequirementDistance }> {
+  const params = new URLSearchParams();
+  if ("rfqId" in source) params.set("rfqId", source.rfqId);
+  else params.set("lineId", source.lineId);
+  return api(`/cranes/${craneId}/distance?${params.toString()}`);
+}

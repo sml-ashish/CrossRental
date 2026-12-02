@@ -106,7 +106,6 @@ Fleet routes:
 
 | Path                        | Who    | What |
 | --------------------------- | ------ | ---- |
-| `/app/dashboard`            | vendor | The vendor dashboard (brief 7.5): counters plus the rows behind them |
 | `/app/fleet`                | vendor | The fleet list: filters, search, and the per-crane quick actions |
 | `/app/fleet/new`            | vendor, admin, sales | Add a crane. `?duplicate=<craneId>` prefills from an existing one; an internal user passes `?vendorId=` to add on a vendor's behalf |
 | `/app/fleet/$craneId/edit`  | vendor, admin, sales | Edit a crane. The same screen as add. An on-behalf edit is badged internally |
@@ -132,14 +131,12 @@ the status dropdown carries only the three vendor-settable values, and the row
 shows the status with a note that SML manages it. The backend refuses those
 changes regardless.
 
-### The vendor dashboard (brief 7.5)
+### Vendor landing (brief 7.5)
 
-One read, `/api/vendor/dashboard`, drives the whole screen. The response carries
-the rows as well as the counters, because a counter that cannot be clicked is a
-dead end: an awaiting-response row opens the RFQ detail, a due-for-update crane
-opens its edit screen, a booking opens the crane. Overdue RFQs sort to the top
-and colour red — a deadline the vendor missed is still worth seeing until it is
-cleared. `ROLE_HOME` in `lib/auth.ts` sends a vendor here after sign-in.
+There is no vendor dashboard page. `ROLE_HOME` in `lib/auth.ts` sends a vendor
+to `/app/rfqs`, and the old `/app/dashboard` path redirects there so a saved link
+does not land on a dead page. The backend counters remain available to other
+consumers, but the vendor portal opens on the RFQ inbox.
 
 ### The award action (brief 6.7)
 
@@ -196,7 +193,7 @@ working days per month used when the admin's day basis is set to working days.
 
 | Path                          | Who          | What |
 | ----------------------------- | ------------ | ---- |
-| `/app/rfqs`                   | vendor       | Inbox: response tabs, search, unread, deadline countdown |
+| `/app/rfqs`                   | vendor       | Inbox: status filter, search, sort, unread, server-owned status |
 | `/app/rfqs/$rfqId`            | vendor       | Requirement, quote form, the vendor's quotes, full version history |
 
 The role branch happens **before** any query, in both routes. Branching partway

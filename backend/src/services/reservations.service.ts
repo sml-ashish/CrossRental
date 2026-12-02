@@ -16,16 +16,14 @@ import {
   type CalendarQuery,
 } from "../validation/reservationFields";
 import {
-  durationInDays,
-  type DayBasisContext,
-} from "../validation/quotationFields";
-import {
   CraneStatus,
   DurationUnit,
   OwnershipType,
   ReservationStatus,
   ReservationType,
 } from "../generated/prisma/client";
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
  * Reservations (brief 5.3 / 6.1, phase B).
@@ -111,7 +109,7 @@ export function effectiveCraneState(
     endDate: Date;
   }>,
   now: Date,
-): CraneStatus {
+): CraneStatus | Exclude<BookingBadge, null> {
   const badges = reservations
     .map((r) => deriveBookingBadge(r, now))
     .filter((b): b is "BOOKED" | "HIRED" => b !== null);
@@ -218,12 +216,42 @@ export interface RfqWindowInput {
   durationValue: unknown;
   durationUnit: DurationUnit;
   startDateTbc?: boolean;
-  workingDaysPerMonth?: number | null;
 }
 
 /**
- * The reservation window an RFQ's dates describe — the [start, end] inclusive
- * range the award books and the phase B3 eligibility checks compare against.
+ * Adds the enquiry's duration as calendar time, not billing time.
+ *
+ * Pricing may convert a month to 30 days or to the RFQ's working-days figure;
+ * a booking may not. "Two months" means two calendar months here, clamped to
+ * the end of a shorter month, and "two days" means two calendar days.
+ */
+function addEnquiryDuration(start: Date, value: unknown, unit: DurationUnit): Date {
+  const raw = Number(value);
+  if (!Number.isFinite(raw)) {
+    throw AppError.badRequest("This enquiry has no usable duration for a reservation");
+  }
+  const units = Math.max(1, Math.ceil(raw));
+
+  if (unit === DurationUnit.MONTHS) {
+    const firstOfTarget = new Date(
+      Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + units, 1),
+    );
+    const daysInTarget = new Date(
+      Date.UTC(firstOfTarget.getUTCFullYear(), firstOfTarget.getUTCMonth() + 1, 0),
+    ).getUTCDate();
+    firstOfTarget.setUTCDate(Math.min(start.getUTCDate(), daysInTarget));
+    return firstOfTarget;
+  }
+  return new Date(start.getTime() + units * MS_PER_DAY);
+}
+
+/**
+ * The reservation window an RFQ's dates describe.
+ *
+ * `start` is the enquiry's required start date, `end` is the last booked day,
+ * and `availableFrom` is the first day the crane is free again. Keeping the
+ * release date separate matters: an inclusive 2-day booking from the 1st ends
+ * on the 2nd, but the crane is available from the 3rd.
  *
  * Returns `null` when the RFQ's start date is TBC: there is no date to derive a
  * window from, so callers treat such an RFQ as having no fixed window to clash
@@ -232,16 +260,12 @@ export interface RfqWindowInput {
  */
 export function reservationWindowForRfq(
   rfq: RfqWindowInput,
-  dayBasis: DayBasisContext,
-): { start: Date; end: Date } | null {
+): { start: Date; end: Date; availableFrom: Date } | null {
   if (rfq.startDateTbc) return null;
   const start = toUtcMidnight(rfq.requiredStartDate);
-  const days = Math.max(
-    1,
-    Math.ceil(durationInDays(Number(rfq.durationValue), rfq.durationUnit, dayBasis)),
-  );
-  const end = new Date(start.getTime() + (days - 1) * 24 * 60 * 60 * 1000);
-  return { start, end };
+  const availableFrom = addEnquiryDuration(start, rfq.durationValue, rfq.durationUnit);
+  const end = new Date(availableFrom.getTime() - MS_PER_DAY);
+  return { start, end, availableFrom };
 }
 
 /**
@@ -309,6 +333,8 @@ export interface CalendarDay {
 export interface CalendarCrane {
   craneId: string;
   craneLabel: string;
+  /** The equipment / serial registration number, for RFQ request dialogs. */
+  serialRegistrationNo: string;
   vendorId: string;
   vendorName: string;
   ownershipType: OwnershipType;
@@ -499,6 +525,7 @@ async function buildCalendarView(
     return {
       craneId: crane.id,
       craneLabel: craneLabelOf(crane),
+      serialRegistrationNo: crane.serialRegistrationNo,
       vendorId: crane.vendorId,
       vendorName: crane.vendor.name ?? "The vendor",
       ownershipType: crane.ownershipType,

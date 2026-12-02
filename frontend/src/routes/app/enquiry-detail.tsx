@@ -21,11 +21,13 @@ import {
 import {
   cancelLine,
   createRfqFromLine,
+  ENQUIRY_LOST_ACTION,
   ENQUIRY_STATUS_LABELS,
   getEnquiry,
   LINE_STATUS_TONES,
   LINE_STEPS,
   lineStatusOf,
+  markEnquiryLost,
   type EnquiryDetail,
   type EnquiryLine,
   type EnquiryOverallStatus,
@@ -80,14 +82,10 @@ import { enquiryPageClass } from "@/lib/enquiryLayout";
  * `lib/enquiryDetail.ts`; this file is the layout, the two mutations and the
  * controls that open them.
  *
- * The ship-to city and state are shown here. When an RFQ is raised, the
- * deadline and the fields ticked in the picker are sent; the backend still owns
- * the allow-list and copies the core requirement onto the RFQ.
+ * The ship-to city and state are shown here. When an RFQ is raised, the fields
+ * ticked in the picker are sent; the backend still owns the allow-list and
+ * copies the core requirement onto the RFQ.
  */
-
-function defaultDeadline(): string {
-  return addDays(todayDay(), 7);
-}
 
 function discoverySearch(enquiry: EnquiryDetail, line: EnquiryLine) {
   const window = lineWindow(line);
@@ -95,9 +93,7 @@ function discoverySearch(enquiry: EnquiryDetail, line: EnquiryLine) {
     line: line.id,
     siteLocation: enquiry.shipToCity,
     ...(line.craneTypeCode ? { craneType: line.craneTypeCode } : {}),
-    ...(line.capacityT !== null
-      ? { capacityT: line.capacityT, capacityRule: "AT_LEAST" }
-      : {}),
+    ...(line.capacityT !== null ? { capacityT: line.capacityT } : {}),
     ...(window ? { availableFrom: window.from, availableTo: window.to } : {}),
   };
 }
@@ -134,21 +130,26 @@ export function EnquiryDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [cancelFor, setCancelFor] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [lostOpen, setLostOpen] = useState(false);
+  const [lostReason, setLostReason] = useState("");
   const [rfqFor, setRfqFor] = useState<string | null>(null);
-  const [rfqDeadline, setRfqDeadline] = useState(defaultDeadline);
   const [busy, setBusy] = useState(false);
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["enquiry", params.enquiryId] });
     await queryClient.invalidateQueries({ queryKey: ["enquiries"] });
     await queryClient.invalidateQueries({ queryKey: ["raisable-lines"] });
+    // Marking an enquiry lost cancels its RFQs too, so the per-line RFQ rows and
+    // the sourcing history must be re-read, not left showing the old state.
+    await queryClient.invalidateQueries({ queryKey: ["rfqs"] });
+    await queryClient.invalidateQueries({ queryKey: ["enquiry-history", params.enquiryId] });
   }
 
   async function raiseRfq(lineId: string, fields: RfqLineFieldKey[], remark?: string) {
     setBusy(true);
     setError(null);
     try {
-      const created = await createRfqFromLine(lineId, rfqDeadline, fields, remark);
+      const created = await createRfqFromLine(lineId, fields, remark);
       await refresh();
       void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: created.rfq.id } });
     } catch (err) {
@@ -166,6 +167,8 @@ export function EnquiryDetailPage() {
       await refresh();
       setCancelFor(null);
       setReason("");
+      setLostOpen(false);
+      setLostReason("");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "That action failed.");
     } finally {
@@ -175,7 +178,6 @@ export function EnquiryDetailPage() {
 
   function openRaise(lineId: string) {
     setRfqFor(lineId);
-    setRfqDeadline(defaultDeadline());
     setCancelFor(null);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.requestAnimationFrame(() => {
@@ -183,7 +185,6 @@ export function EnquiryDetailPage() {
         behavior: reduced ? "auto" : "smooth",
         block: "center",
       });
-      document.getElementById(`rfq-deadline-${lineId}`)?.focus({ preventScroll: true });
     });
   }
 
@@ -277,14 +278,29 @@ export function EnquiryDetailPage() {
       <header className="pb-4">
         <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-3">
           <PageBackButton className="text-slate-400 hover:text-white" />
-          <Link
-            to="/app/enquiries/$enquiryId/edit"
-            params={{ enquiryId: data.id }}
-            className="btn-secondary !py-1.5 !text-[14px]"
-          >
-            <Pencil className="size-4" aria-hidden />
-            Edit enquiry
-          </Link>
+          <div className="flex items-center gap-2">
+            {data.overallStatus !== "LOST" ? (
+              <button
+                type="button"
+                className="btn-secondary !py-1.5 !text-[14px] text-red-600"
+                onClick={() => {
+                  setLostReason("");
+                  setLostOpen(true);
+                }}
+              >
+                <CircleAlert className="size-4" aria-hidden />
+                {ENQUIRY_LOST_ACTION.button}
+              </button>
+            ) : null}
+            <Link
+              to="/app/enquiries/$enquiryId/edit"
+              params={{ enquiryId: data.id }}
+              className="btn-secondary !py-1.5 !text-[14px]"
+            >
+              <Pencil className="size-4" aria-hidden />
+              Edit enquiry
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -629,8 +645,6 @@ export function EnquiryDetailPage() {
                         line={line}
                         title="Raise RFQ"
                         lineLabel={lineShort(line)}
-                        deadline={rfqDeadline}
-                        onDeadline={setRfqDeadline}
                         pending={busy}
                         error={rfqFor === line.id ? error : null}
                         onConfirm={(keys, remark) => void raiseRfq(line.id, keys, remark)}
@@ -702,6 +716,57 @@ export function EnquiryDetailPage() {
           The line is hidden from sourcing. Raised RFQs stay as they are.
         </p>
       </Dialog>
+
+      <Dialog
+        open={lostOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setLostOpen(false);
+            setLostReason("");
+          }
+        }}
+        title={ENQUIRY_LOST_ACTION.title}
+        description={ENQUIRY_LOST_ACTION.description}
+        viewportClassName="items-center p-4"
+        className="h-auto max-h-[88vh] max-w-[520px] rounded-2xl border font-sans"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              className="btn-secondary !py-1.5 !text-[14px]"
+              onClick={() => {
+                setLostOpen(false);
+                setLostReason("");
+              }}
+            >
+              {ENQUIRY_LOST_ACTION.keep}
+            </button>
+            <button
+              type="button"
+              className="btn-primary !py-1.5 !text-[14px] text-red-600"
+              disabled={busy || lostReason.trim().length < 3}
+              onClick={() => {
+                if (lostReason.trim().length < 3) return;
+                void run(() => markEnquiryLost(data.id, lostReason.trim()));
+              }}
+            >
+              {ENQUIRY_LOST_ACTION.confirm}
+            </button>
+          </div>
+        }
+      >
+        <label htmlFor="lost-reason" className="field-label">
+          {ENQUIRY_LOST_ACTION.reasonLabel} <span className="text-red-600">*</span>
+        </label>
+        <textarea
+          id="lost-reason"
+          value={lostReason}
+          onChange={(event) => setLostReason(event.target.value)}
+          rows={3}
+          autoFocus
+          className="field-input mt-1 resize-y"
+        />
+      </Dialog>
     </div>
   );
 }
@@ -715,7 +780,7 @@ const OVERALL_TONE: Record<EnquiryOverallStatus, { dot: string; text: string }> 
   PARTIALLY_QUOTED: { dot: "bg-amber-500", text: "text-amber-600" },
   PARTIALLY_FINALISED: { dot: "bg-amber-500", text: "text-amber-600" },
   FULLY_FINALISED: { dot: "bg-emerald-500", text: "text-emerald-600" },
-  CLOSED: { dot: "bg-slate-400", text: "text-slate-500" },
+  LOST: { dot: "bg-slate-400", text: "text-slate-500" },
 };
 
 /**

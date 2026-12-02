@@ -10,7 +10,8 @@ import {
   X,
 } from "lucide-react";
 import type { DisplayCrane } from "@/lib/discovery";
-import { CRANE_PATH, craneFill } from "@/components/crane-glyph";
+import { CRANE_PATH } from "@/components/crane-glyph";
+import { craneAvailabilityText, craneFill } from "@/lib/craneStatus";
 import { RequestCraneDialog } from "@/components/request-crane-dialog";
 import { cn } from "@/lib/cn";
 
@@ -161,7 +162,7 @@ export function RouteCard({
                 tight ? "text-base" : "text-xl",
               )}
             >
-              {crane.make} {crane.model}
+              {crane.serialRegistrationNo}
             </h2>
             <p className="mt-0.5 truncate text-xs text-neutral-400">
               {Math.round(crane.capacityT)} t ·{" "}
@@ -213,7 +214,14 @@ export function RouteCard({
             <CardFact
               icon={CalendarDays}
               label="Availability"
-              value={availabilityText(crane)}
+              value={craneAvailabilityText(
+                crane.currentStatus,
+                {
+                  availableFrom: crane.availableFrom,
+                  expectedReadyDate: crane.expectedReadyDate,
+                },
+                shortDate,
+              )}
             />
           </dl>
         )}
@@ -348,16 +356,14 @@ export function RouteCard({
             craneId: crane.craneId,
             vendorId: crane.vendorId,
             vendorName: crane.vendorName,
+            equipmentNumber: crane.serialRegistrationNo,
             typeOfCraneCode: crane.typeOfCraneCode,
             typeOfCraneName: crane.typeOfCraneName,
             capacityT: crane.capacityT,
-            mainBoomM: crane.mainBoomM,
             currentLocation: crane.currentLocation,
             stateCode: crane.stateCode,
             stateName: crane.stateName,
             availableFrom: crane.availableFrom,
-            latitude: crane.latitude,
-            longitude: crane.longitude,
           }}
         />
       </div>
@@ -383,17 +389,6 @@ function CardFact({
       <dd className="mt-0.5 truncate text-[15px] text-neutral-200">{value}</dd>
     </div>
   );
-}
-
-/** `Free now`, `Free from 14 Nov`, `In maintenance` — the card's availability line. */
-function availabilityText(crane: DisplayCrane): string {
-  if (crane.currentStatus === "AVAILABLE") return "Free now";
-  if (crane.currentStatus === "UNDER_MAINTENANCE") {
-    const ready = shortDate(crane.expectedReadyDate);
-    return ready ? `Ready ${ready}` : "In maintenance";
-  }
-  const from = shortDate(crane.availableFrom);
-  return from ? `Free from ${from}` : "Engaged";
 }
 
 function shortDate(iso: string | null): string | null {

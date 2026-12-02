@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RateBasis, DurationUnit } from "../generated/prisma/client";
+import { RateBasis, DurationUnit, ThreadStatus } from "../generated/prisma/client";
 import { parseDateInput, startOfUtcDay, todayUtcMidnight } from "../lib/dates";
 
 /**
@@ -253,7 +253,7 @@ export const submitQuotationSchema = z.object({
   // TBC (brief A3) does not ask the question, so the schema cannot refuse the
   // answer "no" unconditionally.
   availabilityConfirmed: commercialAnswer,
-  /** Only meaningful for an Engaged crane; the service decides if it is needed. */
+  /** Only meaningful for a RESERVED crane; the service decides if it is needed. */
   availableFrom: z
     .union([z.string(), z.date(), z.null()])
     .optional()
@@ -296,9 +296,9 @@ export const withdrawQuotationSchema = z.object({
   reason: optionalText(1000),
 });
 
-/** The vendor inbox (brief 7.6): filters and default deadline sort. */
+/** The vendor inbox (brief 7.6): thread-status filter and text search. */
 export const vendorInboxQuerySchema = z.object({
-  responseStatus: z.enum(["PENDING", "QUOTED", "EXPIRED", "CLOSED"]).optional(),
+  status: z.nativeEnum(ThreadStatus).optional(),
   search: z.string().trim().max(200).optional(),
 });
 

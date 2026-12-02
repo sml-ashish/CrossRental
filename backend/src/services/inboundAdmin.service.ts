@@ -248,7 +248,7 @@ export async function getInboundReply(
           .then((rows) => rows.map((entry) => entry.rfq))
       : prisma.rfq.findMany({
           where: {
-            status: { in: ["AWAITING_QUOTES", "QUOTES_RECEIVED", "FINALISED"] },
+            status: { in: ["OPEN", "AWARDED"] },
           },
           select: { id: true, rfqNumber: true, status: true },
           orderBy: { createdAt: "desc" },

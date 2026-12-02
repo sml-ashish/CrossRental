@@ -1,22 +1,7 @@
-import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Bell,
-  Mail,
-  MapPin,
-  MessageCircle,
-  X,
-} from "lucide-react";
-import {
-  ROLLUPE_STATUS_LABELS,
-  RESPONSE_LABELS,
-  getRfq,
-  remindRfq,
-  type RfqRecipient,
-} from "@/lib/rfqs";
+import { ArrowRight, ArrowUpRight, Mail, MapPin, MessageCircle, X } from "lucide-react";
+import { getRfq, type RfqListRow, type RfqThread } from "@/lib/rfqs";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { SiteMap } from "@/components/site-map";
@@ -27,39 +12,30 @@ import {
   formatCalendarDate,
   titleCase,
 } from "@/lib/format";
-import {
-  deadlineRelative,
-  durationLabel,
-  formatDeadlineDate,
-  statusDisplay,
-} from "@/lib/rfq-display";
+import { durationLabel, statusDisplay } from "@/lib/rfq-display";
+import { closedReasonLabel, THREAD_STATUS_LABELS } from "@/lib/thread-display";
 import { pincodeStateMismatch } from "@/lib/geo";
-import type { RfqRow } from "@/lib/rfq-list";
 import { cn } from "@/lib/cn";
 
 /**
  * The RFQ preview drawer.
  *
- * It answers the question the list raises — who was asked, who has answered,
- * what came back and when — without leaving the queue. It deliberately shows no
- * customer, site address, budget or internal notes: `getRfq` carries them, and
- * this surface is a glance, not the full record.
+ * It answers the question the list raises — who was asked, whose turn it is and
+ * what came back — without leaving the queue. It deliberately shows no customer,
+ * site address, budget or internal notes: `getRfq` carries them, and this surface
+ * is a glance, not the full record.
  *
  * On a wide screen it docks beside the list. Below that it is a slide-over, and
  * the page draws the backdrop.
  */
 
-const RESPONSE_TONE: Record<string, string> = {
-  QUOTED: "bg-emerald-500",
-  EXPIRED: "bg-slate-500",
-  CLOSED: "bg-emerald-500",
-  PENDING: "bg-ink-700",
+const THREAD_DOT: Record<RfqThread["status"], string> = {
+  WAITING_FOR_VENDOR: "bg-amber-500",
+  WAITING_FOR_SML: "bg-blue-500",
+  VENDOR_ACCEPTED: "bg-purple-500",
+  AWARDED: "bg-emerald-500",
+  CLOSED: "bg-slate-500",
 };
-
-/** Quotes received is still an open RFQ: vendors may reply and SML may chase. */
-function isOpenRfq(status: string | null | undefined): boolean {
-  return status === "AWAITING_QUOTES" || status === "QUOTES_RECEIVED";
-}
 
 function shortMoment(iso: string | null): string {
   if (!iso) return "—";
@@ -103,14 +79,13 @@ export function RfqPreview({
   row,
   docked,
   onClose,
-  onChanged,
 }: {
   rfqId: string;
   /** The list row, used for the header until the detail lands. */
-  row: RfqRow | null;
+  row: RfqListRow | null;
   docked: boolean;
   onClose: () => void;
-  onChanged: () => Promise<void> | void;
+  onChanged?: () => Promise<void> | void;
 }) {
   const detail = useQuery({
     queryKey: ["rfq", rfqId],
@@ -119,20 +94,10 @@ export function RfqPreview({
   });
   const rfq = detail.data?.rfq ?? null;
 
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-
   const status = rfq?.status ?? row?.status ?? "DRAFT";
-  const display = statusDisplay(status, rfq?.rollupStatus ?? row?.rollupStatus ?? null);
+  const display = statusDisplay(status);
 
-  const countdown =
-    isOpenRfq(status) || status === "DRAFT"
-      ? deadlineRelative(rfq?.submissionDeadline ?? row?.submissionDeadline ?? "", Date.now())
-      : null;
-
-  const recipients = rfq?.recipients ?? [];
-  const pending = recipients.filter((recipient) => recipient.responseStatus === "PENDING");
+  const threads = rfq?.threads ?? [];
   const quotations = (rfq?.quotations ?? []).filter((quotation) => quotation.isLatest);
   const lowest = quotations.reduce<number | null>(
     (min, quotation) =>
@@ -143,26 +108,6 @@ export function RfqPreview({
     ? pincodeStateMismatch(rfq.sitePincode, rfq.siteStateCode)
     : null;
   const channels = rfq?.channels ?? row?.channels ?? [];
-
-  async function remind(recipientId?: string) {
-    if (!rfq) return;
-    setBusy(recipientId ?? "all");
-    setError(null);
-    setNotice(null);
-    try {
-      const result = await remindRfq(rfq.id, recipientId ? [recipientId] : undefined);
-      await onChanged();
-      setNotice(
-        `Reminder sent to ${result.result.sent} of ${result.result.reminded} pending ${
-          result.result.reminded === 1 ? "vendor" : "vendors"
-        }.`,
-      );
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The reminder could not be sent.");
-    } finally {
-      setBusy(null);
-    }
-  }
 
   const fullHref = { to: "/app/rfqs/$rfqId" as const, params: { rfqId } };
 
@@ -188,32 +133,9 @@ export function RfqPreview({
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={cn("size-1.5 rounded-full", display.dot)} aria-hidden />
             <span className={cn("text-[15px] font-medium", display.text)}>{display.label}</span>
-            {status === "AWAITING_QUOTES" &&
-            rfq?.rollupStatus &&
-            rfq.rollupStatus !== "AWAITING_QUOTES" ? (
-              <span className="text-[14px] text-slate-500">
-                · {ROLLUPE_STATUS_LABELS[rfq.rollupStatus]}
-              </span>
-            ) : null}
           </div>
           <p className="mt-1 text-[14px] text-slate-500 tabular-nums">
-            Due {formatDeadlineDate(rfq?.submissionDeadline ?? row?.submissionDeadline ?? null)}
-            {countdown && countdown.label !== "—" ? (
-              <>
-                {" · "}
-                <span
-                  className={cn(
-                    countdown.tone === "overdue"
-                      ? "text-red-600"
-                      : countdown.tone === "soon"
-                        ? "text-amber-600"
-                        : "text-slate-500",
-                  )}
-                >
-                  {countdown.label}
-                </span>
-              </>
-            ) : null}
+            {rfq ? `Invited ${rfq.recipients.length} vendors` : "Loading vendors"}
           </p>
           <Link
             {...fullHref}
@@ -258,9 +180,7 @@ export function RfqPreview({
               <SectionLabel>Requirement</SectionLabel>
               <p className="mt-1.5 text-[17px] leading-tight font-semibold text-white">
                 {craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} ·{" "}
-                <span className="tabular-nums">
-                  {rfq.capacityT} t{rfq.capacityRule === "AT_LEAST" ? "+" : ""}
-                </span>
+                <span className="tabular-nums">{rfq.capacityT} t</span>
                 {rfq.quantity > 1 ? (
                   <span className="ml-2 text-[15px] font-normal text-slate-500 tabular-nums">
                     × {rfq.quantity}
@@ -343,10 +263,10 @@ export function RfqPreview({
               </div>
             </section>
 
-            {/* vendors */}
+            {/* vendors and their threads */}
             <section className="border-b border-ink-800 px-4 py-4">
               <div className="flex items-baseline justify-between gap-3">
-                <SectionLabel>Vendors ({recipients.length})</SectionLabel>
+                <SectionLabel>Vendors ({rfq.recipients.length})</SectionLabel>
                 {channels.length > 0 ? (
                   <span className="flex items-center gap-2 text-slate-500">
                     {channels.includes("EMAIL") ? (
@@ -359,35 +279,47 @@ export function RfqPreview({
                 ) : null}
               </div>
 
-              {recipients.length === 0 ? (
+              {threads.length === 0 ? (
                 <p className="mt-2 text-[15px] text-slate-500">
                   No vendors chosen yet.
                 </p>
               ) : (
                 <ul className="mt-1 divide-y divide-ink-800">
-                  {recipients.map((recipient) => (
-                    <RecipientLine
-                      key={recipient.recipientId}
-                      recipient={recipient}
-                      canRemind={isOpenRfq(rfq.status) && recipient.responseStatus === "PENDING"}
-                      busy={busy === recipient.recipientId}
-                      onRemind={() => void remind(recipient.recipientId)}
-                    />
+                  {threads.map((thread) => (
+                    <li key={thread.threadId} className="py-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-[15px] font-medium text-white">
+                            {thread.vendorName}
+                          </p>
+                          <p className="mt-0.5 truncate text-[14px] text-slate-500">
+                            {thread.craneLabel}
+                          </p>
+                          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[14px] text-slate-500">
+                            <span className="inline-flex items-center gap-1">
+                              <span
+                                className={cn("size-1.5 rounded-full", THREAD_DOT[thread.status])}
+                                aria-hidden
+                              />
+                              {THREAD_STATUS_LABELS[thread.status]}
+                            </span>
+                            <span aria-hidden>·</span>
+                            <span>Updated {shortMoment(thread.lastActivityAt)}</span>
+                          </p>
+                          {thread.closedReason ? (
+                            <p className="mt-0.5 text-[14px] text-slate-500">
+                              {closedReasonLabel(thread.closedReason)}
+                            </p>
+                          ) : null}
+                        </div>
+                        <span className="shrink-0 text-[14px] text-slate-500 tabular-nums">
+                          {thread.offerCount} {thread.offerCount === 1 ? "offer" : "offers"}
+                        </span>
+                      </div>
+                    </li>
                   ))}
                 </ul>
               )}
-
-              {pending.length > 1 && isOpenRfq(rfq.status) ? (
-                <button
-                  type="button"
-                  onClick={() => void remind()}
-                  disabled={busy !== null}
-                  className="mt-3 inline-flex items-center gap-2 text-[15px] font-medium text-accent-400 transition-colors hover:text-accent-300 disabled:opacity-60"
-                >
-                  {busy === "all" ? <Spinner /> : <Bell className="size-3.5" aria-hidden />}
-                  Remind all {pending.length} pending
-                </button>
-              ) : null}
             </section>
 
             {/* quotes */}
@@ -395,7 +327,7 @@ export function RfqPreview({
               <SectionLabel>Quotes ({quotations.length})</SectionLabel>
               {quotations.length === 0 ? (
                 <p className="mt-2 text-[15px] text-slate-500">
-                  {rfq.status === "AWAITING_QUOTES"
+                  {status === "OPEN"
                     ? "Nothing has come back yet."
                     : "No quotations on this RFQ."}
                 </p>
@@ -435,7 +367,7 @@ export function RfqPreview({
                   search={{ tab: "quotations" }}
                   className="mt-2 inline-flex items-center gap-1 text-[15px] text-slate-500 transition-colors hover:text-white"
                 >
-                  Compare quotes
+                  Review quotes
                   <ArrowRight className="size-3.5" aria-hidden />
                 </Link>
               ) : null}
@@ -452,17 +384,6 @@ export function RfqPreview({
                   {[rfq.smlContactMobile, rfq.smlContactEmail].filter(Boolean).join(" · ")}
                 </p>
               </section>
-            ) : null}
-
-            {notice ? (
-              <div className="px-4 pt-4">
-                <Alert tone="success">{notice}</Alert>
-              </div>
-            ) : null}
-            {error ? (
-              <div className="px-4 pt-4">
-                <Alert tone="error">{error}</Alert>
-              </div>
             ) : null}
           </>
         )}
@@ -481,24 +402,14 @@ export function RfqPreview({
               Choose vendors
               <ArrowRight className="size-4" aria-hidden />
             </Link>
-          ) : isOpenRfq(rfq.status) && pending.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => void remind()}
-              disabled={busy !== null}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-accent-600 disabled:opacity-60"
-            >
-              {busy === "all" ? <Spinner /> : <Bell className="size-4" aria-hidden />}
-              Remind {pending.length} pending
-            </button>
-          ) : isOpenRfq(rfq.status) && quotations.length > 0 ? (
+          ) : quotations.length > 0 ? (
             <Link
               to="/app/rfqs/$rfqId"
               params={{ rfqId }}
               search={{ tab: "quotations" }}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-accent-600"
             >
-              Compare quotes
+              Review quotes
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           ) : (
@@ -515,70 +426,3 @@ export function RfqPreview({
     </aside>
   );
 }
-
-function RecipientLine({
-  recipient,
-  canRemind,
-  busy,
-  onRemind,
-}: {
-  recipient: RfqRecipient;
-  canRemind: boolean;
-  busy: boolean;
-  onRemind: () => void;
-}) {
-  return (
-    <li className="py-2.5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-[15px] font-medium text-white">
-            {recipient.vendorName}
-          </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[14px] text-slate-500">
-            <span className="inline-flex items-center gap-1">
-              <span
-                className={cn(
-                  "size-1.5 rounded-full",
-                  RESPONSE_TONE[recipient.responseStatus] ?? "bg-ink-700",
-                )}
-                aria-hidden
-              />
-              {RESPONSE_LABELS[recipient.responseStatus] ?? recipient.responseStatus}
-            </span>
-            <span aria-hidden>·</span>
-            <span>
-              {recipient.firstViewedAt
-                ? `seen ${shortMoment(recipient.firstViewedAt)}`
-                : "not viewed"}
-            </span>
-            {recipient.reminderCount > 0 ? (
-              <>
-                <span aria-hidden>·</span>
-                <span>
-                  {recipient.reminderCount}{" "}
-                  {recipient.reminderCount === 1 ? "reminder" : "reminders"}
-                </span>
-              </>
-            ) : null}
-          </p>
-        </div>
-
-        {canRemind ? (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onRemind();
-            }}
-            disabled={busy}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[14px] text-slate-500 transition-colors hover:bg-ink-850 hover:text-white disabled:opacity-60"
-          >
-            {busy ? <Spinner className="size-3" /> : <Bell className="size-3" aria-hidden />}
-            Remind
-          </button>
-        ) : null}
-      </div>
-    </li>
-  );
-}
-

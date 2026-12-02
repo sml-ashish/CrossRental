@@ -3,26 +3,32 @@ import type { Prisma } from "../generated/prisma/client";
 import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
 import { recordAudit } from "./audit.service";
-import { cancelAllNegotiations } from "./negotiation.service";
+import {
+  closeOpenThreadsForRfq,
+  ensureThreadsForRfq,
+  notifyThreadsClosed,
+} from "./thread.service";
 import { nextRfqNumber } from "./rfqNumber.service";
+import { mergeTaggedCraneIds, taggedCraneIdsOf } from "./rfq-snapshot";
 import { candidatesForRfq, type CandidateCrane } from "./candidate.service";
 import { invalidateDistancesFrom } from "./distance.service";
 import { onRfqSent } from "./enquiryTrail.service";
 import { tryGeocode, isInsideIndia, type GeoPoint } from "../lib/geo";
-import { sendTemplate, optionalBlock } from "./email.service";
+import {
+  RFQ_LINE_FIELD_SELECT,
+  mergeLineFieldSelection,
+} from "../lib/rfq-line-fields";
+import { sendTemplate } from "./email.service";
 import {
   isWhatsAppConfigured,
   normaliseWhatsAppNumber,
   sendWhatsAppTemplate,
 } from "./whatsapp.service";
-import { getSettings } from "../utils/settings";
 import {
   createRfqSchema,
   updateRfqSchema,
   sendRfqSchema,
-  extendDeadlineSchema,
   cancelRfqSchema,
-  remindRfqSchema,
   confirmSitePinSchema,
   listRfqsQuerySchema,
   listApprovedVendorsQuerySchema,
@@ -30,24 +36,23 @@ import {
   type CreateRfqInput,
   type UpdateRfqInput,
   type SendRfqInput,
-  type ExtendDeadlineInput,
   type CancelRfqInput,
-  type RemindRfqInput,
   type ConfirmSitePinInput,
   type ListRfqsQuery,
   type ListApprovedVendorsQuery,
   type CandidateQuery,
 } from "../validation/rfqFields";
+import type { RfqLineFieldKey } from "../validation/enquiryFields";
 import {
   CoordinateSource,
   DistanceMethod,
   DurationUnit,
   EnquiryLineTrailStatus,
   MessageChannel,
+  OfferParty,
   OnboardingStatus,
-  ResponseStatus,
-  RfqRollupStatus,
   RfqStatus,
+  ThreadStatus,
 } from "../generated/prisma/client";
 
 /**
@@ -108,10 +113,10 @@ const RFQ_SELECT = {
   enquiryLineId: true,
   craneType: true,
   capacityT: true,
-  capacityRule: true,
   capacityNote: true,
   applicationDescription: true,
   loadDescription: true,
+  includedLineFields: true,
   mainBoomM: true,
   jibLengthM: true,
   liftLoadT: true,
@@ -151,9 +156,7 @@ const RFQ_SELECT = {
   smlContactName: true,
   smlContactMobile: true,
   smlContactEmail: true,
-  submissionDeadline: true,
   status: true,
-  rollupStatus: true,
   cancelledAt: true,
   cancelReason: true,
   createdById: true,
@@ -170,6 +173,7 @@ type RfqRow = {
   id: string;
   rfqNumber: string;
   enquiryLineId: string | null;
+  includedLineFields: RfqLineFieldKey[];
   capacityT: unknown;
   siteLatitude: unknown;
   siteLongitude: unknown;
@@ -178,9 +182,7 @@ type RfqRow = {
   siteLocation: string;
   siteStateCode: string;
   requiredStartDate: Date;
-  submissionDeadline: Date;
   status: string;
-  rollupStatus: string | null;
 };
 
 function num(value: unknown): number | null {
@@ -364,6 +366,18 @@ async function lineIdentityOf(enquiryLineId: string) {
   };
 }
 
+/**
+ * The one RFQ per line rule. A cancelled RFQ is history, not a live sourcing
+ * action: it never blocks a replacement, and it never changes the line. Only
+ * DRAFT, OPEN and AWARDED RFQs hold the line.
+ */
+async function findLiveRfqForLine(enquiryLineId: string) {
+  return prisma.rfq.findFirst({
+    where: { enquiryLineId, status: { not: RfqStatus.CANCELLED } },
+    select: { rfqNumber: true },
+  });
+}
+
 export async function createRfq(
   raw: unknown,
   actor: Actor,
@@ -381,6 +395,14 @@ export async function createRfq(
     : { enquiryNo: input.enquiryNo, lineNo: input.lineNo };
   if (!identity.enquiryNo || !identity.lineNo) {
     throw AppError.badRequest("Choose the enquiry line this RFQ is for");
+  }
+  if (input.enquiryLineId) {
+    const existing = await findLiveRfqForLine(input.enquiryLineId);
+    if (existing) {
+      throw AppError.conflict(
+        `This enquiry line already has ${existing.rfqNumber}. Open that RFQ instead of raising another.`,
+      );
+    }
   }
 
   const site = await resolveSite({
@@ -405,10 +427,10 @@ export async function createRfq(
     enquiryLineId: input.enquiryLineId ?? null,
     craneType: input.craneType,
     capacityT: input.capacityT,
-    capacityRule: input.capacityRule,
     capacityNote: input.capacityNote,
     applicationDescription: input.applicationDescription,
     loadDescription: input.loadDescription,
+    includedLineFields: input.includedLineFields ?? [],
     mainBoomM: input.mainBoomM ?? null,
     jibLengthM: input.jibLengthM ?? null,
     liftLoadT: input.liftLoadT ?? null,
@@ -430,7 +452,6 @@ export async function createRfq(
     durationValue: input.durationValue,
     durationUnit: input.durationUnit,
     configuration: input.configuration,
-    submissionDeadline: input.submissionDeadline,
     status: RfqStatus.DRAFT,
     createdById: actor.id,
     ...termColumns(input),
@@ -519,7 +540,6 @@ export async function updateRfq(rfqId: string, raw: unknown, actor: Actor) {
     // `enquiryNo`/`lineNo` are a snapshot of the line and are not editable.
     craneType: input.craneType,
     capacityT: input.capacityT,
-    capacityRule: input.capacityRule,
     capacityNote: input.capacityNote,
     applicationDescription: input.applicationDescription,
     loadDescription: input.loadDescription,
@@ -538,9 +558,28 @@ export async function updateRfq(rfqId: string, raw: unknown, actor: Actor) {
     durationValue: input.durationValue,
     durationUnit: input.durationUnit,
     configuration: input.configuration,
-    submissionDeadline: input.submissionDeadline,
     ...termColumns(input),
   };
+
+  // The selection is part of the draft, not of the sent requirement. A full
+  // form save from an older client that omits it keeps the stored choice.
+  const includedLineFields = input.includedLineFields ?? existing.includedLineFields ?? [];
+  data.includedLineFields = includedLineFields;
+
+  // When the picker changed, re-apply it to the line-derived values. Newly
+  // included fields take the line's value; deselected fields are cleared, so a
+  // removed requirement cannot keep reaching the vendor through a stale form.
+  if (input.includedLineFields !== undefined && existing.enquiryLineId) {
+    const line = await prisma.enquiryLineItem.findUnique({
+      where: { id: existing.enquiryLineId },
+      select: RFQ_LINE_FIELD_SELECT,
+    });
+    if (!line) throw AppError.badRequest("That enquiry line no longer exists");
+    Object.assign(
+      data,
+      mergeLineFieldSelection(line as Record<string, unknown>, input, includedLineFields),
+    );
+  }
 
   const row = await prisma.rfq.update({
     where: { id: rfqId },
@@ -615,6 +654,8 @@ export async function listRfqs(rawQuery: unknown, actor: Actor) {
   assertInternal(actor);
   const query: ListRfqsQuery = listRfqsQuerySchema.parse(rawQuery ?? {});
 
+  // Counts come from quote threads, not from the old recipient response flags:
+  // a vendor quoting two cranes is still one responding vendor.
   const rows = await prisma.rfq.findMany({
     where: {
       ...(query.status ? { status: query.status } : {}),
@@ -627,43 +668,99 @@ export async function listRfqs(rawQuery: unknown, actor: Actor) {
             ],
           }
         : {}),
-      ...(query.awaitingResponse
-        ? { recipients: { some: { responseStatus: ResponseStatus.PENDING } } }
-        : {}),
     },
     select: {
       ...RFQ_SELECT,
-      _count: { select: { recipients: true, quotations: true } },
+      _count: { select: { recipients: true, threads: true, quotations: true } },
       recipients: {
+        select: { id: true, vendorId: true, vendor: { select: { name: true } } },
+      },
+      threads: {
         select: {
-          id: true,
-          responseStatus: true,
+          vendorId: true,
+          status: true,
           vendor: { select: { name: true } },
+          // All offers, not just the latest: a quote awaiting SML is only a
+          // counter-offer when SML has countered that thread at least once.
+          quotations: {
+            select: { offeredBy: true, isLatest: true },
+          },
         },
       },
     },
-    orderBy: [{ status: "asc" }, { submissionDeadline: "asc" }],
+    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
   });
 
   return rows.map((row) => {
-    const recipients = row.recipients as unknown as Array<{
-      id: string;
-      responseStatus: string;
-      vendor: { name: string };
-    }>;
+    // The one status shown beside a vendor is the one that most needs reading:
+    // an accepted counter beats an ordinary SML turn, which beats everything
+    // else the vendor's other cranes may be doing.
+    const statusPriority = (status: ThreadStatus): number => {
+      if (status === ThreadStatus.VENDOR_ACCEPTED) return 4;
+      if (status === ThreadStatus.WAITING_FOR_SML) return 3;
+      if (status === ThreadStatus.WAITING_FOR_VENDOR) return 2;
+      if (status === ThreadStatus.AWARDED) return 1;
+      return 0;
+    };
+    const vendorStatus = new Map<string, ThreadStatus>();
+    for (const thread of row.threads) {
+      const current = vendorStatus.get(thread.vendorId);
+      if (!current || statusPriority(thread.status) > statusPriority(current)) {
+        vendorStatus.set(thread.vendorId, thread.status);
+      }
+    }
+    const quotedVendors = new Set(
+      row.threads
+        .filter((thread) =>
+          thread.quotations.some((offer) => offer.offeredBy === OfferParty.VENDOR),
+        )
+        .map((thread) => thread.vendorId),
+    );
+    const awaitingVendorThreads = row.threads.filter(
+      (thread) => thread.status === ThreadStatus.WAITING_FOR_VENDOR,
+    );
+    const awaitingSmlThreads = row.threads.filter(
+      (thread) =>
+        thread.status === ThreadStatus.WAITING_FOR_SML ||
+        thread.status === ThreadStatus.VENDOR_ACCEPTED,
+    );
+    // Two different reasons a vendor owes a move: they have not quoted at all,
+    // or SML has countered and the vendor has not answered yet.
+    const awaitingVendorFirstQuoteCount = awaitingVendorThreads.filter((thread) => {
+      const latest = thread.quotations.find((offer) => offer.isLatest);
+      return latest?.offeredBy !== OfferParty.SML;
+    }).length;
+    // Three different reasons a quote sits with SML: the vendor's own quote,
+    // the vendor's answer to an SML counter, or a counter the vendor accepted
+    // and SML still has to award.
+    const awaitingSmlAcceptedCount = awaitingSmlThreads.filter(
+      (thread) => thread.status === ThreadStatus.VENDOR_ACCEPTED,
+    ).length;
+    const awaitingSmlCounterCount = awaitingSmlThreads.filter(
+      (thread) =>
+        thread.status === ThreadStatus.WAITING_FOR_SML &&
+        thread.quotations.some((offer) => offer.offeredBy === OfferParty.SML),
+    ).length;
+
     return {
       ...toRfqView(row),
-      recipientCount: recipients.length,
-      quotedCount: recipients.filter(
-        (r) => r.responseStatus === ResponseStatus.QUOTED,
-      ).length,
-      pendingCount: recipients.filter(
-        (r) => r.responseStatus === ResponseStatus.PENDING,
-      ).length,
-      recipients: recipients.map((r) => ({
-        recipientId: r.id,
-        vendorName: r.vendor.name,
-        responseStatus: r.responseStatus,
+      recipientCount: row.recipients.length,
+      threadCount: row._count.threads,
+      quotationCount: row._count.quotations,
+      quotedCount: quotedVendors.size,
+      pendingCount: awaitingVendorThreads.length,
+      awaitingVendorFirstQuoteCount,
+      awaitingVendorCounterCount: awaitingVendorThreads.length - awaitingVendorFirstQuoteCount,
+      awaitingSmlCount: awaitingSmlThreads.length,
+      awaitingSmlFirstQuoteCount:
+        awaitingSmlThreads.length - awaitingSmlCounterCount - awaitingSmlAcceptedCount,
+      awaitingSmlCounterCount,
+      awaitingSmlAcceptedCount,
+      recipients: row.recipients.map((recipient) => ({
+        recipientId: recipient.id,
+        vendorId: recipient.vendorId,
+        vendorName: recipient.vendor.name,
+        threadStatus: vendorStatus.get(recipient.vendorId) ?? null,
       })),
     };
   });
@@ -682,9 +779,7 @@ async function loadRfq(rfqId: string): Promise<RfqRow> {
       siteLocation: true,
       siteStateCode: true,
       requiredStartDate: true,
-      submissionDeadline: true,
       status: true,
-      rollupStatus: true,
       siteState: { select: { name: true } },
     },
   });
@@ -692,7 +787,7 @@ async function loadRfq(rfqId: string): Promise<RfqRow> {
   return row as unknown as RfqRow;
 }
 
-/** Full detail for the tracking screen: recipients and their response state. */
+/** Full detail for the tracking screen: recipients and their quote threads. */
 export async function getRfqDetail(rfqId: string, actor: Actor) {
   assertInternal(actor);
 
@@ -707,10 +802,6 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
           emails: true,
           whatsappPhones: true,
           firstViewedAt: true,
-          responseStatus: true,
-          respondedAt: true,
-          reminderCount: true,
-          lastReminderAt: true,
           candidateSnapshot: true,
           vendor: { select: { name: true, onboardingStatus: true } },
         },
@@ -723,29 +814,55 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
   });
   if (!rfq) throw AppError.notFound("That RFQ does not exist");
 
-  const recipients = (rfq.recipients ?? []) as unknown as Array<
-    Record<string, unknown>
-  >;
+  const threads = await prisma.quoteThread.findMany({
+    where: { rfqId },
+    select: {
+      id: true,
+      vendorId: true,
+      craneId: true,
+      status: true,
+      closedReason: true,
+      version: true,
+      updatedAt: true,
+      vendor: { select: { name: true } },
+      crane: {
+        select: {
+          typeOfCraneCode: true,
+          capacityT: true,
+          currentLocation: true,
+        },
+      },
+      _count: { select: { quotations: true } },
+    },
+    orderBy: [{ vendor: { name: "asc" } }, { createdAt: "asc" }],
+  });
 
   return {
     ...toRfqView(rfq),
-    recipients: recipients.map((r) => ({
-      recipientId: r.id,
-      vendorId: r.vendorId,
-      vendorName: (r.vendor as { name: string }).name,
-      vendorOnboardingStatus: (r.vendor as { onboardingStatus: string })
-        .onboardingStatus,
-      emails: r.emails,
-      whatsappPhones: r.whatsappPhones,
-      firstViewedAt: r.firstViewedAt,
-      responseStatus: r.responseStatus,
-      respondedAt: r.respondedAt,
-      reminderCount: r.reminderCount,
-      lastReminderAt: r.lastReminderAt,
-      candidateSnapshot: r.candidateSnapshot,
+    recipients: rfq.recipients.map((recipient) => ({
+      recipientId: recipient.id,
+      vendorId: recipient.vendorId,
+      vendorName: recipient.vendor.name,
+      vendorOnboardingStatus: recipient.vendor.onboardingStatus,
+      emails: recipient.emails,
+      whatsappPhones: recipient.whatsappPhones,
+      firstViewedAt: recipient.firstViewedAt,
+      candidateSnapshot: recipient.candidateSnapshot,
+      taggedCraneIds: taggedCraneIdsOf(recipient.candidateSnapshot),
     })),
-    attachments: rfq.attachments ?? [],
-    /** Brief 7.9's received-quotations table. Empty until M5 writes quotations. */
+    threads: threads.map((thread) => ({
+      threadId: thread.id,
+      vendorId: thread.vendorId,
+      vendorName: thread.vendor.name,
+      craneId: thread.craneId,
+      craneLabel: `${thread.crane.typeOfCraneCode} · ${Number(thread.crane.capacityT)} t · ${thread.crane.currentLocation}`,
+      status: thread.status,
+      closedReason: thread.closedReason,
+      version: thread.version,
+      offerCount: thread._count.quotations,
+      lastActivityAt: thread.updatedAt,
+    })),
+    attachments: rfq.attachments,
     quotations: await listQuotationsForRfq(rfqId),
   };
 }
@@ -762,10 +879,15 @@ async function listQuotationsForRfq(rfqId: string) {
     where: { rfqId },
     select: {
       id: true,
+      threadId: true,
       vendorId: true,
       version: true,
       isLatest: true,
       craneId: true,
+      offeredBy: true,
+      message: true,
+      onBehalfOfVendor: true,
+      channel: true,
       rentalRate: true,
       rateBasis: true,
       mobilisationCharges: true,
@@ -800,11 +922,16 @@ async function listQuotationsForRfq(rfqId: string) {
 
   return rows.map((r) => ({
     quotationId: r.id,
+    threadId: r.threadId,
     vendorId: r.vendorId,
     vendorName: r.vendor.name,
     version: r.version,
     isLatest: r.isLatest,
     craneId: r.craneId,
+    offeredBy: r.offeredBy,
+    message: r.message,
+    onBehalfOfVendor: r.onBehalfOfVendor,
+    channel: r.channel,
     craneDescription: `${r.crane.typeOfCrane.name} ${r.crane.capacityT}t ${r.crane.make} ${r.crane.model}`,
     rentalRate: num(r.rentalRate) ?? 0,
     rateBasis: r.rateBasis,
@@ -1007,12 +1134,6 @@ function formatDate(date: Date): string {
   return `${String(date.getDate()).padStart(2, "0")} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-function formatDateTime(date: Date): string {
-  const hh = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  return `${formatDate(date)}, ${hh}:${mm}`;
-}
-
 /** "5 days" / "2 months" — the template's `durationText`. */
 function durationText(value: number, unit: string): string {
   const n = Number.isInteger(value) ? String(value) : String(value);
@@ -1052,12 +1173,6 @@ function invitationVars(
     siteState: String((rfq.siteState as { name: string }).name),
     craneType: String((rfq.craneTypeRef as { name: string }).name),
     capacityT: num(rfq.capacityT) ?? 0,
-    // Brief A3: the matching rule is quoted so a vendor reading "exactly"
-    // knows offering a bigger machine is not what was asked for.
-    capacityRule:
-      rfq.capacityRule === "EXACT"
-        ? `exactly ${num(rfq.capacityT) ?? 0} t`
-        : `at least ${num(rfq.capacityT) ?? 0} t`,
     capacityNote: orDash(rfq.capacityNote),
     applicationDescription: orDash(rfq.applicationDescription),
     loadDescription: orDash(rfq.loadDescription),
@@ -1096,7 +1211,6 @@ function invitationVars(
     ehsHrRequirements: orDash(rfq.ehsHrRequirements),
     insuranceTerms: orDash(rfq.insuranceTerms),
     extensionClause: orDash(rfq.extensionClause),
-    submissionDeadline: formatDateTime(rfq.submissionDeadline as Date),
     smlContactName: orDash(rfq.smlContactName),
     smlContactMobile: orDash(rfq.smlContactMobile),
     smlContactEmail: orDash(rfq.smlContactEmail),
@@ -1108,8 +1222,8 @@ function invitationVars(
  * Send an RFQ by email (brief 6.7 dispatch).
  *
  * Every recipient is attempted even if an earlier one fails. The RFQ moves to
- * Awaiting Quotes regardless: it was dispatched. Per-message outcomes stay in
- * EmailLog; nothing about delivery is stored on the recipient row.
+ * Open regardless: it was dispatched. Per-message outcomes stay in EmailLog;
+ * nothing about delivery is stored on the recipient row.
  */
 export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
   assertInternal(actor);
@@ -1118,11 +1232,6 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
 
   if (rfq.status === RfqStatus.CANCELLED) {
     throw AppError.conflict("This RFQ was cancelled and cannot be sent");
-  }
-  if (rfq.submissionDeadline.getTime() <= Date.now()) {
-    throw AppError.conflict(
-      "The submission deadline has passed, so this RFQ can no longer be sent",
-    );
   }
 
   const channels = input.channels as MessageChannel[];
@@ -1135,24 +1244,6 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
   const recipients = await resolveRecipients(input.vendorIds, channels);
   const full = await loadRfqForMail(rfqId);
 
-  // The snapshot is what the sales user saw, filtered to each vendor's own cranes.
-  const picker = await candidatesForRfq({
-    id: rfq.id,
-    craneType: full.craneType,
-    capacityT: full.capacityT,
-    capacityRule: full.capacityRule,
-    requiredStartDate: full.requiredStartDate,
-    durationValue: full.durationValue,
-    durationUnit: full.durationUnit,
-    startDateTbc: full.startDateTbc,
-    workingDaysPerMonth: full.workingDaysPerMonth,
-    siteLocation: full.siteLocation,
-    siteStateCode: full.siteStateCode,
-    siteLatitude: full.siteLatitude,
-    siteLongitude: full.siteLongitude,
-    site: full.siteState,
-  });
-
   const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
   const vars = invitationVars(full, rfqId, portalBase);
   // What the sales user chose, per vendor, kept for the RFQ's audit trail.
@@ -1164,11 +1255,6 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
   let sent = 0;
 
   for (const recipient of recipients) {
-    const offered = [
-      ...picker.located.flatMap((g) => g.cranes),
-      ...picker.unverified,
-    ].filter((c) => c.vendorId === recipient.vendorId);
-
     let reached = true;
     if (channels.includes(MessageChannel.EMAIL)) {
       for (const address of recipient.emails) {
@@ -1196,7 +1282,6 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
           vendorName: recipient.vendorName,
           rfqNumber: full.rfqNumber,
           siteLocation: full.siteLocation,
-          submissionDeadline: String(vars.submissionDeadline),
           portalUrl: String(vars.rfqUrl),
         });
         if (!attempt.sent) reached = false;
@@ -1219,13 +1304,20 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
           .then((rows: Array<{ id: string }>) => rows.map((row) => row.id))
       : [];
 
-    const snapshot = {
-      capturedAt: new Date().toISOString(),
+    // The snapshot is the thread seed: one entry per crane this vendor has been
+    // asked to quote. Sending again with more cranes adds to that list; it never
+    // drops an earlier tag. `taggedCraneIds` below is only this dispatch, for the
+    // audit trail.
+    const previous = await prisma.rfqVendorRecipient.findUnique({
+      where: { rfqId_vendorId: { rfqId, vendorId: recipient.vendorId } },
+      select: { candidateSnapshot: true },
+    });
+    const mergedCraneIds = mergeTaggedCraneIds(
+      previous?.candidateSnapshot,
       taggedCraneIds,
-      siteDistanceMethod: picker.site.locationUnverified
-        ? null
-        : (picker.located[0]?.distanceMethod ?? null),
-      cranes: offered,
+    );
+    const snapshot = {
+      cranes: mergedCraneIds.map((craneId) => ({ craneId })),
     };
 
     await prisma.rfqVendorRecipient.upsert({
@@ -1256,21 +1348,16 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
   await prisma.rfq.update({
     where: { id: rfqId },
     data: {
-      // A re-send after the first quote must not hide the price SML already
-      // has; only a draft becomes Awaiting Quotes for the first time.
+      // A re-send after an award must not reopen a settled RFQ. An open RFQ
+      // stays open; thread statuses carry whose turn it is.
       status:
-        rfq.status === RfqStatus.QUOTES_RECEIVED
-          ? RfqStatus.QUOTES_RECEIVED
-          : RfqStatus.AWAITING_QUOTES,
+        rfq.status === RfqStatus.AWARDED ? RfqStatus.AWARDED : RfqStatus.OPEN,
       sentAt: new Date(),
       channels,
-      // Brief 6.7's roll-up, kept as an extension point for the later line-item
-      // status trail. A re-send must not roll a Quotes-Received RFQ backwards.
-      rollupStatus:
-        (rfq.rollupStatus as RfqRollupStatus | null) ??
-        RfqRollupStatus.AWAITING_QUOTES,
     },
   });
+
+  await ensureThreadsForRfq(rfqId);
 
   await recordAudit({
     entity: "rfq",
@@ -1307,7 +1394,6 @@ export async function getCandidates(
       id: true,
       craneType: true,
       capacityT: true,
-      capacityRule: true,
       requiredStartDate: true,
       durationValue: true,
       durationUnit: true,
@@ -1321,104 +1407,62 @@ export async function getCandidates(
     },
   });
   if (!rfq) throw AppError.notFound("That RFQ does not exist");
-  return candidatesForRfq({ ...rfq, site: rfq.siteState }, { mode: query.mode });
+  // The Vendors tab asks the same recommendation question as Find cranes:
+  // exact type, capacity within the shared 50 t band, and free for the whole
+  // hire window. Nearest/Farthest only reorder this set in the browser.
+  return candidatesForRfq(
+    { ...rfq, site: rfq.siteState },
+    { mode: query.mode, availableOnly: true },
+  );
 }
 
-// --- deadline actions ----------------------------------------------------
-
-/** Extending the deadline (brief 6.7), with the notification section 8 requires. */
-export async function extendDeadline(
+/**
+ * Cancelling (brief 6.7). The reason is required and stored. Only the RFQ and
+ * its quote threads end here — the linked enquiry line keeps its own status, so
+ * cancelling a line and cancelling an RFQ stay independent actions.
+ */
+/**
+ * The one RFQ cancellation write. Both the single-RFQ action and a bulk enquiry
+ * loss call this, so status, thread closure, notices and audit cannot drift.
+ */
+export async function cancelRfqRecord(
   rfqId: string,
-  raw: unknown,
+  reason: string,
   actor: Actor,
-) {
-  assertInternal(actor);
-  const input: ExtendDeadlineInput = extendDeadlineSchema.parse(raw);
-  const rfq = await loadRfq(rfqId);
-
-  if (rfq.status === RfqStatus.CANCELLED) {
-    throw AppError.conflict(
-      "This RFQ was cancelled and its deadline cannot be changed",
-    );
-  }
-  if (input.submissionDeadline.getTime() <= rfq.submissionDeadline.getTime()) {
-    throw AppError.badRequest(
-      "A new deadline must be later than the current one. To bring a deadline forward, cancel the RFQ.",
-    );
-  }
-
-  const previous = rfq.submissionDeadline;
+): Promise<{ status: RfqStatus; notified: number }> {
   await prisma.rfq.update({
     where: { id: rfqId },
-    data: { submissionDeadline: input.submissionDeadline },
+    data: {
+      status: RfqStatus.CANCELLED,
+      cancelledAt: new Date(),
+      cancelReason: reason,
+    },
   });
 
-  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
-  const pending = await prisma.rfqVendorRecipient.findMany({
-    where: { rfqId, responseStatus: ResponseStatus.PENDING },
-    select: { id: true, emails: true },
-  });
-
-  // C1: extending revives recipients who ran out of time without ever
-  // responding. Expired means the sweep moved them there from Pending, so it
-  // only ever holds vendors who never quoted — a vendor who did respond is
-  // Quoted (or held a Quoted state) and is untouched. The window is open again,
-  // so `lastReminderAt` is cleared to let the reminder job fire against the new
-  // deadline rather than staying dampened by a stamp from the old one.
-  const revived = await prisma.rfqVendorRecipient.findMany({
-    where: { rfqId, responseStatus: ResponseStatus.EXPIRED },
-    select: { id: true, emails: true },
-  });
-  if (revived.length > 0) {
-    await prisma.rfqVendorRecipient.updateMany({
-      where: { id: { in: revived.map((r) => r.id) } },
-      data: { responseStatus: ResponseStatus.PENDING, lastReminderAt: null },
-    });
-  }
-
-  for (const recipient of [...pending, ...revived]) {
-    for (const address of recipient.emails) {
-      await sendTemplate({
-        to: address,
-        template: "rfq_deadline_changed",
-        entity: "rfq",
-        entityId: rfqId,
-        vars: {
-          rfqNumber: rfq.rfqNumber,
-          // The template's subject and body both interpolate {{changeKind}}, and
-          // the reason is injected as a pre-escaped block rather than as text, so
-          // a vendor's free-text reason cannot inject markup into the mail.
-          changeKind: "extended",
-          submissionDeadline: input.submissionDeadline.toISOString(),
-          reasonBlock: optionalBlock(input.reason),
-          rfqUrl: `${portalBase}/app/rfqs/${rfqId}`,
-        },
-      }).catch((err) =>
-        console.error("[rfq] deadline-change mail failed", err),
-      );
-    }
+  // Closing the quote threads both records why each one ended and gives us the
+  // exact set of vendors who should hear about the cancellation.
+  let openThreads: Awaited<ReturnType<typeof closeOpenThreadsForRfq>> = [];
+  try {
+    openThreads = await closeOpenThreadsForRfq(rfqId);
+    await notifyThreadsClosed(openThreads, reason);
+  } catch (error) {
+    console.error("[rfq] quote thread cancellation failed", error);
   }
 
   await recordAudit({
     entity: "rfq",
     entityId: rfqId,
-    action: "extend_deadline",
-    oldValue: { submissionDeadline: previous.toISOString() },
-    newValue: {
-      submissionDeadline: input.submissionDeadline.toISOString(),
-      reason: input.reason,
-    },
+    action: "cancel",
+    newValue: { reason },
     actor: auditActor(actor),
   });
 
   return {
-    submissionDeadline: input.submissionDeadline.toISOString(),
-    notified: pending.length + revived.length,
-    revived: revived.length,
+    status: RfqStatus.CANCELLED,
+    notified: new Set(openThreads.map((thread) => thread.vendorId)).size,
   };
 }
 
-/** Cancelling (brief 6.7). The reason is required and stored. */
 export async function cancelRfq(rfqId: string, raw: unknown, actor: Actor) {
   assertInternal(actor);
   const input: CancelRfqInput = cancelRfqSchema.parse(raw);
@@ -1428,285 +1472,7 @@ export async function cancelRfq(rfqId: string, raw: unknown, actor: Actor) {
     throw AppError.conflict("This RFQ is already cancelled");
   }
 
-  await prisma.rfq.update({
-    where: { id: rfqId },
-    data: {
-      status: RfqStatus.CANCELLED,
-      cancelledAt: new Date(),
-      cancelReason: input.reason,
-    },
-  });
-
-  // Counter-quotes: cancelling the RFQ ends every open negotiation on it.
-  try {
-    await cancelAllNegotiations(rfqId, "RFQ cancelled");
-  } catch (error) {
-    console.error("[rfq] negotiation cancellation failed", error);
-  }
-
-  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
-  const recipients = await prisma.rfqVendorRecipient.findMany({
-    where: {
-      rfqId,
-      responseStatus: { in: [ResponseStatus.PENDING, ResponseStatus.QUOTED] },
-    },
-    select: { emails: true },
-  });
-
-  for (const recipient of recipients) {
-    for (const address of recipient.emails) {
-      await sendTemplate({
-        to: address,
-        template: "rfq_deadline_changed",
-        entity: "rfq",
-        entityId: rfqId,
-        vars: {
-          rfqNumber: rfq.rfqNumber,
-          // Same template as an extension, so the subject line and body read
-          // "cancelled" rather than "deadline changed". Both placeholders are
-          // required: `render` leaves an unknown {{name}} untouched rather than
-          // blanking it, so omitting them would email the vendor the literal
-          // text "{{changeKind}}".
-          changeKind: "cancelled",
-          submissionDeadline: rfq.submissionDeadline.toISOString(),
-          reasonBlock: optionalBlock(input.reason),
-          rfqUrl: `${portalBase}/app/rfqs/${rfqId}`,
-        },
-      }).catch((err) => console.error("[rfq] cancellation mail failed", err));
-    }
-  }
-
-  await recordAudit({
-    entity: "rfq",
-    entityId: rfqId,
-    action: "cancel",
-    newValue: { reason: input.reason },
-    actor: auditActor(actor),
-  });
-
-  return { status: RfqStatus.CANCELLED, notified: recipients.length };
-}
-
-/**
- * A manual reminder (brief 6.7).
- *
- * Only Pending recipients: reminding someone who has already quoted is noise,
- * and it would inflate a `reminderCount` that is meant to show chase pressure.
- */
-export async function remindRfq(rfqId: string, raw: unknown, actor: Actor) {
-  assertInternal(actor);
-  const input: RemindRfqInput = remindRfqSchema.parse(raw);
-  const rfq = await loadRfq(rfqId);
-
-  if (rfq.status === RfqStatus.CANCELLED) {
-    throw AppError.conflict(
-      "This RFQ was cancelled, so there is nothing to remind about",
-    );
-  }
-
-  const recipients = await prisma.rfqVendorRecipient.findMany({
-    where: {
-      rfqId,
-      responseStatus: ResponseStatus.PENDING,
-      ...(input.recipientIds?.length ? { id: { in: input.recipientIds } } : {}),
-    },
-    select: { id: true, vendorId: true, emails: true, reminderCount: true },
-  });
-
-  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
-  // Resolved once, not per recipient: the state cannot change mid-loop, and the
-  // reminder mail needs the name rather than the code the RFQ row carries.
-  const siteStateName = await stateNameOf(rfq.siteStateCode);
-  let sent = 0;
-
-  for (const recipient of recipients) {
-    for (const address of recipient.emails) {
-      const result = await sendTemplate({
-        to: address,
-        template: "rfq_reminder",
-        entity: "rfq",
-        entityId: rfqId,
-        vars: {
-          rfqNumber: rfq.rfqNumber,
-          submissionDeadline: rfq.submissionDeadline.toISOString(),
-          siteLocation: rfq.siteLocation,
-          siteState: siteStateName,
-          rfqUrl: `${portalBase}/app/rfqs/${rfqId}`,
-        },
-      });
-      if (result.sent) sent += 1;
-    }
-    await prisma.rfqVendorRecipient.update({
-      where: { id: recipient.id },
-      data: { reminderCount: { increment: 1 }, lastReminderAt: new Date() },
-    });
-  }
-
-  await recordAudit({
-    entity: "rfq",
-    entityId: rfqId,
-    action: "remind",
-    newValue: {
-      recipients: recipients.length,
-      sent,
-      vendorIds: recipients.map((recipient) => recipient.vendorId),
-    },
-    actor: auditActor(actor),
-  });
-
-  return { reminded: recipients.length, sent };
-}
-
-/**
- * Expire recipients still Pending past the deadline (brief 6.7).
- *
- * Exposed as a callable function rather than wired to a timer: the scheduled
- * sweep is M7, and M4's acceptance is that the rule exists and can be run.
- *
- * The sweep only ever moves Pending forward. Revival is the other direction and
- * lives in `extendDeadline` (C1): a recipient the sweep expired — necessarily
- * one who never responded — is returned to Pending when SML gives the RFQ a
- * later deadline, so the vendor gets another working window instead of being
- * dead lettered over a deadline sales has since moved.
- */
-export async function expireOverdueRecipients(
-  now: Date = new Date(),
-): Promise<number> {
-  const overdue = await prisma.rfq.findMany({
-    where: {
-      submissionDeadline: { lt: now },
-      status: {
-        in: [RfqStatus.AWAITING_QUOTES, RfqStatus.QUOTES_RECEIVED, RfqStatus.DRAFT],
-      },
-      recipients: { some: { responseStatus: ResponseStatus.PENDING } },
-    },
-    select: { id: true },
-  });
-
-  const result = await prisma.rfqVendorRecipient.updateMany({
-    where: {
-      rfqId: { in: overdue.map((r) => r.id) },
-      responseStatus: ResponseStatus.PENDING,
-    },
-    data: { responseStatus: ResponseStatus.EXPIRED },
-  });
-
-  return result.count;
-}
-
-/** Manual trigger for the sweep, for the internal screens and for tests. */
-export async function runExpirySweep(actor: Actor) {
-  assertInternal(actor);
-  const expired = await expireOverdueRecipients();
-  await recordAudit({
-    entity: "rfq",
-    entityId: "sweep",
-    action: "expire_pending",
-    newValue: { expired },
-    actor: auditActor(actor),
-  });
-  return { expired };
-}
-
-/**
- * Automatic pre-deadline reminders (brief 6.7 as revised by C2).
- *
- * Pending recipients are reminded once the deadline is inside a per-RFQ lead
- * window: the smaller of the configured `RFQ_REMINDER_LEAD_HOURS` (default 24)
- * and half the RFQ's response window (send → deadline). Half the window is the
- * ceiling because an RFQ sent a couple of hours before its deadline must not be
- * chased the moment it goes out — the reminder belongs in the last half of the
- * time the vendor actually has. A window shorter than
- * `RFQ_REMINDER_MIN_WINDOW_HOURS` (default 4) is never chased at all: there is
- * no room to act on a nudge, only a deadline to meet.
- *
- * A manual reminder sent to the same recipient counts as the chase: re-sending
- * within a day of any reminder would be duplication, so the sweep skips anyone
- * whose `lastReminderAt` is inside the last 24 hours.
- *
- * Only live RFQs are chased: a draft was never dispatched, a cancelled one says
- * so already, and a closed one has an outcome. Losses on send are swallowed and
- * logged — the deadline is what it is, and the sweep's job is to try.
- */
-export async function runAutomaticRfqReminders(
-  now: Date = new Date(),
-): Promise<{ reminded: number; sent: number }> {
-  const settings = await getSettings();
-  const leadMs = settings.rfqReminderLeadHours * 3_600_000;
-  const minWindowMs = settings.rfqReminderMinWindowHours * 3_600_000;
-  // The per-RFQ window is at most the lead, so this is a safe upper bound; the
-  // half-window cases are trimmed below.
-  const horizon = new Date(now.getTime() + leadMs);
-  const freshReminderMs = 24 * 3_600_000;
-
-  const candidates = await prisma.rfqVendorRecipient.findMany({
-    where: {
-      responseStatus: ResponseStatus.PENDING,
-      rfq: {
-        status: { in: [RfqStatus.AWAITING_QUOTES, RfqStatus.QUOTES_RECEIVED] },
-        submissionDeadline: { gt: now, lte: horizon },
-      },
-      OR: [
-        { lastReminderAt: null },
-        { lastReminderAt: { lt: new Date(now.getTime() - freshReminderMs) } },
-      ],
-    },
-    select: {
-      id: true,
-      emails: true,
-      rfq: {
-        select: {
-          id: true,
-          rfqNumber: true,
-          submissionDeadline: true,
-          sentAt: true,
-          createdAt: true,
-          siteLocation: true,
-          siteState: { select: { name: true } },
-        },
-      },
-    },
-  });
-
-  const due = candidates.filter((candidate) => {
-    const sentAt = candidate.rfq.sentAt ?? candidate.rfq.createdAt;
-    const windowMs = candidate.rfq.submissionDeadline.getTime() - sentAt.getTime();
-    if (windowMs < minWindowMs) return false;
-    const reminderLeadMs = Math.min(leadMs, windowMs / 2);
-    return now.getTime() >= candidate.rfq.submissionDeadline.getTime() - reminderLeadMs;
-  });
-
-  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
-  let sent = 0;
-
-  for (const candidate of due) {
-    for (const address of candidate.emails) {
-      const result = await sendTemplate({
-        to: address,
-        template: "rfq_reminder",
-        entity: "rfq",
-        entityId: candidate.rfq.id,
-        vars: {
-          rfqNumber: candidate.rfq.rfqNumber,
-          submissionDeadline: candidate.rfq.submissionDeadline.toISOString(),
-          siteLocation: candidate.rfq.siteLocation,
-          siteState: candidate.rfq.siteState?.name ?? "",
-          rfqUrl: `${portalBase}/app/rfqs/${candidate.rfq.id}`,
-        },
-      }).catch((err) => {
-        console.error("[rfq] automatic reminder failed", err);
-        return null;
-      });
-      if (result?.sent) sent += 1;
-    }
-
-    await prisma.rfqVendorRecipient.update({
-      where: { id: candidate.id },
-      data: { reminderCount: { increment: 1 }, lastReminderAt: now },
-    });
-  }
-
-  return { reminded: due.length, sent };
+  return cancelRfqRecord(rfqId, input.reason, actor);
 }
 
 export type { CandidateCrane };
@@ -1715,9 +1481,9 @@ export type { CandidateCrane };
 
 /**
  * Everything that has happened to one RFQ, newest first: the RFQ's own events
- * (created, edited, sent, reminded, extended, cancelled, viewed) and
- * its quotations' (submitted, revised, awarded). Vendors are named here so the
- * screen never has to show a bare id.
+ * (created, edited, sent, cancelled, viewed), its quotations' (submitted,
+ * revised, awarded) and its quote threads' offers and state changes. Vendors
+ * are named here so the screen never has to show a bare id.
  */
 export async function getRfqAudit(rfqId: string, actor: Actor) {
   assertInternal(actor);
@@ -1730,9 +1496,9 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
     select: { id: true, vendorId: true, version: true },
   });
   const quotationById = new Map(quotations.map((quotation) => [quotation.id, quotation]));
-  // Counter-quotes: negotiation events are keyed by thread id, so include every
-  // thread on this RFQ in the audit read.
-  const negotiations = await prisma.quotationNegotiation.findMany({
+  // Offer and thread events are keyed by thread id, so include every thread on
+  // this RFQ in the audit read.
+  const threads = await prisma.quoteThread.findMany({
     where: { rfqId },
     select: { id: true },
   });
@@ -1744,8 +1510,8 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
         ...(quotations.length > 0
           ? [{ entity: "quotation", entityId: { in: quotations.map((quotation) => quotation.id) } }]
           : []),
-        ...(negotiations.length > 0
-          ? [{ entity: "negotiation", entityId: { in: negotiations.map((thread) => thread.id) } }]
+        ...(threads.length > 0
+          ? [{ entity: "quote_thread", entityId: { in: threads.map((thread) => thread.id) } }]
           : []),
       ],
     },

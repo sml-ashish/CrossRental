@@ -1,8 +1,12 @@
 import { prisma } from "../lib/database";
-import { BUSY_STATUSES } from "../validation/craneFields";
+import {
+  AVAILABLE_LIKE_STATUSES,
+  BROWSE_AVAILABILITY_VALUES,
+  BUSY_STATUSES,
+} from "../lib/craneStatus";
 import { AppError } from "../middleware/errorHandler";
 import { getGeoProvider, straightLineKm, tryGeocode, type GeoPoint } from "../lib/geo";
-import { distancesTo, type Distance } from "./distance.service";
+import { distancesFrom, type Distance } from "./distance.service";
 import { getSettings } from "../utils/settings";
 import {
   CraneApprovalStatus,
@@ -32,7 +36,7 @@ import { STATE_CENTRES } from "../lib/referenceData";
  * Eligibility mirrors the candidate picker where it matters — an approved,
  * unsuspended vendor and an approved crane — but it is deliberately looser
  * about availability, because discovery is a browse tool: the user chooses
- * whether to include engaged or under-maintenance cranes, and the status is
+ * whether to include reserved or under-maintenance cranes, and the status is
  * shown on every row. Distance is produced only when the user supplies a site
  * pin or address, which the configured provider (Google, stub or disabled)
  * measures like everywhere else.
@@ -278,7 +282,6 @@ type DiscoveryRow = {
 function discoveryWhere(query: DiscoveryQuery, opts: { skipLocationText?: boolean } = {}): Prisma.CraneWhereInput {
   const availability =
     query.availability && query.availability !== "ALL" ? query.availability : null;
-  const capacityRule = query.capacityRule ?? "AT_LEAST";
   const capacity = query.capacityT;
 
   // A hire window is stricter than a status browse: the crane has to be free at
@@ -297,15 +300,18 @@ function discoveryWhere(query: DiscoveryQuery, opts: { skipLocationText?: boolea
     ...(query.includeInactive ? {} : { isActive: true }),
     approvalStatus: CraneApprovalStatus.APPROVED,
     ...(query.craneType ? { typeOfCraneCode: query.craneType } : {}),
-    ...(capacity !== undefined
-      ? { capacityT: capacityRule === "EXACT" ? { equals: capacity } : { gte: capacity } }
-      : {}),
+    ...(capacity !== undefined ? { capacityT: { gte: capacity } } : {}),
     ...(query.region ? { stateCode: query.region } : {}),
-    // "Engaged" on the browse filter means working, which includes Deployed.
+    // "Available" on the browse filter also carries the informational movement
+    // states; only RESERVED is a working commitment.
     ...(availability
       ? {
           currentStatus:
-            availability === CraneStatus.ENGAGED ? { in: [...BUSY_STATUSES] } : availability,
+            availability === CraneStatus.AVAILABLE
+              ? { in: [...AVAILABLE_LIKE_STATUSES] }
+              : availability === CraneStatus.RESERVED
+                ? { in: [...BUSY_STATUSES] }
+                : availability,
         }
       : {}),
     ...(window
@@ -313,7 +319,9 @@ function discoveryWhere(query: DiscoveryQuery, opts: { skipLocationText?: boolea
           AND: [
             {
               OR: [
-                { currentStatus: CraneStatus.AVAILABLE },
+                {
+                  currentStatus: { in: [...AVAILABLE_LIKE_STATUSES] },
+                },
                 {
                   currentStatus: { in: [...BUSY_STATUSES] },
                   availableFrom: { lte: window.from },
@@ -456,7 +464,7 @@ export async function searchCranes(
 
   const measured = new Map<string, Distance | null>();
   if (sitePoint) {
-    const results = await distancesTo(
+    const results = await distancesFrom(
       sitePoint,
       located.map((r) => ({
         lat: num(r.latitude) as number,
@@ -628,7 +636,7 @@ export async function discoveryFacets() {
     companySizes: sizes
       .map((row) => row.companySize)
       .filter((size): size is string => Boolean(size)),
-    availability: ["AVAILABLE", "ENGAGED", "UNDER_MAINTENANCE", "ALL"],
+    availability: [...BROWSE_AVAILABILITY_VALUES],
   };
 }
 

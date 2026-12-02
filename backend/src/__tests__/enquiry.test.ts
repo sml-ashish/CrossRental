@@ -308,7 +308,7 @@ describe("line trail and enquiry roll-up (P1)", () => {
     const detail = await call(app, "GET", `/api/enquiries/${enquiry.id}`, {
       token: ctx.salesToken,
     });
-    expect(detail.body.enquiry.overallStatus).toBe("CLOSED");
+    expect(detail.body.enquiry.overallStatus).toBe("LOST");
 
     // A second transition on a cancelled line is refused, not applied.
     const again = await call(
@@ -878,13 +878,13 @@ describe("enquiry list screen (P1 workspace)", () => {
     expect(byCity[0].project).toBe("Khavda wind farm");
   });
 
-  it("summarises the KPI buckets without double-counting and keeps Closed out of Active", async () => {
+  it("summarises the KPI buckets without double-counting and keeps Lost out of Active", async () => {
     const pending = await twoLineEnquiry();
-    const closed = await createEnquiry();
+    const lost = await createEnquiry();
     const cancelled = await call(
       app,
       "POST",
-      `/api/enquiries/lines/${closed.lines[0].id}/cancel`,
+      `/api/enquiries/lines/${lost.lines[0].id}/cancel`,
       { token: ctx.salesToken, body: { reason: "Customer withdrew the lift" } },
     );
     expect(cancelled.status, JSON.stringify(cancelled.body)).toBe(200);
@@ -902,10 +902,21 @@ describe("enquiry list screen (P1 workspace)", () => {
       awaitingQuotes: 0,
       quotesIn: 0,
       finalised: 0,
-      closed: 1,
+      lost: 1,
       raisedToday: 2,
     });
-    expect(summary.raisedTodayByBucket).toMatchObject({ pending: 1, closed: 1 });
+    expect(summary.raisedTodayByBucket).toMatchObject({ pending: 1, lost: 1 });
+    expect(summary.byStatus).toMatchObject({
+      RECEIVED_PENDING_SOURCING: 1,
+      PARTIALLY_QUOTED: 0,
+      PARTIALLY_FINALISED: 0,
+      FULLY_FINALISED: 0,
+      LOST: 1,
+    });
+    expect(summary.raisedTodayByStatus).toMatchObject({
+      RECEIVED_PENDING_SOURCING: 1,
+      LOST: 1,
+    });
 
     // The KPI numbers add up to the total; that is what makes them a partition
     // rather than four overlapping filters.
@@ -914,7 +925,7 @@ describe("enquiry list screen (P1 workspace)", () => {
         (summary.awaitingQuotes as number) +
         (summary.quotesIn as number) +
         (summary.finalised as number) +
-        (summary.closed as number),
+        (summary.lost as number),
     ).toBe(summary.total);
 
     expect(pending.overallStatus).toBe("RECEIVED_PENDING_SOURCING");

@@ -1,19 +1,24 @@
-import { RFQ_STATUS_LABELS, type DurationUnit, type RfqRollupStatus, type RfqStatus } from "./rfqs";
+import { RFQ_STATUS_LABELS, type DurationUnit, type RfqStatus } from "./rfqs";
 
 /**
  * The words and tones the RFQ surfaces share.
  *
- * `statusTone` and `deadlineCountdown` are re-exported from the tracking page
- * because the detail screen already imports them from there; everything here is
- * plain display logic so the page and the preview drawer cannot drift apart.
+ * `statusTone` and `statusDisplay` are re-exported from the tracking page because
+ * the detail screen already imports them from there; everything here is plain
+ * display logic so the page and the preview drawer cannot drift apart.
  */
 
-export type Tone = "neutral" | "soon" | "overdue";
+/**
+ * The one sentence explaining an RFQ cancellation. Cancelling an RFQ ends that
+ * RFQ and its threads only; the linked enquiry line is left alone.
+ */
+export const RFQ_CANCEL_NOTICE =
+  "Cancelling tells every recipient. This is recorded and cannot be undone.";
 
 /** A status is a dot and a word. Draft is deliberately neutral, never amber. */
 export function statusTone(status: RfqStatus): { dot: string; text: string } {
   switch (status) {
-    case "FINALISED":
+    case "AWARDED":
       return { dot: "bg-emerald-500", text: "text-emerald-600" };
     case "CANCELLED":
       // Muted grey-red: cancelled is an outcome, not an alarm.
@@ -28,70 +33,15 @@ export function statusTone(status: RfqStatus): { dot: string; text: string } {
 /**
  * The status column's word, shared with the status filter.
  *
- * A row's pill names the stored RFQ status, so filtering by "Awaiting quotes",
- * "Quotes received" or "Draft" always lands on rows that say the same thing.
- * Vendor reply progress is secondary detail, shown beside the pill.
+ * A row's pill names the stored RFQ status, so filtering by "Open", "Awarded"
+ * or "Draft" always lands on rows that say the same thing.
  */
-export function statusDisplay(
-  status: RfqStatus,
-  _rollup: RfqRollupStatus | null,
-): { label: string; dot: string; text: string } {
+export function statusDisplay(status: RfqStatus): { label: string; dot: string; text: string } {
   return { label: RFQ_STATUS_LABELS[status], ...statusTone(status) };
 }
 
 function plural(value: number, word: string): string {
   return `${value} ${word}${value === 1 ? "" : "s"}`;
-}
-
-/**
- * How far away a deadline is, in plain language.
- *
- * Under 48 hours the unit becomes hours, because "in 2 days" is too coarse for
- * the window in which a reminder actually changes anything.
- */
-export function deadlineRelative(
-  deadline: string,
-  now = Date.now(),
-): { label: string; tone: Tone } {
-  const target = new Date(deadline).getTime();
-  if (Number.isNaN(target)) return { label: "—", tone: "neutral" };
-
-  const ms = target - now;
-  if (ms <= 0) {
-    const hours = Math.max(1, Math.floor(-ms / 3_600_000));
-    if (hours < 24) return { label: `passed ${hours} h ago`, tone: "overdue" };
-    return { label: `passed ${plural(Math.floor(hours / 24), "day")} ago`, tone: "overdue" };
-  }
-
-  const hours = Math.ceil(ms / 3_600_000);
-  if (hours <= 48) return { label: `in ${hours} h`, tone: "soon" };
-  return { label: `in ${plural(Math.ceil(ms / 86_400_000), "day")}`, tone: "neutral" };
-}
-
-/**
- * The countdown for a live RFQ.
- *
- * A draft is not racing the deadline — it cannot be sent until the deadline is
- * changed — so it is described by its age instead of a countdown.
- */
-export function deadlineCountdown(
-  deadline: string,
-  status: RfqStatus,
-  now = Date.now(),
-): { label: string; tone: Tone } {
-  if (status === "CANCELLED") return { label: "cancelled", tone: "neutral" };
-  if (status === "FINALISED") return { label: "finalised", tone: "neutral" };
-  if (status === "DRAFT") return { label: "not sent yet", tone: "neutral" };
-  return deadlineRelative(deadline, now);
-}
-
-/** "13 Nov 2026" — a deadline is a moment, so the browser's zone is right. */
-export function formatDeadlineDate(iso: string | null): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 /** "2 Dec" — a calendar date, printed as the UTC day it names (brief 6.4). */
@@ -123,7 +73,7 @@ function startDayOffset(iso: string, now: number): number {
 }
 
 /**
- * The start line under the deadline.
+ * The start line under the RFQ status.
  *
  * A date that has already passed is said out loud: it usually means the lift is
  * wanted now and nobody has booked it, which is exactly the sort of thing a

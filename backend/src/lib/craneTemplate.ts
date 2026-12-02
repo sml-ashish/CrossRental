@@ -4,6 +4,12 @@ import {
   MAX_BULK_ROWS,
   SHEET_COLUMNS,
 } from "./craneSheet";
+import {
+  CRANE_STATUS_CHOICE_SENTENCE,
+  CRANE_STATUS_LABELS,
+  CRANE_STATUS_VALUES,
+  DEFAULT_CRANE_STATUS,
+} from "./craneStatus";
 
 /**
  * The downloadable crane upload template.
@@ -27,7 +33,7 @@ export interface TemplateInput {
   states: TemplateReference[];
 }
 
-const STATUS_LABELS = ["Available", "Engaged", "Under Maintenance"];
+const STATUS_LABELS = CRANE_STATUS_VALUES.map((status) => CRANE_STATUS_LABELS[status]);
 
 const HEADER_FILL: ExcelJS.Fill = {
   type: "pattern",
@@ -96,7 +102,7 @@ export async function buildCraneTemplate(
     fixedJibM: "",
     luffingJibM: "",
     windJibM: "",
-    currentStatus: "Available",
+    currentStatus: CRANE_STATUS_LABELS[DEFAULT_CRANE_STATUS],
     availableFrom: "",
     expectedReadyDate: "",
     googleMapsLocation: "https://maps.google.com/?q=22.3072,73.1812",
@@ -132,7 +138,7 @@ export async function buildCraneTemplate(
       formulae: [listRange("C", STATUS_LABELS.length)],
       showErrorMessage: true,
       errorTitle: "Status",
-      error: "Available, Engaged or Under Maintenance. Booked and Hired are set by the portal.",
+      error: `${CRANE_STATUS_CHOICE_SENTENCE}.`,
     };
   }
 

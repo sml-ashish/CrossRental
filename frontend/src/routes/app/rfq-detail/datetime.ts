@@ -1,49 +1,14 @@
 /**
- * One way to print an RFQ deadline on this screen.
+ * Calendar-day labels for the RFQ detail screen.
  *
- * The old header printed `20/11/2026, 05:30:00`, which leaves the reader to
- * guess the order of day and month, the meaning of the seconds and the zone.
- * Deadlines are moments in time and this business runs in one zone, so they are
- * printed in Asia/Kolkata and labelled as such; the exact instant stays in the
- * tooltip.
+ * Dates printed here are named days, not instants: they come from the brief and
+ * are read in UTC so a start date does not shift when viewed from another zone.
  */
-
-const ZONE = "Asia/Kolkata";
 
 function valid(iso: string | null): Date | null {
   if (!iso) return null;
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : date;
-}
-
-/** "Fri 20 Nov, 5:30 am" — no seconds, no ambiguous numeric month. */
-export function formatDeadline(iso: string | null): string {
-  const date = valid(iso);
-  if (!date) return "—";
-  const weekday = date.toLocaleDateString("en-GB", { timeZone: ZONE, weekday: "short" });
-  const day = date.toLocaleDateString("en-GB", { timeZone: ZONE, day: "numeric" });
-  const month = date.toLocaleDateString("en-GB", { timeZone: ZONE, month: "short" });
-  const time = date
-    .toLocaleTimeString("en-GB", {
-      timeZone: ZONE,
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    })
-    .toLowerCase()
-    .replace(/\s+/g, " ");
-  return `${weekday} ${day} ${month}, ${time}`;
-}
-
-/** The full instant, for the tooltip: "Friday, 20 November 2026 at 05:30:00 GMT+5:30". */
-export function formatDeadlineExact(iso: string | null): string {
-  const date = valid(iso);
-  if (!date) return "—";
-  return date.toLocaleString("en-GB", {
-    timeZone: ZONE,
-    dateStyle: "full",
-    timeStyle: "long",
-  });
 }
 
 /** "20 Nov" — a calendar day, read in UTC like the rest of the brief's dates. */
@@ -68,5 +33,3 @@ export function startDateLabel(iso: string | null): string {
     year: "numeric",
   });
 }
-
-export const DEADLINE_ZONE_LABEL = ZONE;

@@ -70,7 +70,6 @@ export type RfqMinAggregateOutputType = {
   craneType: string | null
   capacityT: runtime.Decimal | null
   quantity: number | null
-  capacityRule: $Enums.CapacityRule | null
   capacityNote: string | null
   applicationDescription: string | null
   loadDescription: string | null
@@ -111,9 +110,7 @@ export type RfqMinAggregateOutputType = {
   smlContactName: string | null
   smlContactMobile: string | null
   smlContactEmail: string | null
-  submissionDeadline: Date | null
   status: $Enums.RfqStatus | null
-  rollupStatus: $Enums.RfqRollupStatus | null
   cancelledAt: Date | null
   cancelReason: string | null
   enquiryLineId: string | null
@@ -131,7 +128,6 @@ export type RfqMaxAggregateOutputType = {
   craneType: string | null
   capacityT: runtime.Decimal | null
   quantity: number | null
-  capacityRule: $Enums.CapacityRule | null
   capacityNote: string | null
   applicationDescription: string | null
   loadDescription: string | null
@@ -172,9 +168,7 @@ export type RfqMaxAggregateOutputType = {
   smlContactName: string | null
   smlContactMobile: string | null
   smlContactEmail: string | null
-  submissionDeadline: Date | null
   status: $Enums.RfqStatus | null
-  rollupStatus: $Enums.RfqRollupStatus | null
   cancelledAt: Date | null
   cancelReason: string | null
   enquiryLineId: string | null
@@ -192,10 +186,10 @@ export type RfqCountAggregateOutputType = {
   craneType: number
   capacityT: number
   quantity: number
-  capacityRule: number
   capacityNote: number
   applicationDescription: number
   loadDescription: number
+  includedLineFields: number
   mainBoomM: number
   jibLengthM: number
   liftLoadT: number
@@ -234,9 +228,7 @@ export type RfqCountAggregateOutputType = {
   smlContactName: number
   smlContactMobile: number
   smlContactEmail: number
-  submissionDeadline: number
   status: number
-  rollupStatus: number
   cancelledAt: number
   cancelReason: number
   enquiryLineId: number
@@ -293,7 +285,6 @@ export type RfqMinAggregateInputType = {
   craneType?: true
   capacityT?: true
   quantity?: true
-  capacityRule?: true
   capacityNote?: true
   applicationDescription?: true
   loadDescription?: true
@@ -334,9 +325,7 @@ export type RfqMinAggregateInputType = {
   smlContactName?: true
   smlContactMobile?: true
   smlContactEmail?: true
-  submissionDeadline?: true
   status?: true
-  rollupStatus?: true
   cancelledAt?: true
   cancelReason?: true
   enquiryLineId?: true
@@ -354,7 +343,6 @@ export type RfqMaxAggregateInputType = {
   craneType?: true
   capacityT?: true
   quantity?: true
-  capacityRule?: true
   capacityNote?: true
   applicationDescription?: true
   loadDescription?: true
@@ -395,9 +383,7 @@ export type RfqMaxAggregateInputType = {
   smlContactName?: true
   smlContactMobile?: true
   smlContactEmail?: true
-  submissionDeadline?: true
   status?: true
-  rollupStatus?: true
   cancelledAt?: true
   cancelReason?: true
   enquiryLineId?: true
@@ -415,10 +401,10 @@ export type RfqCountAggregateInputType = {
   craneType?: true
   capacityT?: true
   quantity?: true
-  capacityRule?: true
   capacityNote?: true
   applicationDescription?: true
   loadDescription?: true
+  includedLineFields?: true
   mainBoomM?: true
   jibLengthM?: true
   liftLoadT?: true
@@ -457,9 +443,7 @@ export type RfqCountAggregateInputType = {
   smlContactName?: true
   smlContactMobile?: true
   smlContactEmail?: true
-  submissionDeadline?: true
   status?: true
-  rollupStatus?: true
   cancelledAt?: true
   cancelReason?: true
   enquiryLineId?: true
@@ -565,10 +549,10 @@ export type RfqGroupByOutputType = {
   craneType: string
   capacityT: runtime.Decimal
   quantity: number
-  capacityRule: $Enums.CapacityRule
   capacityNote: string | null
   applicationDescription: string | null
   loadDescription: string | null
+  includedLineFields: string[]
   mainBoomM: runtime.Decimal | null
   jibLengthM: runtime.Decimal | null
   liftLoadT: runtime.Decimal | null
@@ -607,9 +591,7 @@ export type RfqGroupByOutputType = {
   smlContactName: string | null
   smlContactMobile: string | null
   smlContactEmail: string | null
-  submissionDeadline: Date
   status: $Enums.RfqStatus
-  rollupStatus: $Enums.RfqRollupStatus | null
   cancelledAt: Date | null
   cancelReason: string | null
   enquiryLineId: string | null
@@ -651,10 +633,10 @@ export type RfqWhereInput = {
   craneType?: Prisma.StringFilter<"Rfq"> | string
   capacityT?: Prisma.DecimalFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFilter<"Rfq"> | number
-  capacityRule?: Prisma.EnumCapacityRuleFilter<"Rfq"> | $Enums.CapacityRule
   capacityNote?: Prisma.StringNullableFilter<"Rfq"> | string | null
   applicationDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
   loadDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  includedLineFields?: Prisma.StringNullableListFilter<"Rfq">
   mainBoomM?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -693,9 +675,7 @@ export type RfqWhereInput = {
   smlContactName?: Prisma.StringNullableFilter<"Rfq"> | string | null
   smlContactMobile?: Prisma.StringNullableFilter<"Rfq"> | string | null
   smlContactEmail?: Prisma.StringNullableFilter<"Rfq"> | string | null
-  submissionDeadline?: Prisma.DateTimeFilter<"Rfq"> | Date | string
   status?: Prisma.EnumRfqStatusFilter<"Rfq"> | $Enums.RfqStatus
-  rollupStatus?: Prisma.EnumRfqRollupStatusNullableFilter<"Rfq"> | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   cancelReason?: Prisma.StringNullableFilter<"Rfq"> | string | null
   enquiryLineId?: Prisma.StringNullableFilter<"Rfq"> | string | null
@@ -713,7 +693,7 @@ export type RfqWhereInput = {
   attachments?: Prisma.RfqAttachmentListRelationFilter
   reservations?: Prisma.ReservationListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
-  negotiations?: Prisma.QuotationNegotiationListRelationFilter
+  threads?: Prisma.QuoteThreadListRelationFilter
 }
 
 export type RfqOrderByWithRelationInput = {
@@ -724,10 +704,10 @@ export type RfqOrderByWithRelationInput = {
   craneType?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
-  capacityRule?: Prisma.SortOrder
   capacityNote?: Prisma.SortOrderInput | Prisma.SortOrder
   applicationDescription?: Prisma.SortOrderInput | Prisma.SortOrder
   loadDescription?: Prisma.SortOrderInput | Prisma.SortOrder
+  includedLineFields?: Prisma.SortOrder
   mainBoomM?: Prisma.SortOrderInput | Prisma.SortOrder
   jibLengthM?: Prisma.SortOrderInput | Prisma.SortOrder
   liftLoadT?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -766,9 +746,7 @@ export type RfqOrderByWithRelationInput = {
   smlContactName?: Prisma.SortOrderInput | Prisma.SortOrder
   smlContactMobile?: Prisma.SortOrderInput | Prisma.SortOrder
   smlContactEmail?: Prisma.SortOrderInput | Prisma.SortOrder
-  submissionDeadline?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  rollupStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
   enquiryLineId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -786,7 +764,7 @@ export type RfqOrderByWithRelationInput = {
   attachments?: Prisma.RfqAttachmentOrderByRelationAggregateInput
   reservations?: Prisma.ReservationOrderByRelationAggregateInput
   inboundReplies?: Prisma.InboundReplyOrderByRelationAggregateInput
-  negotiations?: Prisma.QuotationNegotiationOrderByRelationAggregateInput
+  threads?: Prisma.QuoteThreadOrderByRelationAggregateInput
 }
 
 export type RfqWhereUniqueInput = Prisma.AtLeast<{
@@ -800,10 +778,10 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   craneType?: Prisma.StringFilter<"Rfq"> | string
   capacityT?: Prisma.DecimalFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFilter<"Rfq"> | number
-  capacityRule?: Prisma.EnumCapacityRuleFilter<"Rfq"> | $Enums.CapacityRule
   capacityNote?: Prisma.StringNullableFilter<"Rfq"> | string | null
   applicationDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
   loadDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  includedLineFields?: Prisma.StringNullableListFilter<"Rfq">
   mainBoomM?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -842,9 +820,7 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   smlContactName?: Prisma.StringNullableFilter<"Rfq"> | string | null
   smlContactMobile?: Prisma.StringNullableFilter<"Rfq"> | string | null
   smlContactEmail?: Prisma.StringNullableFilter<"Rfq"> | string | null
-  submissionDeadline?: Prisma.DateTimeFilter<"Rfq"> | Date | string
   status?: Prisma.EnumRfqStatusFilter<"Rfq"> | $Enums.RfqStatus
-  rollupStatus?: Prisma.EnumRfqRollupStatusNullableFilter<"Rfq"> | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   cancelReason?: Prisma.StringNullableFilter<"Rfq"> | string | null
   enquiryLineId?: Prisma.StringNullableFilter<"Rfq"> | string | null
@@ -862,7 +838,7 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   attachments?: Prisma.RfqAttachmentListRelationFilter
   reservations?: Prisma.ReservationListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
-  negotiations?: Prisma.QuotationNegotiationListRelationFilter
+  threads?: Prisma.QuoteThreadListRelationFilter
 }, "id" | "rfqNumber">
 
 export type RfqOrderByWithAggregationInput = {
@@ -873,10 +849,10 @@ export type RfqOrderByWithAggregationInput = {
   craneType?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
-  capacityRule?: Prisma.SortOrder
   capacityNote?: Prisma.SortOrderInput | Prisma.SortOrder
   applicationDescription?: Prisma.SortOrderInput | Prisma.SortOrder
   loadDescription?: Prisma.SortOrderInput | Prisma.SortOrder
+  includedLineFields?: Prisma.SortOrder
   mainBoomM?: Prisma.SortOrderInput | Prisma.SortOrder
   jibLengthM?: Prisma.SortOrderInput | Prisma.SortOrder
   liftLoadT?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -915,9 +891,7 @@ export type RfqOrderByWithAggregationInput = {
   smlContactName?: Prisma.SortOrderInput | Prisma.SortOrder
   smlContactMobile?: Prisma.SortOrderInput | Prisma.SortOrder
   smlContactEmail?: Prisma.SortOrderInput | Prisma.SortOrder
-  submissionDeadline?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  rollupStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
   enquiryLineId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -944,10 +918,10 @@ export type RfqScalarWhereWithAggregatesInput = {
   craneType?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   capacityT?: Prisma.DecimalWithAggregatesFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntWithAggregatesFilter<"Rfq"> | number
-  capacityRule?: Prisma.EnumCapacityRuleWithAggregatesFilter<"Rfq"> | $Enums.CapacityRule
   capacityNote?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   applicationDescription?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   loadDescription?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
+  includedLineFields?: Prisma.StringNullableListFilter<"Rfq">
   mainBoomM?: Prisma.DecimalNullableWithAggregatesFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.DecimalNullableWithAggregatesFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.DecimalNullableWithAggregatesFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -986,9 +960,7 @@ export type RfqScalarWhereWithAggregatesInput = {
   smlContactName?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   smlContactMobile?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   smlContactEmail?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
-  submissionDeadline?: Prisma.DateTimeWithAggregatesFilter<"Rfq"> | Date | string
   status?: Prisma.EnumRfqStatusWithAggregatesFilter<"Rfq"> | $Enums.RfqStatus
-  rollupStatus?: Prisma.EnumRfqRollupStatusNullableWithAggregatesFilter<"Rfq"> | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Rfq"> | Date | string | null
   cancelReason?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   enquiryLineId?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
@@ -1006,10 +978,10 @@ export type RfqCreateInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1047,9 +1019,7 @@ export type RfqCreateInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -1065,7 +1035,7 @@ export type RfqCreateInput = {
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateInput = {
@@ -1076,10 +1046,10 @@ export type RfqUncheckedCreateInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1118,9 +1088,7 @@ export type RfqUncheckedCreateInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -1134,7 +1102,7 @@ export type RfqUncheckedCreateInput = {
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUpdateInput = {
@@ -1144,10 +1112,10 @@ export type RfqUpdateInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1185,9 +1153,7 @@ export type RfqUpdateInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1203,7 +1169,7 @@ export type RfqUpdateInput = {
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateInput = {
@@ -1214,10 +1180,10 @@ export type RfqUncheckedUpdateInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1256,9 +1222,7 @@ export type RfqUncheckedUpdateInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1272,7 +1236,7 @@ export type RfqUncheckedUpdateInput = {
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateManyInput = {
@@ -1283,10 +1247,10 @@ export type RfqCreateManyInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1325,9 +1289,7 @@ export type RfqCreateManyInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -1345,10 +1307,10 @@ export type RfqUpdateManyMutationInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1386,9 +1348,7 @@ export type RfqUpdateManyMutationInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1405,10 +1365,10 @@ export type RfqUncheckedUpdateManyInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1447,9 +1407,7 @@ export type RfqUncheckedUpdateManyInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1470,6 +1428,14 @@ export type RfqOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  isEmpty?: boolean
+}
+
 export type EnumMessageChannelNullableListFilter<$PrismaModel = never> = {
   equals?: $Enums.MessageChannel[] | Prisma.ListEnumMessageChannelFieldRefInput<$PrismaModel> | null
   has?: $Enums.MessageChannel | Prisma.EnumMessageChannelFieldRefInput<$PrismaModel> | null
@@ -1486,10 +1452,10 @@ export type RfqCountOrderByAggregateInput = {
   craneType?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
-  capacityRule?: Prisma.SortOrder
   capacityNote?: Prisma.SortOrder
   applicationDescription?: Prisma.SortOrder
   loadDescription?: Prisma.SortOrder
+  includedLineFields?: Prisma.SortOrder
   mainBoomM?: Prisma.SortOrder
   jibLengthM?: Prisma.SortOrder
   liftLoadT?: Prisma.SortOrder
@@ -1528,9 +1494,7 @@ export type RfqCountOrderByAggregateInput = {
   smlContactName?: Prisma.SortOrder
   smlContactMobile?: Prisma.SortOrder
   smlContactEmail?: Prisma.SortOrder
-  submissionDeadline?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  rollupStatus?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
   enquiryLineId?: Prisma.SortOrder
@@ -1567,7 +1531,6 @@ export type RfqMaxOrderByAggregateInput = {
   craneType?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
-  capacityRule?: Prisma.SortOrder
   capacityNote?: Prisma.SortOrder
   applicationDescription?: Prisma.SortOrder
   loadDescription?: Prisma.SortOrder
@@ -1608,9 +1571,7 @@ export type RfqMaxOrderByAggregateInput = {
   smlContactName?: Prisma.SortOrder
   smlContactMobile?: Prisma.SortOrder
   smlContactEmail?: Prisma.SortOrder
-  submissionDeadline?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  rollupStatus?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
   enquiryLineId?: Prisma.SortOrder
@@ -1628,7 +1589,6 @@ export type RfqMinOrderByAggregateInput = {
   craneType?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
-  capacityRule?: Prisma.SortOrder
   capacityNote?: Prisma.SortOrder
   applicationDescription?: Prisma.SortOrder
   loadDescription?: Prisma.SortOrder
@@ -1669,9 +1629,7 @@ export type RfqMinOrderByAggregateInput = {
   smlContactName?: Prisma.SortOrder
   smlContactMobile?: Prisma.SortOrder
   smlContactEmail?: Prisma.SortOrder
-  submissionDeadline?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  rollupStatus?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
   enquiryLineId?: Prisma.SortOrder
@@ -1835,12 +1793,17 @@ export type RfqUncheckedUpdateManyWithoutCreatedByNestedInput = {
   deleteMany?: Prisma.RfqScalarWhereInput | Prisma.RfqScalarWhereInput[]
 }
 
+export type RfqCreateincludedLineFieldsInput = {
+  set: string[]
+}
+
 export type RfqCreatechannelsInput = {
   set: $Enums.MessageChannel[]
 }
 
-export type EnumCapacityRuleFieldUpdateOperationsInput = {
-  set?: $Enums.CapacityRule
+export type RfqUpdateincludedLineFieldsInput = {
+  set?: string[]
+  push?: string | string[]
 }
 
 export type EnumDurationUnitFieldUpdateOperationsInput = {
@@ -1849,10 +1812,6 @@ export type EnumDurationUnitFieldUpdateOperationsInput = {
 
 export type EnumRfqStatusFieldUpdateOperationsInput = {
   set?: $Enums.RfqStatus
-}
-
-export type NullableEnumRfqRollupStatusFieldUpdateOperationsInput = {
-  set?: $Enums.RfqRollupStatus | null
 }
 
 export type RfqUpdatechannelsInput = {
@@ -1918,18 +1877,18 @@ export type RfqUpdateOneRequiredWithoutQuotationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutQuotationsInput, Prisma.RfqUpdateWithoutQuotationsInput>, Prisma.RfqUncheckedUpdateWithoutQuotationsInput>
 }
 
-export type RfqCreateNestedOneWithoutNegotiationsInput = {
-  create?: Prisma.XOR<Prisma.RfqCreateWithoutNegotiationsInput, Prisma.RfqUncheckedCreateWithoutNegotiationsInput>
-  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutNegotiationsInput
+export type RfqCreateNestedOneWithoutThreadsInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutThreadsInput, Prisma.RfqUncheckedCreateWithoutThreadsInput>
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutThreadsInput
   connect?: Prisma.RfqWhereUniqueInput
 }
 
-export type RfqUpdateOneRequiredWithoutNegotiationsNestedInput = {
-  create?: Prisma.XOR<Prisma.RfqCreateWithoutNegotiationsInput, Prisma.RfqUncheckedCreateWithoutNegotiationsInput>
-  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutNegotiationsInput
-  upsert?: Prisma.RfqUpsertWithoutNegotiationsInput
+export type RfqUpdateOneRequiredWithoutThreadsNestedInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutThreadsInput, Prisma.RfqUncheckedCreateWithoutThreadsInput>
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutThreadsInput
+  upsert?: Prisma.RfqUpsertWithoutThreadsInput
   connect?: Prisma.RfqWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutNegotiationsInput, Prisma.RfqUpdateWithoutNegotiationsInput>, Prisma.RfqUncheckedUpdateWithoutNegotiationsInput>
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutThreadsInput, Prisma.RfqUpdateWithoutThreadsInput>, Prisma.RfqUncheckedUpdateWithoutThreadsInput>
 }
 
 export type RfqCreateNestedManyWithoutEnquiryLineInput = {
@@ -1997,10 +1956,10 @@ export type RfqCreateWithoutSiteStateInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2038,9 +1997,7 @@ export type RfqCreateWithoutSiteStateInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -2055,7 +2012,7 @@ export type RfqCreateWithoutSiteStateInput = {
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutSiteStateInput = {
@@ -2066,10 +2023,10 @@ export type RfqUncheckedCreateWithoutSiteStateInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2107,9 +2064,7 @@ export type RfqUncheckedCreateWithoutSiteStateInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -2123,7 +2078,7 @@ export type RfqUncheckedCreateWithoutSiteStateInput = {
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutSiteStateInput = {
@@ -2163,10 +2118,10 @@ export type RfqScalarWhereInput = {
   craneType?: Prisma.StringFilter<"Rfq"> | string
   capacityT?: Prisma.DecimalFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFilter<"Rfq"> | number
-  capacityRule?: Prisma.EnumCapacityRuleFilter<"Rfq"> | $Enums.CapacityRule
   capacityNote?: Prisma.StringNullableFilter<"Rfq"> | string | null
   applicationDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
   loadDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  includedLineFields?: Prisma.StringNullableListFilter<"Rfq">
   mainBoomM?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2205,9 +2160,7 @@ export type RfqScalarWhereInput = {
   smlContactName?: Prisma.StringNullableFilter<"Rfq"> | string | null
   smlContactMobile?: Prisma.StringNullableFilter<"Rfq"> | string | null
   smlContactEmail?: Prisma.StringNullableFilter<"Rfq"> | string | null
-  submissionDeadline?: Prisma.DateTimeFilter<"Rfq"> | Date | string
   status?: Prisma.EnumRfqStatusFilter<"Rfq"> | $Enums.RfqStatus
-  rollupStatus?: Prisma.EnumRfqRollupStatusNullableFilter<"Rfq"> | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   cancelReason?: Prisma.StringNullableFilter<"Rfq"> | string | null
   enquiryLineId?: Prisma.StringNullableFilter<"Rfq"> | string | null
@@ -2225,10 +2178,10 @@ export type RfqCreateWithoutCraneTypeRefInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2266,9 +2219,7 @@ export type RfqCreateWithoutCraneTypeRefInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -2283,7 +2234,7 @@ export type RfqCreateWithoutCraneTypeRefInput = {
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutCraneTypeRefInput = {
@@ -2293,10 +2244,10 @@ export type RfqUncheckedCreateWithoutCraneTypeRefInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2335,9 +2286,7 @@ export type RfqUncheckedCreateWithoutCraneTypeRefInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -2351,7 +2300,7 @@ export type RfqUncheckedCreateWithoutCraneTypeRefInput = {
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutCraneTypeRefInput = {
@@ -2387,10 +2336,10 @@ export type RfqCreateWithoutCreatedByInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2428,9 +2377,7 @@ export type RfqCreateWithoutCreatedByInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -2445,7 +2392,7 @@ export type RfqCreateWithoutCreatedByInput = {
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutCreatedByInput = {
@@ -2456,10 +2403,10 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2498,9 +2445,7 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -2513,7 +2458,7 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutCreatedByInput = {
@@ -2549,10 +2494,10 @@ export type RfqCreateWithoutAttachmentsInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2590,9 +2535,7 @@ export type RfqCreateWithoutAttachmentsInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -2607,7 +2550,7 @@ export type RfqCreateWithoutAttachmentsInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutAttachmentsInput = {
@@ -2618,10 +2561,10 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2660,9 +2603,7 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -2675,7 +2616,7 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutAttachmentsInput = {
@@ -2701,10 +2642,10 @@ export type RfqUpdateWithoutAttachmentsInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2742,9 +2683,7 @@ export type RfqUpdateWithoutAttachmentsInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2759,7 +2698,7 @@ export type RfqUpdateWithoutAttachmentsInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutAttachmentsInput = {
@@ -2770,10 +2709,10 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2812,9 +2751,7 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2827,7 +2764,7 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutReservationsInput = {
@@ -2837,10 +2774,10 @@ export type RfqCreateWithoutReservationsInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2878,9 +2815,7 @@ export type RfqCreateWithoutReservationsInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -2895,7 +2830,7 @@ export type RfqCreateWithoutReservationsInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutReservationsInput = {
@@ -2906,10 +2841,10 @@ export type RfqUncheckedCreateWithoutReservationsInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2948,9 +2883,7 @@ export type RfqUncheckedCreateWithoutReservationsInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -2963,7 +2896,7 @@ export type RfqUncheckedCreateWithoutReservationsInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutReservationsInput = {
@@ -2989,10 +2922,10 @@ export type RfqUpdateWithoutReservationsInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3030,9 +2963,7 @@ export type RfqUpdateWithoutReservationsInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3047,7 +2978,7 @@ export type RfqUpdateWithoutReservationsInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutReservationsInput = {
@@ -3058,10 +2989,10 @@ export type RfqUncheckedUpdateWithoutReservationsInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3100,9 +3031,7 @@ export type RfqUncheckedUpdateWithoutReservationsInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3115,7 +3044,7 @@ export type RfqUncheckedUpdateWithoutReservationsInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutRecipientsInput = {
@@ -3125,10 +3054,10 @@ export type RfqCreateWithoutRecipientsInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3166,9 +3095,7 @@ export type RfqCreateWithoutRecipientsInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -3183,7 +3110,7 @@ export type RfqCreateWithoutRecipientsInput = {
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutRecipientsInput = {
@@ -3194,10 +3121,10 @@ export type RfqUncheckedCreateWithoutRecipientsInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3236,9 +3163,7 @@ export type RfqUncheckedCreateWithoutRecipientsInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -3251,7 +3176,7 @@ export type RfqUncheckedCreateWithoutRecipientsInput = {
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutRecipientsInput = {
@@ -3277,10 +3202,10 @@ export type RfqUpdateWithoutRecipientsInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3318,9 +3243,7 @@ export type RfqUpdateWithoutRecipientsInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3335,7 +3258,7 @@ export type RfqUpdateWithoutRecipientsInput = {
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutRecipientsInput = {
@@ -3346,10 +3269,10 @@ export type RfqUncheckedUpdateWithoutRecipientsInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3388,9 +3311,7 @@ export type RfqUncheckedUpdateWithoutRecipientsInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3403,7 +3324,7 @@ export type RfqUncheckedUpdateWithoutRecipientsInput = {
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutQuotationsInput = {
@@ -3413,10 +3334,10 @@ export type RfqCreateWithoutQuotationsInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3454,9 +3375,7 @@ export type RfqCreateWithoutQuotationsInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -3471,7 +3390,7 @@ export type RfqCreateWithoutQuotationsInput = {
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutQuotationsInput = {
@@ -3482,10 +3401,10 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3524,9 +3443,7 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -3539,7 +3456,7 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutQuotationsInput = {
@@ -3565,10 +3482,10 @@ export type RfqUpdateWithoutQuotationsInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3606,9 +3523,7 @@ export type RfqUpdateWithoutQuotationsInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3623,7 +3538,7 @@ export type RfqUpdateWithoutQuotationsInput = {
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutQuotationsInput = {
@@ -3634,10 +3549,10 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3676,9 +3591,7 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3691,20 +3604,20 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
 }
 
-export type RfqCreateWithoutNegotiationsInput = {
+export type RfqCreateWithoutThreadsInput = {
   id?: string
   rfqNumber: string
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3742,9 +3655,7 @@ export type RfqCreateWithoutNegotiationsInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -3762,7 +3673,7 @@ export type RfqCreateWithoutNegotiationsInput = {
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
 }
 
-export type RfqUncheckedCreateWithoutNegotiationsInput = {
+export type RfqUncheckedCreateWithoutThreadsInput = {
   id?: string
   rfqNumber: string
   enquiryNo: string
@@ -3770,10 +3681,10 @@ export type RfqUncheckedCreateWithoutNegotiationsInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3812,9 +3723,7 @@ export type RfqUncheckedCreateWithoutNegotiationsInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -3830,33 +3739,33 @@ export type RfqUncheckedCreateWithoutNegotiationsInput = {
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
 }
 
-export type RfqCreateOrConnectWithoutNegotiationsInput = {
+export type RfqCreateOrConnectWithoutThreadsInput = {
   where: Prisma.RfqWhereUniqueInput
-  create: Prisma.XOR<Prisma.RfqCreateWithoutNegotiationsInput, Prisma.RfqUncheckedCreateWithoutNegotiationsInput>
+  create: Prisma.XOR<Prisma.RfqCreateWithoutThreadsInput, Prisma.RfqUncheckedCreateWithoutThreadsInput>
 }
 
-export type RfqUpsertWithoutNegotiationsInput = {
-  update: Prisma.XOR<Prisma.RfqUpdateWithoutNegotiationsInput, Prisma.RfqUncheckedUpdateWithoutNegotiationsInput>
-  create: Prisma.XOR<Prisma.RfqCreateWithoutNegotiationsInput, Prisma.RfqUncheckedCreateWithoutNegotiationsInput>
+export type RfqUpsertWithoutThreadsInput = {
+  update: Prisma.XOR<Prisma.RfqUpdateWithoutThreadsInput, Prisma.RfqUncheckedUpdateWithoutThreadsInput>
+  create: Prisma.XOR<Prisma.RfqCreateWithoutThreadsInput, Prisma.RfqUncheckedCreateWithoutThreadsInput>
   where?: Prisma.RfqWhereInput
 }
 
-export type RfqUpdateToOneWithWhereWithoutNegotiationsInput = {
+export type RfqUpdateToOneWithWhereWithoutThreadsInput = {
   where?: Prisma.RfqWhereInput
-  data: Prisma.XOR<Prisma.RfqUpdateWithoutNegotiationsInput, Prisma.RfqUncheckedUpdateWithoutNegotiationsInput>
+  data: Prisma.XOR<Prisma.RfqUpdateWithoutThreadsInput, Prisma.RfqUncheckedUpdateWithoutThreadsInput>
 }
 
-export type RfqUpdateWithoutNegotiationsInput = {
+export type RfqUpdateWithoutThreadsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqNumber?: Prisma.StringFieldUpdateOperationsInput | string
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3894,9 +3803,7 @@ export type RfqUpdateWithoutNegotiationsInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3914,7 +3821,7 @@ export type RfqUpdateWithoutNegotiationsInput = {
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
 }
 
-export type RfqUncheckedUpdateWithoutNegotiationsInput = {
+export type RfqUncheckedUpdateWithoutThreadsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqNumber?: Prisma.StringFieldUpdateOperationsInput | string
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3922,10 +3829,10 @@ export type RfqUncheckedUpdateWithoutNegotiationsInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3964,9 +3871,7 @@ export type RfqUncheckedUpdateWithoutNegotiationsInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3989,10 +3894,10 @@ export type RfqCreateWithoutEnquiryLineInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4030,9 +3935,7 @@ export type RfqCreateWithoutEnquiryLineInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -4047,7 +3950,7 @@ export type RfqCreateWithoutEnquiryLineInput = {
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutEnquiryLineInput = {
@@ -4058,10 +3961,10 @@ export type RfqUncheckedCreateWithoutEnquiryLineInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4100,9 +4003,7 @@ export type RfqUncheckedCreateWithoutEnquiryLineInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdById: string
@@ -4115,7 +4016,7 @@ export type RfqUncheckedCreateWithoutEnquiryLineInput = {
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutEnquiryLineInput = {
@@ -4151,10 +4052,10 @@ export type RfqCreateWithoutInboundRepliesInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4192,9 +4093,7 @@ export type RfqCreateWithoutInboundRepliesInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdAt?: Date | string
@@ -4209,7 +4108,7 @@ export type RfqCreateWithoutInboundRepliesInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutInboundRepliesInput = {
@@ -4220,10 +4119,10 @@ export type RfqUncheckedCreateWithoutInboundRepliesInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4262,9 +4161,7 @@ export type RfqUncheckedCreateWithoutInboundRepliesInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -4277,7 +4174,7 @@ export type RfqUncheckedCreateWithoutInboundRepliesInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutInboundRepliesInput = {
@@ -4303,10 +4200,10 @@ export type RfqUpdateWithoutInboundRepliesInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4344,9 +4241,7 @@ export type RfqUpdateWithoutInboundRepliesInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4361,7 +4256,7 @@ export type RfqUpdateWithoutInboundRepliesInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutInboundRepliesInput = {
@@ -4372,10 +4267,10 @@ export type RfqUncheckedUpdateWithoutInboundRepliesInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4414,9 +4309,7 @@ export type RfqUncheckedUpdateWithoutInboundRepliesInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4429,7 +4322,7 @@ export type RfqUncheckedUpdateWithoutInboundRepliesInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateManySiteStateInput = {
@@ -4440,10 +4333,10 @@ export type RfqCreateManySiteStateInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4481,9 +4374,7 @@ export type RfqCreateManySiteStateInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -4501,10 +4392,10 @@ export type RfqUpdateWithoutSiteStateInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4542,9 +4433,7 @@ export type RfqUpdateWithoutSiteStateInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4559,7 +4448,7 @@ export type RfqUpdateWithoutSiteStateInput = {
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutSiteStateInput = {
@@ -4570,10 +4459,10 @@ export type RfqUncheckedUpdateWithoutSiteStateInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4611,9 +4500,7 @@ export type RfqUncheckedUpdateWithoutSiteStateInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4627,7 +4514,7 @@ export type RfqUncheckedUpdateWithoutSiteStateInput = {
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutSiteStateInput = {
@@ -4638,10 +4525,10 @@ export type RfqUncheckedUpdateManyWithoutSiteStateInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4679,9 +4566,7 @@ export type RfqUncheckedUpdateManyWithoutSiteStateInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4699,10 +4584,10 @@ export type RfqCreateManyCraneTypeRefInput = {
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4741,9 +4626,7 @@ export type RfqCreateManyCraneTypeRefInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -4761,10 +4644,10 @@ export type RfqUpdateWithoutCraneTypeRefInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4802,9 +4685,7 @@ export type RfqUpdateWithoutCraneTypeRefInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4819,7 +4700,7 @@ export type RfqUpdateWithoutCraneTypeRefInput = {
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutCraneTypeRefInput = {
@@ -4829,10 +4710,10 @@ export type RfqUncheckedUpdateWithoutCraneTypeRefInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4871,9 +4752,7 @@ export type RfqUncheckedUpdateWithoutCraneTypeRefInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4887,7 +4766,7 @@ export type RfqUncheckedUpdateWithoutCraneTypeRefInput = {
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutCraneTypeRefInput = {
@@ -4897,10 +4776,10 @@ export type RfqUncheckedUpdateManyWithoutCraneTypeRefInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -4939,9 +4818,7 @@ export type RfqUncheckedUpdateManyWithoutCraneTypeRefInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4960,10 +4837,10 @@ export type RfqCreateManyCreatedByInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -5002,9 +4879,7 @@ export type RfqCreateManyCreatedByInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   enquiryLineId?: string | null
@@ -5021,10 +4896,10 @@ export type RfqUpdateWithoutCreatedByInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -5062,9 +4937,7 @@ export type RfqUpdateWithoutCreatedByInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5079,7 +4952,7 @@ export type RfqUpdateWithoutCreatedByInput = {
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutCreatedByInput = {
@@ -5090,10 +4963,10 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -5132,9 +5005,7 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5147,7 +5018,7 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
@@ -5158,10 +5029,10 @@ export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -5200,9 +5071,7 @@ export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5220,10 +5089,10 @@ export type RfqCreateManyEnquiryLineInput = {
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: number
-  capacityRule?: $Enums.CapacityRule
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -5262,9 +5131,7 @@ export type RfqCreateManyEnquiryLineInput = {
   smlContactName?: string | null
   smlContactMobile?: string | null
   smlContactEmail?: string | null
-  submissionDeadline: Date | string
   status?: $Enums.RfqStatus
-  rollupStatus?: $Enums.RfqRollupStatus | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
   createdById: string
@@ -5281,10 +5148,10 @@ export type RfqUpdateWithoutEnquiryLineInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -5322,9 +5189,7 @@ export type RfqUpdateWithoutEnquiryLineInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5339,7 +5204,7 @@ export type RfqUpdateWithoutEnquiryLineInput = {
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutEnquiryLineInput = {
@@ -5350,10 +5215,10 @@ export type RfqUncheckedUpdateWithoutEnquiryLineInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -5392,9 +5257,7 @@ export type RfqUncheckedUpdateWithoutEnquiryLineInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5407,7 +5270,7 @@ export type RfqUncheckedUpdateWithoutEnquiryLineInput = {
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutEnquiryLineInput = {
@@ -5418,10 +5281,10 @@ export type RfqUncheckedUpdateManyWithoutEnquiryLineInput = {
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
-  capacityRule?: Prisma.EnumCapacityRuleFieldUpdateOperationsInput | $Enums.CapacityRule
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -5460,9 +5323,7 @@ export type RfqUncheckedUpdateManyWithoutEnquiryLineInput = {
   smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  submissionDeadline?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rollupStatus?: Prisma.NullableEnumRfqRollupStatusFieldUpdateOperationsInput | $Enums.RfqRollupStatus | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5483,7 +5344,7 @@ export type RfqCountOutputType = {
   attachments: number
   reservations: number
   inboundReplies: number
-  negotiations: number
+  threads: number
 }
 
 export type RfqCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5492,7 +5353,7 @@ export type RfqCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.In
   attachments?: boolean | RfqCountOutputTypeCountAttachmentsArgs
   reservations?: boolean | RfqCountOutputTypeCountReservationsArgs
   inboundReplies?: boolean | RfqCountOutputTypeCountInboundRepliesArgs
-  negotiations?: boolean | RfqCountOutputTypeCountNegotiationsArgs
+  threads?: boolean | RfqCountOutputTypeCountThreadsArgs
 }
 
 /**
@@ -5543,8 +5404,8 @@ export type RfqCountOutputTypeCountInboundRepliesArgs<ExtArgs extends runtime.Ty
 /**
  * RfqCountOutputType without action
  */
-export type RfqCountOutputTypeCountNegotiationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.QuotationNegotiationWhereInput
+export type RfqCountOutputTypeCountThreadsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.QuoteThreadWhereInput
 }
 
 
@@ -5556,10 +5417,10 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   craneType?: boolean
   capacityT?: boolean
   quantity?: boolean
-  capacityRule?: boolean
   capacityNote?: boolean
   applicationDescription?: boolean
   loadDescription?: boolean
+  includedLineFields?: boolean
   mainBoomM?: boolean
   jibLengthM?: boolean
   liftLoadT?: boolean
@@ -5598,9 +5459,7 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   smlContactName?: boolean
   smlContactMobile?: boolean
   smlContactEmail?: boolean
-  submissionDeadline?: boolean
   status?: boolean
-  rollupStatus?: boolean
   cancelledAt?: boolean
   cancelReason?: boolean
   enquiryLineId?: boolean
@@ -5618,7 +5477,7 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   attachments?: boolean | Prisma.Rfq$attachmentsArgs<ExtArgs>
   reservations?: boolean | Prisma.Rfq$reservationsArgs<ExtArgs>
   inboundReplies?: boolean | Prisma.Rfq$inboundRepliesArgs<ExtArgs>
-  negotiations?: boolean | Prisma.Rfq$negotiationsArgs<ExtArgs>
+  threads?: boolean | Prisma.Rfq$threadsArgs<ExtArgs>
   _count?: boolean | Prisma.RfqCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["rfq"]>
 
@@ -5630,10 +5489,10 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   craneType?: boolean
   capacityT?: boolean
   quantity?: boolean
-  capacityRule?: boolean
   capacityNote?: boolean
   applicationDescription?: boolean
   loadDescription?: boolean
+  includedLineFields?: boolean
   mainBoomM?: boolean
   jibLengthM?: boolean
   liftLoadT?: boolean
@@ -5672,9 +5531,7 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   smlContactName?: boolean
   smlContactMobile?: boolean
   smlContactEmail?: boolean
-  submissionDeadline?: boolean
   status?: boolean
-  rollupStatus?: boolean
   cancelledAt?: boolean
   cancelReason?: boolean
   enquiryLineId?: boolean
@@ -5697,10 +5554,10 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   craneType?: boolean
   capacityT?: boolean
   quantity?: boolean
-  capacityRule?: boolean
   capacityNote?: boolean
   applicationDescription?: boolean
   loadDescription?: boolean
+  includedLineFields?: boolean
   mainBoomM?: boolean
   jibLengthM?: boolean
   liftLoadT?: boolean
@@ -5739,9 +5596,7 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   smlContactName?: boolean
   smlContactMobile?: boolean
   smlContactEmail?: boolean
-  submissionDeadline?: boolean
   status?: boolean
-  rollupStatus?: boolean
   cancelledAt?: boolean
   cancelReason?: boolean
   enquiryLineId?: boolean
@@ -5764,10 +5619,10 @@ export type RfqSelectScalar = {
   craneType?: boolean
   capacityT?: boolean
   quantity?: boolean
-  capacityRule?: boolean
   capacityNote?: boolean
   applicationDescription?: boolean
   loadDescription?: boolean
+  includedLineFields?: boolean
   mainBoomM?: boolean
   jibLengthM?: boolean
   liftLoadT?: boolean
@@ -5806,9 +5661,7 @@ export type RfqSelectScalar = {
   smlContactName?: boolean
   smlContactMobile?: boolean
   smlContactEmail?: boolean
-  submissionDeadline?: boolean
   status?: boolean
-  rollupStatus?: boolean
   cancelledAt?: boolean
   cancelReason?: boolean
   enquiryLineId?: boolean
@@ -5819,7 +5672,7 @@ export type RfqSelectScalar = {
   channels?: boolean
 }
 
-export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqNumber" | "enquiryNo" | "lineNo" | "craneType" | "capacityT" | "quantity" | "capacityRule" | "capacityNote" | "applicationDescription" | "loadDescription" | "mainBoomM" | "jibLengthM" | "liftLoadT" | "liftHeightM" | "workingRadiusM" | "fixedJibM" | "luffingJibM" | "windJibM" | "startDateTbc" | "workingDaysPerMonth" | "siteLocation" | "siteStateCode" | "sitePincode" | "siteLatitude" | "siteLongitude" | "siteCoordinateSource" | "requiredStartDate" | "durationValue" | "durationUnit" | "configuration" | "otCharges" | "breakdownTerms" | "dieselScope" | "workingHoursShift" | "craneAgeCriteriaYears" | "accommodationConveyance" | "paymentTerms" | "notes" | "mobilisationTerms" | "supportCrane" | "steelMatsGroundPrep" | "ehsHrRequirements" | "insuranceTerms" | "extensionClause" | "commercialTermsExtra" | "smlContactName" | "smlContactMobile" | "smlContactEmail" | "submissionDeadline" | "status" | "rollupStatus" | "cancelledAt" | "cancelReason" | "enquiryLineId" | "createdById" | "createdAt" | "updatedAt" | "sentAt" | "channels", ExtArgs["result"]["rfq"]>
+export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqNumber" | "enquiryNo" | "lineNo" | "craneType" | "capacityT" | "quantity" | "capacityNote" | "applicationDescription" | "loadDescription" | "includedLineFields" | "mainBoomM" | "jibLengthM" | "liftLoadT" | "liftHeightM" | "workingRadiusM" | "fixedJibM" | "luffingJibM" | "windJibM" | "startDateTbc" | "workingDaysPerMonth" | "siteLocation" | "siteStateCode" | "sitePincode" | "siteLatitude" | "siteLongitude" | "siteCoordinateSource" | "requiredStartDate" | "durationValue" | "durationUnit" | "configuration" | "otCharges" | "breakdownTerms" | "dieselScope" | "workingHoursShift" | "craneAgeCriteriaYears" | "accommodationConveyance" | "paymentTerms" | "notes" | "mobilisationTerms" | "supportCrane" | "steelMatsGroundPrep" | "ehsHrRequirements" | "insuranceTerms" | "extensionClause" | "commercialTermsExtra" | "smlContactName" | "smlContactMobile" | "smlContactEmail" | "status" | "cancelledAt" | "cancelReason" | "enquiryLineId" | "createdById" | "createdAt" | "updatedAt" | "sentAt" | "channels", ExtArgs["result"]["rfq"]>
 export type RfqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   craneTypeRef?: boolean | Prisma.CraneTypeDefaultArgs<ExtArgs>
   siteState?: boolean | Prisma.StateDefaultArgs<ExtArgs>
@@ -5830,7 +5683,7 @@ export type RfqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   attachments?: boolean | Prisma.Rfq$attachmentsArgs<ExtArgs>
   reservations?: boolean | Prisma.Rfq$reservationsArgs<ExtArgs>
   inboundReplies?: boolean | Prisma.Rfq$inboundRepliesArgs<ExtArgs>
-  negotiations?: boolean | Prisma.Rfq$negotiationsArgs<ExtArgs>
+  threads?: boolean | Prisma.Rfq$threadsArgs<ExtArgs>
   _count?: boolean | Prisma.RfqCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type RfqIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5858,7 +5711,7 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     attachments: Prisma.$RfqAttachmentPayload<ExtArgs>[]
     reservations: Prisma.$ReservationPayload<ExtArgs>[]
     inboundReplies: Prisma.$InboundReplyPayload<ExtArgs>[]
-    negotiations: Prisma.$QuotationNegotiationPayload<ExtArgs>[]
+    threads: Prisma.$QuoteThreadPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -5868,10 +5721,15 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     craneType: string
     capacityT: runtime.Decimal
     quantity: number
-    capacityRule: $Enums.CapacityRule
     capacityNote: string | null
     applicationDescription: string | null
     loadDescription: string | null
+    /**
+     * Optional enquiry-line fields the sales user chose to include in this RFQ.
+     * Values live in the columns below; this array remembers the choice so a
+     * draft can change it before dispatch.
+     */
+    includedLineFields: string[]
     mainBoomM: runtime.Decimal | null
     jibLengthM: runtime.Decimal | null
     liftLoadT: runtime.Decimal | null
@@ -5914,9 +5772,7 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     smlContactName: string | null
     smlContactMobile: string | null
     smlContactEmail: string | null
-    submissionDeadline: Date
     status: $Enums.RfqStatus
-    rollupStatus: $Enums.RfqRollupStatus | null
     cancelledAt: Date | null
     cancelReason: string | null
     enquiryLineId: string | null
@@ -6328,7 +6184,7 @@ export interface Prisma__RfqClient<T, Null = never, ExtArgs extends runtime.Type
   attachments<T extends Prisma.Rfq$attachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$attachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqAttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   reservations<T extends Prisma.Rfq$reservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inboundReplies<T extends Prisma.Rfq$inboundRepliesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$inboundRepliesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InboundReplyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  negotiations<T extends Prisma.Rfq$negotiationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$negotiationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationNegotiationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  threads<T extends Prisma.Rfq$threadsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$threadsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuoteThreadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6365,10 +6221,10 @@ export interface RfqFieldRefs {
   readonly craneType: Prisma.FieldRef<"Rfq", 'String'>
   readonly capacityT: Prisma.FieldRef<"Rfq", 'Decimal'>
   readonly quantity: Prisma.FieldRef<"Rfq", 'Int'>
-  readonly capacityRule: Prisma.FieldRef<"Rfq", 'CapacityRule'>
   readonly capacityNote: Prisma.FieldRef<"Rfq", 'String'>
   readonly applicationDescription: Prisma.FieldRef<"Rfq", 'String'>
   readonly loadDescription: Prisma.FieldRef<"Rfq", 'String'>
+  readonly includedLineFields: Prisma.FieldRef<"Rfq", 'String[]'>
   readonly mainBoomM: Prisma.FieldRef<"Rfq", 'Decimal'>
   readonly jibLengthM: Prisma.FieldRef<"Rfq", 'Decimal'>
   readonly liftLoadT: Prisma.FieldRef<"Rfq", 'Decimal'>
@@ -6407,9 +6263,7 @@ export interface RfqFieldRefs {
   readonly smlContactName: Prisma.FieldRef<"Rfq", 'String'>
   readonly smlContactMobile: Prisma.FieldRef<"Rfq", 'String'>
   readonly smlContactEmail: Prisma.FieldRef<"Rfq", 'String'>
-  readonly submissionDeadline: Prisma.FieldRef<"Rfq", 'DateTime'>
   readonly status: Prisma.FieldRef<"Rfq", 'RfqStatus'>
-  readonly rollupStatus: Prisma.FieldRef<"Rfq", 'RfqRollupStatus'>
   readonly cancelledAt: Prisma.FieldRef<"Rfq", 'DateTime'>
   readonly cancelReason: Prisma.FieldRef<"Rfq", 'String'>
   readonly enquiryLineId: Prisma.FieldRef<"Rfq", 'String'>
@@ -6958,27 +6812,27 @@ export type Rfq$inboundRepliesArgs<ExtArgs extends runtime.Types.Extensions.Inte
 }
 
 /**
- * Rfq.negotiations
+ * Rfq.threads
  */
-export type Rfq$negotiationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+export type Rfq$threadsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
-   * Select specific fields to fetch from the QuotationNegotiation
+   * Select specific fields to fetch from the QuoteThread
    */
-  select?: Prisma.QuotationNegotiationSelect<ExtArgs> | null
+  select?: Prisma.QuoteThreadSelect<ExtArgs> | null
   /**
-   * Omit specific fields from the QuotationNegotiation
+   * Omit specific fields from the QuoteThread
    */
-  omit?: Prisma.QuotationNegotiationOmit<ExtArgs> | null
+  omit?: Prisma.QuoteThreadOmit<ExtArgs> | null
   /**
    * Choose, which related nodes to fetch as well
    */
-  include?: Prisma.QuotationNegotiationInclude<ExtArgs> | null
-  where?: Prisma.QuotationNegotiationWhereInput
-  orderBy?: Prisma.QuotationNegotiationOrderByWithRelationInput | Prisma.QuotationNegotiationOrderByWithRelationInput[]
-  cursor?: Prisma.QuotationNegotiationWhereUniqueInput
+  include?: Prisma.QuoteThreadInclude<ExtArgs> | null
+  where?: Prisma.QuoteThreadWhereInput
+  orderBy?: Prisma.QuoteThreadOrderByWithRelationInput | Prisma.QuoteThreadOrderByWithRelationInput[]
+  cursor?: Prisma.QuoteThreadWhereUniqueInput
   take?: number
   skip?: number
-  distinct?: Prisma.QuotationNegotiationScalarFieldEnum | Prisma.QuotationNegotiationScalarFieldEnum[]
+  distinct?: Prisma.QuoteThreadScalarFieldEnum | Prisma.QuoteThreadScalarFieldEnum[]
 }
 
 /**

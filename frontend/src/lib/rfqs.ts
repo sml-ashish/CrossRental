@@ -1,4 +1,6 @@
 import { api } from "@/lib/api";
+import type { RfqLineFieldKey } from "@/lib/rfqLineFields";
+import type { ThreadStatus } from "@/lib/threads";
 
 /**
  * Client for the internal RFQ endpoints (brief 7.9, M4).
@@ -14,39 +16,17 @@ import { api } from "@/lib/api";
  * labelled as an approximation rather than presented as a road distance.
  */
 
-export type RfqStatus =
-  | "DRAFT"
-  | "AWAITING_QUOTES"
-  | "QUOTES_RECEIVED"
-  | "FINALISED"
-  | "CANCELLED";
-export type RfqRollupStatus = "AWAITING_QUOTES" | "QUOTES_RECEIVED";
-export type ResponseStatus = "PENDING" | "QUOTED" | "EXPIRED" | "CLOSED";
+export type RfqStatus = "DRAFT" | "OPEN" | "AWARDED" | "CANCELLED";
 export type MessageChannel = "EMAIL" | "WHATSAPP";
-export type QuoteSource = "PORTAL" | "EMAIL" | "WHATSAPP" | "MANUAL" | "NEGOTIATED";
+export type QuoteSource = "PORTAL" | "EMAIL" | "WHATSAPP" | "MANUAL";
 export type DurationUnit = "DAYS" | "MONTHS";
 export type DistanceMethod = "road" | "straight_line" | null;
 
 export const RFQ_STATUS_LABELS: Record<RfqStatus, string> = {
   DRAFT: "Draft",
-  AWAITING_QUOTES: "Awaiting quotes",
-  QUOTES_RECEIVED: "Quotes received",
-  FINALISED: "Finalised",
+  OPEN: "Open",
+  AWARDED: "Awarded",
   CANCELLED: "Cancelled",
-};
-
-export const ROLLUPE_STATUS_LABELS: Record<RfqRollupStatus, string> = {
-  AWAITING_QUOTES: "Awaiting quotes",
-  QUOTES_RECEIVED: "Quotes received",
-};
-
-export const RESPONSE_LABELS: Record<ResponseStatus, string> = {
-  PENDING: "Pending",
-  QUOTED: "Quoted",
-  EXPIRED: "Expired",
-  // System-written on a closing award: the RFQ closed before this vendor
-  // quoted, so "Pending" would claim an action that no longer exists.
-  CLOSED: "Closed",
 };
 
 export interface RfqSiteState {
@@ -64,10 +44,11 @@ export interface Rfq {
   craneType: string;
   craneTypeRef: { name: string } | null;
   capacityT: number;
-  capacityRule: "AT_LEAST" | "EXACT";
   capacityNote: string | null;
   applicationDescription: string | null;
   loadDescription: string | null;
+  /** Optional enquiry-line fields included in this RFQ. */
+  includedLineFields: RfqLineFieldKey[];
   mainBoomM: number | null;
   jibLengthM: number | null;
   /** Line-item measures included only when the sales user picked them. */
@@ -112,9 +93,7 @@ export interface Rfq {
   smlContactName: string | null;
   smlContactMobile: string | null;
   smlContactEmail: string | null;
-  submissionDeadline: string;
   status: RfqStatus;
-  rollupStatus: RfqRollupStatus | null;
   cancelledAt: string | null;
   cancelReason: string | null;
   createdAt: string;
@@ -128,14 +107,29 @@ export interface Rfq {
 /** The per-vendor summary the tracking list shows inline. */
 export interface RfqListRecipient {
   recipientId: string;
+  vendorId: string;
   vendorName: string;
-  responseStatus: ResponseStatus;
+  /** The next move, derived from this vendor's quote threads on the server. */
+  threadStatus: ThreadStatus | null;
 }
 
 export interface RfqListRow extends Rfq {
   recipientCount: number;
+  threadCount: number;
+  quotationCount: number;
   quotedCount: number;
   pendingCount: number;
+  /** Vendor threads with no offer yet. */
+  awaitingVendorFirstQuoteCount: number;
+  /** Vendor threads where SML has countered and the vendor has not answered. */
+  awaitingVendorCounterCount: number;
+  awaitingSmlCount: number;
+  /** Vendor offers sitting with SML with no SML counter on that thread yet. */
+  awaitingSmlFirstQuoteCount: number;
+  /** Vendor answers to an SML counter, sitting with SML. */
+  awaitingSmlCounterCount: number;
+  /** SML counters the vendor accepted, now waiting for SML's award decision. */
+  awaitingSmlAcceptedCount: number;
   recipients: RfqListRecipient[];
 }
 
@@ -147,19 +141,34 @@ export interface RfqRecipient {
   emails: string[];
   whatsappPhones: string[];
   firstViewedAt: string | null;
-  responseStatus: ResponseStatus;
-  respondedAt: string | null;
-  reminderCount: number;
-  lastReminderAt: string | null;
   candidateSnapshot: unknown;
+  /** Crane IDs this vendor was actually sent on this RFQ, from the server snapshot. */
+  taggedCraneIds: string[];
+}
+
+/** One quote thread on the detail screen; the server owns its status and counts. */
+export interface RfqThread {
+  threadId: string;
+  vendorId: string;
+  vendorName: string;
+  craneId: string;
+  craneLabel: string;
+  status: ThreadStatus;
+  closedReason: string | null;
+  version: number;
+  offerCount: number;
+  lastActivityAt: string;
 }
 
 export interface ReceivedQuotation {
   quotationId: string;
+  threadId: string;
   vendorId: string;
   vendorName: string;
   version: number;
   isLatest: boolean;
+  /** Who put this offer on the thread: the vendor or SML's counter. */
+  offeredBy: "VENDOR" | "SML";
   craneId: string;
   craneDescription: string;
   rentalRate: number;
@@ -194,6 +203,7 @@ export interface ReceivedQuotation {
 
 export interface RfqDetail extends Rfq {
   recipients: RfqRecipient[];
+  threads: RfqThread[];
   attachments: Array<{ id: string; fileName: string; mimeType: string; sizeBytes: number | null }>;
   quotations: ReceivedQuotation[];
 }
@@ -220,6 +230,8 @@ export interface CandidateCrane {
   belowRequiredCapacity: boolean;
   make: string;
   model: string;
+  /** The crane's equipment / serial registration number. */
+  serialRegistrationNo: string;
   yom: number | null;
   currentStatus: string;
   currentLocation: string;
@@ -233,7 +245,7 @@ export interface CandidateCrane {
   luffingJibM: number | null;
   windJibM: number | null;
   ownershipType: "VENDOR" | "SML";
-  /** Engaged, but released on or before the required start date. */
+  /** Reserved, but released on or before the required start date. */
   availableInTime: boolean;
   locationUnverified: boolean;
   stale: boolean;
@@ -267,11 +279,11 @@ export interface CandidateList {
     longitude: number | null;
     locationUnverified: boolean;
   };
-  /** False when the job site has no pin, so no distance can be produced at all. */
+  /** False only when no pin, provider geocode, or real city/state anchor exists. */
   distancesAvailable: boolean;
   located: CandidateGroup[];
   unverified: CandidateCrane[];
-  capacityRule: string;
+  capacitySummary: string;
   startDateTbc: boolean;
   notice: string | null;
 }
@@ -288,9 +300,9 @@ export interface ApprovedVendor {
 
 /** Strings while editing; `rfqToForm` and `toRfqPayload` are the only conversions. */
 export interface RfqForm {
+  includedLineFields: RfqLineFieldKey[];
   craneType: string;
   capacityT: string;
-  capacityRule: "AT_LEAST" | "EXACT";
   capacityNote: string;
   applicationDescription: string;
   loadDescription: string;
@@ -308,7 +320,6 @@ export interface RfqForm {
   durationValue: string;
   durationUnit: DurationUnit;
   configuration: string;
-  submissionDeadline: string;
   otCharges: string;
   breakdownTerms: string;
   dieselScope: string;
@@ -329,9 +340,9 @@ export interface RfqForm {
 }
 
 export const EMPTY_RFQ_FORM: RfqForm = {
+  includedLineFields: [],
   craneType: "",
   capacityT: "",
-  capacityRule: "AT_LEAST",
   capacityNote: "",
   applicationDescription: "",
   loadDescription: "",
@@ -349,7 +360,6 @@ export const EMPTY_RFQ_FORM: RfqForm = {
   durationValue: "",
   durationUnit: "DAYS",
   configuration: "",
-  submissionDeadline: "",
   otCharges: "",
   breakdownTerms: "",
   dieselScope: "",
@@ -369,17 +379,6 @@ export const EMPTY_RFQ_FORM: RfqForm = {
   smlContactEmail: "",
 };
 
-/** `datetime-local` wants `YYYY-MM-DDTHH:mm`; the API returns a full ISO string. */
-function toLocalInput(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}`;
-}
-
 /** `date` wants `YYYY-MM-DD`, read in UTC to match the anchor it was stored on. */
 function toCalendarDate(iso: string | null): string {
   if (!iso) return "";
@@ -393,9 +392,9 @@ function toCalendarDate(iso: string | null): string {
 
 export function rfqToForm(rfq: Rfq): RfqForm {
   return {
+    includedLineFields: rfq.includedLineFields ?? [],
     craneType: rfq.craneType,
     capacityT: String(rfq.capacityT),
-    capacityRule: rfq.capacityRule,
     capacityNote: rfq.capacityNote ?? "",
     applicationDescription: rfq.applicationDescription ?? "",
     loadDescription: rfq.loadDescription ?? "",
@@ -414,7 +413,6 @@ export function rfqToForm(rfq: Rfq): RfqForm {
     durationValue: String(rfq.durationValue),
     durationUnit: rfq.durationUnit,
     configuration: rfq.configuration ?? "",
-    submissionDeadline: toLocalInput(rfq.submissionDeadline),
     otCharges: rfq.otCharges ?? "",
     breakdownTerms: rfq.breakdownTerms ?? "",
     dieselScope: rfq.dieselScope ?? "",
@@ -463,18 +461,12 @@ function calendarDate(value: string): Date {
   return new Date(Date.UTC(year, month - 1, day));
 }
 
-/**
- * One serialisation for create and edit.
- *
- * Dates go out as ISO strings: `datetime-local` produces a local time with no
- * zone, and sending it raw would have the server read it as UTC. A vendor in
- * Gujarat picking 18:00 must mean 18:00 in Gujarat.
- */
+/** One serialisation for create and edit. Calendar dates go out at UTC midnight. */
 function toRfqPayload(form: RfqForm) {
   return {
+    includedLineFields: form.includedLineFields,
     craneType: form.craneType,
     capacityT: Number(form.capacityT),
-    capacityRule: form.capacityRule,
     capacityNote: blankToNull(form.capacityNote),
     applicationDescription: blankToNull(form.applicationDescription),
     loadDescription: blankToNull(form.loadDescription),
@@ -493,7 +485,6 @@ function toRfqPayload(form: RfqForm) {
     durationValue: Number(form.durationValue),
     durationUnit: form.durationUnit,
     configuration: blankToNull(form.configuration),
-    submissionDeadline: new Date(form.submissionDeadline).toISOString(),
     otCharges: blankToNull(form.otCharges),
     breakdownTerms: blankToNull(form.breakdownTerms),
     dieselScope: blankToNull(form.dieselScope),
@@ -520,14 +511,12 @@ function toRfqPayload(form: RfqForm) {
 export interface ListRfqsFilters {
   status?: RfqStatus;
   search?: string;
-  awaitingResponse?: boolean;
 }
 
 export function listRfqs(filters: ListRfqsFilters = {}): Promise<{ rfqs: RfqListRow[] }> {
   const params = new URLSearchParams();
   if (filters.status) params.set("status", filters.status);
   if (filters.search) params.set("search", filters.search);
-  if (filters.awaitingResponse) params.set("awaitingResponse", "true");
   const query = params.toString();
   return api(`/rfqs${query ? `?${query}` : ""}`);
 }
@@ -581,17 +570,6 @@ export function confirmSitePin(
   });
 }
 
-export function extendDeadline(
-  rfqId: string,
-  submissionDeadline: string,
-  reason?: string,
-): Promise<{ result: { submissionDeadline: string; notified: number } }> {
-  return api(`/rfqs/${rfqId}/deadline`, {
-    method: "PATCH",
-    body: { submissionDeadline: new Date(submissionDeadline).toISOString(), reason: reason || null },
-  });
-}
-
 export function cancelRfq(rfqId: string, reason: string): Promise<{ result: { notified: number } }> {
   return api(`/rfqs/${rfqId}/cancel`, { method: "POST", body: { reason } });
 }
@@ -601,12 +579,13 @@ export function cancelRfq(rfqId: string, reason: string): Promise<{ result: { no
  * (`quotation:award`). The award creates the reservation for the crane; while
  * the RFQ's quantity is not reached it is **partial** and the other quotations
  * stay open. The optional reason is broad remarks for the email, not a channel
- * to negotiate. Dates are only needed when the RFQ's start date is TBC.
+ * to negotiate. The reservation window always comes from the RFQ's start and
+ * duration.
  */
 export function awardQuotation(
   rfqId: string,
   quotationId: string,
-  options: { reason?: string; reasonCode?: string; dates?: { startDate?: string; endDate?: string } } = {},
+  options: { reason?: string; reasonCode?: string } = {},
 ): Promise<{
   result: {
     awarded: true;
@@ -628,21 +607,9 @@ export function awardQuotation(
   const body: Record<string, unknown> = {};
   if (options.reason?.trim()) body.reason = options.reason.trim();
   if (options.reasonCode?.trim()) body.reasonCode = options.reasonCode.trim();
-  if (options.dates?.startDate) body.startDate = options.dates.startDate;
-  if (options.dates?.endDate) body.endDate = options.dates.endDate;
   return api(`/rfqs/${rfqId}/quotations/${quotationId}/award`, {
     method: "POST",
     body,
-  });
-}
-
-export function remindRfq(
-  rfqId: string,
-  recipientIds?: string[],
-): Promise<{ result: { reminded: number; sent: number } }> {
-  return api(`/rfqs/${rfqId}/remind`, {
-    method: "POST",
-    body: recipientIds?.length ? { recipientIds } : {},
   });
 }
 

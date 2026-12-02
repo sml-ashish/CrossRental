@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { useNavigate, useParams, useRouterState, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
+import { ROLE_HOME, useAuth } from "@/lib/auth";
+import { markBackTarget, previousHref } from "@/lib/navigationHistory";
 import {
   createCrane,
   craneToForm,
@@ -12,14 +14,17 @@ import {
   getCrane,
   previewLocationFromLink,
   updateCrane,
-  VENDOR_STATUSES,
-  NEW_CRANE_STATUSES,
-  CRANE_STATUS_LABELS,
-  isBusyStatus,
   type CraneForm,
-  type CraneStatus,
   type LocationSuggestion,
 } from "@/lib/fleet";
+import {
+  CRANE_STATUS_VALUES,
+  DEFAULT_CRANE_STATUS,
+  clearsAvailableFrom,
+  craneStatusLabel,
+  isBusyStatus,
+  isMaintenanceStatus,
+} from "@/lib/craneStatus";
 import { Alert } from "@/components/ui/alert";
 import {
   FormMeta,
@@ -39,10 +44,10 @@ import { Field, Select, TextArea, TextInput } from "@/components/ui/form";
  * must not be a separate form: the vendor still reviews every field, and the
  * serial is left blank so the copy cannot silently collide with the original.
  *
- * The status dropdown offers only the three vendor-settable values. Booked and
- * Hired are set by SML when a contract is signed, so they are not choices here
- * — an edit of such a crane is blocked by the backend, and this screen does not
- * pretend otherwise.
+ * The status dropdown offers the five vendor-settable values. MOB and DEMOB are
+ * informational; RESERVED is the only status that holds a crane for work.
+ * Deployed is a flag on a reserved crane — turning it on moves the crane to the
+ * booked enquiry's city and state.
  *
  * The page is one ruled worksheet, shared with the enquiry form: no nested
  * panels, no stacked cards — just sections on a single sheet.
@@ -50,20 +55,35 @@ import { Field, Select, TextArea, TextInput } from "@/components/ui/form";
 
 const LENGTH_HINT = "Metres. Leave blank or enter NA if this crane has none.";
 
-/** True when the vendor asked to be Engaged or Deployed, which is what makes availableFrom required. */
+/** Only RESERVED asserts a release date, which is what makes availableFrom required. */
 function needsAvailableFrom(form: CraneForm): boolean {
   return isBusyStatus(form.currentStatus);
 }
 
 /** Brief D4: the expected-ready date only applies while under maintenance. */
 function needsExpectedReadyDate(form: CraneForm): boolean {
-  return form.currentStatus === "UNDER_MAINTENANCE";
+  return isMaintenanceStatus(form.currentStatus);
 }
 
 function defaultAvailableFrom(): string {
   const date = new Date();
   date.setDate(date.getDate() + 1);
   return date.toISOString().slice(0, 10);
+}
+
+/**
+ * The save notice belongs to the fleet list. If the form was opened from
+ * anywhere else (crane detail, vendor approval, booking calendar), going back
+ * there must not acquire a fleet-only query parameter.
+ */
+function withFleetNotice(href: string, notice?: string): string {
+  if (!notice) return href;
+  const [rawPath, query = ""] = href.split("?");
+  const path = rawPath ?? "";
+  if (path.replace(/\/$/, "") !== "/app/fleet") return href;
+  const params = new URLSearchParams(query);
+  params.set("notice", notice);
+  return `${path}?${params.toString()}`;
 }
 
 export function CraneFormPage() {
@@ -76,9 +96,25 @@ export function CraneFormPage() {
   const onBehalfVendorId = search.vendorId;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const currentHref = useRouterState({ select: (state) => state.location.href });
 
   const isEdit = Boolean(craneId);
   const duplicateOf = search.duplicate;
+
+  /**
+   * Save and Cancel both leave the way the person came in. The approval page is
+   * only the destination if it was the previous page — it is no longer implied
+   * by `?vendorId=` on the form.
+   */
+  const goBack = (notice?: string) => {
+    const target = withFleetNotice(
+      previousHref(currentHref) ?? (user ? ROLE_HOME[user.role] : "/app/fleet"),
+      notice,
+    );
+    markBackTarget(target);
+    void navigate({ to: target });
+  };
 
   const [form, setForm] = useState<CraneForm>(EMPTY_CRANE_FORM);
   const [availableFrom, setAvailableFrom] = useState<string>(defaultAvailableFrom);
@@ -114,7 +150,7 @@ export function CraneFormPage() {
         ...EMPTY_CRANE_FORM,
         typeOfCraneCode: prefill.typeOfCraneCode ?? "",
         capacityT: prefill.capacityT === undefined ? "" : String(prefill.capacityT),
-        currentStatus: "AVAILABLE",
+        currentStatus: DEFAULT_CRANE_STATUS,
         currentLocation: prefill.currentLocation ?? "",
         stateCode: prefill.stateCode ?? "",
         make: prefill.make ?? "",
@@ -149,12 +185,11 @@ export function CraneFormPage() {
   const save = useMutation({
     mutationFn: () => {
       const payload = withAvailableFrom(form, availableFrom);
-      // On edit, only Engaged and Deployed assert a date and only Available clears
-      // it; Under Maintenance must omit the field so the date already on the
-      // crane stays.
+      // Only RESERVED asserts a date. Free-now states clear it; Under
+      // Maintenance omits it so a date already on the crane stays.
       const editAvailableFrom = isBusyStatus(form.currentStatus)
         ? availableFrom
-        : form.currentStatus === "AVAILABLE"
+        : clearsAvailableFrom(form.currentStatus)
           ? null
           : undefined;
       if (isEdit) {
@@ -183,21 +218,11 @@ export function CraneFormPage() {
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["fleet"] });
       void queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      if (onBehalfVendorId) {
-        void navigate({
-          to: "/app/vendors/$vendorId",
-          params: { vendorId: onBehalfVendorId },
-        });
-        return;
-      }
-      void navigate({
-        to: "/app/fleet",
-        search: {
-          notice: result.chartCopyFailed
-            ? `${result.crane.serialRegistrationNo} saved, but its load chart could not be copied. Upload it from the fleet list.`
-            : `${result.crane.serialRegistrationNo} saved`,
-        },
-      });
+      goBack(
+        result.chartCopyFailed
+          ? `${result.crane.serialRegistrationNo} saved, but its load chart could not be copied. Upload it from the fleet list.`
+          : `${result.crane.serialRegistrationNo} saved`,
+      );
     },
     onError: (error: unknown) => {
       setFormError(error instanceof Error ? error.message : "The crane could not be saved.");
@@ -211,11 +236,11 @@ export function CraneFormPage() {
 
   const statusOptions = useMemo(
     () =>
-      (isEdit ? VENDOR_STATUSES : NEW_CRANE_STATUSES).map((status) => ({
+      CRANE_STATUS_VALUES.map((status) => ({
         value: status,
-        label: CRANE_STATUS_LABELS[status],
+        label: craneStatusLabel(status),
       })),
-    [isEdit],
+    [],
   );
 
   const craneTypeOptions = (reference.data?.craneTypes ?? []).map((c) => ({
@@ -235,11 +260,6 @@ export function CraneFormPage() {
   };
 
   const loading = (isEdit && existing.isLoading) || (duplicateOf ? duplicate.isLoading : false);
-  const locked = Boolean(
-    existing.data &&
-      (existing.data.crane.currentStatus === "BOOKED" ||
-        existing.data.crane.currentStatus === "HIRED"),
-  );
 
   if (loading) {
     return (
@@ -278,11 +298,7 @@ export function CraneFormPage() {
           {isEdit && existing.data ? (
             <FormMeta mono>{existing.data.crane.serialRegistrationNo}</FormMeta>
           ) : null}
-          {form.currentStatus ? (
-            <FormMeta>
-              {CRANE_STATUS_LABELS[form.currentStatus as CraneStatus] ?? form.currentStatus}
-            </FormMeta>
-          ) : null}
+          <FormMeta>{craneStatusLabel(form.currentStatus)}</FormMeta>
         </>
       }
       error={formError}
@@ -297,25 +313,16 @@ export function CraneFormPage() {
         <button
           type="button"
           className="btn-secondary !py-2"
-          onClick={() =>
-            onBehalfVendorId
-              ? void navigate({
-                  to: "/app/vendors/$vendorId",
-                  params: { vendorId: onBehalfVendorId },
-                })
-              : void navigate({ to: "/app/fleet" })
-          }
+          onClick={() => goBack()}
           disabled={save.isPending}
         >
           Cancel
         </button>
       }
       note={
-        locked
-          ? "This crane is on an SML contract. Its status is managed by SML; all other details can still be corrected."
-          : isEdit
-            ? "Changes take effect as soon as this crane is saved."
-            : undefined
+        isEdit
+          ? "Changes take effect as soon as this crane is saved."
+          : undefined
       }
     >
       {duplicateOf ? (
@@ -324,20 +331,6 @@ export function CraneFormPage() {
           {duplicate.data?.prefill.loadChart
             ? ` The load chart (${duplicate.data.prefill.loadChart.fileName}) will be copied to the new crane when you save.`
             : ""}
-        </FormNotice>
-      ) : null}
-
-      {onBehalfVendorId ? (
-        <FormNotice title="Updating on the vendor's behalf">
-          This change is recorded as made by SML on the vendor&apos;s behalf, and the vendor is
-          notified on their dashboard and by email.
-        </FormNotice>
-      ) : null}
-
-      {locked ? (
-        <FormNotice title="This crane is on an SML contract">
-          Its status is managed by SML and cannot be changed here. The rest of the details can still
-          be corrected.
         </FormNotice>
       ) : null}
 
@@ -558,11 +551,9 @@ export function CraneFormPage() {
             required
             error={fieldErrors.currentStatus}
             hint={
-              locked
-                ? "Managed by SML for this crane."
-                : form.currentStatus === "DEPLOYED"
-                  ? "On save, the location becomes the job site of the enquiry this crane is booked for."
-                  : undefined
+              isBusyStatus(form.currentStatus)
+                ? "Mark Deployed below to move this crane to the booked enquiry's site."
+                : undefined
             }
           >
             <Select
@@ -570,10 +561,26 @@ export function CraneFormPage() {
               value={form.currentStatus}
               onChange={(v) => set("currentStatus", v)}
               options={statusOptions}
-              disabled={locked}
               invalid={Boolean(fieldErrors.currentStatus)}
             />
           </Field>
+
+          {isBusyStatus(form.currentStatus) ? (
+            <label className="flex items-start gap-2 self-end pb-2 text-[13px] text-slate-700">
+              <input
+                type="checkbox"
+                checked={form.isDeployed}
+                onChange={(event) => set("isDeployed", event.target.checked)}
+                className="mt-0.5 size-4 accent-accent-500"
+              />
+              <span>
+                Deployed to the booked enquiry site
+                <span className="mt-0.5 block text-[13px] text-slate-500">
+                  On save, the city and state become the enquiry's site. Available only for a reserved crane.
+                </span>
+              </span>
+            </label>
+          ) : null}
 
           {needsAvailableFrom(form) ? (
             <Field
@@ -628,7 +635,7 @@ export function CraneFormPage() {
   );
 }
 
-/** Builds the payload the backend expects, carrying availableFrom only when Engaged. */
+/** Builds the payload the backend expects, carrying availableFrom only when RESERVED. */
 function withAvailableFrom(form: CraneForm, availableFrom: string) {
   return needsAvailableFrom(form)
     ? { ...form, availableFrom }

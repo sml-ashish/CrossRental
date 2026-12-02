@@ -179,15 +179,31 @@ export async function distancesTo(
   origins: GeoPoint[],
   concurrency = 4,
 ): Promise<Array<Distance | null>> {
-  const out: Array<Distance | null> = new Array(origins.length).fill(null);
+  return distancesFrom(destination, origins, concurrency);
+}
+
+/**
+ * Road distances from one site to many cranes.
+ *
+ * Every distance surface now measures in this direction, the same direction the
+ * mobilisation map draws. The cache is directional, so a list measured crane →
+ * site and a route drawn site → crane would otherwise answer with two different
+ * Google figures for the same pair of pins.
+ */
+export async function distancesFrom(
+  origin: GeoPoint,
+  destinations: GeoPoint[],
+  concurrency = 4,
+): Promise<Array<Distance | null>> {
+  const out: Array<Distance | null> = new Array(destinations.length).fill(null);
   let next = 0;
   const worker = async () => {
-    while (next < origins.length) {
+    while (next < destinations.length) {
       const index = next++;
-      out[index] = await distanceBetween(origins[index] as GeoPoint, destination);
+      out[index] = await distanceBetween(origin, destinations[index] as GeoPoint);
     }
   };
-  const lanes = Math.max(1, Math.min(concurrency, origins.length));
+  const lanes = Math.max(1, Math.min(concurrency, destinations.length));
   await Promise.all(Array.from({ length: lanes }, () => worker()));
   return out;
 }

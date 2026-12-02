@@ -15,9 +15,12 @@ import { markBackTarget, previousHref } from "@/lib/navigationHistory";
 export function PageBackButton({
   className,
   label = "Back",
+  to,
 }: {
   className?: string;
   label?: string;
+  /** Fixed destination for screens whose Back target is not the previous page. */
+  to?: string;
 }) {
   const { user } = useAuth();
   const href = useRouterState({ select: (state) => state.location.href });
@@ -26,7 +29,7 @@ export function PageBackButton({
   if (!user) return null;
 
   const home = ROLE_HOME[user.role];
-  const target = previousHref(href) ?? (pathname !== home ? home : null);
+  const target = to ?? previousHref(href) ?? (pathname !== home ? home : null);
   if (!target) return null;
 
   return (
@@ -34,7 +37,7 @@ export function PageBackButton({
       to={target}
       onClick={() => markBackTarget(target)}
       className={cn(
-        "inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800",
+        "inline-flex items-center gap-1 text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-800",
         className,
       )}
     >

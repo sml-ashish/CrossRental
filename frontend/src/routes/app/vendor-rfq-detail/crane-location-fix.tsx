@@ -17,17 +17,12 @@ import {
 /**
  * Mid-quote crane location strip.
  *
- * Every quote now shows where SML will understand the crane to be, so the vendor
- * can confirm it or correct it before sending. The strip sits on the worksheet
- * rule rather than in a second card, so the quote still reads as one sheet.
- *
- * Original purpose (the "we don't know where this crane is" case):
- *
- * A crane can be perfectly quotable and still have no city, state or map pin.
- * Asking the vendor to leave the RFQ and find it on My Fleet is how that data
- * stays missing, so the fix lives beside the crane picker and goes through the
- * same `PATCH /cranes/:id/status-location` endpoint as the fleet screen. The
- * server still owns status rules, geocoding and the audit entry.
+ * Every quote shows where SML will understand the crane to be, so the vendor
+ * can confirm it or add/correct it before sending. The crane is fixed by the
+ * quote thread, so the strip lives beside that thread rather than in a second
+ * crane picker. It goes through the same `PATCH /cranes/:id/status-location`
+ * endpoint as the fleet screen; the server still owns status rules, geocoding
+ * and the audit entry.
  *
  * Only location fields are edited here. Status and its availability date are
  * carried across unchanged, because this form is not a second status editor.
@@ -45,7 +40,14 @@ export function craneNeedsLocation(crane: Crane): boolean {
   );
 }
 
-export function CraneLocationFix({ crane }: { crane: Crane }) {
+export function CraneLocationFix({
+  crane,
+  onSaved,
+}: {
+  crane: Crane;
+  /** Lets the quote thread refresh its preview after the crane moves. */
+  onSaved?: () => void;
+}) {
   const queryClient = useQueryClient();
   const reference = useQuery({
     queryKey: ["fleet", "reference-data"],
@@ -131,7 +133,9 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
     onSuccess: (_data, kind) => {
       setSaved(kind === "confirm" ? "confirmed" : "updated");
       setOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ["crane", crane.id] });
       void queryClient.invalidateQueries({ queryKey: ["cranes"] });
+      onSaved?.();
     },
   });
 
@@ -159,12 +163,12 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
       .join(", ");
     return (
       <div className="mt-4 border-y border-ink-800 bg-ink-900/40 px-3.5 py-3">
-        <p className="flex items-center gap-2 text-sm text-slate-500">
+        <p className="flex items-center gap-2 text-[13px] text-slate-400">
           <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
           {saved === "confirmed" ? "Current location confirmed" : "Current location changed"}
         </p>
-        <p className="mt-1 text-[15px] font-medium text-slate-900">{shown || onFile}</p>
-        <p className="mt-1 text-sm text-slate-500">The quote will use these details.</p>
+        <p className="enq-value mt-1 break-words">{shown || onFile}</p>
+        <p className="mt-1 text-[13px] text-slate-500">The quote will use these details.</p>
       </div>
     );
   }
@@ -174,34 +178,32 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
       <div className="flex flex-wrap items-start justify-between gap-4 px-3.5 py-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-3 sm:justify-start">
-            <p className="text-sm font-medium text-slate-500">Crane current location</p>
-            <p className="flex items-center gap-1.5 text-sm text-slate-600">
+            <p className="enq-label">Crane current location</p>
+            <p className="flex items-center gap-1.5 text-[13px] text-slate-400">
               <span
                 className={`size-1.5 rounded-full ${needsFix ? "bg-amber-500" : "bg-emerald-500"}`}
                 aria-hidden
               />
-              {needsFix ? "Needs details" : locked ? "Managed by SML" : "On file"}
+              {needsFix ? "Needs details" : locked ? "Deployed" : "On file"}
             </p>
           </div>
-          <p className="mt-1 break-words text-[15px] font-medium text-slate-900">
-            {onFile || "Not set yet"}
-          </p>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="enq-value mt-1 break-words">{onFile || "Not set yet"}</p>
+          <p className="mt-1 text-[13px] text-slate-500">
             {needsFix
               ? hasDetails
                 ? pincodeMissing
                   ? "The pincode is missing. Confirm this is where the crane is now, or change the location to add the pincode, before you send the quote."
                   : "We could not place this location on the map. Confirm it is where the crane is now, or change it, before you send the quote."
-                : "The city, state or pincode is missing or not valid. Change the current location to fix it before you send the quote."
+                : "The city, state or pincode is missing or not valid. Add the current location before you send the quote."
               : locked
-                ? "This crane is on an active booking, so SML manages its location."
+                ? "This crane is deployed to the booked enquiry site, so its location is set there."
                 : "Confirm this is where the crane is now and will be sent from, or change it if it has moved."}
           </p>
           {update.isError && !open ? (
-            <p className="mt-1 text-sm text-red-600">{(update.error as ApiError).message}</p>
+            <p className="mt-1 text-[13px] text-red-600">{(update.error as ApiError).message}</p>
           ) : null}
           {refreshAvailability ? (
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-[13px] text-slate-500">
               Its saved availability date has passed, so it will be refreshed to today when you save.
             </p>
           ) : null}
@@ -212,7 +214,7 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
             {hasDetails ? (
               <button
                 type="button"
-                className="btn-primary min-h-10 px-4 py-2 text-sm"
+                className="btn-primary min-h-10 px-4 py-2 text-[13px]"
                 disabled={update.isPending}
                 onClick={() => update.mutate("confirm")}
               >
@@ -221,11 +223,11 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
             ) : null}
             <button
               type="button"
-              className={`${hasDetails ? "btn-secondary" : "btn-primary"} min-h-10 px-4 py-2 text-sm`}
+              className={`${hasDetails ? "btn-secondary" : "btn-primary"} min-h-10 px-4 py-2 text-[13px]`}
               disabled={update.isPending}
               onClick={() => setOpen(true)}
             >
-              Change current location
+              {hasDetails ? "Change current location" : "Add current location"}
             </button>
           </div>
         ) : null}
@@ -258,7 +260,7 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
               </div>
               <button
                 type="button"
-                className="btn-secondary shrink-0 px-4 py-2.5 text-sm"
+                className="btn-secondary shrink-0 px-4 py-2.5 text-[13px]"
                 disabled={fillFromLink.isPending || mapsLink.trim() === ""}
                 onClick={() => fillFromLink.mutate()}
               >
@@ -325,7 +327,7 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="btn-primary min-h-10 px-4 py-2 text-sm"
+              className="btn-primary min-h-10 px-4 py-2 text-[13px]"
               disabled={!canSave || update.isPending}
               onClick={() => update.mutate("edit")}
             >
@@ -333,14 +335,14 @@ export function CraneLocationFix({ crane }: { crane: Crane }) {
             </button>
             <button
               type="button"
-              className="btn-secondary min-h-10 px-4 py-2 text-sm"
+              className="btn-secondary min-h-10 px-4 py-2 text-[13px]"
               onClick={() => setOpen(false)}
               disabled={update.isPending}
             >
               Cancel
             </button>
             {!canSave && !update.isPending ? (
-              <span className="text-sm text-slate-500">
+              <span className="text-[13px] text-slate-500">
                 {currentLocation.trim().length < 3 || stateCode === ""
                   ? "Add the city and state to save."
                   : "Enter a six-digit pincode to save."}

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { prisma } from "../lib/database";
 import { isBusyStatus } from "../validation/craneFields";
 import type { Prisma } from "../generated/prisma/client";
@@ -5,9 +6,11 @@ import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
 import { recordAudit } from "./audit.service";
 import { distanceBetween } from "./distance.service";
+import { resolveSiteAnchor } from "./site-anchor.service";
 import { onQuotesReceived, onUnderEvaluation } from "./enquiryTrail.service";
 import { getSettings } from "../utils/settings";
 import { getMasterLists } from "../utils/masterLists";
+import { taggedCraneIdsOf } from "./rfq-snapshot";
 import { Raw, sendTemplate } from "./email.service";
 import {
   quotationMarkSchema,
@@ -36,15 +39,14 @@ import {
   AttachmentKind,
   CraneStatus,
   DistanceMethod,
-  NegotiationStatus,
+  OfferParty,
   QuotationStatus,
   QuoteSource,
   RateBasis,
   TaxBasisOfQuotation,
-  ResponseStatus,
-  RfqRollupStatus,
   RfqStatus,
-  RoundOutcome,
+  ThreadClosedReason,
+  ThreadStatus,
 } from "../generated/prisma/client";
 import { storage } from "../lib/storage";
 import type { ValidatedUpload } from "../middleware/upload";
@@ -116,10 +118,7 @@ export function assertVendor(actor: Actor): void {
 const RECIPIENT_SELECT = {
   id: true,
   vendorId: true,
-  responseStatus: true,
-  respondedAt: true,
   firstViewedAt: true,
-  reminderCount: true,
   emails: true,
   candidateSnapshot: true,
   rfq: {
@@ -131,7 +130,6 @@ const RECIPIENT_SELECT = {
       enquiryLineId: true,
       craneType: true,
       capacityT: true,
-      capacityRule: true,
       capacityNote: true,
       applicationDescription: true,
       loadDescription: true,
@@ -172,7 +170,6 @@ const RECIPIENT_SELECT = {
       smlContactName: true,
       smlContactMobile: true,
       smlContactEmail: true,
-      submissionDeadline: true,
       status: true,
       createdById: true,
       createdAt: true,
@@ -292,14 +289,8 @@ export async function loadRecipientByVendor(
 }
 
 /**
- * A cancelled *or closed* RFQ is readable but dead: the vendor must see why it
- * stopped, and no action can be taken on it even if the deadline has not passed
- * yet.
- *
- * Closed comes from the M7 award (brief 6.7): once SML has selected one
- * quotation, the RFQ's quotation period is over whatever the deadline said, so
- * revising, withdrawing, declining or quoting after an award would contradict
- * the outcome every vendor has already been told about by email.
+ * An awarded or cancelled RFQ is readable but dead: the vendor must see why it
+ * stopped. Thread status, not a deadline, decides whose turn it is while open.
  */
 export function assertOpen(recipient: RecipientRow): void {
   if (recipient.rfq.status === RfqStatus.CANCELLED) {
@@ -307,24 +298,9 @@ export function assertOpen(recipient: RecipientRow): void {
       "SML cancelled this RFQ, so it can no longer be quoted. Contact SML if that looks wrong.",
     );
   }
-  if (recipient.rfq.status === RfqStatus.FINALISED) {
+  if (recipient.rfq.status === RfqStatus.AWARDED) {
     throw AppError.conflict(
-      "SML has finalised this RFQ, so quotations can no longer be submitted or changed.",
-    );
-  }
-}
-
-/**
- * After the deadline the RFQ is read-only (brief 6.7).
- *
- * The lock is on the RFQ's own `submissionDeadline`, not on any receipt status,
- * so an internal user extending the deadline genuinely reopens the RFQ for
- * everyone still Pending — which is the point of extending it.
- */
-export function assertBeforeDeadline(recipient: RecipientRow, now = new Date()): void {
-  if (recipient.rfq.submissionDeadline.getTime() <= now.getTime()) {
-    throw AppError.conflict(
-      "The deadline for this RFQ has passed, so quotations can no longer be submitted or changed.",
+      "SML has awarded this RFQ, so quotations can no longer be submitted or changed.",
     );
   }
 }
@@ -342,16 +318,6 @@ export function assertAvailability(
   if (input.availabilityConfirmed !== true) {
     throw AppError.badRequest(
       "Confirm the crane is available for this requirement",
-    );
-  }
-}
-
-/** A cancelled or expired RFQ cannot be acted on. */
-function assertActionable(recipient: RecipientRow): void {
-  assertOpen(recipient);
-  if (recipient.responseStatus === ResponseStatus.EXPIRED) {
-    throw AppError.conflict(
-      "This RFQ expired before you responded. Ask SML to extend the deadline.",
     );
   }
 }
@@ -419,14 +385,31 @@ export async function loadCraneForVendor(
 }
 
 /**
+ * Loads any existing crane record for a quote thread.
+ *
+ * A vendor may answer an RFQ with a crane that is not in its own fleet, so the
+ * thread's vendor and the crane's owner are allowed to differ. The record still
+ * has to exist; the quotability checks (active, maintenance, reservations) run
+ * after this, unchanged.
+ */
+export async function loadCraneForQuote(craneId: string): Promise<QuotingCrane> {
+  const crane = await prisma.crane.findUnique({
+    where: { id: craneId },
+    select: CRANE_SELECT,
+  });
+  if (!crane) throw AppError.notFound("That crane was not found");
+  return crane;
+}
+
+/**
  * The cranes that cannot be quoted (brief 6.7 as revised, phase B3).
  *
  * Under Maintenance is a vendor's own statement that the crane is not working.
  * The commitment check is now the *reservation*: a crane with an ACTIVE
  * reservation overlapping the RFQ's window is already committed elsewhere, so
- * quoting it would put two jobs on one machine. Stored Booked/Hired is kept as a
- * legacy guard for pre-reservation rows that the phase B migration has not
- * touched (normally none).
+ * quoting it would put two jobs on one machine. A stored crane status never
+ * stands in for that commitment: Booked and Hired are reservation badges, not
+ * crane statuses.
  */
 export async function assertCraneQuotable(
   crane: QuotingCrane,
@@ -440,16 +423,10 @@ export async function assertCraneQuotable(
       "That crane is under maintenance and cannot be quoted",
     );
   }
-  if (
-    crane.currentStatus === CraneStatus.BOOKED ||
-    crane.currentStatus === CraneStatus.HIRED
-  ) {
-    throw AppError.badRequest(
-      "That crane is committed to SML on another contract and cannot be quoted",
-    );
-  }
+  // An SML commitment is an overlapping reservation, checked below, not a
+  // stored crane status.
 
-  const window = reservationWindowForRfq(rfq, await dayBasisFor(rfq));
+  const window = reservationWindowForRfq(rfq);
   if (!window) return;
   const clash = await findOverlappingReservation(crane.id, window.start, window.end);
   if (clash) {
@@ -471,7 +448,7 @@ export async function assertCraneQuotable(
  *   a substitute, which is a legitimate and useful answer;
  * - a YOM outside the customer's age criteria is a commercial decision, not a
  *   data error — the customer's own criteria are sometimes negotiable;
- * - an Engaged crane whose release date falls after the required start means the
+ * - a RESERVED crane whose release date falls after the required start means the
  *   work cannot begin on time, which sales must see even though the vendor is
  *   within their rights to offer it.
  *
@@ -674,8 +651,7 @@ export async function previewQuotation(
   // reads as an invitation the API will then refuse.
   let blockedReason: string | null = null;
   try {
-    assertActionable(recipient);
-    assertBeforeDeadline(recipient);
+    assertOpen(recipient);
     await assertCraneQuotable(crane, recipient.rfq);
   } catch (error) {
     if (!(error instanceof AppError)) throw error;
@@ -716,23 +692,32 @@ export async function previewQuotation(
  * Distance from the crane to the job site, for storage on the quotation.
  *
  * Stored, never recalculated on read, because the number in the comparison
- * screen has to be the one the vendor was shown when they quoted. Returns null
- * when either end has no pin — the same honest "unavailable" the picker uses,
- * rather than a straight-line figure presented as though it were road distance.
+ * screen has to be the one the vendor was shown when they quoted. A missing
+ * site pin no longer means "unavailable": the RFQ's city/state can place an
+ * approximate site anchor, and that estimate is returned with its approximate
+ * flag so the UI keeps the ≈ label. It is still null when neither end is
+ * placeable, which is the honest unavailable case.
  */
-export async function distanceToSite(rfq: RecipientRow["rfq"], crane: QuotingCrane) {
+export async function distanceToSite(
+  rfq: RecipientRow["rfq"],
+  crane: { latitude: unknown; longitude: unknown },
+) {
+  const site = await resolveSiteAnchor(rfq);
   if (
-    rfq.siteLatitude === null ||
-    rfq.siteLongitude === null ||
+    !site ||
     crane.latitude === null ||
-    crane.longitude === null
+    crane.latitude === undefined ||
+    crane.longitude === null ||
+    crane.longitude === undefined
   ) {
     return null;
   }
-  return distanceBetween(
-    { lat: Number(crane.latitude), lng: Number(crane.longitude) },
-    { lat: Number(rfq.siteLatitude), lng: Number(rfq.siteLongitude) },
-  );
+  const origin = { lat: Number(crane.latitude), lng: Number(crane.longitude) };
+  if (!Number.isFinite(origin.lat) || !Number.isFinite(origin.lng)) return null;
+
+  const distance = await distanceBetween(origin, site.point);
+  if (!distance) return null;
+  return { ...distance, approximate: distance.approximate || site.approximate };
 }
 
 /** Crane state at the moment of quoting, so history can show what was offered. */
@@ -764,16 +749,37 @@ function craneLabel(crane: QuotingCrane): string {
 // ---------------------------------------------------------------------------
 
 /**
+ * The one vendor-facing status for an RFQ, shared by the inbox and the detail
+ * header so the same RFQ can never carry two different labels.
+ *
+ * An award wins; only when every thread is closed is the RFQ closed; otherwise
+ * an open thread says whose move it is.
+ */
+export type VendorRfqRollupStatus = "YOUR_TURN" | "AWAITING_SML" | "AWARDED" | "CLOSED";
+
+export function vendorRfqRollupStatus(
+  statuses: readonly ThreadStatus[],
+): VendorRfqRollupStatus {
+  if (statuses.includes(ThreadStatus.AWARDED)) return "AWARDED";
+  if (statuses.length > 0 && statuses.every((status) => status === ThreadStatus.CLOSED)) {
+    return "CLOSED";
+  }
+  if (statuses.includes(ThreadStatus.WAITING_FOR_VENDOR)) return "YOUR_TURN";
+  if (
+    statuses.includes(ThreadStatus.WAITING_FOR_SML) ||
+    statuses.includes(ThreadStatus.VENDOR_ACCEPTED)
+  ) {
+    return "AWAITING_SML";
+  }
+  return "CLOSED";
+}
+
+/**
  * The vendor's RFQ list.
  *
- * Reads recipient rows for the caller's vendor only, in deadline order, soonest
- * first, because that is the date the vendor is working against.
- *
- * An already-overdue RFQ therefore sorts to the top, because its date is the
- * earliest. It is not hidden and not deprioritised here: whether a row can still
- * be acted on is reported per row as `overdue` and `canRespond`, and the screen
- * decides how to present a closed one. Overstating the sort as "most actionable
- * first" would be a rule this query does not actually implement.
+ * Reads recipient rows for the caller's vendor only, newest dispatch first,
+ * then folds in the vendor's quote threads on each RFQ. Threads carry the
+ * status and offer history; there is no deadline to sort by any more.
  */
 export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
   assertVendor(actor);
@@ -783,67 +789,49 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
   const recipients = await prisma.rfqVendorRecipient.findMany({
     where: {
       vendorId,
-      ...(query.responseStatus
-        ? { responseStatus: query.responseStatus as ResponseStatus }
-        : {}),
       ...(query.search
         ? {
             rfq: {
               OR: [
                 { rfqNumber: { contains: query.search, mode: "insensitive" } },
                 { enquiryNo: { contains: query.search, mode: "insensitive" } },
-                {
-                  siteLocation: { contains: query.search, mode: "insensitive" },
-                },
+                { siteLocation: { contains: query.search, mode: "insensitive" } },
               ],
             },
           }
         : {}),
     },
     select: RECIPIENT_SELECT,
-    orderBy: { rfq: { submissionDeadline: "asc" } },
+    orderBy: { rfq: { createdAt: "desc" } },
   });
 
-  const liveByRfq = await liveQuotationsByRfq(
-    recipients.map((recipient) => recipient.rfq.id),
-    vendorId,
-  );
-
-  // Counter-quotes: surface threads awaiting this vendor's response so the inbox
-  // can show "Counter-offer received" and sort them first. Scoped by vendorId.
-  const awaiting = await prisma.quotationNegotiation.findMany({
-    where: {
-      vendorId,
-      status: NegotiationStatus.AWAITING_VENDOR,
-      rfqId: { in: recipients.map((recipient) => recipient.rfq.id) },
-      rounds: { some: { outcome: RoundOutcome.OPEN } },
-    },
+  const rfqIds = recipients.map((recipient) => recipient.rfq.id);
+  const threads = await prisma.quoteThread.findMany({
+    where: { rfqId: { in: rfqIds }, vendorId },
     select: {
       rfqId: true,
-      rounds: {
-        where: { outcome: RoundOutcome.OPEN },
-        orderBy: { respondBy: "asc" },
-        select: { respondBy: true },
-        take: 1,
+      status: true,
+      quotations: {
+        where: { isLatest: true },
+        orderBy: { submittedAt: "desc" },
+        select: { totalQuotedValue: true, submittedAt: true },
       },
     },
   });
-  const respondByByRfq = new Map<string, string>();
-  for (const thread of awaiting) {
-    const respondBy = thread.rounds[0]?.respondBy?.toISOString();
-    if (respondBy && (!respondByByRfq.has(thread.rfqId) || respondByByRfq.get(thread.rfqId)! > respondBy)) {
-      respondByByRfq.set(thread.rfqId, respondBy);
-    }
+  const byRfq = new Map<string, typeof threads>();
+  for (const thread of threads) {
+    const rows = byRfq.get(thread.rfqId) ?? [];
+    rows.push(thread);
+    byRfq.set(thread.rfqId, rows);
   }
 
-  const now = Date.now();
   return {
-    rfqs: recipients.map((recipient) => {
-      // An award (AWARDED) or a rejection (REJECTED) is still a quote the vendor
-      // sent. The inbox reports what is on record, so these stay counted and the
-      // row keeps reading "Quoted". Editability is a separate verdict, computed
-      // for the detail screen by isVendorLive().
-      const onRecord = liveByRfq.get(recipient.rfq.id) ?? [];
+    rfqs: recipients.flatMap((recipient) => {
+      const rows = byRfq.get(recipient.rfq.id) ?? [];
+      if (query.status && !rows.some((row) => row.status === query.status)) return [];
+      const latest = rows
+        .flatMap((row) => row.quotations)
+        .sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime())[0];
       return {
         recipientId: recipient.id,
         rfqId: recipient.rfq.id,
@@ -859,26 +847,17 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
         requiredStartDate: recipient.rfq.requiredStartDate.toISOString(),
         durationValue: Number(recipient.rfq.durationValue),
         durationUnit: recipient.rfq.durationUnit,
-        submissionDeadline: recipient.rfq.submissionDeadline.toISOString(),
-        responseStatus: recipient.responseStatus,
-        respondedAt: recipient.respondedAt?.toISOString() ?? null,
         firstViewedAt: recipient.firstViewedAt?.toISOString() ?? null,
-        reminderCount: recipient.reminderCount,
         unread: recipient.firstViewedAt === null,
-        overdue: recipient.rfq.submissionDeadline.getTime() < now,
-        // Whether the vendor may still act, so the UI does not offer a button the
-        // backend will refuse.
-        // A cancelled or finalised RFQ is not actionable even if the recipient
-        // was never moved off Pending, so the inbox cannot offer "quote" on it.
-        canRespond:
-          (recipient.rfq.status === RfqStatus.AWAITING_QUOTES ||
-            recipient.rfq.status === RfqStatus.QUOTES_RECEIVED) &&
-          recipient.rfq.submissionDeadline.getTime() > now &&
-          recipient.responseStatus === ResponseStatus.PENDING,
-        quotationCount: onRecord.length,
-        latestQuotationTotal: onRecord[0] ? Number(onRecord[0].totalQuotedValue) : null,
-        counterOffer: respondByByRfq.has(recipient.rfq.id),
-        respondBy: respondByByRfq.get(recipient.rfq.id) ?? null,
+        quoted: rows.some((row) => row.quotations.length > 0),
+        rollupStatus: vendorRfqRollupStatus(rows.map((row) => row.status)),
+        threadCount: rows.length,
+        needsMyActionCount: rows.filter((row) =>
+          row.status === ThreadStatus.WAITING_FOR_VENDOR ||
+          row.status === ThreadStatus.WAITING_FOR_SML
+        ).length,
+        quotationCount: rows.reduce((count, row) => count + row.quotations.length, 0),
+        latestQuotationTotal: latest ? Number(latest.totalQuotedValue) : null,
       };
     }),
   };
@@ -947,11 +926,6 @@ function isVendorLive(status: QuotationStatus): boolean {
   return status === QuotationStatus.SUBMITTED || status === QuotationStatus.REJECTED;
 }
 
-function taggedCraneIdsOf(snapshot: unknown): string[] {
-  const raw = (snapshot as { taggedCraneIds?: unknown } | null)?.taggedCraneIds;
-  return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : [];
-}
-
 export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
   assertVendor(actor);
   const vendorId = requireVendorId(actor);
@@ -967,27 +941,10 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
     orderBy: [{ craneId: "asc" }, { version: "desc" }],
   });
 
-  // Counter-quotes: the soonest open respond-by across this vendor's threads.
-  const awaiting = await prisma.quotationNegotiation.findMany({
-    where: {
-      rfqId,
-      vendorId,
-      status: NegotiationStatus.AWAITING_VENDOR,
-      rounds: { some: { outcome: RoundOutcome.OPEN } },
-    },
-    select: {
-      rounds: {
-        where: { outcome: RoundOutcome.OPEN },
-        orderBy: { respondBy: "asc" },
-        select: { respondBy: true },
-        take: 1,
-      },
-    },
+  const threads = await prisma.quoteThread.findMany({
+    where: { rfqId, vendorId },
+    select: { status: true },
   });
-  const respondBy = awaiting
-    .map((thread) => thread.rounds[0]?.respondBy)
-    .filter((date): date is Date => Boolean(date))
-    .sort((a, b) => a.getTime() - b.getTime())[0];
 
   if (recipient.firstViewedAt === null) {
     await prisma.rfqVendorRecipient.update({
@@ -1004,12 +961,15 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
   }
 
   const rfq = recipient.rfq;
-  // Locked once the deadline passes, and also once SML finalises: a closed RFQ
-  // has an outcome the vendor has already been told, so no action exists.
-  const locked =
-    rfq.submissionDeadline.getTime() <= Date.now() ||
-    rfq.status === RfqStatus.FINALISED ||
-    rfq.status === RfqStatus.CANCELLED;
+  // A closed RFQ has an outcome the vendor has already been told, so no action
+  // exists. There is no deadline any more: thread status decides whose turn it is.
+  const locked = rfq.status === RfqStatus.AWARDED || rfq.status === RfqStatus.CANCELLED;
+
+  // The inbox and the detail header must agree, so both use the same rollup.
+  const rollupStatus = vendorRfqRollupStatus(threads.map((thread) => thread.status));
+  const acceptedCount = threads.filter(
+    (thread) => thread.status === ThreadStatus.VENDOR_ACCEPTED,
+  ).length;
 
   return {
     rfq: {
@@ -1020,7 +980,6 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
       craneType: rfq.craneType,
       craneTypeName: rfq.craneTypeRef.name,
       capacityT: Number(rfq.capacityT),
-      capacityRule: rfq.capacityRule,
       capacityNote: rfq.capacityNote,
       applicationDescription: rfq.applicationDescription,
       loadDescription: rfq.loadDescription,
@@ -1061,7 +1020,6 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
         mobile: rfq.smlContactMobile,
         email: rfq.smlContactEmail,
       },
-      submissionDeadline: rfq.submissionDeadline.toISOString(),
       locked,
       notes: rfq.notes,
       // Cranes SML tagged against this RFQ for this vendor. Empty means untagged:
@@ -1070,19 +1028,20 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
       taggedCraneIds: taggedCraneIdsOf(recipient.candidateSnapshot),
     },
     response: {
-      responseStatus: recipient.responseStatus,
-      respondedAt: recipient.respondedAt?.toISOString() ?? null,
-      reminderCount: recipient.reminderCount,
-      // A quoted RFQ stays open for other cranes in the vendor's fleet: the
-      // submit endpoint already allows one quotation per crane, and the picker
-      // hides the cranes already quoted.
-      canRespond:
-        !locked &&
-        (recipient.responseStatus === ResponseStatus.PENDING ||
-          recipient.responseStatus === ResponseStatus.QUOTED),
-      // Counter-quote: an open SML offer this vendor must answer.
-      counterOffer: Boolean(respondBy),
-      respondBy: respondBy?.toISOString() ?? null,
+      rollupStatus,
+      quoted: threads.length > 0 && quotations.length > 0,
+      threadCount: threads.length,
+      acceptedCount,
+      needsMyActionCount: threads.filter(
+        (thread) =>
+          thread.status === ThreadStatus.WAITING_FOR_VENDOR ||
+          thread.status === ThreadStatus.WAITING_FOR_SML
+      ).length,
+      awaitingVendorCount: threads.filter(
+        (thread) => thread.status === ThreadStatus.WAITING_FOR_VENDOR
+      ).length,
+      // A quoted RFQ stays open for other cranes in the vendor's fleet.
+      canRespond: !locked,
     },
     // Every version, newest first, per crane series (brief 6.7: "all versions
     // stay in history").
@@ -1150,11 +1109,19 @@ export async function submitQuotation(
   assertVendor(actor);
   const vendorId = requireVendorId(actor);
   const recipient = await loadRecipient(rfqId, actor);
-  assertBeforeDeadline(recipient);
-  assertActionable(recipient);
+  assertOpen(recipient);
 
   const input: SubmitQuotationInput = submitQuotationSchema.parse(raw);
   const crane = await loadQuotingCrane(input.craneId, actor);
+  const thread = await prisma.quoteThread.findUnique({
+    where: {
+      rfqId_vendorId_craneId: { rfqId, vendorId, craneId: crane.id },
+    },
+    select: { id: true },
+  });
+  if (!thread) {
+    throw AppError.notFound("There is no quote for this crane on this RFQ");
+  }
   await assertCraneQuotable(crane, recipient.rfq);
   assertAvailability(recipient.rfq, input);
   assertLoadChart(
@@ -1208,6 +1175,7 @@ export async function submitQuotation(
         rfqId,
         vendorId,
         craneId: crane.id,
+        threadId: thread.id,
         version: 1,
         isLatest: true,
         rentalRate: input.rentalRate,
@@ -1385,6 +1353,27 @@ export async function createQuotationFromReply(
   const warnings = computeWarnings(recipient.rfq, crane);
   const distance = await distanceToSite(recipient.rfq, crane);
 
+  const thread = await prisma.quoteThread.upsert({
+    where: {
+      rfqId_vendorId_craneId: {
+        rfqId: input.rfqId,
+        vendorId: input.vendorId,
+        craneId: input.craneId,
+      },
+    },
+    create: {
+      id: createHash("md5")
+        .update(`quote-thread:${input.rfqId}:${input.vendorId}:${input.craneId}`)
+        .digest("hex"),
+      rfqId: input.rfqId,
+      vendorId: input.vendorId,
+      craneId: input.craneId,
+      status: ThreadStatus.WAITING_FOR_SML,
+      version,
+    },
+    update: {},
+  });
+
   const quotation = await prisma.$transaction(async (tx) => {
     if (version > 1) {
       await tx.quotation.updateMany({
@@ -1398,11 +1387,13 @@ export async function createQuotationFromReply(
       });
     }
 
-    return tx.quotation.create({
+    const created = await tx.quotation.create({
       data: {
         rfqId: input.rfqId,
         vendorId: input.vendorId,
         craneId: input.craneId,
+        threadId: thread.id,
+        offeredBy: OfferParty.VENDOR,
         version,
         isLatest: true,
         rentalRate: input.rentalRate,
@@ -1439,6 +1430,11 @@ export async function createQuotationFromReply(
       },
       select: { id: true, version: true },
     });
+    await tx.quoteThread.update({
+      where: { id: thread.id },
+      data: { status: ThreadStatus.WAITING_FOR_SML, version },
+    });
+    return created;
   });
 
   await markResponded(recipient.id, actor);
@@ -1484,34 +1480,18 @@ export async function createQuotationFromReply(
  * did answer and the tracking screen can still distinguish "quoted then withdrew"
  * from "never replied" — two different conversations with a customer.
  */
-async function markResponded(recipientId: string, _actor: Actor | null): Promise<void> {
-  await prisma.rfqVendorRecipient.update({
-    where: { id: recipientId },
-    data: {
-      responseStatus: ResponseStatus.QUOTED,
-      respondedAt: new Date(),
-    },
-  });
+async function markResponded(_recipientId: string, _actor: Actor | null): Promise<void> {
+  // Thread status now carries the reply state; there is no recipient flag to set.
 }
 
 /**
- * The first quotation moves both the RFQ and its reply roll-up to Quotes
- * Received (brief 6.7).
- *
- * Only forward, and never back to Awaiting Quotes: a vendor withdrawing after
- * submitting does not undo the fact that SML has already seen a price. Other
- * vendors may still reply before the deadline, so this is still an open RFQ.
+ * The RFQ is already OPEN when it is dispatched. The old reply roll-up is gone:
+ * thread status, not the RFQ header, says which vendor owes the next action.
  */
 async function rollUpToQuotesReceived(rfqId: string): Promise<void> {
   await prisma.rfq.updateMany({
-    where: {
-      id: rfqId,
-      status: { in: [RfqStatus.AWAITING_QUOTES, RfqStatus.QUOTES_RECEIVED] },
-    },
-    data: {
-      status: RfqStatus.QUOTES_RECEIVED,
-      rollupStatus: RfqRollupStatus.QUOTES_RECEIVED,
-    },
+    where: { id: rfqId, status: RfqStatus.DRAFT },
+    data: { status: RfqStatus.OPEN },
   });
 }
 
@@ -1537,6 +1517,7 @@ async function notifyVendorOfReceipt(
   const quotation = await prisma.quotation.findFirst({
     where: { id: quotationId, vendorId: recipient.vendorId },
     select: {
+      threadId: true,
       version: true,
       rentalRate: true,
       rateBasis: true,
@@ -1579,6 +1560,7 @@ async function notifyVendorOfReceipt(
       validityDate: toCalendarDateString(quotation.validityDate),
       calculationNote: quotation.calculationNote ?? "",
       rfqUrl: `${portalBase}/app/rfqs/${recipient.rfq.id}`,
+      threadUrl: `${portalBase}/app/rfqs/${recipient.rfq.id}/threads/${quotation.threadId}`,
     },
   }).catch((err) => console.error("[quotation] vendor receipt failed", err));
 }
@@ -1693,22 +1675,22 @@ export async function reviseQuotation(
 
   const recipient = await loadRecipient(existing.rfqId, actor);
   assertOpen(recipient);
-  assertBeforeDeadline(recipient);
   assertAvailability(recipient.rfq, input);
 
-  // Counter-quotes: while a thread is open the vendor must answer that offer
-  // rather than edit the base quotation underneath it (spec rule 9). Checked
-  // inline to avoid a circular import from negotiation.service.
-  const openThread = await prisma.quotationNegotiation.count({
-    where: {
-      rfqId: existing.rfqId,
-      vendorId: existing.vendorId,
-      craneId: existing.craneId,
-      status: { in: [NegotiationStatus.AWAITING_VENDOR, NegotiationStatus.AWAITING_SML] },
-    },
+  // A thread in WAITING_FOR_SML means an offer is already on the table: the
+  // vendor updates that offer through the thread endpoint, not by forking a new
+  // quotation series here.
+  const thread = await prisma.quoteThread.findUnique({
+    where: { id: existing.threadId },
+    select: { id: true, status: true },
   });
-  if (openThread > 0) {
-    throw AppError.conflict("Respond to the open offer instead.");
+  if (thread?.status === ThreadStatus.VENDOR_ACCEPTED) {
+    throw AppError.conflict(
+      "This counter was accepted and is with SML for the final award decision.",
+    );
+  }
+  if (thread?.status === ThreadStatus.WAITING_FOR_SML) {
+    throw AppError.conflict("Update your offer on the crane quote instead.");
   }
 
   // A withdrawn latest version may be revised, and that is the only way back.
@@ -1792,11 +1774,14 @@ export async function reviseQuotation(
           rfqId: existing.rfqId,
           vendorId: existing.vendorId,
           craneId: existing.craneId,
+          threadId: existing.threadId,
           version: nextVersion,
           isLatest: true,
           rentalRate: input.rentalRate,
           rateBasis: input.rateBasis,
           mobilisationCharges: input.mobilisationCharges,
+          demobilisationCharges: input.demobilisationCharges,
+          taxBasis: input.taxBasis,
           totalQuotedValue: total,
           calculationNote: note,
           availabilityConfirmed: true,
@@ -1899,7 +1884,6 @@ export async function withdrawQuotation(
 
   const recipient = await loadRecipient(existing.rfqId, actor);
   assertOpen(recipient);
-  assertBeforeDeadline(recipient);
 
   if (!existing.isLatest || !isVendorLive(existing.status)) {
     throw AppError.conflict("Only your latest live quotation can be withdrawn");
@@ -1911,33 +1895,16 @@ export async function withdrawQuotation(
     select: { id: true, version: true },
   });
 
-  // Counter-quotes: withdrawing the base quotation ends its open thread. Done
-  // inline to avoid a circular import from negotiation.service, which depends
-  // on the helpers in this file.
-  const openThreads = await prisma.quotationNegotiation.findMany({
-    where: {
-      status: { in: [NegotiationStatus.AWAITING_VENDOR, NegotiationStatus.AWAITING_SML] },
-      OR: [{ baseQuotationId: quotationId }, { agreedQuotationId: quotationId }],
+  // Withdrawing the latest offer closes its quote thread.
+  await prisma.quoteThread.update({
+    where: { id: existing.threadId },
+    data: {
+      status: ThreadStatus.CLOSED,
+      closedReason: ThreadClosedReason.WITHDRAWN_BY_VENDOR,
+      closedAt: new Date(),
+      version: { increment: 1 },
     },
-    select: { id: true },
   });
-  for (const thread of openThreads) {
-    await prisma.$transaction([
-      prisma.negotiationRound.updateMany({
-        where: { negotiationId: thread.id, outcome: RoundOutcome.OPEN },
-        data: { outcome: RoundOutcome.CANCELLED, respondedAt: new Date() },
-      }),
-      prisma.quotationNegotiation.update({
-        where: { id: thread.id },
-        data: {
-          status: NegotiationStatus.CANCELLED,
-          closedReason: "The vendor withdrew the quotation",
-          closedAt: new Date(),
-          version: { increment: 1 },
-        },
-      }),
-    ]);
-  }
 
   // The reason has no column of its own — there is nowhere on the quotation for
   // it — so it is kept in the audit trail, which is where "why did this vendor
@@ -2024,7 +1991,7 @@ export async function markQuotation(
   if (quotation.status === QuotationStatus.AWARDED) {
     throw AppError.conflict("This quotation has already been awarded and cannot be re-marked");
   }
-  if (quotation.rfq.status === RfqStatus.FINALISED) {
+  if (quotation.rfq.status === RfqStatus.AWARDED) {
     throw AppError.conflict("This RFQ has already been finalised");
   }
   if (quotation.rfq.status === RfqStatus.CANCELLED) {
@@ -2195,6 +2162,7 @@ async function loadOwnQuotation(quotationId: string, actor: Actor) {
       rfqId: true,
       vendorId: true,
       craneId: true,
+      threadId: true,
       version: true,
       isLatest: true,
       status: true,

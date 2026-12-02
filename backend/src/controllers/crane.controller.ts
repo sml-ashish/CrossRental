@@ -5,8 +5,13 @@ import { AuthedRequest, vendorScopeOf } from "../middleware/auth";
 import { validateUpload, validateSpreadsheet, uploadedFile, ACCEPTED_UPLOAD_LABEL, XLSX_MIME } from "../middleware/upload";
 import * as cranes from "../services/crane.service";
 import * as bulkCranes from "../services/bulkCrane.service";
-import { craneProfile } from "../services/craneProfile.service";
+import {
+  checkCraneRequirementDistance,
+  checkCraneWindowAvailability,
+  craneProfile,
+} from "../services/craneProfile.service";
 import { previewCraneLocation } from "../services/locationPreview.service";
+import { availabilityQuerySchema } from "../validation/availabilityFields";
 import type { Actor } from "../services/crane.service";
 
 /**
@@ -47,6 +52,29 @@ export const detail = asyncHandler(async (req: Request, res: Response) => {
 /** BPD 6.11: the crane detail screen's calendar, flags and transport guess. */
 export const profile = asyncHandler(async (req: Request, res: Response) => {
   res.json({ profile: await craneProfile(actorOf(req), param(req, "craneId")) });
+});
+
+/**
+ * The request window's plain availability answer for one crane and one
+ * requirement. The server owns the hire window, so a month is never shortened
+ * to 30 days here and the inclusive end date cannot be lost.
+ */
+export const availability = asyncHandler(async (req: Request, res: Response) => {
+  const query = availabilityQuerySchema.parse(req.query);
+  res.json({
+    availability: await checkCraneWindowAvailability(actorOf(req), param(req, "craneId"), query),
+  });
+});
+
+/**
+ * The request window's road distance, measured through the same route pipeline
+ * as discovery. The client never calculates its own straight line.
+ */
+export const distance = asyncHandler(async (req: Request, res: Response) => {
+  const query = availabilityQuerySchema.parse(req.query);
+  res.json({
+    distance: await checkCraneRequirementDistance(actorOf(req), param(req, "craneId"), query),
+  });
 });
 
 export const create = asyncHandler(async (req: Request, res: Response) => {

@@ -1,30 +1,19 @@
-import { api, apiUpload } from "@/lib/api";
+import { api } from "@/lib/api";
+import type { RfqStatus } from "@/lib/rfqs";
 
 /**
- * Client for the vendor's own RFQs and quotations (brief 7.8, M5).
+ * Client for the vendor's own RFQs (brief 7.8, M5).
  *
- * A different surface from `lib/rfqs.ts`, and the difference is not cosmetic.
- * That module talks to `/api/rfqs`, which is internal and refuses vendors; this
- * one talks to `/api/vendor/rfqs`, which is gated on `rfq:respond` — a capability
- * no internal role holds. Nothing here decides what a vendor may see: every query
- * is scoped server-side by the token's vendor id, and another vendor's id comes
- * back as a 404 rather than an empty result.
- *
- * **Warnings are data, not errors.** `warnings` comes back on the preview and is
- * stored on the quotation. The brief is explicit that a crane of the wrong type
- * or one that frees up late is an advisory for sales, not a refusal — so the UI
- * shows them and still lets the vendor submit.
+ * This module talks to `/api/vendor/rfqs`, which is scoped server-side by the
+ * token's vendor id. Thread offers do not live here: they use `lib/threads.ts`
+ * and the shared `/api/threads` surface.
  */
 
 export type RateBasis = "PER_DAY" | "PER_MONTH" | "LUMP_SUM";
 export type DurationUnit = "DAYS" | "MONTHS";
-export type QuotationStatus =
-  | "SUBMITTED"
-  | "AWARDED"
-  | "REJECTED"
-  | "WITHDRAWN";
-export type VendorResponseStatus = "PENDING" | "QUOTED" | "EXPIRED" | "CLOSED";
 export type DistanceMethod = "road" | "straight_line";
+/** Server-owned rollup of this vendor's quote threads on one RFQ. */
+export type VendorRfqStatus = "YOUR_TURN" | "AWAITING_SML" | "AWARDED" | "CLOSED";
 
 export const RATE_BASIS_LABELS: Record<RateBasis, string> = {
   PER_DAY: "Per day",
@@ -32,38 +21,11 @@ export const RATE_BASIS_LABELS: Record<RateBasis, string> = {
   LUMP_SUM: "Lump sum",
 };
 
-export const QUOTATION_STATUS_LABELS: Record<QuotationStatus, string> = {
-  SUBMITTED: "Submitted",
-  AWARDED: "Awarded",
-  REJECTED: "Rejected",
-  WITHDRAWN: "Withdrawn",
-};
-
-export const VENDOR_RESPONSE_LABELS: Record<VendorResponseStatus, string> = {
-  PENDING: "Awaiting your quote",
-  QUOTED: "Quoted",
-  EXPIRED: "Expired",
-  // Another vendor's award finalised the RFQ, so there is nothing left for this
-  // vendor to answer. Written by the server, never by the vendor.
-  CLOSED: "Closed",
-};
-
-export interface VendorWarning {
-  code: string;
-  message: string;
-}
-
 export interface VendorInboxRow {
   recipientId: string;
   rfqId: string;
   rfqNumber: string;
-  /** The RFQ's own status decides whether a Pending row is still actionable. */
-  rfqStatus:
-    | "DRAFT"
-    | "AWAITING_QUOTES"
-    | "QUOTES_RECEIVED"
-    | "FINALISED"
-    | "CANCELLED";
+  rfqStatus: RfqStatus;
   craneType: string;
   craneTypeName: string;
   capacityT: number;
@@ -74,20 +36,15 @@ export interface VendorInboxRow {
   requiredStartDate: string;
   durationValue: number;
   durationUnit: DurationUnit;
-  submissionDeadline: string;
-  responseStatus: VendorResponseStatus;
-  respondedAt: string | null;
   firstViewedAt: string | null;
-  reminderCount: number;
   unread: boolean;
-  overdue: boolean;
-  canRespond: boolean;
+  /** Server-owned thread facts; the list never derives a response status. */
+  quoted: boolean;
+  rollupStatus: VendorRfqStatus;
+  threadCount: number;
+  needsMyActionCount: number;
   quotationCount: number;
   latestQuotationTotal: number | null;
-  /** An SML counter-offer is waiting for this vendor on this RFQ. */
-  counterOffer: boolean;
-  /** Response deadline of the soonest open counter-offer, if any. */
-  respondBy: string | null;
 }
 
 export interface VendorRfqDetail {
@@ -99,7 +56,6 @@ export interface VendorRfqDetail {
     craneType: string;
     craneTypeName: string;
     capacityT: number;
-    capacityRule: "AT_LEAST" | "EXACT";
     capacityNote: string | null;
     applicationDescription: string | null;
     loadDescription: string | null;
@@ -120,7 +76,7 @@ export interface VendorRfqDetail {
     durationValue: number;
     durationUnit: DurationUnit;
     configuration: string | null;
-    /** Cranes SML tagged for this vendor on this RFQ; empty when sent untagged. */
+    /** Cranes SML tagged for this vendor on this RFQ. */
     taggedCraneIds?: string[];
     commercialTerms: {
       otCharges: string | null;
@@ -138,27 +94,21 @@ export interface VendorRfqDetail {
       extra: Record<string, string | number | boolean | null> | null;
     };
     smlContact: { name: string | null; mobile: string | null; email: string | null };
-    submissionDeadline: string;
     locked: boolean;
     notes: string | null;
   };
   response: {
-    responseStatus: VendorResponseStatus;
-    respondedAt: string | null;
-    reminderCount: number;
+    rollupStatus: VendorRfqStatus;
+    quoted: boolean;
+    threadCount: number;
+    /** Counters this vendor accepted and left with SML for the final decision. */
+    acceptedCount: number;
+    needsMyActionCount: number;
+    awaitingVendorCount: number;
     canRespond: boolean;
-    counterOffer: boolean;
-    respondBy: string | null;
   };
-  quotations: VendorQuotation[];
 }
 
-/**
- * The RFQ's free-form "extra terms" bag: the demobilisation term plus the scope
- * rows of the CR enquiry template that have no column of their own. Keys come
- * from the enquiry line, so they are mapped to labels here and anything unknown
- * falls back to a spaced-out version of the key.
- */
 const EXTRA_TERM_LABELS: Record<string, string> = {
   demobilisationTerms: "Demobilisation terms",
   additionalManpowerScope: "Additional manpower",
@@ -189,108 +139,9 @@ export function extraTermRows(
     }));
 }
 
-export interface VendorQuotation {
-  quotationId: string;
-  craneId: string;
-  craneLabel: string;
-  version: number;
-  isLatest: boolean;
-  rentalRate: number;
-  rateBasis: RateBasis;
-  mobilisationCharges: number;
-  demobilisationCharges: number;
-  /**
-   * Whether the total already includes GST (brief A2). A declaration for
-   * like-for-like comparison; it never changes the arithmetic.
-   */
-  taxBasis: "EXCLUSIVE_OF_GST" | "INCLUSIVE_OF_GST";
-  totalQuotedValue: number;
-  calculationNote: string | null;
-  availabilityConfirmed: boolean;
-  availableFrom: string | null;
-  validityDate: string;
-  acceptsCommercialTerms: boolean;
-  deviationText: string | null;
-  remarks: string | null;
-  warnings: VendorWarning[];
-  submittedAt: string;
-  status: QuotationStatus;
-  distanceToSiteKm: number | null;
-  distanceMethod: DistanceMethod | null;
-  /**
-   * The server's own verdict on whether this version can still be acted on:
-   * latest version, still SUBMITTED, and the RFQ not yet locked. Deliberately not
-   * re-derived here — a non-latest version and an expired RFQ look the same from
-   * the client but are refused for different reasons.
-   */
-  editable: boolean;
-}
-
-export interface QuotationPreview {
-  rentalCharge: number;
-  mobilisationCharges: number;
-  demobilisationCharges: number;
-  /**
-   * Whether the total already includes GST (brief A2). A declaration for
-   * like-for-like comparison; it never changes the arithmetic.
-   */
-  taxBasis: "EXCLUSIVE_OF_GST" | "INCLUSIVE_OF_GST";
-  totalQuotedValue: number;
-  calculationNote: string;
-  warnings: VendorWarning[];
-  loadChartOnFile: boolean;
-  /** False means a quote still needs a chart attached to be accepted. */
-  loadChartSatisfied: boolean;
-  distanceKm: number | null;
-  distanceMethod: DistanceMethod | null;
-  distanceApproximate: boolean;
-  /** False with a reason when the RFQ or crane will not accept a quote right now. */
-  canSubmit: boolean;
-  blockedReason: string | null;
-}
-
-/** One crane's version series, newest first — the shape history is grouped into. */
-export interface QuotationSeries {
-  craneId: string;
-  craneLabel: string;
-  versions: Array<{
-    quotationId: string;
-    version: number;
-    isLatest: boolean;
-    status: QuotationStatus;
-    rentalRate: number;
-    rateBasis: RateBasis;
-    mobilisationCharges: number;
-    demobilisationCharges: number;
-    taxBasis: "EXCLUSIVE_OF_GST" | "INCLUSIVE_OF_GST";
-    totalQuotedValue: number;
-    calculationNote: string | null;
-    validityDate: string;
-    submittedAt: string;
-    warnings: VendorWarning[];
-  }>;
-}
-
-export interface QuoteInput {
-  /** Omitted on a revision: a version series belongs to the crane already quoted. */
-  craneId?: string;
-  rentalRate: number | string;
-  rateBasis: RateBasis;
-  mobilisationCharges: number | string;
-  /** Defaults to 0 on the server; blank input is fine. */
-  demobilisationCharges: number | string;
-  taxBasis?: "EXCLUSIVE_OF_GST" | "INCLUSIVE_OF_GST";
-  availabilityConfirmed: boolean;
-  availableFrom?: string | null;
-  validityDate: string;
-  acceptsCommercialTerms: boolean;
-  deviationText?: string | null;
-  remarks?: string | null;
-}
-
-export function listVendorRfqs(query: { responseStatus?: string; search?: string } = {}) {
+export function listVendorRfqs(query: { status?: string; search?: string } = {}) {
   const params = new URLSearchParams();
-  if (query.responseStatus) params.set("responseStatus", query.responseStatus);
+  if (query.status) params.set("status", query.status);
   if (query.search) params.set("search", query.search);
   const suffix = params.toString();
   return api<{ rfqs: VendorInboxRow[] }>(`/vendor/rfqs${suffix ? `?${suffix}` : ""}`);
@@ -300,87 +151,7 @@ export function getVendorRfq(rfqId: string) {
   return api<VendorRfqDetail>(`/vendor/rfqs/${rfqId}`);
 }
 
-export function previewQuotation(rfqId: string, input: QuoteInput) {
-  return api<{ preview: QuotationPreview }>(`/vendor/rfqs/${rfqId}/quotations/preview`, {
-    method: "POST",
-    body: input,
-  });
-}
-
-/**
- * Submits a quotation, optionally with a load chart.
- *
- * Multipart even when there is no file, so one code path covers both and the
- * browser sets the boundary itself. The chart is only needed when the crane has
- * none on file, so the form asks for it conditionally rather than demanding a
- * file the vendor has already uploaded once.
- */
-export function submitQuotation(
-  rfqId: string,
-  input: QuoteInput,
-  loadChart: File | null = null,
-) {
-  return apiUpload<{
-    quotation: {
-      quotationId: string;
-      version: number;
-      totalQuotedValue: number;
-      rentalCharge: number;
-      calculationNote: string;
-      warnings: VendorWarning[];
-      distanceKm: number | null;
-      distanceMethod: DistanceMethod | null;
-      distanceApproximate: boolean;
-    };
-  }>(`/vendor/rfqs/${rfqId}/quotations`, loadChart, {
-    method: "POST",
-    field: "loadChart",
-    fields: { ...input },
-  });
-}
-
-export function reviseQuotation(
-  quotationId: string,
-  input: QuoteInput,
-  loadChart: File | null = null,
-) {
-  return apiUpload<{
-    quotation: {
-      quotationId: string;
-      version: number;
-      totalQuotedValue: number;
-      rentalCharge: number;
-      calculationNote: string;
-      warnings: VendorWarning[];
-    };
-  }>(`/vendor/rfqs/quotations/${quotationId}/revisions`, loadChart, {
-    method: "POST",
-    field: "loadChart",
-    fields: { ...input },
-  });
-}
-
-export function withdrawQuotation(quotationId: string, reason?: string) {
-  return api<{ withdrawn: boolean; quotationId: string; version: number }>(
-    `/vendor/rfqs/quotations/${quotationId}/withdraw`,
-    { method: "POST", body: reason ? { reason } : {} },
-  );
-}
-
-export function listQuotationHistory(rfqId: string) {
-  return api<{ rfqId: string; rfqNumber: string; series: QuotationSeries[] }>(
-    `/vendor/rfqs/${rfqId}/quotations`,
-  );
-}
-
-/** Indian rupees, matching how the figure appears in the emails. */
-/**
- * Rupees, in the Indian digit grouping the vendors use.
- *
- * `fractionDigits` defaults to paise because a quotation screen is quoting
- * money. A list column is scanning it, not agreeing it — two decimals on every
- * row is noise there, so those callers pass 0.
- */
+/** Indian rupees, in the digit grouping vendors use. */
 export function formatInr(value: number | null | undefined, fractionDigits = 2): string {
   if (value === null || value === undefined) return "—";
   return `₹${value.toLocaleString("en-IN", {

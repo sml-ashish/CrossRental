@@ -2,7 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { DiscoveryCrane, DiscoveryVendorPoint } from "@/lib/discovery";
-import { craneClusterSvg, craneFill, cranePillSvg } from "@/components/crane-glyph";
+import { craneClusterSvg, cranePillSvg } from "@/components/crane-glyph";
+import {
+  CRANE_STATUS_VALUES,
+  craneFill,
+  craneStatusCompactLabel,
+  type CraneStatus,
+} from "@/lib/craneStatus";
 import { TILE_PANE_CLASS, TILES_ATTRIBUTION, TILES_MAX_ZOOM, TILES_URL } from "@/lib/map-tiles";
 import { cn } from "@/lib/cn";
 
@@ -89,6 +95,8 @@ export interface CraneMapProps {
   site: { latitude: number; longitude: number } | null;
   /** The crane highlighted in the sidebar, or `null` for none. */
   selectedCraneId?: string | null;
+  /** Recommendations only show AVAILABLE cranes, so hide the status key there. */
+  hideStatusLegend?: boolean;
   onSelect?: (craneId: string | null) => void;
   className?: string;
 }
@@ -97,6 +105,7 @@ export function CraneMap({
   cranes,
   site,
   selectedCraneId = null,
+  hideStatusLegend = false,
   onSelect,
   className,
 }: CraneMapProps) {
@@ -388,9 +397,13 @@ export function CraneMap({
         </div>
         <div className="rounded-lg border border-ink-800 bg-ink-900/95 px-3 py-2 text-[13px] text-neutral-400 shadow-lg backdrop-blur">
           <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <LegendItem status="AVAILABLE" label="Available" />
-            <LegendItem status="ENGAGED" label="Engaged" />
-            <LegendItem status="UNDER_MAINTENANCE" label="Maintenance" />
+            {hideStatusLegend ? null : (
+              <>
+                {CRANE_STATUS_VALUES.map((status) => (
+                  <LegendItem key={status} status={status} />
+                ))}
+              </>
+            )}
             <li className="flex items-center gap-1.5">
               <span className="inline-block size-2.5 rounded-full bg-accent-500 ring-2 ring-ink-900" />
               Job site
@@ -407,7 +420,7 @@ export function CraneMap({
   );
 }
 
-function LegendItem({ status, label }: { status: string; label: string }) {
+function LegendItem({ status }: { status: CraneStatus }) {
   return (
     <li className="flex items-center gap-1.5">
       <span
@@ -415,7 +428,7 @@ function LegendItem({ status, label }: { status: string; label: string }) {
         className="inline-block size-2.5 rounded-sm ring-1 ring-ink-700"
         style={{ backgroundColor: craneFill(status) }}
       />
-      {label}
+      {craneStatusCompactLabel(status)}
     </li>
   );
 }

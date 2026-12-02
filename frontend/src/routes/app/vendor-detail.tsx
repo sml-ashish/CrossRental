@@ -11,10 +11,11 @@ import {
   resendActivation,
 } from "@/lib/onboarding";
 import { listCranes } from "@/lib/fleet";
+import { craneStatusLabel, craneStatusPillTone } from "@/lib/craneStatus";
 import { getVendorInsights } from "@/lib/vendorInsights";
 import { reinstateVendor, suspendVendor } from "@/lib/admin";
 import { Alert } from "@/components/ui/alert";
-import { Badge, statusTone } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
@@ -512,7 +513,9 @@ export function VendorDetailPage() {
                       <span className="font-mono text-[15px] font-medium text-white tabular-nums">
                         {crane.serialRegistrationNo}
                       </span>
-                      <Badge tone={statusTone(crane.currentStatus)}>{crane.currentStatus}</Badge>
+                      <StatusPill tone={craneStatusPillTone(crane.currentStatus)}>
+                        {craneStatusLabel(crane.currentStatus)}
+                      </StatusPill>
                       {!crane.isActive ? <Badge tone="neutral">Deactivated</Badge> : null}
                     </div>
                     <p className="mt-1 text-[14px] text-slate-300">

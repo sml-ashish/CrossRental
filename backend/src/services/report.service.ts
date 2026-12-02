@@ -9,8 +9,8 @@ import {
 /**
  * P5 reports (BPD 5.15 / 6.23).
  *
- * One report is built from the same enquiry/line/recipient rows the rest of the
- * portal shows, with the caller's scope applied first:
+ * One report is built from the same enquiry/line/quote-thread rows the rest of
+ * the portal shows, with the caller's scope applied first:
  * - sales_user sees only enquiries they created (`createdById`),
  * - admin and management viewers see the whole platform.
  *
@@ -63,7 +63,7 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
     ...(scope.craneCategory ? { craneTypeCode: scope.craneCategory } : {}),
   };
 
-  const [enquiries, recipients, selectedQuotations, craneTypes] = await Promise.all([
+  const [enquiries, threads, selectedQuotations, craneTypes] = await Promise.all([
     prisma.enquiry.findMany({
       where: scopeWhere,
       select: {
@@ -85,11 +85,12 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
       orderBy: [{ enquiryDate: "desc" }, { enquiryNo: "desc" }],
       take: 20_000,
     }),
-    prisma.rfqVendorRecipient.findMany({
+    prisma.quoteThread.findMany({
       where: { rfq: { is: { enquiryLine: { is: lineWhere } } } },
       select: {
         vendorId: true,
-        responseStatus: true,
+        status: true,
+        _count: { select: { quotations: true } },
         vendor: { select: { name: true } },
       },
       take: 50_000,
@@ -194,11 +195,11 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
         return created;
       };
 
-      for (const row of recipients) {
+      for (const row of threads) {
         const entry = ensure(row.vendorId, row.vendor.name);
         entry.recipients += 1;
-        if (row.responseStatus === "QUOTED") entry.quoted += 1;
-        else if (row.responseStatus === "PENDING") entry.pending += 1;
+        if (row._count.quotations > 0) entry.quoted += 1;
+        else if (row.status === "WAITING_FOR_VENDOR") entry.pending += 1;
       }
 
       const latestQuotations = await prisma.quotation.findMany({

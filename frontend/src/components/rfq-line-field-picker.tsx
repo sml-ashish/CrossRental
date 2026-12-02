@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  RFQ_LINE_FIELD_KEYS,
   defaultRfqLineFields,
   groupRfqLineFields,
   rfqLineFieldOptions,
@@ -31,6 +32,12 @@ export interface UseRfqLineFieldSelectionOptions {
   enabled?: boolean;
   /** Changing this re-defaults the selection (for example, reopening a dialog). */
   resetKey?: string | null;
+  /**
+   * Open with these fields ticked instead of every populated field. Used when
+   * editing a draft: its saved selection, not the line's defaults, is the
+   * starting point. Keys the line no longer offers are ignored.
+   */
+  initialKeys?: readonly RfqLineFieldKey[] | null;
 }
 
 export interface RfqLineFieldSelection {
@@ -50,6 +57,7 @@ export function useRfqLineFieldSelection({
   line: providedLine,
   enabled = true,
   resetKey,
+  initialKeys,
 }: UseRfqLineFieldSelectionOptions): RfqLineFieldSelection {
   const id = providedLine?.id ?? lineId ?? null;
   const needsFetch = enabled && !providedLine && Boolean(id);
@@ -64,9 +72,11 @@ export function useRfqLineFieldSelection({
   const line = providedLine ?? fetchedLine;
 
   // A reset version is part of the key so reopening the same line re-defaults
-  // the checkboxes without needing the caller to remount this hook.
+  // the checkboxes without needing the caller to remount this hook. The saved
+  // selection is part of it too, so editing a draft starts from what it carries.
   const [resetVersion, setResetVersion] = useState(0);
-  const selectionKey = `${id ?? ""}|${resetKey ?? ""}|${resetVersion}`;
+  const initialMode = initialKeys ? `saved:${initialKeys.join("|")}` : "default";
+  const selectionKey = `${id ?? ""}|${resetKey ?? ""}|${initialMode}|${resetVersion}`;
   const [selection, setSelection] = useState<{
     key: string;
     keys: RfqLineFieldKey[];
@@ -74,12 +84,18 @@ export function useRfqLineFieldSelection({
 
   useEffect(() => {
     if (!line) return;
-    setSelection((current) =>
-      current?.key === selectionKey
-        ? current
-        : { key: selectionKey, keys: defaultRfqLineFields(line) },
-    );
-  }, [line, selectionKey]);
+    setSelection((current) => {
+      if (current?.key === selectionKey) return current;
+      if (!initialKeys) return { key: selectionKey, keys: defaultRfqLineFields(line) };
+      const available = new Set(rfqLineFieldOptions(line).map((field) => field.key));
+      return {
+        key: selectionKey,
+        keys: RFQ_LINE_FIELD_KEYS.filter(
+          (key) => initialKeys.includes(key) && available.has(key),
+        ),
+      };
+    });
+  }, [line, selectionKey, initialKeys]);
 
   const toggle = useCallback(
     (key: RfqLineFieldKey) => {
@@ -149,7 +165,7 @@ export function RfqLineFieldPicker({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[12px] font-medium tracking-[0.12em] text-slate-500 uppercase">
+          <p className="text-[13px] font-medium tracking-[0.12em] text-slate-500 uppercase">
             Fields to send
           </p>
           <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
@@ -157,7 +173,7 @@ export function RfqLineFieldPicker({
             capacity, quantity, site and dates are always included.
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-ink-700 px-2 py-0.5 text-[12px] text-slate-500 tabular-nums">
+        <span className="shrink-0 rounded-full border border-ink-700 px-2 py-0.5 text-[13px] text-slate-500 tabular-nums">
           {selected.length}/{total}
         </span>
       </div>
@@ -191,7 +207,7 @@ export function RfqLineFieldPicker({
         <div className="mt-3 space-y-3">
           {groups.map((group) => (
             <div key={group.group}>
-              <p className="text-[12px] font-medium text-slate-500">{group.group}</p>
+              <p className="text-[13px] font-medium text-slate-500">{group.group}</p>
               <div className="mt-1.5 space-y-1">
                 {group.fields.map((field) => {
                   const checked = selectedSet.has(field.key);

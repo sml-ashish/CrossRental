@@ -93,6 +93,12 @@ router.post(
 
 // --- one enquiry ---
 router.get("/:enquiryId", requireCapability("enquiry:view"), enquiry.detail);
+/** Bulk terminal action: lose the enquiry and end its lines, RFQs and quotes. */
+router.post(
+  "/:enquiryId/mark-lost",
+  requireCapability("enquiry:manage"),
+  enquiry.markLost,
+);
 /** The sourcing history for the audit viewer (BPD 5.14). */
 router.get(
   "/:enquiryId/history",

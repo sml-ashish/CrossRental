@@ -1,25 +1,31 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Copy, Lock, Pencil, Plus, Search, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Pencil, Plus, Search, X } from "lucide-react";
 import {
   confirmCraneAccurate,
-  CRANE_STATUS_LABELS,
   deactivateCrane,
   downloadLoadChart,
   fetchReferenceData,
-  isBusyStatus,
   isSystemLocked,
   listCranes,
   previewLocationFromLink,
   quickUpdateCrane,
   reactivateCrane,
   uploadLoadChart,
-  VENDOR_STATUSES,
   type Crane,
-  type CraneStatus,
   type QuickUpdate,
 } from "@/lib/fleet";
+import {
+  CRANE_STATUS_PILL_TONES,
+  CRANE_STATUS_VALUES,
+  craneStatusCompactLabel,
+  craneStatusLabel,
+  isAvailableLikeStatus,
+  isBusyStatus,
+  isMaintenanceStatus,
+  type CraneStatus,
+} from "@/lib/craneStatus";
 import { Alert } from "@/components/ui/alert";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Select, TextInput } from "@/components/ui/form";
@@ -35,25 +41,24 @@ import { useTheme } from "@/lib/theme";
  * The vendor's fleet workspace.
  *
  * One ruled report surface: what each crane is, what it is doing, where it is,
- * and how recently that was checked. The vendor's four statuses are changed in
- * place; BOOKED and HIRED belong to SML and stay read-only. Anything that needs
- * a full form goes to the crane form.
+ * and how recently that was checked. The vendor's five statuses are changed in
+ * place; Deployed is a flag on a reserved crane and moves it to the booked
+ * enquiry's site. Anything that needs a full form goes to the crane form.
  *
  * Deactivated cranes are fetched with the list so the toggle can say how many
  * there are; the toggle itself only filters the view.
  */
 
-type StatusChip = "all" | CraneStatus | "BOOKED_HIRED";
+type StatusChip = "all" | CraneStatus;
 type SortKey = "check" | "name" | "capacity" | "status";
 type TodoFilter = "missing-chart" | "needs-check" | "no-pin" | null;
 
 const STATUS_CHIPS: ReadonlyArray<{ value: StatusChip; label: string }> = [
   { value: "all", label: "All" },
-  { value: "AVAILABLE", label: "Available" },
-  { value: "ENGAGED", label: "Engaged" },
-  { value: "DEPLOYED", label: "Deployed" },
-  { value: "UNDER_MAINTENANCE", label: "Maintenance" },
-  { value: "BOOKED_HIRED", label: "Booked or hired" },
+  ...CRANE_STATUS_VALUES.map((status) => ({
+    value: status,
+    label: craneStatusCompactLabel(status),
+  })),
 ];
 
 const SORT_OPTIONS: ReadonlyArray<{ value: SortKey; label: string }> = [
@@ -63,14 +68,7 @@ const SORT_OPTIONS: ReadonlyArray<{ value: SortKey; label: string }> = [
   { value: "status", label: "Status" },
 ];
 
-const STATUS_TONES: Record<CraneStatus, StatusPillTone> = {
-  AVAILABLE: "emerald",
-  ENGAGED: "blue",
-  UNDER_MAINTENANCE: "amber",
-  DEPLOYED: "blue",
-  BOOKED: "muted",
-  HIRED: "muted",
-};
+const STATUS_TONES: Record<CraneStatus, StatusPillTone> = CRANE_STATUS_PILL_TONES;
 
 const TH =
   "px-3 py-2.5 text-left text-[13px] font-semibold tracking-[0.08em] text-slate-600 uppercase whitespace-nowrap";
@@ -118,11 +116,11 @@ function detailLine(crane: Crane): string {
 }
 
 function availabilityPassed(crane: Crane): boolean {
-  if (crane.currentStatus === "AVAILABLE" || !crane.availableFrom) return false;
+  if (!isBusyStatus(crane.currentStatus) || !crane.availableFrom) return false;
   return crane.availableFrom.slice(0, 10) < todayKey();
 }
 
-/** Stale, due, or an availability date that has gone by while still engaged. */
+/** Stale, due, or an availability date that has gone by while still reserved. */
 function needsStatusCheck(crane: Crane): boolean {
   return (
     crane.isActive &&
@@ -148,9 +146,6 @@ function matchesTodo(crane: Crane, todo: TodoFilter): boolean {
 
 function matchesStatusChip(crane: Crane, chip: StatusChip): boolean {
   if (chip === "all") return true;
-  if (chip === "BOOKED_HIRED") {
-    return crane.currentStatus === "BOOKED" || crane.currentStatus === "HIRED";
-  }
   return crane.currentStatus === chip;
 }
 
@@ -160,8 +155,8 @@ function sortCranes(cranes: Crane[], sort: SortKey): Crane[] {
     if (sort === "capacity") return right.capacityT - left.capacityT;
     if (sort === "status") {
       return (
-        CRANE_STATUS_LABELS[left.currentStatus].localeCompare(
-          CRANE_STATUS_LABELS[right.currentStatus],
+        craneStatusLabel(left.currentStatus).localeCompare(
+          craneStatusLabel(right.currentStatus),
         ) || craneName(left).localeCompare(craneName(right))
       );
     }
@@ -220,7 +215,7 @@ export function FleetPage() {
   });
 
   const serverStatus =
-    statusChip === "all" || statusChip === "BOOKED_HIRED" ? "" : statusChip;
+    statusChip === "all" ? "" : statusChip;
 
   const fleet = useQuery({
     queryKey: ["fleet", "list", serverStatus, typeOfCraneCode, stateCode, query, true],
@@ -288,30 +283,16 @@ export function FleetPage() {
   const needCheckCranes = activeCranes.filter(needsStatusCheck);
   const noPinCount = activeCranes.filter((crane) => crane.locationUnverified).length;
 
-  const availableCount = activeCranes.filter((c) => c.currentStatus === "AVAILABLE").length;
-  const engagedCount = activeCranes.filter(
-    (c) => c.currentStatus === "ENGAGED" || c.currentStatus === "DEPLOYED",
-  ).length;
-  const maintenanceCount = activeCranes.filter(
-    (c) => c.currentStatus === "UNDER_MAINTENANCE",
-  ).length;
+  const availableCount = activeCranes.filter((c) => isAvailableLikeStatus(c.currentStatus)).length;
+  const reservedCount = activeCranes.filter((c) => isBusyStatus(c.currentStatus)).length;
+  const maintenanceCount = activeCranes.filter((c) => isMaintenanceStatus(c.currentStatus)).length;
 
-  const chipCounts: Record<StatusChip, number> = {
-    all: activeCranes.length,
-    AVAILABLE: 0,
-    ENGAGED: 0,
-    UNDER_MAINTENANCE: 0,
-    DEPLOYED: 0,
-    BOOKED: 0,
-    HIRED: 0,
-    BOOKED_HIRED: 0,
-  };
+  const chipCounts = Object.fromEntries([
+    ["all", activeCranes.length],
+    ...CRANE_STATUS_VALUES.map((status) => [status, 0]),
+  ]) as Record<StatusChip, number>;
   for (const crane of activeCranes) {
-    if (crane.currentStatus === "BOOKED" || crane.currentStatus === "HIRED") {
-      chipCounts.BOOKED_HIRED += 1;
-    } else {
-      chipCounts[crane.currentStatus] += 1;
-    }
+    chipCounts[crane.currentStatus] += 1;
   }
 
   const hasFilters =
@@ -424,7 +405,7 @@ export function FleetPage() {
           <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-ink-800 pt-3 sm:grid-cols-5">
             <Fact label="Active" value={String(activeCranes.length)} />
             <Fact label="Available" value={String(availableCount)} />
-            <Fact label="Engaged" value={String(engagedCount)} />
+            <Fact label="Reserved" value={String(reservedCount)} />
             <Fact label="Maintenance" value={String(maintenanceCount)} />
             <Fact label="Deactivated" value={String(inactiveCount)} />
           </dl>
@@ -902,7 +883,7 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
 
   if (isSystemLocked(crane)) {
     return (
-      <div title="Set by SML while the crane is on a contract">
+      <div title="Deployed to the booked enquiry site; turn off Deployed in the status editor to move it">
         <LocationCell crane={crane} />
       </div>
     );
@@ -1193,15 +1174,17 @@ function LoadChartCell({
 function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions }) {
   const [editor, setEditor] = useState(false);
   const [draftStatus, setDraftStatus] = useState<string>(crane.currentStatus);
+  const [draftDeployed, setDraftDeployed] = useState(crane.isDeployed);
   const [draftFrom, setDraftFrom] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const label = CRANE_STATUS_LABELS[crane.currentStatus];
+  const label = craneStatusLabel(crane.currentStatus);
   const tone = STATUS_TONES[crane.currentStatus];
 
   const openEditor = () => {
     setDraftStatus(crane.currentStatus);
+    setDraftDeployed(crane.isDeployed);
     setDraftFrom(crane.availableFrom ? crane.availableFrom.slice(0, 10) : "");
     setError(null);
     setEditor(true);
@@ -1217,6 +1200,7 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
         stateCode: crane.stateCode,
         availableFrom: isBusyStatus(draftStatus) ? draftFrom || null : null,
         expectedReadyDate: crane.expectedReadyDate ?? null,
+        isDeployed: isBusyStatus(draftStatus) && draftDeployed,
       });
       setEditor(false);
     } catch (caught) {
@@ -1228,25 +1212,20 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
 
   return (
     <div className="min-w-0">
-      {isSystemLocked(crane) ? (
-        <span title="Set by SML when a quotation is awarded" className="inline-flex">
-          <StatusPill tone={tone} icon={<Lock className="size-3" aria-hidden />}>
-            {label}
-          </StatusPill>
-        </span>
-      ) : (
-        <button
-          type="button"
-          aria-label={`Change status for ${craneName(crane)}`}
-          onClick={openEditor}
-          className="inline-flex items-center gap-1 rounded-sm transition-colors hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
-        >
-          <StatusPill tone={tone}>{label}</StatusPill>
-          <ChevronDown className="size-3.5 text-slate-500" aria-hidden />
-        </button>
-      )}
+      <button
+        type="button"
+        aria-label={`Change status for ${craneName(crane)}`}
+        onClick={openEditor}
+        className="inline-flex items-center gap-1 rounded-sm transition-colors hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+      >
+        <StatusPill tone={tone}>{label}</StatusPill>
+        <ChevronDown className="size-3.5 text-slate-500" aria-hidden />
+      </button>
 
-      {crane.availableFrom && crane.currentStatus !== "AVAILABLE" ? (
+      {crane.isDeployed ? (
+        <p className="mt-1 text-[13px] text-slate-500">Deployed to {crane.currentLocation}</p>
+      ) : null}
+      {crane.availableFrom && isBusyStatus(crane.currentStatus) ? (
         <p className="mt-1 text-[13px] text-slate-500">From {formatDate(crane.availableFrom)}</p>
       ) : null}
 
@@ -1287,19 +1266,36 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
                 id={`crane-status-${crane.id}`}
                 value={draftStatus}
                 onChange={setDraftStatus}
-                options={VENDOR_STATUSES.map((status) => ({
+                options={CRANE_STATUS_VALUES.map((status) => ({
                   value: status,
-                  label: CRANE_STATUS_LABELS[status],
+                  label: craneStatusLabel(status),
                 }))}
                 placeholder="Choose status"
               />
             </Field>
 
             {isBusyStatus(draftStatus) ? (
+              <label className="flex items-start gap-2 text-[13px] text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={draftDeployed}
+                  onChange={(event) => setDraftDeployed(event.target.checked)}
+                  className="mt-0.5 size-4 accent-accent-500"
+                />
+                <span>
+                  Deployed to the booked enquiry site
+                  <span className="mt-0.5 block text-[13px] text-slate-500">
+                    Turns on only for a reserved crane and moves the crane to the enquiry's city and state.
+                  </span>
+                </span>
+              </label>
+            ) : null}
+
+            {isBusyStatus(draftStatus) ? (
               <Field
                 label="Available from"
                 htmlFor={`crane-available-${crane.id}`}
-                hint="Required for Engaged and Deployed."
+                hint="Required for Reserved."
               >
                 <TextInput
                   id={`crane-available-${crane.id}`}

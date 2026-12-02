@@ -95,41 +95,11 @@ export const confirmSitePin = asyncHandler(
   },
 );
 
-export const extendDeadline = asyncHandler(
-  async (req: Request, res: Response) => {
-    res.json({
-      result: await rfqs.extendDeadline(
-        param(req, "rfqId"),
-        req.body,
-        actorOf(req),
-      ),
-    });
-  },
-);
-
 export const cancel = asyncHandler(async (req: Request, res: Response) => {
   res.json({
     result: await rfqs.cancelRfq(param(req, "rfqId"), req.body, actorOf(req)),
   });
 });
-
-export const remind = asyncHandler(async (req: Request, res: Response) => {
-  res.json({
-    result: await rfqs.remindRfq(param(req, "rfqId"), req.body, actorOf(req)),
-  });
-});
-
-/**
- * Run the deadline sweep by hand.
- *
- * The automatic sweep is M7. Exposing it as a route means the expiry rule can be
- * exercised against a running server now, rather than only in a unit test.
- */
-export const expirePending = asyncHandler(
-  async (req: Request, res: Response) => {
-    res.json({ result: await rfqs.runExpirySweep(actorOf(req)) });
-  },
-);
 
 /**
  * Award (brief 6.7): award a quotation, mark the rest Rejected, reserve the

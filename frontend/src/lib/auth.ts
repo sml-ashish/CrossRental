@@ -30,9 +30,9 @@ export interface AuthResponse {
 
 /** Where each role lands after signing in. Mirrors the backend's RBAC map. */
 export const ROLE_HOME: Record<UserRole, string> = {
-  vendor_user: "/app/dashboard",
+  vendor_user: "/app/rfqs",
   sales_user: "/app/enquiries",
-  admin_user: "/app/approvals",
+  admin_user: "/app/enquiries",
   management_viewer: "/app/management",
 };
 

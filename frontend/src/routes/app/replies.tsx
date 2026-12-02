@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Inbox, RefreshCw } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
-import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Segmented } from "@/components/ui/toolbar";
 import { Spinner } from "@/components/ui/spinner";
 import { ReplyDetail } from "@/components/reply-editor";
-import { loadReplies, type InboundReplyStatus } from "@/lib/replies";
+import { loadReplies, REPLY_STATUS_LABELS, REPLY_STATUS_TONES, type InboundReplyStatus } from "@/lib/replies";
 
 /**
  * P6 assisted validation queue.
@@ -62,9 +62,9 @@ export function ReplyQueuePage() {
           }}
           label="Reply status"
           options={[
-            { value: "PENDING", label: "Pending" },
-            { value: "CONVERTED", label: "Converted" },
-            { value: "DISMISSED", label: "Dismissed" },
+            { value: "PENDING", label: REPLY_STATUS_LABELS.PENDING },
+            { value: "CONVERTED", label: REPLY_STATUS_LABELS.CONVERTED },
+            { value: "DISMISSED", label: REPLY_STATUS_LABELS.DISMISSED },
             { value: "ALL", label: "All" },
           ]}
         />
@@ -112,7 +112,9 @@ export function ReplyQueuePage() {
                       {reply.channel === "WHATSAPP" ? "WhatsApp" : "Email"}
                     </p>
                   </div>
-                  <StatusBadge status={reply.status} />
+                  <Badge tone={REPLY_STATUS_TONES[reply.status]}>
+                    {REPLY_STATUS_LABELS[reply.status]}
+                  </Badge>
                 </div>
                 <p className="mt-2 line-clamp-2 text-xs text-slate-600">
                   {reply.subject ?? reply.parseNote ?? "No subject"}

@@ -83,12 +83,12 @@ const STATUS_LABEL: Record<EnquiryOverallStatus, string> = {
   PARTIALLY_QUOTED: "Partially quoted",
   PARTIALLY_FINALISED: "Partially finalised",
   FULLY_FINALISED: "Fully finalised",
-  CLOSED: "Closed",
+  LOST: "Lost",
 };
 
 /** The dropdown follows the server's overall status, not the finer line trail. */
 const TABS: Array<{ value: Tab; label: string; help: string }> = [
-  { value: "all", label: "All active", help: "Every enquiry that is not closed." },
+  { value: "all", label: "All active", help: "Every enquiry that is not lost." },
   {
     value: "RECEIVED_PENDING_SOURCING",
     label: STATUS_LABEL.RECEIVED_PENDING_SOURCING,
@@ -110,10 +110,35 @@ const TABS: Array<{ value: Tab; label: string; help: string }> = [
     help: "Every live line has a chosen outcome. No action needed.",
   },
   {
-    value: "CLOSED",
-    label: STATUS_LABEL.CLOSED,
-    help: "Every line is booked or cancelled. Archive only.",
+    value: "LOST",
+    label: STATUS_LABEL.LOST,
+    help: "Every line ended without a booking. Archive only.",
   },
+];
+
+/**
+ * The bird's-eye cards at the top of the list. They use the stored overall
+ * statuses — the same five words as the Status filter — so every enquiry is
+ * accounted for exactly once across the row.
+ */
+const STATUS_KPIS: Array<{
+  status: EnquiryOverallStatus;
+  label: string;
+  note: string;
+}> = [
+  {
+    status: "RECEIVED_PENDING_SOURCING",
+    label: "Pending sourcing",
+    note: "No quotes yet",
+  },
+  { status: "PARTIALLY_QUOTED", label: "Partially quoted", note: "Quotes in review" },
+  {
+    status: "PARTIALLY_FINALISED",
+    label: "Partially finalised",
+    note: "Some lines done",
+  },
+  { status: "FULLY_FINALISED", label: "Fully finalised", note: "All lines done" },
+  { status: "LOST", label: "Lost", note: "No booking" },
 ];
 
 function isTab(value: unknown): value is Tab {
@@ -136,12 +161,12 @@ function tabFromSearch(value: unknown): Tab {
   }
   if (value === "quotes") return "PARTIALLY_QUOTED";
   if (value === "done" || value === "finalised") return "FULLY_FINALISED";
-  if (value === "closed") return "CLOSED";
+  if (value === "closed" || value === "lost") return "LOST";
   return isTab(value) ? value : "all";
 }
 
 function rowInTab(row: EnquiryListRow, tab: Tab): boolean {
-  return tab === "all" ? row.bucket !== "closed" : row.overallStatus === tab;
+  return tab === "all" ? row.bucket !== "lost" : row.overallStatus === tab;
 }
 
 const EMPTY_HINT: Record<Tab, string> = {
@@ -150,7 +175,7 @@ const EMPTY_HINT: Record<Tab, string> = {
   PARTIALLY_QUOTED: "No enquiries have quotes waiting to be reviewed.",
   PARTIALLY_FINALISED: "No enquiries are partly finalised.",
   FULLY_FINALISED: "No enquiries are fully finalised yet.",
-  CLOSED: "No closed enquiries yet.",
+  LOST: "No lost enquiries yet.",
 };
 
 /**
@@ -164,7 +189,7 @@ function statusTone(status: EnquiryOverallStatus): { dot: string; text: string }
     case "PARTIALLY_FINALISED":
     case "PARTIALLY_QUOTED":
       return { dot: "bg-amber-500", text: "text-amber-600" };
-    case "CLOSED":
+    case "LOST":
       return { dot: "bg-slate-400", text: "text-slate-500" };
     default:
       return { dot: "bg-accent-500", text: "text-accent-400" };
@@ -196,9 +221,9 @@ function dateOnly(value: string | null): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
 }
 
-/** The list carries the soonest unsourced crane start; that is what we filter. */
+/** The Start date cell is clickable, so filter on exactly the date it shows. */
 function startsByDate(row: EnquiryListRow, date: string): boolean {
-  const start = dateOnly(row.nextUnsourcedStart);
+  const start = dateOnly(row.startDate);
   return start !== null && start <= date;
 }
 
@@ -240,7 +265,7 @@ function durationLabel(line: EnquiryLine): string {
  * "Starts in -3 days", which is both wrong and the most urgent case.
  */
 function startNote(row: EnquiryListRow): { label: string; tone: "late" | "soon" } | null {
-  if (row.overallStatus === "CLOSED" || row.sourcedPercent >= 100) return null;
+  if (row.overallStatus === "LOST" || row.sourcedPercent >= 100) return null;
   const days = daysUntil(row.nextUnsourcedStart);
   if (days === null) return null;
   if (days < 0) {
@@ -276,6 +301,150 @@ function ObjectStatus({ status }: { status: EnquiryOverallStatus }) {
       <span className={cn("size-2 shrink-0 rounded-full", tone.dot)} aria-hidden />
       <span className="truncate">{STATUS_LABEL[status]}</span>
     </span>
+  );
+}
+
+/**
+ * One status card: a count, how much of the book it represents, and today's
+ * intake. Pressing it applies that status to the list, so the card is both a
+ * read-out and the fastest filter on the screen.
+ */
+function StatusKpiCard({
+  status,
+  label,
+  note,
+  count,
+  today,
+  total,
+  active,
+  loading,
+  onSelect,
+}: {
+  status: EnquiryOverallStatus;
+  label: string;
+  note: string;
+  count: number;
+  today: number;
+  total: number;
+  active: boolean;
+  loading: boolean;
+  onSelect: () => void;
+}) {
+  const tone = statusTone(status);
+  const share = total > 0 ? Math.round((count / total) * 100) : 0;
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={active}
+      aria-label={`${label}: ${count} ${count === 1 ? "enquiry" : "enquiries"}`}
+      className={cn(
+        "group flex min-w-0 flex-col rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
+        active
+          ? "border-accent-500 bg-ink-850 ring-1 ring-accent-500/25"
+          : "border-ink-800 bg-ink-900 hover:border-ink-700 hover:bg-ink-850",
+      )}
+    >
+      <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-slate-600">
+          <span className={cn("size-2 shrink-0 rounded-full", tone.dot)} aria-hidden />
+          <span className="truncate">{label}</span>
+        </span>
+        {today > 0 ? (
+          <span className="shrink-0 rounded-full bg-emerald-500/10 px-1.5 py-px text-[11px] font-medium text-emerald-600 tabular-nums">
+            +{today}
+          </span>
+        ) : null}
+      </span>
+
+      {loading ? (
+        <span
+          className="mt-2 h-7 w-10 animate-pulse rounded bg-ink-800 motion-reduce:animate-none"
+          aria-hidden
+        />
+      ) : (
+        <span className="mt-1 flex items-baseline gap-1.5">
+          <span className="text-[27px] leading-none font-semibold tracking-tight text-white tabular-nums">
+            {count}
+          </span>
+          <span className="text-[12px] text-slate-500 tabular-nums">{share}%</span>
+        </span>
+      )}
+
+      <span className="mt-1 truncate text-[12px] text-slate-500">{note}</span>
+    </button>
+  );
+}
+
+/**
+ * The lead card in the status row: every open enquiry in one number, so the
+ * bird's-eye view starts with the whole book and the five statuses below it
+ * explain where that book sits. Pressing it returns the list to all statuses.
+ */
+function AllKpiCard({
+  count,
+  total,
+  today,
+  active,
+  loading,
+  onSelect,
+}: {
+  count: number;
+  total: number;
+  today: number;
+  active: boolean;
+  loading: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={active}
+      aria-label={`All active enquiries: ${count} of ${total}`}
+      className={cn(
+        "group flex min-w-0 flex-col rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
+        active
+          ? "border-accent-500 bg-ink-850 ring-1 ring-accent-500/25"
+          : "border-ink-800 bg-ink-900 hover:border-ink-700 hover:bg-ink-850",
+      )}
+    >
+      <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-slate-600">
+          {/* The same tones as the status cards, so this reads as their sum */}
+          <span className="flex h-1.5 w-6 shrink-0 overflow-hidden rounded-full" aria-hidden>
+            <span className="flex-1 bg-accent-500" />
+            <span className="flex-1 bg-amber-500" />
+            <span className="flex-1 bg-amber-500" />
+            <span className="flex-1 bg-emerald-500" />
+            <span className="flex-1 bg-slate-400" />
+          </span>
+          <span className="truncate">All active</span>
+        </span>
+        {today > 0 ? (
+          <span className="shrink-0 rounded-full bg-emerald-500/10 px-1.5 py-px text-[11px] font-medium text-emerald-600 tabular-nums">
+            +{today}
+          </span>
+        ) : null}
+      </span>
+
+      {loading ? (
+        <span
+          className="mt-2 h-7 w-10 animate-pulse rounded bg-ink-800 motion-reduce:animate-none"
+          aria-hidden
+        />
+      ) : (
+        <span className="mt-1 flex items-baseline gap-1.5">
+          <span className="text-[27px] leading-none font-semibold tracking-tight text-white tabular-nums">
+            {count}
+          </span>
+          <span className="text-[12px] text-slate-500 tabular-nums">of {total}</span>
+        </span>
+      )}
+
+      <span className="mt-1 truncate text-[12px] text-slate-500">Across every status</span>
+    </button>
   );
 }
 
@@ -374,11 +543,6 @@ export function EnquiryIndexPage() {
   );
   const [page, setPage] = useState(() => pageFromSearch(routeSearch.page));
   const [rfqLine, setRfqLine] = useState<EnquiryLine | null>(null);
-  const [deadline, setDeadline] = useState(() => {
-    const date = new Date();
-    date.setDate(date.getDate() + 7);
-    return date.toISOString().slice(0, 10);
-  });
   const tbodyRef = useRef<HTMLTableSectionElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -469,7 +633,7 @@ export function EnquiryIndexPage() {
     const counts = summary.data?.summary;
     if (!counts) return null;
     if (value === "all") return counts.active;
-    if (value === "CLOSED") return counts.closed;
+    if (value === "LOST") return counts.lost;
     return null;
   };
 
@@ -492,10 +656,9 @@ export function EnquiryIndexPage() {
   const createRfq = useMutation({
     mutationFn: (input: {
       lineId: string;
-      deadline: string;
       fields: RfqLineFieldKey[];
       remark?: string;
-    }) => createRfqFromLine(input.lineId, input.deadline, input.fields, input.remark),
+    }) => createRfqFromLine(input.lineId, input.fields, input.remark),
     onSuccess: async () => {
       setRfqLine(null);
       await queryClient.invalidateQueries({ queryKey: ["enquiries"] });
@@ -665,6 +828,41 @@ export function EnquiryIndexPage() {
                 </Link>
               </div>
             ) : null}
+          </div>
+
+          <div
+            role="group"
+            className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6"
+            aria-label="Enquiries by status"
+          >
+            <AllKpiCard
+              count={counts?.active ?? 0}
+              total={counts?.total ?? 0}
+              today={counts?.raisedToday ?? 0}
+              active={tab === "all"}
+              loading={summary.isPending}
+              onSelect={() => {
+                setTab("all");
+                setPage(1);
+              }}
+            />
+            {STATUS_KPIS.map((card) => (
+              <StatusKpiCard
+                key={card.status}
+                status={card.status}
+                label={card.label}
+                note={card.note}
+                count={counts?.byStatus?.[card.status] ?? 0}
+                today={counts?.raisedTodayByStatus?.[card.status] ?? 0}
+                total={counts?.total ?? 0}
+                active={tab === card.status}
+                loading={summary.isPending}
+                onSelect={() => {
+                  setTab(tab === card.status ? "all" : card.status);
+                  setPage(1);
+                }}
+              />
+            ))}
           </div>
 
           <div className="mt-4 flex flex-wrap items-end gap-3">
@@ -892,7 +1090,7 @@ export function EnquiryIndexPage() {
                         {siteOf(row)}
                       </span>
                       <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[14px] text-slate-600 tabular-nums">
-                        <span>Start {shortDate(row.nextUnsourcedStart)}</span>
+                        <span>Start {shortDate(row.startDate)}</span>
                         <span>Logged {fullDate(row.enquiryDate)}</span>
                         <span>Updated {fullDate(row.updatedAt)}</span>
                       </span>
@@ -949,7 +1147,7 @@ export function EnquiryIndexPage() {
                     const showState =
                       Boolean(stateName) &&
                       !cityName.toLowerCase().includes(stateName.toLowerCase());
-                    const startDay = dateOnly(row.nextUnsourcedStart);
+                    const startDay = dateOnly(row.startDate);
                     const loggedDay = dateOnly(row.enquiryDate);
 
                     return (
@@ -1039,9 +1237,9 @@ export function EnquiryIndexPage() {
                               }}
                               onKeyDown={stopRowKey}
                               className={CELL_CONTROL}
-                              title={`Show enquiries starting by ${fullDate(row.nextUnsourcedStart)}`}
+                              title={`Show enquiries starting by ${fullDate(row.startDate)}`}
                             >
-                              {shortDate(row.nextUnsourcedStart)}
+                              {shortDate(row.startDate)}
                             </button>
                           ) : (
                             "—"
@@ -1247,8 +1445,6 @@ export function EnquiryIndexPage() {
               }`
             : undefined
         }
-        deadline={deadline}
-        onDeadline={setDeadline}
         confirmLabel="Create RFQ"
         pending={createRfq.isPending}
         error={
@@ -1262,7 +1458,6 @@ export function EnquiryIndexPage() {
           if (!rfqLine) return;
           createRfq.mutate({
             lineId: rfqLine.id,
-            deadline: new Date(`${deadline}T18:00:00`).toISOString(),
             fields: keys,
             remark,
           });

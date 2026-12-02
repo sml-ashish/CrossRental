@@ -8,10 +8,10 @@ import {
   deriveBookingBadge,
 } from "./reservations.service";
 import {
-  CraneStatus,
   QuotationStatus,
-  ResponseStatus,
   RfqStatus,
+  ThreadStatus,
+  ThreadClosedReason,
 } from "../generated/prisma/client";
 
 /**
@@ -73,7 +73,7 @@ export interface VendorDashboard {
       currentStatus: string;
       daysSinceUpdate: number;
       locationUnverified: boolean;
-      /** Brief B3: Engaged but its availability date has passed — confirm it. */
+      /** Brief B3: RESERVED but its availability date has passed — confirm it. */
       availableFromLapsed: boolean;
       statusUpdatedAt: string;
     }>;
@@ -108,6 +108,7 @@ export interface VendorDashboard {
     awardedCount: number;
     rejectedCount: number;
     awaitingResponse: Array<{
+      threadId: string;
       rfqId: string;
       rfqNumber: string;
       siteLocation: string;
@@ -115,11 +116,10 @@ export interface VendorDashboard {
       craneType: string;
       craneTypeName: string;
       capacityT: number;
-      deadline: string;
-      overdue: boolean;
-      responseStatus: string;
-      respondedAt: string | null;
-      liveQuotationCount: number;
+      status: ThreadStatus;
+      closedReason: ThreadClosedReason | null;
+      lastActivityAt: string;
+      liveOfferCount: number;
     }>;
   };
   quotations: {
@@ -169,9 +169,9 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
   }) =>
     `${crane.typeOfCrane?.name ?? "Crane"} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo}`;
 
-  // Brief B3: an Engaged crane whose `available_from` has passed is stale by
+  // Brief B3: a RESERVED crane whose `available_from` has passed is stale by
   // fact, whatever the freshness clock says — the vendor must confirm it is free
-  // (or was re-engaged) rather than leave a lapsed date standing.
+  // (or was reserved again) rather than leave a lapsed date standing.
   const availableFromLapsed = (c: {
     currentStatus: string;
     availableFrom: Date | null;
@@ -226,30 +226,18 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
       });
       continue;
     }
-
-    // A crane still carrying the legacy stored status is shown even before its
-    // synthesized reservation is read, so the transition never blanks a booking.
-    if (
-      crane.currentStatus === CraneStatus.BOOKED ||
-      crane.currentStatus === CraneStatus.HIRED
-    ) {
-      bookings.push({
-        craneId: crane.id,
-        label: label(crane),
-        currentStatus: crane.currentStatus,
-        statusUpdatedAt: crane.statusUpdatedAt.toISOString(),
-        startDate: null,
-        endDate: null,
-      });
-    }
   }
 
-  const recipients = await prisma.rfqVendorRecipient.findMany({
+  // Everything on this half of the dashboard is thread-derived. A recipient row
+  // only says who was invited; the thread says what is happening now.
+  const threads = await prisma.quoteThread.findMany({
     where: { vendorId },
     select: {
       id: true,
-      responseStatus: true,
-      respondedAt: true,
+      rfqId: true,
+      status: true,
+      closedReason: true,
+      updatedAt: true,
       rfq: {
         select: {
           id: true,
@@ -257,34 +245,36 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
           siteLocation: true,
           craneType: true,
           capacityT: true,
-          submissionDeadline: true,
           status: true,
           siteState: { select: { name: true } },
           craneTypeRef: { select: { name: true } },
         },
       },
     },
-    orderBy: { rfq: { submissionDeadline: "asc" } },
+    orderBy: { updatedAt: "desc" },
   });
 
-  const live = recipients
-    .filter(
-      (r) =>
-        r.rfq.status === RfqStatus.AWAITING_QUOTES ||
-        r.rfq.status === RfqStatus.QUOTES_RECEIVED ||
-        r.rfq.status === RfqStatus.FINALISED,
-    )
-    .filter(
-      (r) =>
-        r.responseStatus === ResponseStatus.PENDING ||
-        r.responseStatus === ResponseStatus.QUOTED,
-    );
+  const isLiveRfq = (status: RfqStatus) =>
+    status === RfqStatus.OPEN || status === RfqStatus.AWARDED;
+  const live = threads.filter(
+    (t) =>
+      isLiveRfq(t.rfq.status) &&
+      (t.status === ThreadStatus.WAITING_FOR_VENDOR ||
+        t.status === ThreadStatus.WAITING_FOR_SML ||
+        t.status === ThreadStatus.VENDOR_ACCEPTED),
+  );
 
-  const rfqIds = recipients.map((r) => r.rfq.id);
-  const quotations = rfqIds.length
+  const threadIds = threads.map((t) => t.id);
+  const quotations = threadIds.length
     ? await prisma.quotation.findMany({
-        where: { vendorId, rfqId: { in: rfqIds } },
-        select: { rfqId: true, version: true, isLatest: true, status: true, submittedAt: true },
+        where: { vendorId, threadId: { in: threadIds } },
+        select: {
+          threadId: true,
+          version: true,
+          isLatest: true,
+          status: true,
+          submittedAt: true,
+        },
       })
     : [];
 
@@ -298,39 +288,36 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
     (q) => q.isLatest && q.status === QuotationStatus.REJECTED,
   ).length;
 
-  const liveByRfq = new Map<string, number>();
+  const liveByThread = new Map<string, number>();
   for (const q of quotations) {
     if (q.isLatest && q.status !== QuotationStatus.WITHDRAWN) {
-      liveByRfq.set(q.rfqId, (liveByRfq.get(q.rfqId) ?? 0) + 1);
+      liveByThread.set(q.threadId, (liveByThread.get(q.threadId) ?? 0) + 1);
     }
   }
 
-  // Awaiting my response (brief 7.5): only RFQs the vendor has not yet answered.
-  // A row already quoted — let alone awarded — is counted under "quotations
-  // submitted", not here, so a booked quote never reads as still awaiting the
-  // vendor. Same basis as `awaitingResponseCount` above.
-  const awaitingResponse = recipients
+  // Awaiting my response: only threads where the next move is the vendor's.
+  // A thread already offered — let alone awarded — is counted under
+  // "quotations submitted", not here.
+  const awaitingResponse = threads
     .filter(
-      (r) =>
-        r.responseStatus === ResponseStatus.PENDING &&
-        (r.rfq.status === RfqStatus.AWAITING_QUOTES ||
-          r.rfq.status === RfqStatus.QUOTES_RECEIVED ||
-          r.rfq.status === RfqStatus.FINALISED),
+      (t) =>
+        t.status === ThreadStatus.WAITING_FOR_VENDOR &&
+        isLiveRfq(t.rfq.status),
     )
     .slice(0, 10)
-    .map((r) => ({
-      rfqId: r.rfq.id,
-      rfqNumber: r.rfq.rfqNumber,
-      siteLocation: r.rfq.siteLocation,
-      siteStateName: r.rfq.siteState?.name ?? "",
-      craneType: r.rfq.craneType,
-      craneTypeName: r.rfq.craneTypeRef?.name ?? "",
-      capacityT: Number(r.rfq.capacityT),
-      deadline: r.rfq.submissionDeadline.toISOString(),
-      overdue: r.rfq.submissionDeadline.getTime() < now.getTime(),
-      responseStatus: r.responseStatus,
-      respondedAt: r.respondedAt?.toISOString() ?? null,
-      liveQuotationCount: liveByRfq.get(r.rfq.id) ?? 0,
+    .map((t) => ({
+      threadId: t.id,
+      rfqId: t.rfq.id,
+      rfqNumber: t.rfq.rfqNumber,
+      siteLocation: t.rfq.siteLocation,
+      siteStateName: t.rfq.siteState?.name ?? "",
+      craneType: t.rfq.craneType,
+      craneTypeName: t.rfq.craneTypeRef?.name ?? "",
+      capacityT: Number(t.rfq.capacityT),
+      status: t.status,
+      closedReason: t.closedReason,
+      lastActivityAt: t.updatedAt.toISOString(),
+      liveOfferCount: liveByThread.get(t.id) ?? 0,
     }));
 
   // Brief D1: the dashboard notice for changes SML made on the vendor's behalf.
@@ -353,11 +340,11 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
     },
     rfqs: {
       openCount: live.length,
-      awaitingResponseCount: live.filter(
-        (r) => r.responseStatus === ResponseStatus.PENDING,
+      awaitingResponseCount: awaitingResponse.length,
+      awardedCount: threads.filter((t) => t.status === ThreadStatus.AWARDED).length,
+      rejectedCount: threads.filter(
+        (t) => t.closedReason === ThreadClosedReason.REJECTED_BY_SML,
       ).length,
-      awardedCount,
-      rejectedCount,
       awaitingResponse,
     },
     quotations: {

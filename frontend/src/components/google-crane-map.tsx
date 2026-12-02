@@ -16,7 +16,13 @@ import {
   type GoogleMapsApi,
 } from "@/lib/google-maps";
 import { CraneMap } from "@/components/crane-map";
-import { craneClusterSvg, craneFill, cranePillSvg } from "@/components/crane-glyph";
+import { craneClusterSvg, cranePillSvg } from "@/components/crane-glyph";
+import {
+  CRANE_STATUS_VALUES,
+  craneFill,
+  craneStatusCompactLabel,
+  type CraneStatus,
+} from "@/lib/craneStatus";
 import { cn } from "@/lib/cn";
 
 /**
@@ -77,6 +83,8 @@ export interface GoogleCraneMapProps {
   multiRoutes?: GoogleMapMultiRoute[] | null;
   /** Fixed at map creation by Google, so the parent remounts the map when it changes. */
   theme?: "light" | "dark";
+  /** Recommendations only show AVAILABLE cranes, so hide the status key there. */
+  hideStatusLegend?: boolean;
   className?: string;
 }
 
@@ -133,6 +141,7 @@ export function GoogleCraneMap({
   route = null,
   multiRoutes = null,
   theme = "dark",
+  hideStatusLegend = false,
   className,
 }: GoogleCraneMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -329,7 +338,7 @@ export function GoogleCraneMap({
       const marker = new api.marker.AdvancedMarkerElement({
         position: { lat: point.lat, lng: point.lng },
         content,
-        title: `${point.crane.make} ${point.crane.model} · ${point.crane.vendorName}`,
+        title: `${point.crane.serialRegistrationNo} · ${point.crane.vendorName}`,
         gmpClickable: true,
         zIndex: selected ? 1000 : 100,
       });
@@ -640,6 +649,7 @@ export function GoogleCraneMap({
           cranes={cranes}
           site={site}
           selectedCraneId={selectedCraneId}
+          hideStatusLegend={hideStatusLegend}
           onSelect={onSelect}
         />
         <div className="pointer-events-none absolute inset-x-0 top-3 z-[900] flex justify-center px-3">
@@ -701,9 +711,13 @@ export function GoogleCraneMap({
         <div className="rounded-lg border border-ink-800 bg-ink-900/95 px-3 py-2 text-[14px] text-neutral-400 shadow-lg backdrop-blur">
           {/* Pins are hidden under the heat map, so their key would mislead. */}
           <ul className={cn("flex flex-wrap items-center gap-x-3 gap-y-1", showHeat && "hidden")}>
-            <LegendItem status="AVAILABLE" label="Available" />
-            <LegendItem status="ENGAGED" label="Engaged" />
-            <LegendItem status="UNDER_MAINTENANCE" label="Maintenance" />
+            {hideStatusLegend ? null : (
+              <>
+                {CRANE_STATUS_VALUES.map((status) => (
+                  <LegendItem key={status} status={status} />
+                ))}
+              </>
+            )}
             <li className="flex items-center gap-1.5">
               <span className="inline-block size-2.5 rounded-full bg-accent-500 ring-2 ring-ink-900" />
               Job site
@@ -722,7 +736,7 @@ export function GoogleCraneMap({
 
 /* ------------------------------------------------------------------ helpers */
 
-function LegendItem({ status, label }: { status: string; label: string }) {
+function LegendItem({ status }: { status: CraneStatus }) {
   return (
     <li className="flex items-center gap-1.5">
       <span
@@ -730,7 +744,7 @@ function LegendItem({ status, label }: { status: string; label: string }) {
         className="inline-block size-2.5 rounded-sm ring-1 ring-ink-700"
         style={{ backgroundColor: craneFill(status) }}
       />
-      {label}
+      {craneStatusCompactLabel(status)}
     </li>
   );
 }

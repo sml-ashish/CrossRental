@@ -248,10 +248,10 @@ ten-crane enquiry is ten separate RFQs. The flow, end to end:
    Coordinates can be typed in instead, and confirming the pin is its own action
    so "SML checked where this actually is" is recorded separately from "SML typed
    it in".
-3. **The candidate picker** at `/app/rfqs/$rfqId` lists matching vendor cranes
-   grouped by vendor — technical view leads with the smallest adequate capacity
-   (distance breaks ties), distance view with the nearest — with the distance and
-   how it was obtained.
+3. **The Vendors-tab recommendation** at `/app/rfqs/$rfqId` lists vendor cranes
+   of the exact type, within 50 t of the required capacity and free for the whole
+   hire window. Best fit uses the server's order; Nearest and Farthest reorder
+   that same set by route distance.
 4. **Pick vendors** from the picker or from the all-approved-vendors list, then
    **send**. Recipients resolve from vendor IDs to the vendor's own active email
    addresses — an address supplied by the browser is ignored, so a crafted request
@@ -270,11 +270,12 @@ Rules enforced on the server, because a UI-only rule is not a rule:
 - **One bounced mailbox does not sink the RFQ.** Each message outcome is logged
   in `EmailLog`, and everyone else still receives theirs.
 - **Cranes are filtered on type, capacity, status and vendor approval.**
-  Capacity matches "at least", not "exactly" — an RFQ for 100 t can be answered by
-  a 250 t crane. An `ENGAGED` crane qualifies only if its release date is on or
-  before the required start date; one with no release date is dropped rather than
-  offered, because an RFQ sent on an unknown release date collapses after the
-  vendor has quoted.
+  Capacity uses the shared best-fit band: the exact type within 50 t of the
+  required tonnage. An RFQ for 100 t draws 50–150 t cranes, not every crane above
+  100 t and not only cranes of exactly 100 t. A `RESERVED` crane qualifies only if
+  its release date is on or before the required start date; one with no release
+  date is dropped rather than offered, because an RFQ sent on an unknown release
+  date collapses after the vendor has quoted.
 - **An un-geocoded crane is listed separately, not dropped.** Dropping it would be
   worse than listing it: a crane with no pin can still do the job. Coordinates
   decide which group a crane lands in and whether it can be ranked by distance,

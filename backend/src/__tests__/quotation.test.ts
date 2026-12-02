@@ -749,13 +749,13 @@ describe("quotation total", () => {
 // ---------------------------------------------------------------------------
 
 describe("quotation blocks", () => {
-  it("refuses a crane belonging to another vendor", async () => {
+  it("quotes a crane belonging to another vendor", async () => {
     const rfq = await dispatchedRfq();
     await giveLoadChart(ctx.b.craneId);
     const res = await submitQuote(rfq.id, { craneId: ctx.b.craneId });
 
-    expect(res.status).toBe(404);
-    expect(res.body.error).toMatch(/not in your fleet/i);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body.result).toBeTruthy();
   });
 
   it("refuses a nonexistent crane id", async () => {
@@ -795,14 +795,14 @@ describe("quotation blocks", () => {
     expect((await submitQuote(rfq.id)).status).toBe(400);
   });
 
-  it("allows an Engaged crane, because it frees up in time", async () => {
+  it("allows an Reserved crane, because it frees up in time", async () => {
     const rfq = await dispatchedRfq({
       requiredStartDate: inDays(60).toISOString(),
     });
     await giveLoadChart(ctx.a.craneId);
     await appPrisma.crane.update({
       where: { id: ctx.a.craneId },
-      data: { currentStatus: "ENGAGED", availableFrom: inDays(10) },
+      data: { currentStatus: "RESERVED", availableFrom: inDays(10) },
     });
 
     const res = await submitQuote(rfq.id);
@@ -1138,14 +1138,14 @@ describe("quotation warnings", () => {
     ).toContain("yom_outside_criteria");
   });
 
-  it("warns when an Engaged crane frees up after the required start", async () => {
+  it("warns when an Reserved crane frees up after the required start", async () => {
     const rfq = await dispatchedRfq({
       requiredStartDate: inDays(10).toISOString(),
     });
     await giveLoadChart(ctx.a.craneId);
     await appPrisma.crane.update({
       where: { id: ctx.a.craneId },
-      data: { currentStatus: "ENGAGED", availableFrom: inDays(20) },
+      data: { currentStatus: "RESERVED", availableFrom: inDays(20) },
     });
 
     const res = await submitQuote(rfq.id);
@@ -1298,13 +1298,13 @@ describe("quotation versions", () => {
     expect(detail.body.response.canRespond).toBe(true);
   });
 
-  it("re-checks the crane on revision, so a booked crane cannot collect a new price", async () => {
+  it("re-checks the crane on revision, so a crane under maintenance cannot collect a new price", async () => {
     const rfq = await dispatchedRfq();
     const v1 = (await submitQuote(rfq.id)).body.quotation.quotationId;
 
     await appPrisma.crane.update({
       where: { id: ctx.a.craneId },
-      data: { currentStatus: "BOOKED" },
+      data: { currentStatus: "UNDER_MAINTENANCE" },
     });
 
     const res = await reviseQuote(v1, { rentalRate: 40_000 });
@@ -1582,6 +1582,7 @@ describe("deadline lock", () => {
   });
 });
 
+describe("cancelled RFQ", () => {
   it("keeps a cancelled RFQ readable but refuses every action on it", async () => {
     await giveLoadChart(ctx.a.craneId);
     const rfq = await dispatchedRfq();

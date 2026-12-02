@@ -3,7 +3,8 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CalendarDays, FileText, Pencil } from "lucide-react";
 import { getCraneProfile } from "@/lib/craneProfile";
-import { CRANE_STATUS_LABELS, openLoadChart, type CraneStatus } from "@/lib/fleet";
+import { openLoadChart } from "@/lib/fleet";
+import { craneStatusDot, craneStatusLabel } from "@/lib/craneStatus";
 import { DAY_STATE_LABELS, type CalendarDayState } from "@/lib/calendar";
 import { collapseDays, formatDay, formatSpan } from "@/lib/availability";
 import { formatDate } from "@/lib/enquiries";
@@ -23,15 +24,6 @@ import type { CraneReservation } from "@/lib/craneProfile";
  * is laid out like the enquiry workspace: one ruled specification sheet, with
  * the time-sensitive facts in a companion rail.
  */
-
-const STATUS_DOT: Record<string, string> = {
-  AVAILABLE: "bg-emerald-500",
-  ENGAGED: "bg-amber-500",
-  UNDER_MAINTENANCE: "bg-red-500",
-  DEPLOYED: "bg-blue-500",
-  BOOKED: "bg-blue-500",
-  HIRED: "bg-blue-500",
-};
 
 const DAY_TONE: Record<CalendarDayState, string> = {
   FREE: "bg-emerald-500/70",
@@ -130,14 +122,12 @@ export function CraneDetailPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-ink-800 bg-ink-850 px-2.5 py-1 text-[13px] font-medium text-slate-600">
                 <span
-                  className={cn(
-                    "size-2 shrink-0 rounded-full",
-                    STATUS_DOT[crane.currentStatus] ?? "bg-slate-500",
-                  )}
+                  className={cn("size-2 shrink-0 rounded-full", craneStatusDot(crane.currentStatus))}
                   aria-hidden
                 />
-                {CRANE_STATUS_LABELS[crane.currentStatus as CraneStatus] ?? crane.currentStatus}
+                {craneStatusLabel(crane.currentStatus)}
               </span>
+              {crane.isDeployed ? <MetaChip>Deployed to enquiry site</MetaChip> : null}
               {!crane.isActive ? <MetaChip tone="neutral">Deactivated</MetaChip> : null}
               {crane.approvalStatus === "PENDING" ? (
                 <MetaChip tone="amber">Awaiting approval</MetaChip>
@@ -233,9 +223,7 @@ export function CraneDetailPage() {
                 <Fact label="State" value={crane.state?.name ?? crane.stateCode} />
                 <Fact
                   label="Status"
-                  value={
-                    CRANE_STATUS_LABELS[crane.currentStatus as CraneStatus] ?? crane.currentStatus
-                  }
+                  value={craneStatusLabel(crane.currentStatus)}
                 />
                 <Fact
                   label="Available from"
@@ -332,29 +320,11 @@ export function CraneDetailPage() {
 }
 
 function ReservationRow({ reservation }: { reservation: CraneReservation }) {
-  const booked = reservation.type === "BOOKED";
   return (
-    <li className="flex items-center justify-between gap-3 px-5 py-3">
-      <div className="min-w-0">
-        <p className="text-[15px] font-medium text-white">
-          {booked ? "Booked" : "Blocked"}
-          {reservation.badge ? ` · ${reservation.badge}` : ""}
-        </p>
-        <p className="mt-0.5 font-mono text-[13px] tracking-tight text-slate-500">
-          {formatDate(reservation.startDate)} → {formatDate(reservation.endDate)}
-        </p>
-      </div>
-      <span
-        className={cn(
-          "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[13px] font-medium",
-          booked
-            ? "border-blue-500/30 bg-blue-500/10 text-blue-700"
-            : "border-amber-500/30 bg-amber-500/10 text-amber-700",
-        )}
-      >
-        <span className={cn("size-1.5 rounded-full", booked ? "bg-blue-500" : "bg-amber-500")} aria-hidden />
-        {reservation.status}
-      </span>
+    <li className="px-5 py-3">
+      <p className="font-mono text-[13px] tracking-tight text-slate-300">
+        {formatDate(reservation.startDate)} → {formatDate(reservation.endDate)}
+      </p>
     </li>
   );
 }

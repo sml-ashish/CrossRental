@@ -1,4 +1,5 @@
 import { api, apiUpload, getStoredToken } from "@/lib/api";
+import type { CraneStatus as SharedCraneStatus } from "./craneStatus";
 
 /**
  * Client for the M3 fleet endpoints (brief 7.4).
@@ -7,35 +8,28 @@ import { api, apiUpload, getStoredToken } from "@/lib/api";
  * owns both (brief 6.6). In particular there is no `vendorId` in any payload
  * here, because the server derives it from the token and ignores one that is
  * sent anyway.
+ *
+ * Crane status values, words and rules are defined in `lib/craneStatus.ts` and
+ * re-exported here for the fleet screens that already import them from here.
  */
 
-/**
- * The four a vendor may set. BOOKED and HIRED are moved by SML, not the vendor.
- * Setting DEPLOYED moves the crane to the job site of the enquiry it is booked
- * for, so it is only offered on a crane that already exists.
- */
-export const VENDOR_STATUSES = ["AVAILABLE", "ENGAGED", "UNDER_MAINTENANCE", "DEPLOYED"] as const;
-export type VendorCraneStatus = (typeof VENDOR_STATUSES)[number];
+export {
+  CRANE_STATUS_VALUES as VENDOR_STATUSES,
+  CRANE_STATUS_VALUES as NEW_CRANE_STATUSES,
+  CRANE_STATUS_LABELS,
+  clearsAvailableFrom,
+  craneFill,
+  craneStatusCompactLabel,
+  craneStatusLabel,
+  isAvailableLikeStatus,
+  isAvailableStatus,
+  isBusyStatus,
+  isInformationalStatus,
+  isMaintenanceStatus,
+} from "./craneStatus";
 
-/** Statuses that are "working, free again on a date", so they need `availableFrom`. */
-export function isBusyStatus(status: string | null | undefined): boolean {
-  return status === "ENGAGED" || status === "DEPLOYED";
-}
-
-/** What a new crane can start as: everything a vendor can set, except Deployed. */
-export const NEW_CRANE_STATUSES = VENDOR_STATUSES.filter((status) => status !== "DEPLOYED");
-
-/** The full enum, including the two system-only statuses, for display purposes. */
-export type CraneStatus = VendorCraneStatus | "BOOKED" | "HIRED";
-
-export const CRANE_STATUS_LABELS: Record<CraneStatus, string> = {
-  AVAILABLE: "Available",
-  ENGAGED: "Engaged",
-  UNDER_MAINTENANCE: "Under maintenance",
-  DEPLOYED: "Deployed",
-  BOOKED: "Booked (SML)",
-  HIRED: "Hired",
-};
+export type VendorCraneStatus = SharedCraneStatus;
+export type CraneStatus = SharedCraneStatus;
 
 export type CraneApprovalStatus = "APPROVED" | "PENDING";
 
@@ -59,6 +53,8 @@ export interface Crane {
   typeOfCrane: { code: string; name: string } | null;
   capacityT: number;
   currentStatus: CraneStatus;
+  /** Deployed to the booked enquiry's site; only possible while RESERVED. */
+  isDeployed: boolean;
   currentLocation: string;
   stateCode: string;
   state: { code: string; name: string } | null;
@@ -96,9 +92,12 @@ export interface Crane {
   vendorName?: string | null;
 }
 
-/** A crane locked by an SML contract. The UI explains rather than offering a change. */
+/**
+ * A deployed crane's location is the booked enquiry's site, not a yard address
+ * the vendor can move by hand. Turn the flag off in the status editor first.
+ */
 export function isSystemLocked(crane: Crane): boolean {
-  return crane.currentStatus === "BOOKED" || crane.currentStatus === "HIRED";
+  return crane.isDeployed;
 }
 
 /** The form as edited. Empty optional lengths are sent as null, not "". */
@@ -106,6 +105,7 @@ export interface CraneForm {
   typeOfCraneCode: string;
   capacityT: string;
   currentStatus: string;
+  isDeployed: boolean;
   currentLocation: string;
   stateCode: string;
   make: string;
@@ -128,6 +128,7 @@ export const EMPTY_CRANE_FORM: CraneForm = {
   typeOfCraneCode: "",
   capacityT: "",
   currentStatus: "AVAILABLE",
+  isDeployed: false,
   currentLocation: "",
   stateCode: "",
   make: "",
@@ -162,6 +163,7 @@ export function craneToForm(crane: Crane): CraneForm {
     typeOfCraneCode: crane.typeOfCraneCode,
     capacityT: String(crane.capacityT),
     currentStatus: crane.currentStatus,
+    isDeployed: crane.isDeployed,
     currentLocation: crane.currentLocation,
     stateCode: crane.stateCode,
     make: crane.make,
@@ -198,6 +200,9 @@ function toPayload(form: CraneForm) {
     typeOfCraneCode: form.typeOfCraneCode,
     capacityT: Number(form.capacityT),
     currentStatus: form.currentStatus,
+    // The server also refuses this unless the status is RESERVED; sending false
+    // here lets an edit that leaves RESERVED clear the flag cleanly.
+    isDeployed: form.currentStatus === "RESERVED" && form.isDeployed,
     currentLocation: form.currentLocation.trim(),
     stateCode: form.stateCode,
     make: form.make.trim(),
@@ -252,7 +257,7 @@ export function getCrane(craneId: string): Promise<{ crane: Crane }> {
  * - An SML user passes `vendorId` to write on a vendor's behalf (brief D1); a
  *   vendor omits it and the backend takes it from the token.
  * - `availableFrom` is carried separately because it is required only when the
- *   status is Engaged, and is not part of the crane form itself.
+ *   status is RESERVED, and is not part of the crane form itself.
  */
 export function createCrane(
   form: CraneForm,
@@ -268,7 +273,7 @@ export function createCrane(
  * Edits a crane.
  *
  * `availableFrom` is carried separately for the same reason as `createCrane`:
- * it is required only while the status is Engaged and is not part of the crane
+ * it is required only while the status is RESERVED and is not part of the crane
  * form, so `toPayload` would otherwise drop a date the vendor just set.
  */
 export function updateCrane(
@@ -291,6 +296,8 @@ export interface QuickUpdate {
   /** Optional pincode, so a location fix can carry the full address. */
   pincode?: string | null;
   expectedReadyDate?: string | null;
+  /** Only accepted while currentStatus is RESERVED. */
+  isDeployed?: boolean;
 }
 
 export function quickUpdateCrane(craneId: string, input: QuickUpdate): Promise<{ crane: Crane }> {

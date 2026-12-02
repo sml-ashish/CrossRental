@@ -4,6 +4,7 @@ import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
 import { validateUpload } from "../middleware/upload";
 import * as quotations from "../services/quotation.service";
+import * as threads from "../services/thread.service";
 import type { Actor } from "../services/quotation.service";
 
 /**
@@ -54,50 +55,21 @@ export const detail = asyncHandler(async (req: Request, res: Response) => {
   );
 });
 
+/** These legacy routes are thin delegates; quote threads own every write. */
 export const preview = asyncHandler(async (req: Request, res: Response) => {
-  res.json(
-    await quotations.previewQuotation(
-      param(req, "rfqId"),
-      req.body,
-      actorOf(req),
-    ),
-  );
+  res.json(await threads.previewThroughThread(param(req, "rfqId"), req.body, actorOf(req)));
 });
 
 export const submit = asyncHandler(async (req: Request, res: Response) => {
-  res
-    .status(201)
-    .json(
-      await quotations.submitQuotation(
-        param(req, "rfqId"),
-        req.body,
-        actorOf(req),
-        optionalLoadChart(req),
-      ),
-    );
+  res.status(201).json(await threads.submitThroughThread(param(req, "rfqId"), req.body, actorOf(req)));
 });
 
 export const revise = asyncHandler(async (req: Request, res: Response) => {
-  res
-    .status(201)
-    .json(
-      await quotations.reviseQuotation(
-        param(req, "quotationId"),
-        req.body,
-        actorOf(req),
-        optionalLoadChart(req),
-      ),
-    );
+  res.status(201).json(await threads.reviseThroughThread(param(req, "quotationId"), req.body, actorOf(req)));
 });
 
 export const withdraw = asyncHandler(async (req: Request, res: Response) => {
-  res.json(
-    await quotations.withdrawQuotation(
-      param(req, "quotationId"),
-      req.body,
-      actorOf(req),
-    ),
-  );
+  res.json(await threads.withdrawThroughThread(param(req, "quotationId"), req.body, actorOf(req)));
 });
 
 export const history = asyncHandler(async (req: Request, res: Response) => {

@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { CalendarClock, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import {
   RFQ_LINE_FIELD_KEYS,
   groupRfqLineFields,
@@ -11,7 +11,6 @@ import type { EnquiryLine } from "@/lib/enquiries";
 import { Dialog } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { addDays } from "@/lib/enquiryDetail";
 import { craneTypeLabel, formatCalendarDate } from "@/lib/format";
 import { durationLabel } from "@/lib/rfq-display";
 import { cn } from "@/lib/cn";
@@ -22,8 +21,8 @@ import { cn } from "@/lib/cn";
  * Every path that raises an RFQ from an enquiry line opens this first. It lists
  * each field the line has filled in as a ticked checkbox (all ticked to start),
  * with a running count and Select all / Clear. It also lists which core facts
- * are always sent. Where the path carries a submission deadline, that is set on
- * this same screen, so one confirmation raises the RFQ.
+ * are always sent, so one confirmation raises the RFQ. Editing a draft opens
+ * the same window, with the draft's saved selection as the starting point.
  *
  * Only the ticked keys are handed to `onConfirm`; the backend still owns the
  * allow-list and re-checks them.
@@ -43,15 +42,17 @@ export interface RfqFieldsScreenProps {
   /** A full line when the caller already has it; otherwise `lineId` is fetched. */
   line?: EnquiryLine | null;
   lineId?: string | null;
-  /** `YYYY-MM-DD`. Omit `onDeadline` for a path that has no deadline. */
-  deadline?: string;
-  onDeadline?: (day: string) => void;
+  /** Draft editing opens with this saved selection instead of all populated fields. */
+  initialKeys?: readonly RfqLineFieldKey[] | null;
+  /** Hide the note box: editing a draft changes only the field selection. */
+  hideNote?: boolean;
   confirmLabel?: string;
+  pendingLabel?: string;
   pending?: boolean;
   error?: string | null;
   /** Heading for `error`; defaults to "The RFQ was not created". */
   errorTitle?: string;
-  /** Extra settings above the deadline, in the left pane (e.g. who it goes to). */
+  /** Extra settings above the note, in the left pane (e.g. who it goes to). */
   extra?: ReactNode;
   /** Freezes every input once the RFQ exists, so a retry cannot change it. */
   locked?: boolean;
@@ -65,44 +66,7 @@ export interface RfqFieldsScreenProps {
   outcomeFooter?: ReactNode;
 }
 
-const DEADLINE_PRESETS = [3, 7, 14] as const;
-const DAY_MS = 86_400_000;
 const REMARK_MAX = 1000;
-
-/** Today's calendar day in the user's own time zone, as `YYYY-MM-DD`. */
-function localToday(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
-
-function isDay(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
-}
-
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
-}
-
-function longDay(day: string): string {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-function deadlineStatus(deadline: string, today: string): { text: string; bad: boolean } {
-  if (!isDay(deadline)) return { text: "Choose a submission deadline.", bad: true };
-  const days = daysBetween(today, deadline);
-  if (days < 0) return { text: "That date has already passed.", bad: true };
-  if (days === 0) return { text: `Today · ${longDay(deadline)}`, bad: false };
-  if (days === 1) return { text: `Tomorrow · ${longDay(deadline)}`, bad: false };
-  return { text: `In ${days} days · ${longDay(deadline)}`, bad: false };
-}
 
 /** The core facts every RFQ carries. Values are shown only when the line has them. */
 function alwaysSent(line: EnquiryLine | null): Array<{ label: string; value?: string }> {
@@ -135,9 +99,10 @@ export function RfqFieldsScreen({
   lineLabel,
   line: providedLine,
   lineId,
-  deadline,
-  onDeadline,
+  initialKeys,
+  hideNote = false,
   confirmLabel = "Create RFQ",
+  pendingLabel = "Creating…",
   pending = false,
   error = null,
   errorTitle = "The RFQ was not created",
@@ -147,9 +112,10 @@ export function RfqFieldsScreen({
   outcome,
   outcomeFooter,
 }: RfqFieldsScreenProps) {
-  // Each time the screen opens it starts again from "every field ticked". The
+  // Each time the screen opens it starts from its defaults again: every field
+  // ticked when raising, or the draft's saved selection when editing. The
   // session number is bumped during render (not in an effect) so the first
-  // painted frame already has the fresh defaults.
+  // painted frame already has the fresh starting point.
   const [wasOpen, setWasOpen] = useState(open);
   const [session, setSession] = useState(0);
   if (open !== wasOpen) {
@@ -162,6 +128,7 @@ export function RfqFieldsScreen({
     line: providedLine,
     enabled: open,
     resetKey: String(session),
+    initialKeys,
   });
   const { line, keys, toggle, reset } = selection;
 
@@ -171,21 +138,14 @@ export function RfqFieldsScreen({
   const selectedSet = useMemo(() => new Set(keys), [keys]);
   const selectedCount = options.filter((field) => selectedSet.has(field.key)).length;
 
-  const today = localToday();
-  const hasDeadline = deadline !== undefined && onDeadline !== undefined;
-  const status = hasDeadline ? deadlineStatus(deadline, today) : null;
-
   const ready = selection.ready && !selection.loading && !selection.error;
   const frozen = pending || locked;
-  const canConfirm = ready && !pending && !confirmDisabled && !(status?.bad ?? false);
+  const canConfirm = ready && !pending && !confirmDisabled;
 
   // Cleared with the rest of the selection each time the screen opens.
   const [remarkState, setRemarkState] = useState({ session: -1, text: "" });
   const remark = remarkState.session === session ? remarkState.text : "";
   const remarkId = useId();
-
-  const deadlineId = useId();
-  const deadlineHintId = `${deadlineId}-hint`;
 
   function clearAll() {
     // `toggle` is a functional update, so clearing one-by-one is safe in a batch.
@@ -260,7 +220,7 @@ export function RfqFieldsScreen({
                 className="btn-primary flex-1 !py-2 !text-[14px] sm:flex-none"
               >
                 {pending ? <Spinner /> : null}
-                {pending ? "Creating…" : confirmLabel}
+                {pending ? pendingLabel : confirmLabel}
               </button>
             </div>
           </div>
@@ -277,78 +237,34 @@ export function RfqFieldsScreen({
 
             {extra ? <div className="border-b border-ink-800 pb-4">{extra}</div> : null}
 
-            {hasDeadline && status ? (
-              <section aria-label="Submission deadline">
+            {hideNote ? (
+              <p className="text-[13px] leading-5 text-slate-500">
+                Only the optional fields on the right can change. Everything else is a snapshot of
+                the enquiry line.
+              </p>
+            ) : (
+              <section aria-label="Note to vendors" className="min-w-0">
                 <div className="enq-form-section-head">
-                  <label htmlFor={deadlineId} className={cn(sectionTitle, "flex items-center gap-2")}>
-                    <CalendarClock className="size-4" aria-hidden />
-                    Submission deadline
+                  <label htmlFor={remarkId} className={sectionTitle}>
+                    Note to vendors
                   </label>
+                  <span className="font-mono text-[13px] text-slate-600 tabular-nums">
+                    {remark.length}/{REMARK_MAX}
+                  </span>
                 </div>
-                <input
-                  id={deadlineId}
-                  type="date"
-                  value={deadline}
-                  min={today}
+                <textarea
+                  id={remarkId}
+                  value={remark}
+                  rows={3}
+                  maxLength={REMARK_MAX}
                   disabled={frozen}
-                  aria-invalid={status.bad}
-                  aria-describedby={deadlineHintId}
-                  onChange={(event) => onDeadline(event.target.value)}
-                  className="field-input h-9 w-full px-3 py-0 text-[14px]"
+                  placeholder="Anything else the vendors should know"
+                  onChange={(event) => setRemarkState({ session, text: event.target.value })}
+                  className="field-input min-h-[80px] w-full resize-y px-3 py-2 text-[14px]"
                 />
-                <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Deadline presets">
-                  {DEADLINE_PRESETS.map((days) => {
-                    const value = addDays(today, days);
-                    const active = deadline === value;
-                    return (
-                      <button
-                        key={days}
-                        type="button"
-                        aria-pressed={active}
-                        disabled={frozen}
-                        onClick={() => onDeadline(value)}
-                        className={cn(
-                          "rounded-full px-2.5 py-1.5 text-[13px] font-medium transition-colors disabled:opacity-50",
-                          active
-                            ? "bg-white text-ink-950"
-                            : "border border-ink-700 text-slate-500 hover:border-ink-600 hover:text-white",
-                        )}
-                      >
-                        +{days} days
-                      </button>
-                    );
-                  })}
-                </div>
-                <p
-                  id={deadlineHintId}
-                  className={cn("mt-2 text-[14px]", status.bad ? "text-red-500" : "text-slate-500")}
-                >
-                  {status.text}
-                </p>
+                <p className="mt-1.5 text-[14px] leading-5 text-slate-500">Shown to vendors.</p>
               </section>
-            ) : null}
-
-            <section aria-label="Note to vendors" className="min-w-0">
-              <div className="enq-form-section-head">
-                <label htmlFor={remarkId} className={sectionTitle}>
-                  Note to vendors
-                </label>
-                <span className="font-mono text-[13px] text-slate-600 tabular-nums">
-                  {remark.length}/{REMARK_MAX}
-                </span>
-              </div>
-              <textarea
-                id={remarkId}
-                value={remark}
-                rows={3}
-                maxLength={REMARK_MAX}
-                disabled={frozen}
-                placeholder="Anything else the vendors should know"
-                onChange={(event) => setRemarkState({ session, text: event.target.value })}
-                className="field-input min-h-[80px] w-full resize-y px-3 py-2 text-[14px]"
-              />
-              <p className="mt-1.5 text-[14px] leading-5 text-slate-500">Shown to vendors.</p>
-            </section>
+            )}
 
             <section aria-label="Always sent" className="border-t border-ink-800 pt-4">
               <h3 className={sectionTitle}>Always sent</h3>

@@ -18,6 +18,7 @@ import {
   type RecommendationMode,
   type DistanceSort,
   DISTANCE_SORT_OPTIONS,
+  RECOMMENDATION_COPY,
   RECOMMENDED_PAGE_SIZE,
   filterRecommended,
 } from "@/lib/discovery";
@@ -31,14 +32,15 @@ import { capacityText, lineReference } from "@/components/discovery/line-panel";
 import type { RouteSummary } from "@/components/discovery/route-card";
 import { SendRfqDialog } from "@/components/discovery/send-rfq-dialog";
 import { cn } from "@/lib/cn";
+import { visibleCandidateNotice } from "@/lib/notices";
 
 /**
  * Panel 2: the cranes recommended for one enquiry line.
  *
  * The server owns both lists. `technical` is the stored snapshot the recommendation
- * engine produced — the list sales actually acted on — and is never recomputed on
- * read. `distance` drops the tonnage filter, is computed live and is never stored:
- * it answers "what is physically nearest", not "what was decided".
+ * engine produced — the list sales actually acted on — and `distance` recomputes
+ * the same best-fit set live. Both answer "which cranes fit this line"; only the
+ * sort chip decides whether capacity or distance leads the rows.
  *
  * Ride-option cards because the person is comparing journeys: the route distance
  * and drive time are the largest thing on the row, and every number arrives from
@@ -47,24 +49,13 @@ import { cn } from "@/lib/cn";
 
 export function useLineRecommendations(lineId: string | null, mode: RecommendationMode) {
   return useQuery({
-    queryKey: ["enquiries", "recommendations", lineId, mode],
+    queryKey: ["enquiries", "recommendations", lineId, mode, "v2"],
     queryFn: () => lineRecommendations(lineId as string, mode),
     enabled: Boolean(lineId),
     staleTime: 30_000,
     // Keep the previous tab's rows on screen while the other list loads, so the
     // panel does not collapse to skeletons when someone compares the two views.
     placeholderData: (previous) => previous,
-  });
-}
-
-function shortDay(iso: string | null): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    timeZone: "UTC",
   });
 }
 
@@ -82,7 +73,7 @@ function evaluatedLabel(iso: string): string {
 function listDistanceLabel(crane: RecommendationCrane): string {
   const km = crane.distanceKm;
   if (km === null || !Number.isFinite(km) || km <= 0) return "Distance unavailable";
-  return `~${formatKm(km)}`;
+  return `${crane.distanceApproximate ? "≈" : ""}${formatKm(km)}`;
 }
 
 function listMethodLabel(crane: RecommendationCrane): string {
@@ -93,7 +84,7 @@ export interface RecommendationPanelProps {
   lineId: string;
   line: RaisableLine | null;
   mode: RecommendationMode;
-  /** Order of the list: technical best fit, or by distance either way. */
+  /** Order of the one best-fit list: capacity fit, or distance either way. */
   distanceSort: DistanceSort;
   onDistanceSortChange: (sort: DistanceSort) => void;
   recommendations: LineRecommendations | undefined;
@@ -105,8 +96,6 @@ export interface RecommendationPanelProps {
   selectedCraneId: string | null;
   /** "From": only cranes located here are listed. */
   fromText: string;
-  availableOnly: boolean;
-  onAvailableOnlyChange: (value: boolean) => void;
   searchText: string;
   onSearchChange: (value: string) => void;
   onFromChange: (value: string) => void;
@@ -137,8 +126,6 @@ export function RecommendationPanel({
   route,
   selectedCraneId,
   fromText,
-  availableOnly,
-  onAvailableOnlyChange,
   searchText,
   onSearchChange,
   onFromChange,
@@ -154,26 +141,23 @@ export function RecommendationPanel({
   onRetry,
 }: RecommendationPanelProps) {
   const noticeId = useId();
+  const notice = visibleCandidateNotice(recommendations?.notice);
   const [sendOpen, setSendOpen] = useState(false);
   const [sendAll, setSendAll] = useState(false);
   /** How many of the ranked cranes are revealed; the list opens on the best ten. */
   const [shown, setShown] = useState(RECOMMENDED_PAGE_SIZE);
-  const allCranes = orderedRecommendationCranes(
-    recommendations,
-    mode,
-    line?.capacityT,
-    distanceSort,
-  );
+  const sortCopy = RECOMMENDATION_COPY.sorts[distanceSort];
+  const allCranes = orderedRecommendationCranes(recommendations, distanceSort);
   const matching = filterRecommended(
     cranesLocatedIn(allCranes, fromText),
-    availableOnly,
+    true,
     searchText,
   ).filter((crane) => (extraFilter ? extraFilter(crane) : true));
   const cranes = matching.slice(0, shown);
   const total = cranes.length;
   const matchCount = matching.length;
   const hiddenCount = matchCount - total;
-  const filteredOut = allCranes.length > 0 && matchCount === 0 && (Boolean(fromText.trim()) || availableOnly || Boolean(searchText.trim()) || extraFilterActive);
+  const filteredOut = allCranes.length > 0 && matchCount === 0 && (Boolean(fromText.trim()) || Boolean(searchText.trim()) || extraFilterActive);
   // Only ticks that are still on the visible list count: a crane filtered out by
   // "From" must not silently receive an RFQ.
   const checkedCranes = matching.filter((crane) => checkedIds.has(crane.craneId));
@@ -223,7 +207,7 @@ export function RecommendationPanel({
               )}
             >
               {option.label}
-              {option.value === "nearest" ? " ↑" : option.value === "farthest" ? " ↓" : ""}
+              {option.suffix ? ` ${option.suffix}` : ""}
             </button>
           ))}
         </div>
@@ -249,10 +233,10 @@ export function RecommendationPanel({
           </div>
         ) : (
           <>
-            {recommendations.notice ? (
+            {notice ? (
               <div id={noticeId} className="mb-3">
                 <Alert tone="info" title="Check before you commit">
-                  {recommendations.notice}
+                  {notice}
                 </Alert>
               </div>
             ) : null}
@@ -262,18 +246,9 @@ export function RecommendationPanel({
                 type="search"
                 value={searchText}
                 onChange={(event) => onSearchChange(event.target.value)}
-                placeholder="Search make, model or vendor"
+                placeholder="Search serial number or vendor"
                 className="min-w-0 flex-1 rounded-lg border border-ink-800 bg-ink-850 px-3 py-2 text-[15px] text-neutral-100 placeholder:text-neutral-500 focus:border-ink-700 focus:outline-none"
               />
-              <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[14px] text-neutral-300">
-                <input
-                  type="checkbox"
-                  checked={availableOnly}
-                  onChange={(event) => onAvailableOnlyChange(event.target.checked)}
-                  className="accent-accent-500"
-                />
-                Available only
-              </label>
             </div>
 
             <div className="mb-3 flex items-start justify-between gap-3 px-0.5">
@@ -281,16 +256,9 @@ export function RecommendationPanel({
                 <p className="text-[15px] font-medium text-neutral-200">
                   {hiddenCount > 0 ? `${total} of ${matchCount}` : total} crane{matchCount === 1 ? "" : "s"}
                   {fromText.trim() ? ` in ${fromText.trim()}` : ""}
-                  <span className="font-normal text-neutral-500">
-                    {" · "}
-                    {distanceSort === "nearest"
-                      ? "nearest first"
-                      : distanceSort === "farthest"
-                        ? "farthest first"
-                        : "smallest adequate first"}
-                  </span>
+                  <span className="font-normal text-neutral-500">{" · "}{sortCopy.hint}</span>
                 </p>
-                <p className="mt-0.5 text-[13px] text-neutral-500" title={recommendations.capacityRule}>
+                <p className="mt-0.5 text-[13px] text-neutral-500" title={recommendations.capacitySummary}>
                   {recommendations.evaluatedAt
                     ? recommendations.snapshotId
                       ? evaluatedLabel(recommendations.evaluatedAt)
@@ -351,7 +319,6 @@ export function RecommendationPanel({
                   <RecommendationRow
                     key={crane.craneId}
                     crane={crane}
-                    mode={mode}
                     checked={checkedIds.has(crane.craneId)}
                     onToggleChecked={onToggleChecked}
                     selected={crane.craneId === selectedCraneId}
@@ -444,17 +411,15 @@ export function RecommendationPanel({
 }
 
 /**
- * One crane. The happy path is quiet — "Available in time" is a small green
- * dot with text, not a pill — and only the exceptions (engaged, below capacity,
- * location unverified, stale) are drawn as badges, so a list full of good
- * options reads calmly and the ones that need a second look stand out.
+ * One crane. The server only recommends AVAILABLE cranes, so no availability
+ * status is repeated on the row. Only the exceptions (below capacity, location
+ * unverified, stale) are drawn as badges, keeping a list of good options calm.
  *
  * The crane type is not repeated per row: the header already says what the line
  * asked for. Vendor and place share one line.
  */
 function RecommendationRow({
   crane,
-  mode,
   checked,
   onToggleChecked,
   selected,
@@ -462,7 +427,6 @@ function RecommendationRow({
   onSelect,
 }: {
   crane: RecommendationCrane;
-  mode: RecommendationMode;
   checked: boolean;
   onToggleChecked: (craneId: string) => void;
   selected: boolean;
@@ -470,13 +434,8 @@ function RecommendationRow({
   route: RouteSummary | null;
   onSelect: (craneId: string) => void;
 }) {
-  const engagedUntil = crane.availableInTime ? null : shortDay(crane.availableFrom);
   const place = `${crane.currentLocation}${crane.stateName ? `, ${crane.stateName}` : ""}`;
-  const hasExceptions =
-    (mode === "distance" && crane.belowRequiredCapacity) ||
-    !crane.availableInTime ||
-    crane.locationUnverified ||
-    crane.stale;
+  const hasExceptions = crane.belowRequiredCapacity || crane.locationUnverified || crane.stale;
 
   return (
     <li id={`crane-row-${crane.craneId}`} className="flex items-stretch gap-2">
@@ -488,7 +447,7 @@ function RecommendationRow({
           type="checkbox"
           checked={checked}
           onChange={() => onToggleChecked(crane.craneId)}
-          aria-label={`Send RFQ to ${crane.vendorName} for ${crane.make} ${crane.model}`}
+          aria-label={`Send RFQ to ${crane.vendorName} for ${crane.serialRegistrationNo}`}
           className="size-4 accent-accent-500"
         />
       </label>
@@ -529,7 +488,7 @@ function RecommendationRow({
 
           <span className="min-w-0 flex-1">
             <span className="block text-[16px] leading-snug font-semibold break-words text-neutral-100">
-              {crane.make} {crane.model}
+              {crane.serialRegistrationNo}
             </span>
             <span className="mt-1 block text-[14px] leading-snug break-words text-neutral-400">
               {crane.vendorName}
@@ -561,22 +520,11 @@ function RecommendationRow({
         </div>
 
         <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          {crane.availableInTime ? (
-            <span className="inline-flex items-center gap-1.5 text-[14px] text-emerald-700">
-              <span aria-hidden className="size-1.5 rounded-full bg-emerald-500" />
-              Available in time
-            </span>
-          ) : null}
           {hasExceptions ? (
             <>
-              {mode === "distance" && crane.belowRequiredCapacity ? (
+              {crane.belowRequiredCapacity ? (
                 <Badge tone="amber" className="px-2 py-0 text-[13px]">
-                  Below capacity
-                </Badge>
-              ) : null}
-              {!crane.availableInTime ? (
-                <Badge tone="amber" className="px-2 py-0 text-[13px]">
-                  {engagedUntil ? `Engaged until ${engagedUntil}` : "Not free in time"}
+                  {RECOMMENDATION_COPY.belowCapacity}
                 </Badge>
               ) : null}
               {crane.locationUnverified ? (
@@ -621,7 +569,7 @@ function RefreshButton({
     mutationFn: () => refreshLineRecommendations(lineId),
     onSuccess: (data: LineRecommendationsResponse) => {
       setNote(null);
-      queryClient.setQueryData(["enquiries", "recommendations", lineId, "technical"], data);
+      queryClient.setQueryData(["enquiries", "recommendations", lineId, "technical", "v2"], data);
       onModeChange("technical");
     },
     onError: (error: Error) => setNote(error.message),

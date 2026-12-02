@@ -403,7 +403,7 @@ const responseTimeKpi: KpiSpec = {
 const conversionKpi: KpiSpec = {
   id: "conversion",
   label: "Quotations awarded",
-  definition: "The share of submitted quotations that were selected — the ones that turned into work.",
+  definition: "The share of submitted quotations that were awarded — the ones that turned into work.",
   format: "percent",
   better: "higher",
   value: (report) => report.summary.quotationConversionRate,
@@ -419,7 +419,7 @@ const conversionKpi: KpiSpec = {
 const winningVendorsKpi: KpiSpec = {
   id: "winning-vendors",
   label: "Vendors with a win",
-  definition: "Vendors that had at least one quotation selected in the period.",
+  definition: "Vendors that had at least one quotation awarded in the period.",
   format: "count",
   better: "higher",
   value: (report) => {

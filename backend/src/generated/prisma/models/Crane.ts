@@ -73,6 +73,7 @@ export type CraneMinAggregateOutputType = {
   geocodedBy: string | null
   geocodedAt: Date | null
   availableFrom: Date | null
+  isDeployed: boolean | null
   expectedReadyDate: Date | null
   updatedOnBehalf: boolean | null
   loadChartFileRef: string | null
@@ -112,6 +113,7 @@ export type CraneMaxAggregateOutputType = {
   geocodedBy: string | null
   geocodedAt: Date | null
   availableFrom: Date | null
+  isDeployed: boolean | null
   expectedReadyDate: Date | null
   updatedOnBehalf: boolean | null
   loadChartFileRef: string | null
@@ -151,6 +153,7 @@ export type CraneCountAggregateOutputType = {
   geocodedBy: number
   geocodedAt: number
   availableFrom: number
+  isDeployed: number
   expectedReadyDate: number
   updatedOnBehalf: number
   loadChartFileRef: number
@@ -216,6 +219,7 @@ export type CraneMinAggregateInputType = {
   geocodedBy?: true
   geocodedAt?: true
   availableFrom?: true
+  isDeployed?: true
   expectedReadyDate?: true
   updatedOnBehalf?: true
   loadChartFileRef?: true
@@ -255,6 +259,7 @@ export type CraneMaxAggregateInputType = {
   geocodedBy?: true
   geocodedAt?: true
   availableFrom?: true
+  isDeployed?: true
   expectedReadyDate?: true
   updatedOnBehalf?: true
   loadChartFileRef?: true
@@ -294,6 +299,7 @@ export type CraneCountAggregateInputType = {
   geocodedBy?: true
   geocodedAt?: true
   availableFrom?: true
+  isDeployed?: true
   expectedReadyDate?: true
   updatedOnBehalf?: true
   loadChartFileRef?: true
@@ -420,6 +426,7 @@ export type CraneGroupByOutputType = {
   geocodedBy: string | null
   geocodedAt: Date | null
   availableFrom: Date | null
+  isDeployed: boolean
   expectedReadyDate: Date | null
   updatedOnBehalf: boolean
   loadChartFileRef: string | null
@@ -482,6 +489,7 @@ export type CraneWhereInput = {
   geocodedBy?: Prisma.StringNullableFilter<"Crane"> | string | null
   geocodedAt?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   availableFrom?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
+  isDeployed?: Prisma.BoolFilter<"Crane"> | boolean
   expectedReadyDate?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   updatedOnBehalf?: Prisma.BoolFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableFilter<"Crane"> | string | null
@@ -502,7 +510,7 @@ export type CraneWhereInput = {
   quotations?: Prisma.QuotationListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
   reservations?: Prisma.ReservationListRelationFilter
-  negotiations?: Prisma.QuotationNegotiationListRelationFilter
+  threads?: Prisma.QuoteThreadListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
 }
 
@@ -529,6 +537,7 @@ export type CraneOrderByWithRelationInput = {
   geocodedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   geocodedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   availableFrom?: Prisma.SortOrderInput | Prisma.SortOrder
+  isDeployed?: Prisma.SortOrder
   expectedReadyDate?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedOnBehalf?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -549,7 +558,7 @@ export type CraneOrderByWithRelationInput = {
   quotations?: Prisma.QuotationOrderByRelationAggregateInput
   auditLogs?: Prisma.AuditLogOrderByRelationAggregateInput
   reservations?: Prisma.ReservationOrderByRelationAggregateInput
-  negotiations?: Prisma.QuotationNegotiationOrderByRelationAggregateInput
+  threads?: Prisma.QuoteThreadOrderByRelationAggregateInput
   inboundReplies?: Prisma.InboundReplyOrderByRelationAggregateInput
 }
 
@@ -579,6 +588,7 @@ export type CraneWhereUniqueInput = Prisma.AtLeast<{
   geocodedBy?: Prisma.StringNullableFilter<"Crane"> | string | null
   geocodedAt?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   availableFrom?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
+  isDeployed?: Prisma.BoolFilter<"Crane"> | boolean
   expectedReadyDate?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   updatedOnBehalf?: Prisma.BoolFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableFilter<"Crane"> | string | null
@@ -599,7 +609,7 @@ export type CraneWhereUniqueInput = Prisma.AtLeast<{
   quotations?: Prisma.QuotationListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
   reservations?: Prisma.ReservationListRelationFilter
-  negotiations?: Prisma.QuotationNegotiationListRelationFilter
+  threads?: Prisma.QuoteThreadListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
 }, "id">
 
@@ -626,6 +636,7 @@ export type CraneOrderByWithAggregationInput = {
   geocodedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   geocodedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   availableFrom?: Prisma.SortOrderInput | Prisma.SortOrder
+  isDeployed?: Prisma.SortOrder
   expectedReadyDate?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedOnBehalf?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -673,6 +684,7 @@ export type CraneScalarWhereWithAggregatesInput = {
   geocodedBy?: Prisma.StringNullableWithAggregatesFilter<"Crane"> | string | null
   geocodedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Crane"> | Date | string | null
   availableFrom?: Prisma.DateTimeNullableWithAggregatesFilter<"Crane"> | Date | string | null
+  isDeployed?: Prisma.BoolWithAggregatesFilter<"Crane"> | boolean
   expectedReadyDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Crane"> | Date | string | null
   updatedOnBehalf?: Prisma.BoolWithAggregatesFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableWithAggregatesFilter<"Crane"> | string | null
@@ -709,6 +721,7 @@ export type CraneCreateInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -729,7 +742,7 @@ export type CraneCreateInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutCraneInput
 }
 
@@ -756,6 +769,7 @@ export type CraneUncheckedCreateInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -773,7 +787,7 @@ export type CraneUncheckedCreateInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutCraneInput
 }
 
@@ -797,6 +811,7 @@ export type CraneUpdateInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -817,7 +832,7 @@ export type CraneUpdateInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutCraneNestedInput
 }
 
@@ -844,6 +859,7 @@ export type CraneUncheckedUpdateInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -861,7 +877,7 @@ export type CraneUncheckedUpdateInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutCraneNestedInput
 }
 
@@ -888,6 +904,7 @@ export type CraneCreateManyInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -924,6 +941,7 @@ export type CraneUpdateManyMutationInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -963,6 +981,7 @@ export type CraneUncheckedUpdateManyInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1012,6 +1031,7 @@ export type CraneCountOrderByAggregateInput = {
   geocodedBy?: Prisma.SortOrder
   geocodedAt?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrder
+  isDeployed?: Prisma.SortOrder
   expectedReadyDate?: Prisma.SortOrder
   updatedOnBehalf?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrder
@@ -1063,6 +1083,7 @@ export type CraneMaxOrderByAggregateInput = {
   geocodedBy?: Prisma.SortOrder
   geocodedAt?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrder
+  isDeployed?: Prisma.SortOrder
   expectedReadyDate?: Prisma.SortOrder
   updatedOnBehalf?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrder
@@ -1102,6 +1123,7 @@ export type CraneMinOrderByAggregateInput = {
   geocodedBy?: Prisma.SortOrder
   geocodedAt?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrder
+  isDeployed?: Prisma.SortOrder
   expectedReadyDate?: Prisma.SortOrder
   updatedOnBehalf?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrder
@@ -1326,18 +1348,18 @@ export type CraneUpdateOneRequiredWithoutQuotationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CraneUpdateToOneWithWhereWithoutQuotationsInput, Prisma.CraneUpdateWithoutQuotationsInput>, Prisma.CraneUncheckedUpdateWithoutQuotationsInput>
 }
 
-export type CraneCreateNestedOneWithoutNegotiationsInput = {
-  create?: Prisma.XOR<Prisma.CraneCreateWithoutNegotiationsInput, Prisma.CraneUncheckedCreateWithoutNegotiationsInput>
-  connectOrCreate?: Prisma.CraneCreateOrConnectWithoutNegotiationsInput
+export type CraneCreateNestedOneWithoutThreadsInput = {
+  create?: Prisma.XOR<Prisma.CraneCreateWithoutThreadsInput, Prisma.CraneUncheckedCreateWithoutThreadsInput>
+  connectOrCreate?: Prisma.CraneCreateOrConnectWithoutThreadsInput
   connect?: Prisma.CraneWhereUniqueInput
 }
 
-export type CraneUpdateOneRequiredWithoutNegotiationsNestedInput = {
-  create?: Prisma.XOR<Prisma.CraneCreateWithoutNegotiationsInput, Prisma.CraneUncheckedCreateWithoutNegotiationsInput>
-  connectOrCreate?: Prisma.CraneCreateOrConnectWithoutNegotiationsInput
-  upsert?: Prisma.CraneUpsertWithoutNegotiationsInput
+export type CraneUpdateOneRequiredWithoutThreadsNestedInput = {
+  create?: Prisma.XOR<Prisma.CraneCreateWithoutThreadsInput, Prisma.CraneUncheckedCreateWithoutThreadsInput>
+  connectOrCreate?: Prisma.CraneCreateOrConnectWithoutThreadsInput
+  upsert?: Prisma.CraneUpsertWithoutThreadsInput
   connect?: Prisma.CraneWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.CraneUpdateToOneWithWhereWithoutNegotiationsInput, Prisma.CraneUpdateWithoutNegotiationsInput>, Prisma.CraneUncheckedUpdateWithoutNegotiationsInput>
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CraneUpdateToOneWithWhereWithoutThreadsInput, Prisma.CraneUpdateWithoutThreadsInput>, Prisma.CraneUncheckedUpdateWithoutThreadsInput>
 }
 
 export type CraneCreateNestedOneWithoutAuditLogsInput = {
@@ -1392,6 +1414,7 @@ export type CraneCreateWithoutStateInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -1411,7 +1434,7 @@ export type CraneCreateWithoutStateInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutCraneInput
 }
 
@@ -1437,6 +1460,7 @@ export type CraneUncheckedCreateWithoutStateInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -1454,7 +1478,7 @@ export type CraneUncheckedCreateWithoutStateInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutCraneInput
 }
 
@@ -1510,6 +1534,7 @@ export type CraneScalarWhereInput = {
   geocodedBy?: Prisma.StringNullableFilter<"Crane"> | string | null
   geocodedAt?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   availableFrom?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
+  isDeployed?: Prisma.BoolFilter<"Crane"> | boolean
   expectedReadyDate?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   updatedOnBehalf?: Prisma.BoolFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableFilter<"Crane"> | string | null
@@ -1546,6 +1571,7 @@ export type CraneCreateWithoutTypeOfCraneInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -1565,7 +1591,7 @@ export type CraneCreateWithoutTypeOfCraneInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutCraneInput
 }
 
@@ -1591,6 +1617,7 @@ export type CraneUncheckedCreateWithoutTypeOfCraneInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -1608,7 +1635,7 @@ export type CraneUncheckedCreateWithoutTypeOfCraneInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutCraneInput
 }
 
@@ -1658,6 +1685,7 @@ export type CraneCreateWithoutVendorInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -1677,7 +1705,7 @@ export type CraneCreateWithoutVendorInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutCraneInput
 }
 
@@ -1703,6 +1731,7 @@ export type CraneUncheckedCreateWithoutVendorInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -1720,7 +1749,7 @@ export type CraneUncheckedCreateWithoutVendorInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutCraneInput
 }
 
@@ -1770,6 +1799,7 @@ export type CraneCreateWithoutReservationsInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -1789,7 +1819,7 @@ export type CraneCreateWithoutReservationsInput = {
   vendor: Prisma.VendorCreateNestedOneWithoutCranesInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutCraneInput
 }
 
@@ -1816,6 +1846,7 @@ export type CraneUncheckedCreateWithoutReservationsInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -1832,7 +1863,7 @@ export type CraneUncheckedCreateWithoutReservationsInput = {
   updatedBy?: string | null
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutCraneInput
 }
 
@@ -1872,6 +1903,7 @@ export type CraneUpdateWithoutReservationsInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1891,7 +1923,7 @@ export type CraneUpdateWithoutReservationsInput = {
   vendor?: Prisma.VendorUpdateOneRequiredWithoutCranesNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutCraneNestedInput
 }
 
@@ -1918,6 +1950,7 @@ export type CraneUncheckedUpdateWithoutReservationsInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1934,7 +1967,7 @@ export type CraneUncheckedUpdateWithoutReservationsInput = {
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutCraneNestedInput
 }
 
@@ -1958,6 +1991,7 @@ export type CraneCreateWithoutQuotationsInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -1977,7 +2011,7 @@ export type CraneCreateWithoutQuotationsInput = {
   vendor: Prisma.VendorCreateNestedOneWithoutCranesInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutCraneInput
 }
 
@@ -2004,6 +2038,7 @@ export type CraneUncheckedCreateWithoutQuotationsInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -2020,7 +2055,7 @@ export type CraneUncheckedCreateWithoutQuotationsInput = {
   updatedBy?: string | null
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutCraneInput
 }
 
@@ -2060,6 +2095,7 @@ export type CraneUpdateWithoutQuotationsInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2079,7 +2115,7 @@ export type CraneUpdateWithoutQuotationsInput = {
   vendor?: Prisma.VendorUpdateOneRequiredWithoutCranesNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutCraneNestedInput
 }
 
@@ -2106,6 +2142,7 @@ export type CraneUncheckedUpdateWithoutQuotationsInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2122,11 +2159,11 @@ export type CraneUncheckedUpdateWithoutQuotationsInput = {
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutCraneNestedInput
 }
 
-export type CraneCreateWithoutNegotiationsInput = {
+export type CraneCreateWithoutThreadsInput = {
   id?: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -2146,6 +2183,7 @@ export type CraneCreateWithoutNegotiationsInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -2169,7 +2207,7 @@ export type CraneCreateWithoutNegotiationsInput = {
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutCraneInput
 }
 
-export type CraneUncheckedCreateWithoutNegotiationsInput = {
+export type CraneUncheckedCreateWithoutThreadsInput = {
   id?: string
   vendorId: string
   typeOfCraneCode: string
@@ -2192,6 +2230,7 @@ export type CraneUncheckedCreateWithoutNegotiationsInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -2212,23 +2251,23 @@ export type CraneUncheckedCreateWithoutNegotiationsInput = {
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutCraneInput
 }
 
-export type CraneCreateOrConnectWithoutNegotiationsInput = {
+export type CraneCreateOrConnectWithoutThreadsInput = {
   where: Prisma.CraneWhereUniqueInput
-  create: Prisma.XOR<Prisma.CraneCreateWithoutNegotiationsInput, Prisma.CraneUncheckedCreateWithoutNegotiationsInput>
+  create: Prisma.XOR<Prisma.CraneCreateWithoutThreadsInput, Prisma.CraneUncheckedCreateWithoutThreadsInput>
 }
 
-export type CraneUpsertWithoutNegotiationsInput = {
-  update: Prisma.XOR<Prisma.CraneUpdateWithoutNegotiationsInput, Prisma.CraneUncheckedUpdateWithoutNegotiationsInput>
-  create: Prisma.XOR<Prisma.CraneCreateWithoutNegotiationsInput, Prisma.CraneUncheckedCreateWithoutNegotiationsInput>
+export type CraneUpsertWithoutThreadsInput = {
+  update: Prisma.XOR<Prisma.CraneUpdateWithoutThreadsInput, Prisma.CraneUncheckedUpdateWithoutThreadsInput>
+  create: Prisma.XOR<Prisma.CraneCreateWithoutThreadsInput, Prisma.CraneUncheckedCreateWithoutThreadsInput>
   where?: Prisma.CraneWhereInput
 }
 
-export type CraneUpdateToOneWithWhereWithoutNegotiationsInput = {
+export type CraneUpdateToOneWithWhereWithoutThreadsInput = {
   where?: Prisma.CraneWhereInput
-  data: Prisma.XOR<Prisma.CraneUpdateWithoutNegotiationsInput, Prisma.CraneUncheckedUpdateWithoutNegotiationsInput>
+  data: Prisma.XOR<Prisma.CraneUpdateWithoutThreadsInput, Prisma.CraneUncheckedUpdateWithoutThreadsInput>
 }
 
-export type CraneUpdateWithoutNegotiationsInput = {
+export type CraneUpdateWithoutThreadsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -2248,6 +2287,7 @@ export type CraneUpdateWithoutNegotiationsInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2271,7 +2311,7 @@ export type CraneUpdateWithoutNegotiationsInput = {
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutCraneNestedInput
 }
 
-export type CraneUncheckedUpdateWithoutNegotiationsInput = {
+export type CraneUncheckedUpdateWithoutThreadsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2294,6 +2334,7 @@ export type CraneUncheckedUpdateWithoutNegotiationsInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2334,6 +2375,7 @@ export type CraneCreateWithoutAuditLogsInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -2353,7 +2395,7 @@ export type CraneCreateWithoutAuditLogsInput = {
   vendor: Prisma.VendorCreateNestedOneWithoutCranesInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutCraneInput
 }
 
@@ -2380,6 +2422,7 @@ export type CraneUncheckedCreateWithoutAuditLogsInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -2396,7 +2439,7 @@ export type CraneUncheckedCreateWithoutAuditLogsInput = {
   updatedBy?: string | null
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutCraneInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutCraneInput
 }
 
@@ -2436,6 +2479,7 @@ export type CraneUpdateWithoutAuditLogsInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2455,7 +2499,7 @@ export type CraneUpdateWithoutAuditLogsInput = {
   vendor?: Prisma.VendorUpdateOneRequiredWithoutCranesNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutCraneNestedInput
 }
 
@@ -2482,6 +2526,7 @@ export type CraneUncheckedUpdateWithoutAuditLogsInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2498,7 +2543,7 @@ export type CraneUncheckedUpdateWithoutAuditLogsInput = {
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutCraneNestedInput
 }
 
@@ -2522,6 +2567,7 @@ export type CraneCreateWithoutInboundRepliesInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -2542,7 +2588,7 @@ export type CraneCreateWithoutInboundRepliesInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutCraneInput
 }
 
 export type CraneUncheckedCreateWithoutInboundRepliesInput = {
@@ -2568,6 +2614,7 @@ export type CraneUncheckedCreateWithoutInboundRepliesInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -2585,7 +2632,7 @@ export type CraneUncheckedCreateWithoutInboundRepliesInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCraneInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutCraneInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutCraneInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedCreateNestedManyWithoutCraneInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutCraneInput
 }
 
 export type CraneCreateOrConnectWithoutInboundRepliesInput = {
@@ -2624,6 +2671,7 @@ export type CraneUpdateWithoutInboundRepliesInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2644,7 +2692,7 @@ export type CraneUpdateWithoutInboundRepliesInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutCraneNestedInput
 }
 
 export type CraneUncheckedUpdateWithoutInboundRepliesInput = {
@@ -2670,6 +2718,7 @@ export type CraneUncheckedUpdateWithoutInboundRepliesInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2687,7 +2736,7 @@ export type CraneUncheckedUpdateWithoutInboundRepliesInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutCraneNestedInput
 }
 
 export type CraneCreateManyStateInput = {
@@ -2712,6 +2761,7 @@ export type CraneCreateManyStateInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -2748,6 +2798,7 @@ export type CraneUpdateWithoutStateInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2767,7 +2818,7 @@ export type CraneUpdateWithoutStateInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutCraneNestedInput
 }
 
@@ -2793,6 +2844,7 @@ export type CraneUncheckedUpdateWithoutStateInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2810,7 +2862,7 @@ export type CraneUncheckedUpdateWithoutStateInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutCraneNestedInput
 }
 
@@ -2836,6 +2888,7 @@ export type CraneUncheckedUpdateManyWithoutStateInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2874,6 +2927,7 @@ export type CraneCreateManyTypeOfCraneInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -2910,6 +2964,7 @@ export type CraneUpdateWithoutTypeOfCraneInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2929,7 +2984,7 @@ export type CraneUpdateWithoutTypeOfCraneInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutCraneNestedInput
 }
 
@@ -2955,6 +3010,7 @@ export type CraneUncheckedUpdateWithoutTypeOfCraneInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2972,7 +3028,7 @@ export type CraneUncheckedUpdateWithoutTypeOfCraneInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutCraneNestedInput
 }
 
@@ -2998,6 +3054,7 @@ export type CraneUncheckedUpdateManyWithoutTypeOfCraneInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3036,6 +3093,7 @@ export type CraneCreateManyVendorInput = {
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
+  isDeployed?: boolean
   expectedReadyDate?: Date | string | null
   updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
@@ -3072,6 +3130,7 @@ export type CraneUpdateWithoutVendorInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3091,7 +3150,7 @@ export type CraneUpdateWithoutVendorInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutCraneNestedInput
 }
 
@@ -3117,6 +3176,7 @@ export type CraneUncheckedUpdateWithoutVendorInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3134,7 +3194,7 @@ export type CraneUncheckedUpdateWithoutVendorInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCraneNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutCraneNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutCraneNestedInput
-  negotiations?: Prisma.QuotationNegotiationUncheckedUpdateManyWithoutCraneNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutCraneNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutCraneNestedInput
 }
 
@@ -3160,6 +3220,7 @@ export type CraneUncheckedUpdateManyWithoutVendorInput = {
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3185,7 +3246,7 @@ export type CraneCountOutputType = {
   quotations: number
   auditLogs: number
   reservations: number
-  negotiations: number
+  threads: number
   inboundReplies: number
 }
 
@@ -3193,7 +3254,7 @@ export type CraneCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   quotations?: boolean | CraneCountOutputTypeCountQuotationsArgs
   auditLogs?: boolean | CraneCountOutputTypeCountAuditLogsArgs
   reservations?: boolean | CraneCountOutputTypeCountReservationsArgs
-  negotiations?: boolean | CraneCountOutputTypeCountNegotiationsArgs
+  threads?: boolean | CraneCountOutputTypeCountThreadsArgs
   inboundReplies?: boolean | CraneCountOutputTypeCountInboundRepliesArgs
 }
 
@@ -3231,8 +3292,8 @@ export type CraneCountOutputTypeCountReservationsArgs<ExtArgs extends runtime.Ty
 /**
  * CraneCountOutputType without action
  */
-export type CraneCountOutputTypeCountNegotiationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.QuotationNegotiationWhereInput
+export type CraneCountOutputTypeCountThreadsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.QuoteThreadWhereInput
 }
 
 /**
@@ -3266,6 +3327,7 @@ export type CraneSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   geocodedBy?: boolean
   geocodedAt?: boolean
   availableFrom?: boolean
+  isDeployed?: boolean
   expectedReadyDate?: boolean
   updatedOnBehalf?: boolean
   loadChartFileRef?: boolean
@@ -3286,7 +3348,7 @@ export type CraneSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   quotations?: boolean | Prisma.Crane$quotationsArgs<ExtArgs>
   auditLogs?: boolean | Prisma.Crane$auditLogsArgs<ExtArgs>
   reservations?: boolean | Prisma.Crane$reservationsArgs<ExtArgs>
-  negotiations?: boolean | Prisma.Crane$negotiationsArgs<ExtArgs>
+  threads?: boolean | Prisma.Crane$threadsArgs<ExtArgs>
   inboundReplies?: boolean | Prisma.Crane$inboundRepliesArgs<ExtArgs>
   _count?: boolean | Prisma.CraneCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["crane"]>
@@ -3314,6 +3376,7 @@ export type CraneSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   geocodedBy?: boolean
   geocodedAt?: boolean
   availableFrom?: boolean
+  isDeployed?: boolean
   expectedReadyDate?: boolean
   updatedOnBehalf?: boolean
   loadChartFileRef?: boolean
@@ -3356,6 +3419,7 @@ export type CraneSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   geocodedBy?: boolean
   geocodedAt?: boolean
   availableFrom?: boolean
+  isDeployed?: boolean
   expectedReadyDate?: boolean
   updatedOnBehalf?: boolean
   loadChartFileRef?: boolean
@@ -3398,6 +3462,7 @@ export type CraneSelectScalar = {
   geocodedBy?: boolean
   geocodedAt?: boolean
   availableFrom?: boolean
+  isDeployed?: boolean
   expectedReadyDate?: boolean
   updatedOnBehalf?: boolean
   loadChartFileRef?: boolean
@@ -3414,7 +3479,7 @@ export type CraneSelectScalar = {
   updatedBy?: boolean
 }
 
-export type CraneOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "typeOfCraneCode" | "capacityT" | "currentStatus" | "currentLocation" | "stateCode" | "make" | "model" | "yom" | "mainBoomM" | "fixedJibM" | "luffingJibM" | "windJibM" | "serialRegistrationNo" | "pincode" | "latitude" | "longitude" | "coordinateSource" | "geocodedBy" | "geocodedAt" | "availableFrom" | "expectedReadyDate" | "updatedOnBehalf" | "loadChartFileRef" | "loadChartFileName" | "loadChartMimeType" | "loadChartSizeBytes" | "ownershipType" | "isActive" | "remarks" | "approvalStatus" | "statusUpdatedAt" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["crane"]>
+export type CraneOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "typeOfCraneCode" | "capacityT" | "currentStatus" | "currentLocation" | "stateCode" | "make" | "model" | "yom" | "mainBoomM" | "fixedJibM" | "luffingJibM" | "windJibM" | "serialRegistrationNo" | "pincode" | "latitude" | "longitude" | "coordinateSource" | "geocodedBy" | "geocodedAt" | "availableFrom" | "isDeployed" | "expectedReadyDate" | "updatedOnBehalf" | "loadChartFileRef" | "loadChartFileName" | "loadChartMimeType" | "loadChartSizeBytes" | "ownershipType" | "isActive" | "remarks" | "approvalStatus" | "statusUpdatedAt" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["crane"]>
 export type CraneInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   typeOfCrane?: boolean | Prisma.CraneTypeDefaultArgs<ExtArgs>
   state?: boolean | Prisma.StateDefaultArgs<ExtArgs>
@@ -3422,7 +3487,7 @@ export type CraneInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   quotations?: boolean | Prisma.Crane$quotationsArgs<ExtArgs>
   auditLogs?: boolean | Prisma.Crane$auditLogsArgs<ExtArgs>
   reservations?: boolean | Prisma.Crane$reservationsArgs<ExtArgs>
-  negotiations?: boolean | Prisma.Crane$negotiationsArgs<ExtArgs>
+  threads?: boolean | Prisma.Crane$threadsArgs<ExtArgs>
   inboundReplies?: boolean | Prisma.Crane$inboundRepliesArgs<ExtArgs>
   _count?: boolean | Prisma.CraneCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -3446,7 +3511,7 @@ export type $CranePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     quotations: Prisma.$QuotationPayload<ExtArgs>[]
     auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
     reservations: Prisma.$ReservationPayload<ExtArgs>[]
-    negotiations: Prisma.$QuotationNegotiationPayload<ExtArgs>[]
+    threads: Prisma.$QuoteThreadPayload<ExtArgs>[]
     inboundReplies: Prisma.$InboundReplyPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -3472,6 +3537,7 @@ export type $CranePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     geocodedBy: string | null
     geocodedAt: Date | null
     availableFrom: Date | null
+    isDeployed: boolean
     expectedReadyDate: Date | null
     updatedOnBehalf: boolean
     loadChartFileRef: string | null
@@ -3886,7 +3952,7 @@ export interface Prisma__CraneClient<T, Null = never, ExtArgs extends runtime.Ty
   quotations<T extends Prisma.Crane$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Crane$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditLogs<T extends Prisma.Crane$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Crane$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   reservations<T extends Prisma.Crane$reservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Crane$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  negotiations<T extends Prisma.Crane$negotiationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Crane$negotiationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationNegotiationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  threads<T extends Prisma.Crane$threadsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Crane$threadsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuoteThreadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inboundReplies<T extends Prisma.Crane$inboundRepliesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Crane$inboundRepliesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InboundReplyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -3939,6 +4005,7 @@ export interface CraneFieldRefs {
   readonly geocodedBy: Prisma.FieldRef<"Crane", 'String'>
   readonly geocodedAt: Prisma.FieldRef<"Crane", 'DateTime'>
   readonly availableFrom: Prisma.FieldRef<"Crane", 'DateTime'>
+  readonly isDeployed: Prisma.FieldRef<"Crane", 'Boolean'>
   readonly expectedReadyDate: Prisma.FieldRef<"Crane", 'DateTime'>
   readonly updatedOnBehalf: Prisma.FieldRef<"Crane", 'Boolean'>
   readonly loadChartFileRef: Prisma.FieldRef<"Crane", 'String'>
@@ -4426,27 +4493,27 @@ export type Crane$reservationsArgs<ExtArgs extends runtime.Types.Extensions.Inte
 }
 
 /**
- * Crane.negotiations
+ * Crane.threads
  */
-export type Crane$negotiationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+export type Crane$threadsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
-   * Select specific fields to fetch from the QuotationNegotiation
+   * Select specific fields to fetch from the QuoteThread
    */
-  select?: Prisma.QuotationNegotiationSelect<ExtArgs> | null
+  select?: Prisma.QuoteThreadSelect<ExtArgs> | null
   /**
-   * Omit specific fields from the QuotationNegotiation
+   * Omit specific fields from the QuoteThread
    */
-  omit?: Prisma.QuotationNegotiationOmit<ExtArgs> | null
+  omit?: Prisma.QuoteThreadOmit<ExtArgs> | null
   /**
    * Choose, which related nodes to fetch as well
    */
-  include?: Prisma.QuotationNegotiationInclude<ExtArgs> | null
-  where?: Prisma.QuotationNegotiationWhereInput
-  orderBy?: Prisma.QuotationNegotiationOrderByWithRelationInput | Prisma.QuotationNegotiationOrderByWithRelationInput[]
-  cursor?: Prisma.QuotationNegotiationWhereUniqueInput
+  include?: Prisma.QuoteThreadInclude<ExtArgs> | null
+  where?: Prisma.QuoteThreadWhereInput
+  orderBy?: Prisma.QuoteThreadOrderByWithRelationInput | Prisma.QuoteThreadOrderByWithRelationInput[]
+  cursor?: Prisma.QuoteThreadWhereUniqueInput
   take?: number
   skip?: number
-  distinct?: Prisma.QuotationNegotiationScalarFieldEnum | Prisma.QuotationNegotiationScalarFieldEnum[]
+  distinct?: Prisma.QuoteThreadScalarFieldEnum | Prisma.QuoteThreadScalarFieldEnum[]
 }
 
 /**

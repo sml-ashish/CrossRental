@@ -1025,16 +1025,14 @@ function CraneRow({
               craneId: crane.craneId,
               vendorId: crane.vendorId,
               vendorName: crane.vendorName,
+              equipmentNumber: crane.serialRegistrationNo,
               typeOfCraneCode: crane.craneTypeCode,
               typeOfCraneName: crane.craneTypeName,
               capacityT: crane.capacityT,
-              mainBoomM: null,
               currentLocation: crane.currentLocation,
               stateCode: crane.stateCode,
               stateName: crane.stateName,
               availableFrom: null,
-              latitude: null,
-              longitude: null,
             }}
           />
         </div>

@@ -1,0 +1,508 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ChevronRight, Plus } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, Select } from "@/components/ui/form";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/data-table";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  ThreadActionBar,
+  ThreadCurrentOffer,
+  ThreadHistory,
+  ThreadStatusChip,
+} from "@/components/threads/thread-offer-form";
+import {
+  distanceLabel,
+  inr,
+  offerPartyLabel,
+  shortOfferDate,
+} from "@/lib/thread-display";
+import {
+  getThread,
+  listQuoteCranes,
+  listRfqThreads,
+  startRfqThread,
+  type QuoteCrane,
+  type RateBasis,
+  type TaxBasis,
+  type ThreadSummary,
+} from "@/lib/threads";
+
+const RATE_LABELS: Record<RateBasis, string> = {
+  PER_DAY: "Per day",
+  PER_MONTH: "Per month",
+  LUMP_SUM: "Lump sum",
+};
+
+const TAX_LABELS: Record<TaxBasis, string> = {
+  INCLUSIVE_OF_GST: "Incl. GST",
+  EXCLUSIVE_OF_GST: "Excl. GST",
+};
+
+export type ThreadActor = "SML" | "VENDOR";
+
+/** Every fixed word on this surface lives here. Counts and offers stay server-owned. */
+const QUOTATIONS_COPY = {
+  loading: "Loading quotations…",
+  loadError: "Could not load quotations.",
+  of: " of ",
+  quotedSuffix: (count: number) =>
+    `crane quote${count === 1 ? "" : "s"} with an offer`,
+  emptyTitle: "No quotations yet",
+  emptyBody: "Crane quotes appear here as vendors quote each crane.",
+  emptyVendorTitle: "Nothing to quote yet",
+  emptyVendorBody: "SML has not sent this RFQ with crane candidates yet.",
+  emptyVendorOpenTitle: "No crane quotes yet",
+  emptyVendorOpenBody:
+    "Quote a crane SML tagged below, or pick any active crane in the system.",
+  columns: {
+    vendor: "Vendor",
+    crane: "Crane",
+    currentTotal: "Current total",
+    offeredBy: "Offered by",
+    status: "Status",
+    lastActivity: "Last activity",
+    distance: "Distance",
+    open: "Open",
+  },
+  dialogSmlDescription: "Current offer first, with every earlier offer below it.",
+  dialogVendorDescription:
+    "Your current offer first, with every earlier offer below it. Read the latest before you act.",
+  loadingThread: "Loading this crane quote…",
+  close: "Close",
+  open: "Open",
+  openLabel: "Open this crane quote",
+  addQuote: "Quote another crane",
+  addTitle: "Quote another crane",
+  addDescription:
+    "Cranes SML tagged for this RFQ are marked. Any active crane in the system can be quoted.",
+  addCrane: "Crane",
+  addPlaceholder: "Select a crane",
+  addLoading: "Loading cranes…",
+  addEmpty: "Every active crane is already in this RFQ.",
+  addAction: "Start quote",
+  addTagged: "Tagged by SML",
+  addError: "Could not start this crane quote.",
+} as const;
+
+function basisLabel(thread: ThreadSummary): string {
+  const offer = thread.currentOffer;
+  if (!offer) return "—";
+  return `${RATE_LABELS[offer.rateBasis]} · ${TAX_LABELS[offer.taxBasis]}`;
+}
+
+/**
+ * The one comparison surface, read by both audiences.
+ *
+ * Every row is a server-owned thread; totals, authors, statuses and actions are
+ * read from the API, never recomputed here. SML sees every vendor's thread and
+ * awards; a vendor sees only its own and can answer or accept. The dialog is the
+ * same, so the words and buttons cannot drift between the two portals.
+ */
+export function ThreadComparisonSection({
+  rfqId,
+  actor,
+  initialThreadId,
+  onDone,
+  renderBeforeOffer,
+  canQuoteAnother = false,
+  taggedCraneIds = [],
+}: {
+  rfqId: string;
+  actor: ThreadActor;
+  /** A thread linked from a notification email opens without another click. */
+  initialThreadId?: string;
+  onDone: () => void;
+  /** Vendor-only: the first-quote location check sits above the offer. */
+  renderBeforeOffer?: (thread: ThreadSummary) => ReactNode;
+  /** Vendor-only: the RFQ is still open for a crane the vendor chose itself. */
+  canQuoteAnother?: boolean;
+  taggedCraneIds?: string[];
+}) {
+  const [activeThread, setActiveThread] = useState<ThreadSummary | null>(null);
+  const [adding, setAdding] = useState(false);
+  const openedLinkedThread = useRef(false);
+  const threads = useQuery({
+    queryKey: ["rfq-threads", rfqId],
+    queryFn: () => listRfqThreads(rfqId),
+  });
+
+  useEffect(() => {
+    if (!initialThreadId || openedLinkedThread.current) return;
+    const linked = threads.data?.threads.find((thread) => thread.id === initialThreadId);
+    if (linked) {
+      openedLinkedThread.current = true;
+      setActiveThread(linked);
+    }
+  }, [initialThreadId, threads.data]);
+
+  if (threads.isLoading) {
+    return (
+      <div className="flex items-center gap-2 py-6 text-[13px] text-slate-500">
+        <Spinner /> {QUOTATIONS_COPY.loading}
+      </div>
+    );
+  }
+  if (threads.error || !threads.data) {
+    return (
+      <p className="py-6 text-[14px] text-red-600">
+        {(threads.error as Error)?.message ?? QUOTATIONS_COPY.loadError}
+      </p>
+    );
+  }
+
+  const { threads: all, quotedCount, threadCount } = threads.data;
+  const isSml = actor === "SML";
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-800 pb-3">
+        <p className="text-[14px] text-slate-500">
+          <span className="font-mono font-medium text-white">{quotedCount}</span>
+          {QUOTATIONS_COPY.of}
+          <span className="font-mono font-medium text-white">{threadCount}</span>{" "}
+          {QUOTATIONS_COPY.quotedSuffix(threadCount)}
+        </p>
+        {!isSml && canQuoteAnother ? (
+          <button
+            type="button"
+            className="btn-secondary inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-[13px]"
+            onClick={() => setAdding(true)}
+          >
+            <Plus className="size-3.5" aria-hidden />
+            {QUOTATIONS_COPY.addQuote}
+          </button>
+        ) : null}
+      </div>
+
+      {all.length === 0 ? (
+        <div className="border-y border-ink-800 py-8 text-center">
+          <p className="text-[15px] font-medium text-white">
+            {isSml
+              ? QUOTATIONS_COPY.emptyTitle
+              : canQuoteAnother
+                ? QUOTATIONS_COPY.emptyVendorOpenTitle
+                : QUOTATIONS_COPY.emptyVendorTitle}
+          </p>
+          <p className="mt-1 text-[13px] text-slate-500">
+            {isSml
+              ? QUOTATIONS_COPY.emptyBody
+              : canQuoteAnother
+                ? QUOTATIONS_COPY.emptyVendorOpenBody
+                : QUOTATIONS_COPY.emptyVendorBody}
+          </p>
+        </div>
+      ) : (
+        <Table>
+          <THead>
+            <tr>
+              {isSml ? <TH>{QUOTATIONS_COPY.columns.vendor}</TH> : null}
+              <TH>{QUOTATIONS_COPY.columns.crane}</TH>
+              <TH>{QUOTATIONS_COPY.columns.currentTotal}</TH>
+              <TH>{QUOTATIONS_COPY.columns.offeredBy}</TH>
+              <TH>{QUOTATIONS_COPY.columns.status}</TH>
+              <TH>{QUOTATIONS_COPY.columns.lastActivity}</TH>
+              <TH>{QUOTATIONS_COPY.columns.distance}</TH>
+              {isSml ? null : (
+                <TH>
+                  <span className="sr-only">{QUOTATIONS_COPY.columns.open}</span>
+                </TH>
+              )}
+            </tr>
+          </THead>
+          <TBody>
+            {all.map((thread) => (
+              <TR key={thread.id} onClick={() => setActiveThread(thread)}>
+                {isSml ? (
+                  <TD>
+                    <button
+                      type="button"
+                      className="text-left font-medium text-white underline-offset-2 hover:underline"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setActiveThread(thread);
+                      }}
+                    >
+                      {thread.vendorName}
+                    </button>
+                  </TD>
+                ) : null}
+                <TD>
+                  <span className="block font-mono text-[14px] font-medium text-white">
+                    {thread.serialRegistrationNo}
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-slate-500">
+                    {thread.craneLabel}
+                  </span>
+                </TD>
+                <TD>
+                  <span className="font-medium text-white tabular-nums">
+                    {thread.currentOffer ? `₹${inr(thread.currentOffer.totalQuotedValue)}` : "—"}
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-slate-500">
+                    {basisLabel(thread)}
+                  </span>
+                </TD>
+                <TD>
+                  {thread.currentOffer
+                    ? offerPartyLabel(thread.currentOffer.offeredBy, thread.currentOffer.onBehalfOfVendor)
+                    : "—"}
+                </TD>
+                <TD>
+                  <ThreadStatusChip status={thread.status} />
+                </TD>
+                <TD>{shortOfferDate(thread.lastActivityAt)}</TD>
+                <TD>{distanceLabel(thread.distanceToSiteKm)}</TD>
+                {isSml ? null : (
+                  <TD align="right">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 text-[13px] font-medium text-white underline-offset-2 hover:underline"
+                      aria-label={`${QUOTATIONS_COPY.openLabel}: ${thread.craneLabel}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setActiveThread(thread);
+                      }}
+                    >
+                      {QUOTATIONS_COPY.open}
+                      <ChevronRight className="size-4" aria-hidden />
+                    </button>
+                  </TD>
+                )}
+              </TR>
+            ))}
+          </TBody>
+        </Table>
+      )}
+
+      {activeThread ? (
+        <ThreadDialog
+          thread={activeThread}
+          actor={actor}
+          renderBeforeOffer={renderBeforeOffer}
+          onClose={() => setActiveThread(null)}
+          onDone={() => {
+            void threads.refetch();
+            onDone();
+          }}
+        />
+      ) : null}
+
+      {adding ? (
+        <AddCraneDialog
+          rfqId={rfqId}
+          taggedCraneIds={taggedCraneIds}
+          existingCraneIds={all.map((thread) => thread.craneId)}
+          onClose={() => setAdding(false)}
+          onStarted={(thread) => {
+            setAdding(false);
+            setActiveThread(thread);
+            void threads.refetch();
+            onDone();
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ThreadDialog({
+  thread,
+  actor,
+  renderBeforeOffer,
+  onClose,
+  onDone,
+}: {
+  thread: ThreadSummary;
+  actor: ThreadActor;
+  renderBeforeOffer?: (thread: ThreadSummary) => ReactNode;
+  onClose: () => void;
+  onDone: () => void;
+}) {  const detail = useQuery({
+    queryKey: ["thread", thread.id],
+    queryFn: () => getThread(thread.id),
+  });
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={
+        <span className="block">
+          <span className="enq-serif mt-1 block text-[22px] leading-tight font-semibold text-white">
+            {actor === "SML" ? thread.vendorName : thread.serialRegistrationNo}
+          </span>
+          <span className="mt-1 block text-[13px] font-normal text-slate-500">
+            {actor === "SML" ? (
+              <>
+                <span className="font-mono text-slate-300">{thread.serialRegistrationNo}</span>
+                <span className="mx-1">·</span>
+                {thread.craneLabel}
+              </>
+            ) : (
+              thread.craneLabel
+            )}
+          </span>
+        </span>
+      }
+      description={
+        actor === "SML"
+          ? QUOTATIONS_COPY.dialogSmlDescription
+          : QUOTATIONS_COPY.dialogVendorDescription
+      }
+      className="sm:max-w-[880px]"
+      footer={
+        <div className="flex justify-end">
+          <button type="button" className="btn-secondary !py-2 !text-[14px]" onClick={onClose}>
+            {QUOTATIONS_COPY.close}
+          </button>
+        </div>
+      }
+    >
+      {detail.isLoading || !detail.data ? (
+        <div className="flex items-center gap-2 py-6 text-[13px] text-slate-500">
+          <Spinner /> {QUOTATIONS_COPY.loadingThread}
+        </div>
+      ) : detail.error ? (
+        <p className="text-[14px] text-red-600">{(detail.error as Error).message}</p>
+      ) : (
+        <div className="space-y-5">
+          {renderBeforeOffer?.(detail.data.thread)}
+          <ThreadCurrentOffer thread={detail.data.thread} />
+          <ThreadHistory thread={detail.data.thread} />
+          <ThreadActionBar
+            thread={detail.data.thread}
+            actor={actor}
+            onDone={() => {
+              void detail.refetch();
+              onDone();
+            }}
+          />
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+function craneOptionLabel(crane: QuoteCrane, tagged: boolean): string {
+  const type = crane.typeOfCraneName || crane.typeOfCraneCode;
+  const owner = crane.isOwn ? "" : ` · ${crane.vendorName}`;
+  const base = `${crane.serialRegistrationNo} · ${type} · ${crane.capacityT} t · ${crane.currentLocation}${owner}`;
+  return tagged ? `${QUOTATIONS_COPY.addTagged} · ${base}` : base;
+}
+
+/**
+ * The vendor's crane picker. SML's tagged cranes arrive as threads already, so
+ * this list is everything else: any active crane record, including machines
+ * outside the vendor's own fleet allowed by the quotation rules.
+ */
+function AddCraneDialog({
+  rfqId,
+  taggedCraneIds,
+  existingCraneIds,
+  onClose,
+  onStarted,
+}: {
+  rfqId: string;
+  taggedCraneIds: string[];
+  existingCraneIds: string[];
+  onClose: () => void;
+  onStarted: (thread: ThreadSummary) => void;
+}) {
+  const [craneId, setCraneId] = useState("");
+  const fleet = useQuery({
+    queryKey: ["rfq-quote-cranes", rfqId],
+    queryFn: () => listQuoteCranes(rfqId),
+  });
+  const start = useMutation({
+    mutationFn: () => startRfqThread(rfqId, craneId),
+    onSuccess: (data) => onStarted(data.thread),
+  });
+
+  const candidates = (fleet.data?.cranes ?? []).filter(
+    (crane) => !existingCraneIds.includes(crane.id),
+  );
+  const ordered = [
+    ...candidates.filter((crane) => taggedCraneIds.includes(crane.id)),
+    ...candidates.filter((crane) => !taggedCraneIds.includes(crane.id)),
+  ];
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={
+        <span className="block">
+          <span className="enq-serif block text-[22px] leading-tight font-semibold text-white">
+            {QUOTATIONS_COPY.addTitle}
+          </span>
+          <span className="mt-1 block text-[15px] leading-5 font-normal text-slate-500">
+            {QUOTATIONS_COPY.addDescription}
+          </span>
+        </span>
+      }
+      className="sm:max-w-[560px]"
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!craneId || start.isPending) return;
+          start.mutate();
+        }}
+      >
+        {fleet.isLoading ? (
+          <div className="flex items-center gap-2 py-4 text-[13px] text-slate-500">
+            <Spinner /> {QUOTATIONS_COPY.addLoading}
+          </div>
+        ) : ordered.length === 0 ? (
+          <p className="border-y border-ink-800 py-6 text-center text-[14px] text-slate-500">
+            {QUOTATIONS_COPY.addEmpty}
+          </p>
+        ) : (
+          <Field label={QUOTATIONS_COPY.addCrane} htmlFor="quote-another-crane" required>
+            <Select
+              id="quote-another-crane"
+              value={craneId}
+              onChange={setCraneId}
+              options={ordered.map((crane) => ({
+                value: crane.id,
+                label: craneOptionLabel(crane, taggedCraneIds.includes(crane.id)),
+              }))}
+              placeholder={QUOTATIONS_COPY.addPlaceholder}
+            />
+          </Field>
+        )}
+
+        {start.error ? (
+          <Alert title={QUOTATIONS_COPY.addError}>
+            {start.error instanceof Error ? start.error.message : QUOTATIONS_COPY.addError}
+          </Alert>
+        ) : null}
+
+        <div className="flex flex-wrap gap-2 border-t border-ink-800 pt-3">
+          <button
+            type="submit"
+            className="btn-primary min-h-10 px-4 text-[14px] disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!craneId || start.isPending || ordered.length === 0}
+          >
+            {start.isPending ? <Spinner /> : null}
+            {QUOTATIONS_COPY.addAction}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary min-h-10 px-4 text-[14px]"
+            onClick={onClose}
+          >
+            {QUOTATIONS_COPY.close}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

@@ -98,17 +98,14 @@ enum DocumentType {
 
 enum CraneStatus {
   AVAILABLE
-  ENGAGED
+  // A crane held for work. It needs an available-from date; this is the only
+  // status that blocks a crane from a new RFQ.
+  RESERVED
   UNDER_MAINTENANCE
-  // The crane is on site for an enquiry. Choosing it moves the crane's location
-  // to that enquiry's job site (services/crane.service.ts). For availability it
-  // behaves like ENGAGED: it needs an available-from date and comes back then.
-  DEPLOYED
-  // Brief 6.1 as revised (phase B): the vendor dropdown never offers the last
-  // two, and nothing new should write them once reservations land. They stay in
-  // the enum only for rows written before the reservation rework.
-  BOOKED
-  HIRED
+  // Informational movement states: MOB is mobilisation to a site, DEMOB is
+  // demobilisation. Neither holds a date nor affects availability.
+  MOB
+  DEMOB
 }
 
 // How a reservation commits the crane (brief 5.3/6.1). Booked comes from an
@@ -129,7 +126,7 @@ enum EnquiryOverallStatus {
   PARTIALLY_QUOTED
   PARTIALLY_FINALISED
   FULLY_FINALISED
-  CLOSED
+  LOST
 }
 
 // The event-driven line-item status trail (BPD 6.5). Never typed in: every
@@ -175,28 +172,9 @@ enum CraneApprovalStatus {
 
 enum RfqStatus {
   DRAFT
-  AWAITING_QUOTES
-  QUOTES_RECEIVED
-  FINALISED
+  OPEN
+  AWARDED
   CANCELLED
-}
-
-// Reply progress beneath an open RFQ. The legacy SENT value is gone, and a
-// received quote is now the RFQ's own status as well. The roll-up remains as
-// the per-reply progress fact shown beside that status.
-enum RfqRollupStatus {
-  AWAITING_QUOTES
-  QUOTES_RECEIVED
-}
-
-enum ResponseStatus {
-  PENDING
-  QUOTED
-  EXPIRED
-  // Written by the system, never by a vendor: the RFQ closed without a quote
-  // from this vendor. Without it the row keeps reading "Awaiting your quote"
-  // and stays in their to-do list for ever.
-  CLOSED
 }
 
 enum RateBasis {
@@ -210,13 +188,6 @@ enum RateBasis {
 enum TaxBasisOfQuotation {
   EXCLUSIVE_OF_GST
   INCLUSIVE_OF_GST
-}
-
-// How sales want candidates matched on capacity (brief A3): AT_LEAST admits a
-// bigger crane, EXACT only one of the stated tonnage.
-enum CapacityRule {
-  AT_LEAST
-  EXACT
 }
 
 enum DurationUnit {
@@ -238,33 +209,29 @@ enum QuoteSource {
   EMAIL
   WHATSAPP
   MANUAL
-  // An offer agreed in a negotiation thread, created as a normal quotation
-  // version so the existing award flow needs no changes.
-  NEGOTIATED
 }
 
-// Counter-quote thread lifecycle. One thread per RFQ + vendor + crane.
-enum NegotiationStatus {
-  AWAITING_VENDOR
-  AWAITING_SML
-  AGREED
-  DECLINED
-  EXPIRED
-  CANCELLED
+// One quote conversation per (rfq, vendor, crane). Offers are Quotation rows.
+enum ThreadStatus {
+  WAITING_FOR_VENDOR
+  WAITING_FOR_SML
+  /// The vendor accepted SML's counter. SML still makes the final award decision.
+  VENDOR_ACCEPTED
+  AWARDED
+  CLOSED
 }
 
-enum NegotiationParty {
-  SML
+enum ThreadClosedReason {
+  WITHDRAWN_BY_VENDOR
+  DECLINED_BY_VENDOR
+  REJECTED_BY_SML
+  OTHER_VENDOR_AWARDED
+  RFQ_CANCELLED
+}
+
+enum OfferParty {
   VENDOR
-}
-
-enum RoundOutcome {
-  OPEN
-  ACCEPTED
-  COUNTERED
-  DECLINED
-  EXPIRED
-  CANCELLED
+  SML
 }
 
 // P6: how an RFQ was dispatched and how a message moved.
@@ -496,7 +463,7 @@ model Vendor {
   rfqRecipients    RfqVendorRecipient[]
   quotations       Quotation[]
   inboundReplies   InboundReply[]
-  negotiations     QuotationNegotiation[]
+  threads          QuoteThread[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -735,8 +702,12 @@ model Crane {
   geocodedBy       String?
   geocodedAt       DateTime?
 
-  // Required when status is ENGAGED, cleared when it goes back to AVAILABLE.
+  // Required when status is RESERVED, cleared when it goes back to AVAILABLE.
   availableFrom DateTime?
+
+  // Deployed is a flag, not a status: only a RESERVED crane can be deployed.
+  // Turning it on moves the crane to the booked enquiry's city and state.
+  isDeployed Boolean @default(false)
 
   // Brief D4: optional, meaningful when status is UNDER_MAINTENANCE.
   expectedReadyDate DateTime?
@@ -767,7 +738,7 @@ model Crane {
   quotations   Quotation[]
   auditLogs    AuditLog[]
   reservations Reservation[]
-  negotiations QuotationNegotiation[]
+  threads      QuoteThread[]
 
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
@@ -802,14 +773,17 @@ model Rfq {
   capacityT    Decimal   @db.Decimal(10, 2)
   quantity     Int       @default(1)
 
-  // Brief A3: how candidates are matched on capacity, plus the free-text
-  // elaboration the checkbox cannot carry. Matching still keys on tonnes;
-  // the note is context, not a filter.
-  capacityRule CapacityRule @default(AT_LEAST)
+  // Free-text elaboration of the capacity requirement. Matching keys on
+  // tonnes; the note is context, not a filter.
   capacityNote String?
 
   applicationDescription String?
   loadDescription        String?
+
+  /// Optional enquiry-line fields the sales user chose to include in this RFQ.
+  /// Values live in the columns below; this array remembers the choice so a
+  /// draft can change it before dispatch.
+  includedLineFields String[] @default([])
 
   // Structured boom/jib requirements (brief A3). The quotation service warns
   // when the offered crane's boom is shorter than required.
@@ -873,9 +847,7 @@ model Rfq {
   smlContactMobile String?
   smlContactEmail  String?
 
-  submissionDeadline DateTime
   status             RfqStatus        @default(DRAFT)
-  rollupStatus       RfqRollupStatus?
   cancelledAt        DateTime?
   cancelReason       String?
 
@@ -898,10 +870,9 @@ model Rfq {
   attachments    RfqAttachment[]
   reservations   Reservation[]
   inboundReplies InboundReply[]
-  negotiations   QuotationNegotiation[]
+  threads        QuoteThread[]
 
   @@index([status])
-  @@index([submissionDeadline])
   @@map("rfqs")
 }
 
@@ -982,12 +953,6 @@ model RfqVendorRecipient {
 
   firstViewedAt DateTime?
 
-  responseStatus ResponseStatus @default(PENDING)
-  respondedAt    DateTime?
-
-  reminderCount  Int       @default(0)
-  lastReminderAt DateTime?
-
   // The cranes and distances the sales user saw when the RFQ was sent.
   // Snapshots are never recomputed — crane locations move.
   candidateSnapshot Json?
@@ -1000,7 +965,6 @@ model RfqVendorRecipient {
 
   @@unique([rfqId, vendorId])
   @@index([vendorId])
-  @@index([responseStatus])
   @@map("rfq_vendor_recipients")
 }
 
@@ -1009,6 +973,7 @@ model Quotation {
   rfqId    String
   vendorId String
   craneId  String
+  threadId String
 
   version  Int     @default(1)
   isLatest Boolean @default(true)
@@ -1034,6 +999,10 @@ model Quotation {
   acceptsCommercialTerms Boolean
   deviationText          String?
   remarks                String?
+  message                String?
+  offeredBy              OfferParty        @default(VENDOR)
+  onBehalfOfVendor       Boolean           @default(false)
+  channel                MessageChannel?
 
   // System-generated advisories (brief 6.7). Shown to the vendor before
   // they submit and to sales afterwards. Never block submission.
@@ -1058,20 +1027,14 @@ model Quotation {
   statusChangedAt   DateTime?
   statusChangedById String?
 
-  rfq    Rfq    @relation(fields: [rfqId], references: [id], onDelete: Cascade)
-  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  crane  Crane  @relation(fields: [craneId], references: [id])
+  rfq    Rfq         @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  vendor Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  crane  Crane       @relation(fields: [craneId], references: [id])
+  thread QuoteThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
 
   attachments  QuotationAttachment[]
   reservations Reservation[]
   inboundReply InboundReply?         @relation("InboundReplyQuotation")
-
-  // Set on the agreed version created when a negotiation round is accepted.
-  // The thread also points back at that version through agreedQuotationId.
-  negotiationId       String?
-  negotiation         QuotationNegotiation?  @relation("QuotationNegotiationRef", fields: [negotiationId], references: [id])
-  baseOfNegotiation   QuotationNegotiation[] @relation("NegotiationBase")
-  agreedOfNegotiation QuotationNegotiation?  @relation("NegotiationAgreed")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1081,6 +1044,7 @@ model Quotation {
   @@unique([rfqId, vendorId, craneId, version])
   @@index([rfqId, isLatest])
   @@index([vendorId, status])
+  @@index([threadId])
   @@map("quotations")
 }
 
@@ -1102,77 +1066,31 @@ model QuotationAttachment {
 }
 
 // ---------------------------------------------------------------------------
-// Counter-quotes / negotiation (phase 1 + 2)
+// Quote threads (one conversation per RFQ + vendor + crane)
 // ---------------------------------------------------------------------------
 
-/**
- * One negotiation thread per RFQ + vendor + crane. The vendor's standing
- * quotation keeps its own version chain; a thread only adds rounds beside it,
- * and acceptance creates the next quotation version. `version` is the
- * optimistic-concurrency token for every write endpoint.
- */
-model QuotationNegotiation {
-  id                String            @id @default(uuid())
-  rfqId             String
-  vendorId          String
-  craneId           String
-  baseQuotationId   String
-  agreedQuotationId String?           @unique
-  status            NegotiationStatus
-  currentRound      Int               @default(0)
-  maxRounds         Int               @default(5)
-  version           Int               @default(0)
-  closedReason      String?
-  closedAt          DateTime?
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+model QuoteThread {
+  id           String              @id @default(uuid())
+  rfqId        String
+  vendorId     String
+  craneId      String
+  status       ThreadStatus        @default(WAITING_FOR_VENDOR)
+  closedReason ThreadClosedReason?
+  closedAt     DateTime?
+  version      Int                 @default(0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
 
-  rfq             Rfq                @relation(fields: [rfqId], references: [id], onDelete: Cascade)
-  vendor          Vendor             @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  crane           Crane              @relation(fields: [craneId], references: [id])
-  baseQuotation   Quotation          @relation("NegotiationBase", fields: [baseQuotationId], references: [id])
-  agreedQuotation Quotation?         @relation("NegotiationAgreed", fields: [agreedQuotationId], references: [id])
-  rounds          NegotiationRound[]
-  quotations      Quotation[]        @relation("QuotationNegotiationRef")
+  rfq        Rfq         @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  vendor     Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  crane      Crane       @relation(fields: [craneId], references: [id])
+  quotations Quotation[]
 
+  @@unique([rfqId, vendorId, craneId])
   @@index([rfqId, status])
   @@index([vendorId, status])
-  @@map("quotation_negotiations")
-}
-
-model NegotiationRound {
-  id                    String              @id @default(uuid())
-  negotiationId         String
-  roundNumber           Int
-  offeredBy             NegotiationParty
-  offeredByUserId       String?
-  onBehalfOfVendor      Boolean             @default(false)
-  channel               String?
-  rentalRate            Decimal             @db.Decimal(14, 2)
-  rateBasis             RateBasis
-  mobilisationCharges   Decimal             @default(0) @db.Decimal(14, 2)
-  demobilisationCharges Decimal?            @db.Decimal(14, 2)
-  taxBasis              TaxBasisOfQuotation
-  validityDate          DateTime
-  availableFrom         DateTime?
-  availabilityConfirmed Boolean
-  deviationText         String?
-  message               String?
-  totalQuotedValue      Decimal             @db.Decimal(14, 2)
-  calculationNote       String?
-  warnings              Json?
-  warningsAcknowledged  Boolean             @default(false)
-  isFinal               Boolean             @default(false)
-  respondBy             DateTime
-  outcome               RoundOutcome        @default(OPEN)
-  respondedAt           DateTime?
-  createdAt             DateTime            @default(now())
-
-  negotiation QuotationNegotiation @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
-
-  @@unique([negotiationId, roundNumber])
-  @@index([negotiationId, outcome])
-  @@map("negotiation_rounds")
+  @@index([craneId])
+  @@map("quote_threads")
 }
 
 // ---------------------------------------------------------------------------

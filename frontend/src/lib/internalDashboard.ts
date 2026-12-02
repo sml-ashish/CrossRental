@@ -33,7 +33,7 @@ export interface SalesDashboard {
     rfqSent: number;
     quotesReceived: number;
     finalised: number;
-    closedEnquiries: number;
+    lostEnquiries: number;
     overdueRfqs: number;
     expiringQuotations: number;
     needsAction: number;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CapacityRule, CraneStatus } from "../generated/prisma/client";
+import { CraneStatus } from "../generated/prisma/client";
 import { isCalendarDate, parseCalendarDate } from "../lib/dates";
 
 /**
@@ -78,7 +78,7 @@ const optionalCalendarDate = (label: string) =>
 /** Filter values the discovery screen understands for a crane's availability. */
 export const AVAILABILITY_VALUES = [
   CraneStatus.AVAILABLE,
-  CraneStatus.ENGAGED,
+  CraneStatus.RESERVED,
   CraneStatus.UNDER_MAINTENANCE,
   "ALL",
 ] as const;
@@ -87,7 +87,6 @@ export const discoveryQuerySchema = z
   .object({
     craneType: optionalText(50),
     capacityT: optionalPositive("Capacity"),
-    capacityRule: z.nativeEnum(CapacityRule).optional(),
     location: trimmed(120).optional(),
     region: trimmed(10).optional(),
     vendorName: trimmed(200).optional(),

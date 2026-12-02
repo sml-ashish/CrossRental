@@ -7,8 +7,8 @@ import { storage } from "../lib/storage";
  *
  * Outbound is a single approved template because WhatsApp does not allow free
  * text outside a customer service window. The template body is expected to take
- * five parameters in this order:
- *   vendor name, RFQ number, site location, submission deadline, portal link.
+ * four parameters in this order:
+ *   vendor name, RFQ number, site location, portal link.
  *
  * Inbound arrives as Meta's webhook envelope. The controller verifies the
  * signature against the raw body before this module sees it; the parser here is
@@ -20,7 +20,6 @@ export interface WhatsAppSendInput {
   vendorName: string;
   rfqNumber: string;
   siteLocation: string;
-  submissionDeadline: string;
   portalUrl: string;
 }
 
@@ -86,7 +85,6 @@ export async function sendWhatsAppTemplate(
             { type: "text", text: input.vendorName },
             { type: "text", text: input.rfqNumber },
             { type: "text", text: input.siteLocation },
-            { type: "text", text: input.submissionDeadline },
             { type: "text", text: input.portalUrl },
           ],
         },

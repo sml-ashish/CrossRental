@@ -53,7 +53,7 @@ export class ApiError extends Error {
   }
 }
 
-const TOKEN_KEY = "sml.portal.token";
+export const TOKEN_KEY = "sml.portal.token";
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
