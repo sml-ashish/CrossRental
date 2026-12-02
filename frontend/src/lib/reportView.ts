@@ -402,17 +402,71 @@ const responseTimeKpi: KpiSpec = {
 
 const conversionKpi: KpiSpec = {
   id: "conversion",
-  label: "Quotations awarded",
-  definition: "The share of submitted quotations that were awarded — the ones that turned into work.",
+  label: "Conversion rate",
+  definition:
+    "Share of submitted quotations that were awarded — the ones that turned into work for SML.",
   format: "percent",
   better: "higher",
   value: (report) => report.summary.quotationConversionRate,
   hint: (report) => {
-    if (!hasColumn(report, "submitted")) return null;
-    const submitted = columnTotal(report, "submitted");
+    const submitted =
+      report.summary.submittedQuotations ??
+      (hasColumn(report, "submitted") ? columnTotal(report, "submitted") : 0);
     if (submitted === 0) return null;
-    const awarded = columnTotal(report, "awarded");
+    const awarded =
+      report.summary.awardedQuotations ??
+      (hasColumn(report, "awarded") ? columnTotal(report, "awarded") : 0);
     return `${formatNumber(awarded)} of ${formatNumber(submitted)} quotations awarded`;
+  },
+};
+
+const lostOpportunityKpi: KpiSpec = {
+  id: "lost-opportunity",
+  label: "Lost opportunity",
+  definition:
+    "Share of enquiries marked LOST in the period. Lower is better — these are opportunities that did not convert.",
+  format: "percent",
+  better: "lower",
+  value: (report) => report.summary.lostOpportunityRate,
+  hint: (report) => {
+    const lost = report.summary.lostEnquiries ?? 0;
+    const total = report.summary.enquiriesProcessed ?? 0;
+    if (total === 0) return null;
+    return `${formatNumber(lost)} of ${formatNumber(total)} enquiries lost`;
+  },
+};
+
+const awardedQuotesKpi: KpiSpec = {
+  id: "awarded-quotes",
+  label: "Awarded quotes",
+  definition: "Total quotations awarded in the period — the primary measure of closed business.",
+  format: "count",
+  better: "higher",
+  value: (report) => report.summary.awardedQuotations ?? null,
+  hint: (report) => {
+    const submitted = report.summary.submittedQuotations ?? 0;
+    const awarded = report.summary.awardedQuotations ?? 0;
+    if (submitted === 0) return null;
+    return `${formatNumber(awarded)} awarded from ${formatNumber(submitted)} submitted`;
+  },
+};
+
+const avgTatKpi: KpiSpec = {
+  id: "avg-tat",
+  label: "Avg RFQ response TAT",
+  definition:
+    "Average time from RFQ send to a vendor quotation. Key SLA metric for sourcing speed.",
+  format: "hours",
+  better: "lower",
+  value: (report) => report.summary.averageResponseTimeHours,
+  hint: (report) => {
+    const first = report.summary.rfqTurnaroundFirstHours;
+    const last = report.summary.rfqTurnaroundLastHours;
+    if (first === null && last === null) return null;
+    const parts: string[] = [];
+    if (first !== null) parts.push(`first ${formatDuration(first)}`);
+    if (last !== null) parts.push(`last ${formatDuration(last)}`);
+    return parts.join(" · ");
   },
 };
 
@@ -454,19 +508,35 @@ const transportCostKpi: KpiSpec = {
 export function kpiSpecs(view: ReportView): KpiSpec[] {
   switch (view) {
     case "enquiry":
-      return [enquiriesKpi, linesKpi, linesPerEnquiryKpi, conversionKpi];
+      return [
+        enquiriesKpi,
+        linesKpi,
+        conversionKpi,
+        lostOpportunityKpi,
+        awardedQuotesKpi,
+        avgTatKpi,
+      ];
     case "line":
-      return [linesKpi, responseRateKpi, firstReplyKpi, lastReplyKpi, conversionKpi];
+      return [
+        linesKpi,
+        responseRateKpi,
+        avgTatKpi,
+        firstReplyKpi,
+        lastReplyKpi,
+        conversionKpi,
+        lostOpportunityKpi,
+      ];
     case "vendor":
       return [
         participationKpi,
         responseRateKpi,
-        responseTimeKpi,
+        avgTatKpi,
         conversionKpi,
+        awardedQuotesKpi,
         winningVendorsKpi,
       ];
     case "category":
-      return [linesKpi, distanceKpi, transportCostKpi];
+      return [linesKpi, distanceKpi, transportCostKpi, conversionKpi];
   }
 }
 
@@ -1039,6 +1109,91 @@ export function vendorWinSeries(rows: Report["rows"]): ChartPoint[] {
   }));
 }
 
+/**
+ * Vendor performance ranked by number of awarded quotations (primary commercial
+ * outcome). Win rate is shown in the meta so sales can see both volume and rate.
+ */
+export function vendorAwardedSeries(rows: Report["rows"]): ChartPoint[] {
+  const entries = rows
+    .map((row) => {
+      const submitted = asNumber(row.submitted) ?? 0;
+      const awarded = asNumber(row.awarded) ?? 0;
+      const winRate = asNumber(row.winRate);
+      return { label: asText(row.vendor) || "Vendor", submitted, awarded, winRate };
+    })
+    .filter((entry) => entry.awarded > 0);
+  entries.sort(
+    (a, b) =>
+      b.awarded - a.awarded ||
+      (b.winRate ?? 0) - (a.winRate ?? 0) ||
+      a.label.localeCompare(b.label),
+  );
+  return entries.slice(0, 12).map((entry, index) => ({
+    key: `${entry.label}-awarded-${index}`,
+    label: entry.label,
+    value: entry.awarded,
+    meta:
+      entry.winRate === null
+        ? `${formatNumber(entry.awarded)} awarded`
+        : `${formatNumber(entry.awarded)} awarded · ${formatPercent(entry.winRate)} win rate`,
+  }));
+}
+
+/**
+ * Simple conversion outcome series for pie/donut style display:
+ * awarded vs not-awarded among submitted quotations.
+ */
+export function conversionOutcomeSeries(report: Report): ChartPoint[] {
+  const awarded = report.summary.awardedQuotations ?? 0;
+  const submitted = report.summary.submittedQuotations ?? 0;
+  const notAwarded = Math.max(0, submitted - awarded);
+  if (submitted === 0) return [];
+  const conversion = report.summary.quotationConversionRate;
+  return [
+    {
+      key: "awarded",
+      label: "Awarded",
+      value: awarded,
+      meta: formatPercent(conversion),
+    },
+    {
+      key: "not-awarded",
+      label: "Not awarded",
+      value: notAwarded,
+      meta: formatPercent(
+        conversion === null ? null : Math.round((100 - conversion) * 10) / 10,
+      ),
+    },
+  ].filter((p) => p.value > 0);
+}
+
+/**
+ * Lost vs retained enquiries for opportunity tracking.
+ */
+export function lostOpportunitySeries(report: Report): ChartPoint[] {
+  const lost = report.summary.lostEnquiries ?? 0;
+  const total = report.summary.enquiriesProcessed ?? 0;
+  const retained = Math.max(0, total - lost);
+  if (total === 0) return [];
+  const lostRate = report.summary.lostOpportunityRate;
+  return [
+    {
+      key: "retained",
+      label: "Retained / in progress",
+      value: retained,
+      meta: formatPercent(
+        lostRate === null ? null : Math.round((100 - lostRate) * 10) / 10,
+      ),
+    },
+    {
+      key: "lost",
+      label: "Lost",
+      value: lost,
+      meta: formatPercent(lostRate),
+    },
+  ].filter((p) => p.value > 0);
+}
+
 export function categorySeries(rows: Report["rows"]): ChartPoint[] {
   return rows
     .map((row) => {
@@ -1106,3 +1261,4 @@ export function reportSearchParams(
 }
 
 export const REPORT_VIEWS = VIEWS;
+

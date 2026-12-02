@@ -133,11 +133,16 @@ export interface ManagementDashboard {
   metrics: {
     enquiriesProcessed: number;
     linesProcessed: number;
+    lostEnquiries: number;
+    cancelledLines: number;
+    lostOpportunityRate: number | null;
     vendorParticipationRate: number | null;
     rfqResponseRate: number | null;
     averageResponseTimeHours: number | null;
     rfqTurnaroundFirstHours: number | null;
     rfqTurnaroundLastHours: number | null;
+    submittedQuotations: number;
+    awardedQuotations: number;
     quotationConversionRate: number | null;
     averageMobilisationDistanceKm: number | null;
     averageTransportCost: number | null;
@@ -191,6 +196,8 @@ export async function managementDashboard(
   const [
     enquiriesProcessed,
     linesProcessed,
+    lostEnquiries,
+    cancelledLines,
     totalThreads,
     respondedThreads,
     quotedRows,
@@ -203,6 +210,10 @@ export async function managementDashboard(
   ] = await Promise.all([
     prisma.enquiry.count({ where }),
     prisma.enquiryLineItem.count({ where: lineWhere }),
+    prisma.enquiry.count({ where: { ...where, overallStatus: "LOST" } }),
+    prisma.enquiryLineItem.count({
+      where: { ...lineWhere, trailStatus: "CANCELLED" },
+    }),
     prisma.quoteThread.count({ where: threadWhere }),
     prisma.quoteThread.count({
       where: { ...threadWhere, quotations: { some: {} } },
@@ -327,11 +338,17 @@ export async function managementDashboard(
     metrics: {
       enquiriesProcessed,
       linesProcessed,
+      lostEnquiries,
+      cancelledLines,
+      // Lost opportunity: share of enquiries marked LOST in the period.
+      lostOpportunityRate: percentage(lostEnquiries, enquiriesProcessed),
       vendorParticipationRate: percentage(respondedThreads, totalThreads),
       rfqResponseRate: percentage(rfqsWithQuotes, rfqs.length),
       averageResponseTimeHours: mean(responseHours),
       rfqTurnaroundFirstHours: mean(firstResponses),
       rfqTurnaroundLastHours: mean(lastResponses),
+      submittedQuotations,
+      awardedQuotations: selectedQuotationCount,
       quotationConversionRate: percentage(selectedQuotationCount, submittedQuotations),
       averageMobilisationDistanceKm: mean(distances),
       averageTransportCost: mean(transportCosts),
@@ -347,3 +364,4 @@ export function assertManagementReadOnly(actor: AuthedRequest["user"]): void {
     throw AppError.forbidden("Management Viewer accounts are read-only");
   }
 }
+
