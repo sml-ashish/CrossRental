@@ -13,12 +13,16 @@ import { cn } from "@/lib/cn";
  * The word is always supplied by the caller so a pill can never disagree with
  * the badge beside it.
  */
-export type StatusPillTone = "neutral" | "blue" | "amber" | "emerald" | "red" | "muted";
+export type StatusPillTone = "neutral" | "violet" | "blue" | "amber" | "emerald" | "red" | "muted";
 
 const TONES: Record<StatusPillTone, { wrap: string; dot: string }> = {
   neutral: {
     wrap: "border-ink-700 bg-ink-800 text-slate-600",
     dot: "bg-slate-400",
+  },
+  violet: {
+    wrap: "border-violet-500/30 bg-violet-500/10 text-violet-600",
+    dot: "bg-violet-500",
   },
   blue: {
     wrap: "border-blue-500/30 bg-blue-500/10 text-blue-600",

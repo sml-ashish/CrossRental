@@ -50,35 +50,14 @@ const TABS: ReadonlyArray<{ value: Tab; label: string }> = [
 ];
 
 const TH =
-  "px-3 py-2.5 text-left text-[12px] font-medium text-slate-500 whitespace-nowrap lg:py-3 lg:text-[13px]";
+  "px-3 py-2.5 text-left text-[13px] font-medium tracking-[0.06em] uppercase text-slate-500 whitespace-nowrap 2xl:text-[14px]";
+
+const TOOL_BUTTON =
+  "inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-800 bg-ink-900 px-2.5 text-[14px] font-medium text-slate-700 transition-colors hover:border-ink-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 2xl:h-9 2xl:text-[15px]";
 
 const CELL_CONTROL =
   "rounded-sm transition-colors hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
 
-/**
- * One palette for both queues. The words still carry the meaning — colour is a
- * second cue, not the only one — but a scan of the KPI row or a column now says
- * immediately whose move it is.
- */
-type QueueTone = "amber" | "blue" | "purple" | "emerald";
-
-const QUEUE_DOT: Record<QueueTone | "neutral" | "emerald", string> = {
-  amber: "bg-amber-400",
-  blue: "bg-blue-400",
-  purple: "bg-purple-400",
-  neutral: "bg-slate-400",
-  emerald: "bg-emerald-400",
-};
-
-type KpiTone = QueueTone | "neutral" | "emerald";
-
-const KPI_DOT: Record<KpiTone, string> = {
-  neutral: "bg-slate-500",
-  blue: "bg-blue-600",
-  amber: "bg-amber-600",
-  purple: "bg-purple-500",
-  emerald: "bg-emerald-600",
-};
 
 export function RfqIndexPage() {
   const { user } = useAuth();
@@ -134,19 +113,6 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [rows, tab, search]);
 
-  // Headline numbers read the unfiltered book, so a card never moves with the
-  // status filter or search — the same rule the enquiry KPI row follows.
-  const kpis = useMemo(() => {
-    let vendorTotal = 0;
-    let smlTotal = 0;
-    for (const row of rows) {
-      const queue = quoteQueue(row);
-      vendorTotal += queue.vendorTotal;
-      smlTotal += queue.smlTotal;
-    }
-    return { vendorTotal, smlTotal };
-  }, [rows]);
-
   const activeFilters = tab !== "ALL" || Boolean(search);
   const clearFilters = () => {
     setTab("ALL");
@@ -159,167 +125,95 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
   };
 
   return (
-    <div className={enquiryPageClass(theme, "flex h-[calc(100dvh-49px)]")}>
-      <section className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-800 bg-ink-900 shadow-[0_24px_70px_-40px_rgba(0,0,0,0.75)]">
-        <header className="relative shrink-0 overflow-hidden border-b border-ink-800 bg-gradient-to-br from-ink-850 via-ink-900 to-ink-900">
+    <div className={enquiryPageClass(theme, "flex h-[calc(100dvh-var(--app-header-h))] gap-5 overflow-hidden font-[450]")}>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {/* header: same type and spacing as the enquiry list */}
+        <div className="mb-4 flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <PageBackButton className="mb-1 text-slate-500 hover:text-white" />
+            <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
+              RFQ tracking
+            </h1>
+          </div>
+          {canCreate ? (
+            <Link to="/app/rfqs/new" className="btn-primary btn-gradient !py-2 !text-[15px] 2xl:!text-[16px]">
+              <Plus className="size-4" aria-hidden />
+              New RFQ
+            </Link>
+          ) : null}
+        </div>
+
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-800 bg-ink-900 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-4 2xl:px-5 2xl:pt-5">
           <div
-            aria-hidden
-            className="pointer-events-none absolute -top-28 -left-20 size-72 rounded-full bg-accent-500/10 blur-3xl"
-          />
-          <div className="relative px-5 pt-4 pb-5 sm:px-6">
-            <div className="flex items-center gap-3">
-              <PageBackButton className="text-slate-400 hover:text-white" />
-            </div>
-
-            <div className="mt-3 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h1 className="enq-serif text-[26px] leading-none font-semibold tracking-tight text-white sm:text-[30px] lg:text-[34px] xl:text-[38px]">
-                  RFQ tracking
-                </h1>
-              </div>
-
-              {canCreate ? (
-                <Link
-                  to="/app/rfqs/new"
-                  className="btn-primary shrink-0 !h-9 !rounded-xl !px-3 !py-0 !text-[13px] sm:!h-10 sm:!px-4 sm:!text-[14px] lg:!h-11 lg:!text-[15px]"
+            role="tablist"
+            aria-label="Filter RFQs by status"
+            className="flex items-center gap-0.5 overflow-x-auto rounded-lg bg-ink-950 p-0.5"
+          >
+            {TABS.map((item) => {
+              const active = tab === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.value)}
+                  className={cn(
+                    "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[14px] whitespace-nowrap transition-colors 2xl:h-8 2xl:text-[15px]",
+                    active
+                      ? "bg-ink-900 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.08)] ring-1 ring-ink-800"
+                      : "text-slate-600 hover:text-white",
+                  )}
                 >
-                  <Plus className="size-4" aria-hidden />
-                  New RFQ
-                </Link>
+                  {item.label}
+                  <span className="text-slate-500 tabular-nums">{counts[item.value]}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <label htmlFor="rfq-search" className="sr-only">
+                Search RFQs
+              </label>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-500"
+                aria-hidden
+              />
+              <input
+                id="rfq-search"
+                type="search"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="Search RFQ, enquiry, site or crane"
+                className="field-input h-8 w-60 py-0 pr-7 pl-8 text-[14px] 2xl:h-9 2xl:w-72 2xl:text-[15px]"
+              />
+              {searchInput ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    setSearch("");
+                  }}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-0.5 text-slate-500 hover:text-white"
+                >
+                  <X className="size-3.5" aria-hidden />
+                </button>
               ) : null}
             </div>
-
-            <div className="mt-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <div
-                role="tablist"
-                aria-label="Filter RFQs by status"
-                className="flex w-full gap-1 overflow-x-auto rounded-xl border border-ink-800 bg-ink-950/60 p-1 xl:w-auto"
-              >
-                {TABS.map((item) => {
-                  const active = tab === item.value;
-                  return (
-                    <button
-                      key={item.value}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setTab(item.value)}
-                      className={cn(
-                        "shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 lg:px-3.5 lg:py-2 lg:text-[14px]",
-                        active
-                          ? "bg-slate-900 text-slate-50 shadow-sm"
-                          : "text-slate-500 hover:bg-ink-850 hover:text-slate-900",
-                      )}
-                    >
-                      {item.label}
-                      <span
-                        className={cn(
-                          "ml-1.5 text-[12px] tabular-nums lg:text-[13px]",
-                          active ? "text-slate-400" : "text-slate-600",
-                        )}
-                      >
-                        {counts[item.value]}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex w-full items-center gap-2 xl:w-auto">
-                <div className="relative min-w-0 flex-1 xl:w-[280px] xl:flex-none">
-                  <label htmlFor="rfq-search" className="sr-only">
-                    Search RFQs
-                  </label>
-                  <Search
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
-                    aria-hidden
-                  />
-                  <input
-                    id="rfq-search"
-                    type="search"
-                    value={searchInput}
-                    onChange={(event) => setSearchInput(event.target.value)}
-                    placeholder="Search RFQ, enquiry, site or crane"
-                    className="field-input h-10 w-full rounded-xl py-0 pr-9 pl-9 text-[14px] lg:h-11 lg:text-[15px]"
-                  />
-                  {searchInput ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchInput("");
-                        setSearch("");
-                      }}
-                      aria-label="Clear search"
-                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-white"
-                    >
-                      <X className="size-4" aria-hidden />
-                    </button>
-                  ) : null}
-                </div>
-
-                {activeFilters ? (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="btn-secondary !h-10 !rounded-xl !px-3 !py-0 !text-[13px] lg:!h-11 lg:!text-[14px]"
-                  >
-                    Clear
-                  </button>
-                ) : null}
-              </div>
-            </div>
+            {activeFilters ? (
+              <button type="button" onClick={clearFilters} className={TOOL_BUTTON}>
+                Clear
+              </button>
+            ) : null}
           </div>
-        </header>
+        </div>
 
-        {query.isError ? null : (
-          <div className="shrink-0 border-b border-ink-800 bg-ink-900 px-5 py-4 sm:px-6">
-            <div
-              role="group"
-              aria-label="RFQs at a glance"
-              className="grid grid-cols-2 overflow-hidden rounded-xl border border-ink-800 bg-ink-850/40 sm:grid-cols-4"
-            >
-              <RfqKpiCard
-                label="Open RFQs"
-                value={counts.OPEN}
-                tone="neutral"
-                loading={query.isPending}
-                className="border-r border-b border-ink-800 sm:border-b-0"
-              />
-              <RfqKpiCard
-                label="Awaiting SML"
-                value={kpis.smlTotal}
-                tone="blue"
-                loading={query.isPending}
-                className="border-b border-ink-800 sm:border-r sm:border-b-0"
-              />
-              <RfqKpiCard
-                label="Awaiting vendor"
-                value={kpis.vendorTotal}
-                tone="amber"
-                loading={query.isPending}
-                className="border-r border-ink-800"
-              />
-              <RfqKpiCard
-                label="Awarded RFQs"
-                value={counts.AWARDED}
-                tone="emerald"
-                loading={query.isPending}
-              />
-            </div>
-          </div>
-        )}
-
-        {query.isError ? null : (
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ink-800 bg-ink-900 px-5 py-3 sm:px-6 lg:py-3.5">
-            <div className="flex items-baseline gap-2">
-              <h2 className="text-[15px] font-medium text-white lg:text-[17px]">RFQ queue</h2>
-              <span className="text-[13px] text-slate-500 tabular-nums lg:text-[14px]">
-                {visible.length} {visible.length === 1 ? "RFQ" : "RFQs"}
-              </span>
-            </div>
-            <span className="hidden text-[12px] text-slate-500 sm:inline lg:text-[13px]">Newest first</span>
-          </div>
-        )}
+        {/* Table starts right under the toolbar, like the enquiry list. */}
+        <div className="mt-4 border-t border-ink-800" />
 
         <div className="min-h-0 flex-1 overflow-auto">
           {query.isError ? (
@@ -330,7 +224,7 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
               <button
                 type="button"
                 onClick={() => void query.refetch()}
-                className="btn-secondary mt-3 !py-1.5 !text-[14px]"
+                className="btn-secondary mt-3 !py-1.5 !text-[15px] 2xl:!text-[16px]"
               >
                 Retry
               </button>
@@ -359,10 +253,10 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
               <span className="grid size-14 place-items-center rounded-2xl border border-ink-800 bg-ink-850 text-slate-500">
                 <Inbox className="size-6" strokeWidth={1.5} aria-hidden />
               </span>
-              <h2 className="mt-5 text-[18px] font-medium text-white lg:text-[20px]">
+              <h2 className="mt-5 text-[19px] 2xl:text-[20px] font-medium text-white">
                 {rows.length === 0 ? "No RFQs yet" : "Nothing matches this view"}
               </h2>
-              <p className="mt-1.5 text-[14px] leading-relaxed text-slate-500 lg:text-[15px]">
+              <p className="mt-1.5 text-[15px] 2xl:text-[16px] leading-relaxed text-slate-500">
                 {rows.length === 0
                   ? canCreate
                     ? "Raise an RFQ and it will appear here with its vendors, quotes and status."
@@ -370,7 +264,7 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                   : "Try another status or clear the search to see the full queue."}
               </p>
               {rows.length === 0 && canCreate ? (
-                <Link to="/app/rfqs/new" className="btn-primary mt-5 !py-1.5 !text-[14px]">
+                <Link to="/app/rfqs/new" className="btn-primary mt-5 !py-1.5 !text-[15px] 2xl:!text-[16px]">
                   <Plus className="size-4" aria-hidden />
                   New RFQ
                 </Link>
@@ -378,7 +272,7 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="btn-secondary mt-5 !py-1.5 !text-[14px]"
+                  className="btn-secondary mt-5 !py-1.5 !text-[15px] 2xl:!text-[16px]"
                 >
                   Clear filters
                 </button>
@@ -390,9 +284,7 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
               <ul className="space-y-2.5 p-4 md:hidden">
                 {visible.map((row) => {
                   const status = statusDisplay(row.status);
-                  const queue = quoteQueue(row);
-                  const vendorDetails = vendorDetailLines(queue);
-                  const smlDetails = smlDetailLines(queue);
+
                   return (
                     <li key={row.id}>
                       <Link
@@ -402,10 +294,10 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="font-mono text-[14px] font-semibold text-white tabular-nums">
+                            <p className="font-mono text-[15px] 2xl:text-[16px] font-semibold text-white tabular-nums">
                               {row.rfqNumber}
                             </p>
-                            <p className="mt-1 text-[12px] text-slate-500">
+                            <p className="mt-1 text-[13px] 2xl:text-[14px] text-slate-500">
                               {row.enquiryNo} / line {row.lineNo}
                             </p>
                           </div>
@@ -419,15 +311,15 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                         </div>
 
                         <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <p className="text-[16px] font-medium text-white">
+                          <p className="text-[17px] 2xl:text-[18px] font-medium text-white">
                             {craneTypeLabel(row.craneTypeRef?.name ?? row.craneType)}
                           </p>
-                          <span className="rounded-md border border-ink-800 bg-ink-900 px-2 py-0.5 font-mono text-[12px] text-slate-500">
+                          <span className="rounded-md border border-ink-800 bg-ink-900 px-2 py-0.5 font-mono text-[13px] 2xl:text-[14px] text-slate-500">
                             {capacityLabel(row)}
                           </span>
                         </div>
 
-                        <div className="mt-1.5 space-y-1 text-[13px] text-slate-500">
+                        <div className="mt-1.5 space-y-1 text-[14px] 2xl:text-[15px] text-slate-500">
                           <p className="flex items-center gap-1.5">
                             <MapPin className="size-3.5 shrink-0 text-slate-600" aria-hidden />
                             {formatSiteLabel(row)}
@@ -443,29 +335,9 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                           </p>
                         </div>
 
-                        <div className="mt-3 space-y-1.5 border-t border-ink-800 pt-3 text-[13px] text-slate-500">
-                          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span>awaiting vendor</span>
-                            {vendorDetails.length > 0 ? (
-                              <>
-                                <span className="text-slate-700">·</span>
-                                <QueueDetail lines={vendorDetails} />
-                              </>
-                            ) : (
-                              <span className="text-slate-600">-</span>
-                            )}
-                          </p>
-                          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span>awaiting SML</span>
-                            {smlDetails.length > 0 ? (
-                              <>
-                                <span className="text-slate-700">·</span>
-                                <QueueDetail lines={smlDetails} />
-                              </>
-                            ) : (
-                              <span className="text-slate-600">-</span>
-                            )}
-                          </p>
+                        <div className="mt-3 grid grid-cols-2 gap-3 border-t border-ink-800 pt-3">
+                          <BestQuoteCell row={row} />
+                          <LastActivityCell row={row} />
                         </div>
                       </Link>
                     </li>
@@ -474,13 +346,13 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
               </ul>
 
               {/* tablet and up: one report, every row reads left to right */}
-              <table className="hidden w-full border-collapse text-[14px] md:table lg:text-[15px] xl:text-[16px]">
+              <table className="hidden w-full border-collapse text-[15px] md:table 2xl:text-[16px]">
                 <caption className="sr-only">
                   RFQs. Open an RFQ number to see vendors, quotes and audit trail.
                 </caption>
-                <thead className="sticky top-0 z-10 border-b border-ink-800 bg-ink-900/95 backdrop-blur">
+                <thead className="sticky top-0 z-10 bg-ink-950">
                   <tr>
-                    <th scope="col" className={cn(TH, "pl-6")}>
+                    <th scope="col" className={cn(TH, "pl-4 2xl:pl-5")}>
                       RFQ
                     </th>
                     <th scope="col" className={TH}>
@@ -490,24 +362,12 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                       Site / start
                     </th>
                     <th scope="col" className={TH}>
-                      <span className="flex items-center gap-1.5">
-                        <span
-                          className={cn("size-1.5 shrink-0 rounded-full", QUEUE_DOT.amber)}
-                          aria-hidden
-                        />
-                        Awaiting vendor
-                      </span>
+                      Lowest quote
                     </th>
                     <th scope="col" className={TH}>
-                      <span className="flex items-center gap-1.5">
-                        <span
-                          className={cn("size-1.5 shrink-0 rounded-full", QUEUE_DOT.blue)}
-                          aria-hidden
-                        />
-                        Awaiting SML
-                      </span>
+                      Last activity
                     </th>
-                    <th scope="col" className={cn(TH, "pr-6 text-right")}>
+                    <th scope="col" className={cn(TH, "pr-4 text-right 2xl:pr-5")}>
                       Status
                     </th>
                   </tr>
@@ -515,9 +375,7 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                 <tbody className="divide-y divide-ink-800 bg-ink-900">
                   {visible.map((row) => {
                     const status = statusDisplay(row.status);
-                    const queue = quoteQueue(row);
-                    const vendorDetails = vendorDetailLines(queue);
-                    const smlDetails = smlDetailLines(queue);
+
                     return (
                       <tr
                         key={row.id}
@@ -532,7 +390,7 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                         aria-label={`Open RFQ ${row.rfqNumber}`}
                         className="fiori-row group cursor-pointer align-top"
                       >
-                        <td className="py-4 pr-3 pl-6 align-top whitespace-nowrap lg:py-[18px]">
+                        <td className="py-4 pr-3 pl-4 align-top 2xl:pl-5 whitespace-nowrap 2xl:py-[18px]">
                           <Link
                             to="/app/rfqs/$rfqId"
                             params={{ rfqId: row.id }}
@@ -540,29 +398,29 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                             onKeyDown={(event) => event.stopPropagation()}
                             className={cn(
                               CELL_CONTROL,
-                              "font-mono text-[14px] font-semibold text-white tabular-nums group-hover:text-accent-400 lg:text-[15px] xl:text-[16px]",
+                              "font-mono text-[15px] 2xl:text-[16px] font-semibold text-white tabular-nums group-hover:text-accent-400",
                             )}
                           >
                             {row.rfqNumber}
                           </Link>
-                          <p className="mt-1 text-[12px] whitespace-nowrap text-slate-500 lg:text-[13px]">
+                          <p className="mt-1 text-[13px] 2xl:text-[14px] whitespace-nowrap text-slate-500">
                             {row.enquiryNo} <span className="text-slate-700">/</span> line {row.lineNo}
                           </p>
                         </td>
-                        <td className="px-3 py-4 align-top lg:py-[18px]">
+                        <td className="px-3 py-4 align-top 2xl:py-[18px]">
                           <p className="font-medium text-white">
                             {craneTypeLabel(row.craneTypeRef?.name ?? row.craneType)}
                           </p>
-                          <span className="mt-1.5 inline-flex rounded-md border border-ink-800 bg-ink-850 px-2 py-0.5 font-mono text-[12px] text-slate-500 lg:text-[13px]">
+                          <span className="mt-1.5 inline-flex rounded-md border border-ink-800 bg-ink-850 px-2 py-0.5 font-mono text-[13px] 2xl:text-[14px] text-slate-500">
                             {capacityLabel(row)}
                           </span>
                         </td>
-                        <td className="px-3 py-4 align-top lg:py-[18px]">
-                          <p className="flex items-center gap-1.5 text-[14px] text-slate-700 lg:text-[15px] xl:text-[16px]">
+                        <td className="px-3 py-4 align-top 2xl:py-[18px]">
+                          <p className="flex items-center gap-1.5 text-[15px] 2xl:text-[16px] text-slate-700">
                             <MapPin className="size-3.5 shrink-0 text-slate-600" aria-hidden />
                             {formatSiteLabel(row)}
                           </p>
-                          <p className="mt-1 flex items-center gap-1.5 text-[12px] whitespace-nowrap text-slate-500 lg:text-[13px]">
+                          <p className="mt-1 flex items-center gap-1.5 text-[13px] 2xl:text-[14px] whitespace-nowrap text-slate-500">
                             <CalendarDays
                               className="size-3.5 shrink-0 text-slate-600"
                               aria-hidden
@@ -575,13 +433,13 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                                 )}`}
                           </p>
                         </td>
-                        <td className="px-3 py-4 align-top lg:py-[18px]">
-                          <QueueCell lines={vendorDetails} />
+                        <td className="px-3 py-4 align-top 2xl:py-[18px]">
+                          <BestQuoteCell row={row} />
                         </td>
-                        <td className="px-3 py-4 align-top lg:py-[18px]">
-                          <QueueCell lines={smlDetails} />
+                        <td className="px-3 py-4 align-top 2xl:py-[18px]">
+                          <LastActivityCell row={row} />
                         </td>
-                        <td className="py-4 pr-6 pl-3 align-top whitespace-nowrap lg:py-[18px]">
+                        <td className="py-4 pr-4 pl-3 align-top 2xl:pr-5 whitespace-nowrap 2xl:py-[18px]">
                           <div className="flex items-center justify-end gap-2">
                             <StatusPill
                               tone={rfqStatusTone(row)}
@@ -589,10 +447,6 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                             >
                               {status.label}
                             </StatusPill>
-                            <ChevronRight
-                              className="size-4 text-slate-700 transition-transform group-hover:translate-x-0.5 group-hover:text-accent-400"
-                              aria-hidden
-                            />
                           </div>
                         </td>
                       </tr>
@@ -604,196 +458,75 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
           )}
         </div>
       </section>
+      </div>
     </div>
   );
 }
 
-/**
- * One metric in the queue strip. No icon tile, no saturated label — a colour
- * dot, a small caps label and the number, separated by hairlines. The restraint
- * is what makes the row read as a working instrument rather than a dashboard.
- */
-function RfqKpiCard({
-  label,
-  value,
-  tone,
-  loading,
-  className,
-}: {
-  label: string;
-  value: number;
-  tone: KpiTone;
-  loading: boolean;
-  className?: string;
-}) {
-  return (
-    <div className={cn("flex min-w-0 flex-col px-4 py-3.5 sm:px-5 sm:py-4", className)}>
-      <span className="flex items-center gap-1.5">
-        <span className={cn("size-1.5 shrink-0 rounded-full", KPI_DOT[tone])} aria-hidden />
-        <span className="truncate text-[11px] font-medium tracking-[0.08em] text-slate-500 uppercase lg:text-[12px]">
-          {label}
-        </span>
-      </span>
-      {loading ? (
-        <span
-          className="mt-3 block h-7 w-10 animate-pulse rounded bg-ink-800 motion-reduce:animate-none"
-          aria-hidden
-        />
-      ) : (
-        <span className="mt-3 block text-[26px] leading-none font-semibold tracking-tight text-white tabular-nums sm:text-[28px] lg:text-[32px] xl:text-[34px]">
-          {value}
-        </span>
-      )}
-    </div>
-  );
+/** "₹12.4 L", "₹1.25 Cr", "₹85,000": how sales reads rental totals. */
+function compactInr(value: number): string {
+  if (value >= 1_00_00_000) return `₹${(value / 1_00_00_000).toFixed(2).replace(/\.?0+$/, "")} Cr`;
+  if (value >= 1_00_000) return `₹${(value / 1_00_000).toFixed(1).replace(/\.0$/, "")} L`;
+  return `₹${Math.round(value).toLocaleString("en-IN")}`;
 }
 
-type QueueDetailLine = { text: string; tone: QueueTone };
-
-/** One dotted reason under a headline. Dots keep the colour cue in the words. */
-function QueueDetail({ lines }: { lines: QueueDetailLine[] }) {
-  if (lines.length === 0) return null;
-  return (
-    <>
-      {lines.map((line, index) => (
-        <span key={line.text} className="inline-flex items-center gap-1.5">
-          {index > 0 ? <span className="text-slate-700">·</span> : null}
-          <span className={cn("size-1.5 shrink-0 rounded-full", QUEUE_DOT[line.tone])} aria-hidden />
-          {line.text}
-        </span>
-      ))}
-    </>
-  );
+/** "just now", "12m ago", "3h ago", "2d ago", then the date. */
+function timeAgo(iso: string): string {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
 
-/**
- * A queue cell's detail lines. The sublines already carry the counts, so the
- * aggregate number would only repeat them; an empty queue shows a dash.
- */
-function QueueCell({ lines }: { lines: QueueDetailLine[] }) {
-  if (lines.length === 0) {
-    return <span className="text-[14px] text-slate-600 lg:text-[15px]">-</span>;
-  }
-  return (
-    <div className="space-y-0.5 text-[13px] leading-snug text-slate-500 lg:text-[14px] xl:text-[15px]">
-      {lines.map((detail) => (
-        <p key={detail.text} className="flex items-center gap-1.5">
-          <span
-            className={cn("size-1.5 shrink-0 rounded-full", QUEUE_DOT[detail.tone])}
-            aria-hidden
-          />
-          {detail.text}
+/** The lowest live vendor quote, who sent it, and how many quotes are in. */
+function BestQuoteCell({ row }: { row: RfqListRow }) {
+  if (!row.bestQuote) {
+    return (
+      <div>
+        <p className="text-slate-500">No quotes yet</p>
+        <p className="mt-1 text-[13px] text-slate-500 2xl:text-[14px]">
+          {row.status === "DRAFT"
+            ? "Not sent"
+            : `${row.recipientCount} vendor${row.recipientCount === 1 ? "" : "s"} invited`}
         </p>
-      ))}
+      </div>
+    );
+  }
+  const { total, vendorName, liveQuotes, awarded } = row.bestQuote;
+  return (
+    <div className="min-w-0">
+      <p className="font-semibold text-white tabular-nums">{compactInr(total)}</p>
+      <p className="mt-1 truncate text-[13px] text-slate-500 2xl:text-[14px]" title={vendorName}>
+        {awarded ? <span className="font-medium text-emerald-600">Awarded · </span> : null}
+        {vendorName}
+        {!awarded && liveQuotes > 1 ? ` · ${liveQuotes} quotes` : ""}
+        {awarded && liveQuotes > 1 ? ` · ${liveQuotes} cranes` : ""}
+      </p>
     </div>
   );
 }
 
-/**
- * The two queues, split by why the move is where it is.
- *
- * Awaiting vendor: the vendor has not quoted yet, or SML has countered and the
- * vendor has not answered. Awaiting SML: a vendor quote arrived, either as the
- * first quote on the thread or as an answer to an SML counter.
- */
-type QuoteQueue = {
-  vendorTotal: number;
-  vendorNotQuoted: number;
-  vendorCounter: number;
-  smlTotal: number;
-  smlNewQuote: number;
-  smlCounter: number;
-  smlAccepted: number;
-};
-
-function quoteQueue(row: RfqListRow): QuoteQueue {
-  // A draft has no threads by design, so nothing is waiting on either side.
-  if (row.status === "DRAFT") {
-    return {
-      vendorTotal: 0,
-      vendorNotQuoted: 0,
-      vendorCounter: 0,
-      smlTotal: 0,
-      smlNewQuote: 0,
-      smlCounter: 0,
-      smlAccepted: 0,
-    };
-  }
-  // An invited vendor with no thread had no crane tagged, so it has not quoted
-  // either and belongs with the vendors still to send a first quote.
-  const untagged = row.recipients.filter((recipient) => recipient.threadStatus === null).length;
-  const vendorNotQuoted = row.awaitingVendorFirstQuoteCount + untagged;
-  const vendorCounter = row.awaitingVendorCounterCount;
-  return {
-    vendorTotal: vendorNotQuoted + vendorCounter,
-    vendorNotQuoted,
-    vendorCounter,
-    smlTotal: row.awaitingSmlCount,
-    smlNewQuote: row.awaitingSmlFirstQuoteCount,
-    smlCounter: row.awaitingSmlCounterCount,
-    smlAccepted: row.awaitingSmlAcceptedCount,
-  };
-}
-
-function countLabel(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
-function vendorDetailLines(queue: QuoteQueue): QueueDetailLine[] {
-  return [
-    ...(queue.vendorNotQuoted > 0
-      ? [{ text: countLabel(queue.vendorNotQuoted, "no quote yet", "no quotes yet"), tone: "amber" as const }]
-      : []),
-    ...(queue.vendorCounter > 0
-      ? [
-          {
-            text: countLabel(
-              queue.vendorCounter,
-              "counter sent · awaiting vendor",
-              "counters sent · awaiting vendor",
-            ),
-            tone: "purple" as const,
-          },
-        ]
-      : []),
-  ];
-}
-
-function smlDetailLines(queue: QuoteQueue): QueueDetailLine[] {
-  return [
-    ...(queue.smlNewQuote > 0
-      ? [
-          {
-            text: countLabel(queue.smlNewQuote, "new quote to review", "new quotes to review"),
-            tone: "blue" as const,
-          },
-        ]
-      : []),
-    ...(queue.smlCounter > 0
-      ? [
-          {
-            text: countLabel(
-              queue.smlCounter,
-              "vendor counter to review",
-              "vendor counters to review",
-            ),
-            tone: "purple" as const,
-          },
-        ]
-      : []),
-    ...(queue.smlAccepted > 0
-      ? [
-          {
-            text: countLabel(
-              queue.smlAccepted,
-              "accepted counter · award decision due",
-              "accepted counters · award decision due",
-            ),
-            tone: "emerald" as const,
-          },
-        ]
-      : []),
-  ];
+/** The newest thing that happened, and when. The dot says whose move it was. */
+function LastActivityCell({ row }: { row: RfqListRow }) {
+  const activity = row.lastActivity;
+  if (!activity) return <span className="text-slate-500">—</span>;
+  const dot =
+    activity.by === "vendor" ? "bg-amber-500" : activity.by === "sml" ? "bg-blue-500" : "bg-slate-400";
+  return (
+    <div className="min-w-0">
+      <p className="flex items-start gap-1.5 text-slate-700">
+        <span className={cn("mt-2 size-1.5 shrink-0 rounded-full", dot)} aria-hidden />
+        <span className="line-clamp-2">{activity.text}</span>
+      </p>
+      <p className="mt-1 pl-3 text-[13px] text-slate-500 2xl:text-[14px]" title={new Date(activity.at).toLocaleString("en-IN")}>
+        {timeAgo(activity.at)}
+      </p>
+    </div>
+  );
 }
 
 function capacityLabel(row: RfqListRow): string {

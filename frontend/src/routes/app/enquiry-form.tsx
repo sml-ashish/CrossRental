@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   EMPTY_ENQUIRY_FORM,
   addLine,
@@ -24,7 +24,10 @@ import {
   FormSection,
   FormShell,
   FormStatusShell,
+  FormTabs,
+  type FormStep,
 } from "@/components/ui/form-sheet";
+import { cn } from "@/lib/cn";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Field,
@@ -34,13 +37,19 @@ import {
 } from "@/components/ui/form";
 
 /**
- * Enquiry intake, redesigned as one worksheet.
+ * Enquiry intake, one group of information at a time.
  *
- * Create and edit share the same editable line fields: every active requirement
- * sits inline, with cancelled lines left out and raised RFQs untouched. The
- * screen is deliberately one sheet with ruled sections instead of a stack of
- * identical cards, so a long list of crane requirements still reads as one job.
+ * The form is split into tabs (site, crane & lift, schedule, scope & terms,
+ * review) instead of one long scroll. On the line tabs a row of line chips
+ * picks which crane requirement is being edited, so each screen stays short.
+ * Create and edit share the same fields; cancelled lines are left out and
+ * raised RFQs are untouched.
  */
+
+type LineGroupKey = "crane" | "schedule" | "terms";
+
+const ENQUIRY_STEPS = ["site", "crane", "schedule", "terms", "review"] as const;
+type EnquiryStep = (typeof ENQUIRY_STEPS)[number];
 
 export function EnquiryFormPage() {
   const navigate = useNavigate();
@@ -67,6 +76,8 @@ export function EnquiryFormPage() {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState(0);
+  const [activeLine, setActiveLine] = useState(0);
 
   if (editing && existing.data && !loaded) {
     const active = existing.data.enquiry.lines.filter((line) => !line.cancelledAt);
@@ -80,8 +91,15 @@ export function EnquiryFormPage() {
   const set = <K extends keyof EnquiryForm>(key: K, value: EnquiryForm[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
+  const lastStep = ENQUIRY_STEPS.length - 1;
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    // Enter in a field on an earlier tab moves on rather than creating the enquiry.
+    if (!editing && step < lastStep) {
+      setStep(step + 1);
+      return;
+    }
     setError(null);
     setSaving(true);
     try {
@@ -149,6 +167,183 @@ export function EnquiryFormPage() {
     onChange: (value: string) => set(key, value as never),
   });
 
+  const states = reference.data?.states ?? [];
+  const craneTypes = reference.data?.craneTypes ?? [];
+  const craneName = (code: string) => craneTypes.find((c) => c.code === code)?.name ?? "";
+  const lineReady = (line: EnquiryLineForm) => Boolean(line.craneTypeCode && line.capacityT);
+
+  /** Every field of one line, grouped like the tabs, for the review step. */
+  const reviewGroups = (line: EnquiryLineForm) => [
+    {
+      title: "Crane & lift",
+      step: 1,
+      note: "",
+      rows: [
+        ["Crane type", craneName(line.craneTypeCode)],
+        ["Crane model", line.craneModel],
+        ["YOM", line.yom],
+        ["Capacity", line.capacityT ? `${line.capacityT} t` : ""],
+        ["Weight to be lifted", line.liftLoadT ? `${line.liftLoadT} t` : ""],
+        ["Height to be lifted", line.liftHeightM ? `${line.liftHeightM} m` : ""],
+        ["Application", line.applicationDescription],
+        ["Configuration", line.craneConfiguration],
+      ],
+    },
+    {
+      title: "Schedule",
+      step: 2,
+      note: "",
+      rows: [
+        ["Required start", line.requiredStartDate],
+        ["Duration", line.durationValue ? `${line.durationValue} ${line.durationUnit === "MONTHS" ? "months" : "days"}` : ""],
+        ["Working days / month", line.workingDaysPerMonth],
+      ],
+    },
+    {
+      title: "Scope & terms",
+      step: 3,
+      note: `${TERM_KEYS.filter((key) => Boolean(line[key])).length} of ${TERM_KEYS.length} filled`,
+      rows: [
+        ["OT charges", line.otCharges],
+        ["Breakdown charges", line.breakdownTerms],
+        ["Diesel scope", line.dieselScope],
+        ["Working hours (per day)", line.workingHoursPerDay],
+        ["Shift", line.shift],
+        ["Crane age criterion", line.craneAgeCriteriaYears ? `${line.craneAgeCriteriaYears} years` : ""],
+        ["Support crane", line.supportCraneScope],
+        ["Steel mats / ground prep", line.steelMatsGroundPrepScope],
+        ["EHS / HR requirements", line.ehsHrCompliance],
+        ["Insurance coverage", line.insuranceTerms],
+        ["Additional manpower", line.additionalManpowerScope],
+        ["Right of way (ROW)", line.rowScope],
+      ],
+    },
+  ] satisfies Array<{ title: string; step: number; note: string; rows: Array<[string, string]> }>;
+
+  const steps: FormStep[] = [
+    { id: "site", label: "Site", done: Boolean(form.siteStateCode && form.shipToCity) },
+    {
+      id: "crane",
+      label: "Crane & lift",
+      done: lines.length > 0 && lines.every(lineReady),
+      hint: `${lines.length} ${lines.length === 1 ? "line" : "lines"}`,
+    },
+    { id: "schedule", label: "Schedule", done: lines.length > 0 && lines.every((line) => Boolean(line.requiredStartDate)) },
+    { id: "terms", label: "Scope & terms", hint: "Optional" },
+    { id: "review", label: "Review" },
+  ];
+  const current: EnquiryStep = ENQUIRY_STEPS[step] ?? "site";
+  const lineIndex = Math.min(activeLine, Math.max(0, lines.length - 1));
+
+  function addNewLine() {
+    setLines((prev) => [...prev, emptyLine()]);
+    setLineIds((prev) => [...prev, null]);
+    setOriginalLines((prev) => [...prev, emptyLine()]);
+    setActiveLine(lines.length);
+    if (current === "site" || current === "review") setStep(1);
+  }
+
+  function removeLine(index: number) {
+    setLines((prev) => prev.filter((_, i) => i !== index));
+    setLineIds((prev) => prev.filter((_, i) => i !== index));
+    setOriginalLines((prev) => prev.filter((_, i) => i !== index));
+    setActiveLine((prev) => Math.max(0, prev > index ? prev - 1 : Math.min(prev, lines.length - 2)));
+  }
+
+  const lineChips = (
+    <div className="mb-5 flex flex-wrap items-center gap-2">
+      {lines.map((line, index) => {
+        const selected = index === lineIndex;
+        const name = craneName(line.craneTypeCode);
+        const removable = lines.length > 1 && !lineIds[index];
+        return (
+          <span
+            key={lineIds[index] ?? `new-${index}`}
+            className={cn(
+              "inline-flex items-center rounded-lg border text-[14px] transition-colors",
+              selected ? "border-accent-500 bg-accent-500/10 text-white" : "border-ink-800 text-slate-600 hover:border-ink-700 hover:text-white",
+            )}
+          >
+            <button type="button" onClick={() => setActiveLine(index)} className="flex items-center gap-2 py-1.5 pr-2 pl-3" aria-pressed={selected}>
+              <span className={cn("font-mono text-[12px]", selected ? "text-accent-500" : "text-slate-500")}>L{index + 1}</span>
+              <span className="font-medium">
+                {name || "New line"}
+                {line.capacityT ? ` · ${line.capacityT} t` : ""}
+              </span>
+              {!lineReady(line) ? <span className="size-1.5 rounded-full bg-amber-500" title="Crane type or capacity missing" aria-hidden /> : null}
+            </button>
+            {removable ? (
+              <button
+                type="button"
+                onClick={() => removeLine(index)}
+                className="mr-1 grid size-6 place-items-center rounded-md text-slate-500 hover:bg-ink-850 hover:text-red-600"
+                aria-label={`Remove line ${index + 1}`}
+                title="Remove this line"
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            ) : null}
+          </span>
+        );
+      })}
+      <button type="button" onClick={addNewLine} className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-ink-700 px-3 py-1.5 text-[14px] font-medium text-slate-600 hover:text-white">
+        <Plus className="size-4" aria-hidden />
+        Add line
+      </button>
+    </div>
+  );
+
+  const activeLineForm = lines[lineIndex];
+  const lineEditor = (group: LineGroupKey) =>
+    activeLineForm ? (
+      <LineFields
+        key={`${lineIds[lineIndex] ?? `new-${lineIndex}`}-${group}`}
+        idPrefix={`line-${lineIndex}`}
+        value={activeLineForm}
+        onChange={(next) => setLines((prev) => prev.map((l, i) => (i === lineIndex ? next : l)))}
+        craneTypes={craneTypes}
+        title={`Line ${lineIndex + 1}`}
+        group={group}
+      />
+    ) : (
+      <p className="text-[14px] text-slate-500">No active lines. Add the first crane requirement.</p>
+    );
+
+  const stateName = states.find((state: ReferenceOption) => state.code === form.siteStateCode)?.name;
+
+  const actions = (
+    <>
+      {step > 0 ? (
+        <button type="button" className="btn-secondary !py-2" onClick={() => setStep(step - 1)}>
+          <ArrowLeft className="size-4" aria-hidden />
+          Back
+        </button>
+      ) : null}
+      {step < lastStep ? (
+        <button
+          type="button"
+          className={editing ? "btn-secondary !py-2" : "btn-primary btn-gradient !py-2"}
+          onClick={() => setStep(step + 1)}
+        >
+          Next: {steps[step + 1]?.label}
+          <ArrowRight className="size-4" aria-hidden />
+        </button>
+      ) : null}
+      {editing || step === lastStep ? (
+        <button type="submit" className="btn-primary btn-gradient !py-2" disabled={saving}>
+          {saving ? "Saving…" : editing ? "Save enquiry" : "Create enquiry"}
+        </button>
+      ) : null}
+      <Link
+        to={editing ? "/app/enquiries/$enquiryId" : "/app/enquiries"}
+        params={editing ? { enquiryId: params.enquiryId as string } : {}}
+        className="px-2 text-[14px] font-medium text-slate-500 hover:text-white"
+      >
+        Cancel
+      </Link>
+    </>
+  );
+
   return (
     <FormShell
       title={editing ? "Edit enquiry" : "New enquiry"}
@@ -156,97 +351,119 @@ export function EnquiryFormPage() {
       meta={
         <>
           <FormMeta>{editing ? "Editing" : "New record"}</FormMeta>
-          {editing && existing.data ? (
-            <FormMeta mono>{existing.data.enquiry.enquiryNo}</FormMeta>
-          ) : null}
+          {editing && existing.data ? <FormMeta mono>{existing.data.enquiry.enquiryNo}</FormMeta> : null}
           <FormMeta>
             {lines.length} {lines.length === 1 ? "line" : "lines"}
           </FormMeta>
         </>
       }
+      tabs={<FormTabs steps={steps} active={step} onChange={setStep} />}
       error={error}
       onSubmit={onSubmit}
       submitLabel={editing ? "Save enquiry" : "Create enquiry"}
       saving={saving}
-      secondary={
-        <Link
-          to={editing ? "/app/enquiries/$enquiryId" : "/app/enquiries"}
-          params={editing ? { enquiryId: params.enquiryId as string } : {}}
-          className="btn-secondary !py-2"
-        >
-          Cancel
-        </Link>
-      }
-      note={editing ? "Existing RFQs are not changed." : undefined}
+      actions={actions}
+      note={editing ? "Existing RFQs are not changed." : `Step ${step + 1} of ${steps.length}`}
     >
-      <FormSection title="Where the crane is needed" aside="Enquiry details">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Enquiry date" htmlFor="enquiryDate">
-            <TextInput id="enquiryDate" type="date" {...u("enquiryDate")} />
-          </Field>
-          <Field label="State" htmlFor="siteStateCode" required>
-            <Select
-              id="siteStateCode"
-              value={form.siteStateCode}
-              onChange={(value) => set("siteStateCode", value)}
-              options={(reference.data?.states ?? []).map((s: ReferenceOption) => ({
-                value: s.code,
-                label: s.name,
-              }))}
-            />
-          </Field>
-          <Field label="City" htmlFor="shipToCity" required>
-            <TextInput id="shipToCity" {...u("shipToCity")} />
-          </Field>
-        </div>
-      </FormSection>
-
-      <FormSection title="Crane requirements" aside={`${lines.length} active`}>
-        {lines.length === 0 ? (
-          <p className="text-[14px] text-slate-500">
-            No active lines. Add the first crane requirement below.
-          </p>
-        ) : (
-          <div>
-            {lines.map((line, index) => (
-              <LineFields
-                key={lineIds[index] ?? `new-${index}`}
-                idPrefix={`line-${index}`}
-                value={line}
-                onChange={(next) =>
-                  setLines((prev) => prev.map((l, i) => (i === index ? next : l)))
-                }
-                onRemove={
-                  lines.length > 1 && !lineIds[index]
-                    ? () => {
-                        setLines((prev) => prev.filter((_, i) => i !== index));
-                        setLineIds((prev) => prev.filter((_, i) => i !== index));
-                        setOriginalLines((prev) => prev.filter((_, i) => i !== index));
-                      }
-                    : undefined
-                }
-                craneTypes={reference.data?.craneTypes ?? []}
-                title={`Line ${index + 1}`}
+      {current === "site" ? (
+        <FormSection title="Where the crane is needed" aside="Enquiry details">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Enquiry date" htmlFor="enquiryDate">
+              <TextInput id="enquiryDate" type="date" {...u("enquiryDate")} />
+            </Field>
+            <Field label="State" htmlFor="siteStateCode" required>
+              <Select
+                id="siteStateCode"
+                value={form.siteStateCode}
+                onChange={(value) => set("siteStateCode", value)}
+                options={states.map((s: ReferenceOption) => ({ value: s.code, label: s.name }))}
               />
-            ))}
+            </Field>
+            <Field label="City" htmlFor="shipToCity" required>
+              <TextInput id="shipToCity" {...u("shipToCity")} />
+            </Field>
           </div>
-        )}
-        <button
-          type="button"
-          className="btn-secondary mt-5 !py-2"
-          onClick={() => {
-            setLines((prev) => [...prev, emptyLine()]);
-            setLineIds((prev) => [...prev, null]);
-            setOriginalLines((prev) => [...prev, emptyLine()]);
-          }}
+        </FormSection>
+      ) : null}
+
+      {current === "crane" || current === "schedule" || current === "terms" ? (
+        <FormSection
+          title={current === "crane" ? "Crane & lift" : current === "schedule" ? "Schedule" : "Scope & terms"}
+          aside={`Line ${lineIndex + 1} of ${lines.length}`}
         >
-          <Plus className="size-4" aria-hidden />
-          Add another line
-        </button>
-      </FormSection>
+          {lineChips}
+          {lineEditor(current)}
+        </FormSection>
+      ) : null}
+
+      {current === "review" ? (
+        <FormSection title="Review" aside={`Line ${lineIndex + 1} of ${lines.length}`}>
+          <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-ink-800 p-4 sm:grid-cols-3">
+            {[
+              ["Enquiry date", form.enquiryDate || "—"],
+              ["State", stateName ?? "—"],
+              ["City", form.shipToCity || "—"],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-[13px] text-slate-500">{label}</dt>
+                <dd className="text-[15px] font-medium text-white">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-6">{lineChips}</div>
+          {activeLineForm ? (
+            <div className="space-y-4">
+              {reviewGroups(activeLineForm).map((group) => (
+                <section key={group.title} className="rounded-xl border border-ink-800">
+                  <header className="flex items-center justify-between gap-3 border-b border-ink-800 px-4 py-2.5">
+                    <h3 className="text-[13px] font-semibold tracking-[0.12em] text-slate-500 uppercase 2xl:text-[14px]">
+                      {group.title}
+                      {group.note ? <span className="ml-2 font-medium tracking-normal normal-case">· {group.note}</span> : null}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setStep(group.step)}
+                      className="inline-flex items-center gap-1.5 text-[14px] font-medium text-accent-400 hover:text-accent-500"
+                    >
+                      <Pencil className="size-3.5" aria-hidden />
+                      Edit
+                    </button>
+                  </header>
+                  <dl className="grid gap-x-6 gap-y-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {group.rows.map(([label, value]) => (
+                      <div key={label} className="min-w-0">
+                        <dt className="text-[13px] text-slate-500 2xl:text-[14px]">{label}</dt>
+                        <dd className={cn("text-[15px] break-words 2xl:text-[16px]", value ? "font-medium text-white" : "text-slate-500")}>
+                          {value || "—"}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ))}
+            </div>
+          ) : null}
+        </FormSection>
+      ) : null}
     </FormShell>
   );
 }
+
+/** Scope and terms fields, counted on the review tab. */
+const TERM_KEYS: Array<keyof EnquiryLineForm> = [
+  "otCharges",
+  "breakdownTerms",
+  "dieselScope",
+  "workingHoursPerDay",
+  "shift",
+  "craneAgeCriteriaYears",
+  "supportCraneScope",
+  "steelMatsGroundPrepScope",
+  "ehsHrCompliance",
+  "insuranceTerms",
+  "additionalManpowerScope",
+  "rowScope",
+];
 
 /** All line fields are strings after `lineToForm`, so a shallow compare is enough. */
 function sameLineForm(original: EnquiryLineForm | undefined, current: EnquiryLineForm): boolean {
@@ -279,6 +496,7 @@ export function EnquiryLineEditorPage() {
   });
 
   const [line, setLine] = useState<EnquiryLineForm>(emptyLine());
+  const [lineStep, setLineStep] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -362,14 +580,27 @@ export function EnquiryLineEditorPage() {
         </Link>
       }
       note={editing ? "Raised RFQs keep the terms they were sent with." : undefined}
+      tabs={
+        <FormTabs
+          steps={[
+            { id: "crane", label: "Crane & lift", done: Boolean(line.craneTypeCode && line.capacityT) },
+            { id: "schedule", label: "Schedule", done: Boolean(line.requiredStartDate) },
+            { id: "terms", label: "Scope & terms", hint: "Optional" },
+          ]}
+          active={lineStep}
+          onChange={setLineStep}
+        />
+      }
     >
-      <FormSection title="Line details" aside="Requirement">
+      <FormSection title={["Crane & lift", "Schedule", "Scope & terms"][lineStep] ?? "Line"} aside="Requirement">
         <LineFields
+          key={lineStep}
           idPrefix="line"
           value={line}
           onChange={setLine}
           craneTypes={reference.data?.craneTypes ?? []}
           title="Line 1"
+          group={(["crane", "schedule", "terms"] as const)[lineStep] ?? "crane"}
         />
       </FormSection>
     </FormShell>
@@ -394,6 +625,7 @@ function LineFields({
   onChange,
   onRemove,
   craneTypes,
+  group,
 }: {
   idPrefix: string;
   title: string;
@@ -401,6 +633,8 @@ function LineFields({
   onChange: (next: EnquiryLineForm) => void;
   onRemove?: () => void;
   craneTypes: ReferenceOption[];
+  /** Show one group only (tabbed forms); all three when left out. */
+  group?: LineGroupKey;
 }) {
   const set = <K extends keyof EnquiryLineForm>(key: K, v: EnquiryLineForm[K]) =>
     onChange({ ...value, [key]: v });
@@ -422,33 +656,15 @@ function LineFields({
   if (value.liftLoadT) liftParts.push(`${value.liftLoadT} t`);
   if (value.liftHeightM) liftParts.push(`${value.liftHeightM} m`);
 
-  return (
-    <section className="enq-form-line">
-      <div className="enq-form-rail">
-        <span className="enq-form-rail-index">{title}</span>
-        <span className="enq-form-rail-name">{craneName}</span>
-        <span className="enq-form-rail-meta">
-          {liftParts.length > 0
-            ? liftParts.join(" · ")
-            : value.capacityT
-              ? `${value.capacityT} t capacity`
-              : "Details to be added"}
-        </span>
-        {onRemove ? (
-          <button
-            type="button"
-            onClick={onRemove}
-            className="enq-form-remove"
-            aria-label={`Remove ${title}`}
-          >
-            <Trash2 className="size-3.5" aria-hidden />
-            Remove
-          </button>
-        ) : null}
-      </div>
+  const show = (key: LineGroupKey) => !group || group === key;
+  // A plain function, not a component, so inputs keep focus while typing.
+  const wrap = (heading: string, children: ReactNode) =>
+    group ? <div>{children}</div> : <LineGroup title={heading}>{children}</LineGroup>;
 
-      <div className="min-w-0">
-        <LineGroup title="Crane & lift">
+  const fields = (
+    <div className="min-w-0">
+      {show("crane") ? (
+        wrap("Crane & lift", <>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Crane type" htmlFor={`${idPrefix}-type`} required>
               <Select
@@ -474,22 +690,19 @@ function LineFields({
               <TextInput id={`${idPrefix}-lift-height`} inputMode="decimal" {...t("liftHeightM")} />
             </Field>
           </div>
-          <div className="mt-4">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field label="Application description" htmlFor={`${idPrefix}-app`}>
               <TextArea id={`${idPrefix}-app`} rows={2} {...t("applicationDescription")} />
             </Field>
-          </div>
-          <div className="mt-4">
-            <Field
-              label="Crane configuration (e.g. MB 60 + FJ 12)"
-              htmlFor={`${idPrefix}-config-name`}
-            >
+            <Field label="Crane configuration (e.g. MB 60 + FJ 12)" htmlFor={`${idPrefix}-config-name`}>
               <TextInput id={`${idPrefix}-config-name`} {...t("craneConfiguration")} />
             </Field>
           </div>
-        </LineGroup>
+        </>)
+      ) : null}
 
-        <LineGroup title="Schedule">
+      {show("schedule") ? (
+        wrap("Schedule", <>
           <div className="grid gap-4 sm:grid-cols-4">
             <Field label="Required start" htmlFor={`${idPrefix}-start`}>
               <TextInput id={`${idPrefix}-start`} type="date" {...t("requiredStartDate")} />
@@ -513,10 +726,12 @@ function LineFields({
               <TextInput id={`${idPrefix}-wdm`} inputMode="numeric" {...t("workingDaysPerMonth")} />
             </Field>
           </div>
-        </LineGroup>
+        </>)
+      ) : null}
 
-        <LineGroup title="Scope & terms">
-          <div className="grid gap-4 sm:grid-cols-2">
+      {show("terms") ? (
+        wrap("Scope & terms", <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="OT charges" htmlFor={`${idPrefix}-ot`}>
               <TextInput id={`${idPrefix}-ot`} {...t("otCharges")} />
             </Field>
@@ -554,8 +769,40 @@ function LineFields({
               <TextInput id={`${idPrefix}-row`} {...t("rowScope")} />
             </Field>
           </div>
-        </LineGroup>
+        </>)
+      ) : null}
+    </div>
+  );
+
+  // Tabbed: just the fields, the line chips above already name the line.
+  if (group) return fields;
+
+  return (
+    <section className="enq-form-line">
+      <div className="enq-form-rail">
+        <span className="enq-form-rail-index">{title}</span>
+        <span className="enq-form-rail-name">{craneName}</span>
+        <span className="enq-form-rail-meta">
+          {liftParts.length > 0
+            ? liftParts.join(" · ")
+            : value.capacityT
+              ? `${value.capacityT} t capacity`
+              : "Details to be added"}
+        </span>
+        {onRemove ? (
+          <button
+            type="button"
+            onClick={onRemove}
+            className="enq-form-remove"
+            aria-label={`Remove ${title}`}
+          >
+            <Trash2 className="size-3.5" aria-hidden />
+            Remove
+          </button>
+        ) : null}
       </div>
+
+      {fields}
     </section>
   );
 }

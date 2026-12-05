@@ -118,7 +118,6 @@ async function signInVendor(email: string): Promise<string> {
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000);
-const todayUtc = () => new Date().toISOString().slice(0, 10);
 const yearsAgo = (years: number): number => new Date().getUTCFullYear() - years;
 
 function rfqPayload(overrides: Record<string, unknown> = {}) {
@@ -215,7 +214,6 @@ function quotePayload(overrides: Record<string, unknown> = {}) {
     rateBasis: "PER_MONTH",
     mobilisationCharges: 10_000,
     availabilityConfirmed: true,
-    validityDate: inDays(14).toISOString(),
     acceptsCommercialTerms: true,
     ...overrides,
   };
@@ -372,7 +370,6 @@ describe("vendor quotation access", () => {
         "luffingJibM",
         "mainBoomM",
         "notes",
-        "quantity",
         "requiredStartDate",
         "rfqId",
         "rfqNumber",
@@ -614,22 +611,6 @@ describe("quotation total", () => {
     expect(res.body.quotation.rentalCharge).toBe(180_000);
     expect(res.body.quotation.totalQuotedValue).toBe(180_000);
     expect(res.body.quotation.calculationNote).toContain("60 days");
-  });
-
-  it("treats a lump sum as the whole job without multiplying the duration", async () => {
-    const rfq = await dispatchedRfq({
-      durationValue: 6,
-      durationUnit: "MONTHS",
-    });
-    const res = await submitQuote(rfq.id, {
-      rentalRate: 900_000,
-      rateBasis: "LUMP_SUM",
-      mobilisationCharges: 25_000,
-    });
-
-    expect(res.body.quotation.rentalCharge).toBe(900_000);
-    expect(res.body.quotation.totalQuotedValue).toBe(925_000);
-    expect(res.body.quotation.calculationNote).toContain("not multiplied");
   });
 
   it("stores the working so a reprint reproduces it", async () => {
@@ -907,19 +888,6 @@ describe("quotation blocks", () => {
     expect(
       res.body.quotation.warnings.map((w: { code: string }) => w.code),
     ).toContain("start_date_tbc");
-  });
-
-  it("requires a validity date of today or later", async () => {
-    const rfq = await dispatchedRfq();
-    await giveLoadChart(ctx.a.craneId);
-
-    const yesterday = await submitQuote(rfq.id, {
-      validityDate: inDays(-1).toISOString(),
-    });
-    expect(yesterday.status).toBe(400);
-
-    const today = await submitQuote(rfq.id, { validityDate: todayUtc() });
-    expect(today.status).toBe(201);
   });
 
   it("refuses a quotation when neither the crane nor the submission has a load chart", async () => {

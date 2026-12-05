@@ -108,7 +108,6 @@ describe("reservations", () => {
     });
     expect(adminWrite.status).toBe(201);
     expect(adminWrite.body.reservation.type).toBe("BLOCKED");
-    expect(adminWrite.body.reservation.badge).toBeNull();
   });
 
   it("refuses an overlapping active window and accepts a disjoint one", async () => {
@@ -145,26 +144,33 @@ describe("reservations", () => {
     expect(res.status).toBe(400);
   });
 
-  it("derives Hired for a booking covering today and Booked for a future one", async () => {
+  it("reads a booking as Reserved on the calendar, current or future", async () => {
     const { fixtures, token } = await adminToken();
 
     await seedReservation({ craneId: fixtures.vendorA.craneId, start: day(0), end: day(4) });
-    const covering = await call(app, "GET", "/api/reservations", { token });
-    expect(covering.body.reservations).toHaveLength(1);
-    expect(covering.body.reservations[0].badge).toBe("HIRED");
-
-    await appPrisma.reservation.deleteMany();
-    await seedReservation({ craneId: fixtures.vendorA.craneId, start: day(3), end: day(9) });
-    const future = await call(app, "GET", "/api/reservations", { token });
-    expect(future.body.reservations[0].badge).toBe("BOOKED");
+    await seedReservation({ craneId: fixtures.vendorA.craneId, start: day(7), end: day(9) });
+    const from = isoDate(0);
+    const to = isoDate(9);
+    const res = await call(app, "GET", `/api/reservations/calendar?from=${from}&to=${to}`, { token });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const row = res.body.calendar.cranes.find(
+      (crane: { craneId: string }) => crane.craneId === fixtures.vendorA.craneId,
+    );
+    const states = row.days.map((d: { state: string }) => d.state);
+    expect(states[0]).toBe("RESERVED");
+    expect(states[5]).toBe("AVAILABLE");
+    expect(states[8]).toBe("RESERVED");
+    for (const state of states) {
+      expect(["AVAILABLE", "RESERVED", "UNDER_MAINTENANCE", "MOB", "DEMOB"]).toContain(state);
+    }
   });
 
-  it("shows no badge once a reservation is released", async () => {
+  it("marks a reservation released", async () => {
     const { fixtures, token } = await adminToken();
     await seedReservation({ craneId: fixtures.vendorA.craneId, start: day(0), end: day(4) });
 
     const res = await call(app, "GET", "/api/reservations", { token });
-    expect(res.body.reservations[0].badge).toBe("HIRED");
+    expect(res.body.reservations[0].status).toBe("ACTIVE");
 
     const release = await call(
       app,
@@ -176,7 +182,6 @@ describe("reservations", () => {
 
     const after = await call(app, "GET", "/api/reservations", { token });
     expect(after.body.reservations[0].status).toBe("RELEASED");
-    expect(after.body.reservations[0].badge).toBeNull();
   });
 
   it("releases with a reason, records an audit entry and mails the vendor", async () => {
@@ -258,7 +263,7 @@ describe("reservations", () => {
     expect(dashboard.body.fleet.bookings.count).toBe(1);
     const booking = dashboard.body.fleet.bookings.cranes[0];
     expect(booking.craneId).toBe(fixtures.vendorA.craneId);
-    expect(booking.currentStatus).toBe("HIRED");
+    expect(booking.currentStatus).toBe("RESERVED");
     expect(booking.startDate).toBe(day(0).toISOString());
     expect(booking.endDate).toBe(day(4).toISOString());
   });

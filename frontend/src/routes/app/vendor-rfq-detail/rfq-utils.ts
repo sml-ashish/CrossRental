@@ -84,18 +84,6 @@ export function startHint(rfq: Rfq): string {
 }
 
 /**
- * When to move the crane. Mobilisation is not a field on the RFQ, so this is
- * only a hint derived from the start date — never a stored commitment.
- */
-export function mobilisationWindow(rfq: Rfq): string | null {
-  if (rfq.startDateTbc) return null;
-  const start = new Date(rfq.requiredStartDate);
-  if (Number.isNaN(start.getTime())) return null;
-  const move = new Date(start.getTime() - 2 * DAY_MS);
-  return `Plan mobilisation from ${shortDate(move.toISOString().slice(0, 10))}`;
-}
-
-/**
  * A plain-text version of the requirement, for a WhatsApp message or a forward.
  * Deliberately limited to vendor-visible facts: no customer, budget or SML notes
  * beyond the ones SML wrote for vendors.
@@ -103,7 +91,7 @@ export function mobilisationWindow(rfq: Rfq): string | null {
 export function buildRfqSummary(rfq: Rfq): string {
   const lines = [
     `RFQ ${rfq.rfqNumber} (${rfq.enquiryNo}${rfq.lineNo ? ` · line ${rfq.lineNo}` : ""})`,
-    `${rfq.craneTypeName} · ${rfq.capacityT} t · qty ${rfq.quantity}`,
+    `${rfq.craneTypeName} · ${rfq.capacityT} t`,
     `Start: ${rfq.startDateTbc ? "to be confirmed" : formatCalendarDate(rfq.requiredStartDate)} · Duration: ${durationLabel(rfq)}`,
     `Site: ${rfq.siteLocation}, ${rfq.siteStateName}${rfq.sitePincode ? ` ${rfq.sitePincode}` : ""}`,
   ];

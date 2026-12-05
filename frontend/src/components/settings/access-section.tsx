@@ -19,8 +19,8 @@ export function AccessSection() {
         <div className="flex min-w-0 gap-3">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-slate-500" aria-hidden />
           <div className="min-w-0">
-            <p className="text-sm font-medium text-slate-900">Admins only</p>
-            <p className="mt-1 max-w-[62ch] text-[15px] leading-relaxed text-slate-500">
+            <p className="text-[15px] font-medium text-slate-900 2xl:text-[16px]">Admins only</p>
+            <p className="mt-1 max-w-[62ch] text-[14px] leading-relaxed text-slate-500 2xl:text-[15px]">
               This page is limited to admin users. Sales, operations and vendors never see it, and
               the API refuses a settings change from anyone else even if the request is made by
               hand. Staff accounts and roles are managed by SML administrators.

@@ -26,7 +26,6 @@ export interface AdminDashboard {
     staleFlagDays: number;
     fleetApprovalRequired: boolean;
     alertRfqSlaHours: number;
-    alertQuotationExpiryDays: number;
     alertBookingLeadDays: number;
   };
   alerts: AlertItem[];

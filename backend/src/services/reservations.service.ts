@@ -34,16 +34,16 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * database refuses two ACTIVE reservations that overlap in time (the
  * `reservations_active_no_overlap` exclusion constraint), transaction or not.
  *
- * The brief forbids storing Booked/Hired. Those two words are *derived* from the
- * reservations in view: an active reservation covering today reads Hired, one
- * starting in the future reads Booked, and the crane's own status keeps meaning
- * what the vendor last said. `deriveBookingBadge` is the single place that
- * reading lives, so the dashboard, the crane list and the admin screen cannot
- * disagree.
+ * There is one vocabulary for what a crane is doing: the five crane statuses
+ * (Available, Reserved, Under maintenance, MOB, DEMOB). A booking reads as
+ * Reserved and an admin's manual hold reads as Under maintenance; nothing else
+ * (no Booked, Hired, Blocked or Free) is shown. `isLiveBooking` is the single
+ * place that decides whether a booking still commits the crane, so the
+ * dashboard, the crane list and the admin screen cannot disagree.
  *
  * Vendors never write here. There is no vendor route, no vendor capability and
  * no branch in this file a vendor can reach: an award creates a reservation,
- * an admin blocks or releases one, and a vendor only sees the badge they imply.
+ * an admin blocks or releases one, and a vendor only sees the Reserved it implies.
  */
 
 export interface ReservationActor {
@@ -76,46 +76,19 @@ function assertAdmin(actor: ReservationActor): void {
   }
 }
 
-/** Booked/Hired as the vendor sees it, derived from a reservation's dates. */
-export type BookingBadge = "BOOKED" | "HIRED" | null;
-
-export function deriveBookingBadge(
-  reservation: { type: ReservationType; status: ReservationStatus; startDate: Date; endDate: Date },
-  now: Date,
-): BookingBadge {
-  if (reservation.type !== ReservationType.BOOKED) return null;
-  if (reservation.status !== ReservationStatus.ACTIVE) return null;
-  const today = toUtcMidnight(now).getTime();
-  if (reservation.startDate.getTime() > today) return "BOOKED";
-  if (reservation.endDate.getTime() >= today) return "HIRED";
-  // An active booking whose window has passed should already be Completed; if it
-  // is not, it no longer describes a live commitment and reads as nothing.
-  return null;
-}
-
 /**
- * The crane's displayed state: derived booking first, the vendor's word second.
- *
- * This is the shared reading of brief 6.1's "effective availability" — a crane
- * is Booked/Hired because a reservation says so, and otherwise it is whatever
- * status the vendor last set.
+ * Whether a reservation is a booking that still commits the crane: an active
+ * BOOKED row whose window has not passed. Such a booking reads as Reserved.
  */
-export function effectiveCraneState(
-  storedStatus: CraneStatus,
-  reservations: Array<{
-    type: ReservationType;
-    status: ReservationStatus;
-    startDate: Date;
-    endDate: Date;
-  }>,
+export function isLiveBooking(
+  reservation: { type: ReservationType; status: ReservationStatus; endDate: Date },
   now: Date,
-): CraneStatus | Exclude<BookingBadge, null> {
-  const badges = reservations
-    .map((r) => deriveBookingBadge(r, now))
-    .filter((b): b is "BOOKED" | "HIRED" => b !== null);
-  if (badges.includes("HIRED")) return "HIRED";
-  if (badges.includes("BOOKED")) return "BOOKED";
-  return storedStatus;
+): boolean {
+  return (
+    reservation.type === ReservationType.BOOKED &&
+    reservation.status === ReservationStatus.ACTIVE &&
+    reservation.endDate.getTime() >= toUtcMidnight(now).getTime()
+  );
 }
 
 const RESERVATION_SELECT = {
@@ -162,7 +135,6 @@ export interface ReservationView {
   endDate: string;
   type: ReservationType;
   status: ReservationStatus;
-  badge: BookingBadge;
   rfqId: string | null;
   rfqNumber: string | null;
   quotationId: string | null;
@@ -184,7 +156,7 @@ export function craneLabelOf(crane: {
   return `${crane.typeOfCrane?.name ?? "Crane"} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo}`;
 }
 
-function toView(row: ReservationRow, now: Date): ReservationView {
+function toView(row: ReservationRow): ReservationView {
   return {
     id: row.id,
     craneId: row.craneId,
@@ -195,7 +167,6 @@ function toView(row: ReservationRow, now: Date): ReservationView {
     endDate: row.endDate.toISOString(),
     type: row.type,
     status: row.status,
-    badge: deriveBookingBadge(row, now),
     rfqId: row.rfqId,
     rfqNumber: row.rfq?.rfqNumber ?? null,
     quotationId: row.quotationId,
@@ -311,22 +282,18 @@ export async function listReservations(
     orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
   });
 
-  return rows.map((row) => toView(row, now));
+  return rows.map((row) => toView(row));
 }
 
 // --- booking calendar (BPD 5.12 / 6.17, P2 section 3) ---------------------
 
-export type CalendarDayState =
-  | "FREE"
-  | "RESERVED"
-  | "HIRED"
-  | "BLOCKED"
-  | "UNAVAILABLE";
+/** A calendar day reads as one of the five crane statuses, nothing else. */
+export type CalendarDayState = CraneStatus;
 
 export interface CalendarDay {
   date: string;
   state: CalendarDayState;
-  /** The reservation that produced a reserved/hired/blocked day, if any. */
+  /** The reservation that produced the day's state, if any. */
   reservationId: string | null;
 }
 
@@ -357,37 +324,50 @@ export interface CalendarView {
 }
 
 /**
- * A day's state on the calendar.
+ * A day's state on the calendar, always one of the five crane statuses.
  *
- * Reservations win: a booking is a commitment, so a crane with an ACTIVE
- * reservation for a day reads HIRED (a booking that has started) or RESERVED (a
- * booking still in the future), and a BLOCKED row reads BLOCKED. Only a day no
- * reservation covers can read UNAVAILABLE, and only when the vendor's own status
- * says the crane is under maintenance. Every other day is FREE.
+ * Reservations win: a booking reads RESERVED and an admin's manual hold
+ * (a BLOCKED reservation, used for maintenance windows) reads
+ * UNDER_MAINTENANCE. A day no reservation covers reads the vendor's own status
+ * from today onward, bounded by the date the status carries: RESERVED until
+ * `availableFrom`, UNDER_MAINTENANCE until `expectedReadyDate`. MOB and DEMOB
+ * carry no date, so they hold from today on. Past days with no reservation
+ * read AVAILABLE, because no record says otherwise.
  */
 function dayState(
   dateKey: string,
-  reservation: { id: string; type: ReservationType; startDate: Date } | undefined,
-  status: CraneStatus,
+  reservation: { id: string; type: ReservationType } | undefined,
+  crane: { currentStatus: CraneStatus; availableFrom: Date | null; expectedReadyDate: Date | null },
   todayKey: string,
 ): CalendarDay {
   if (reservation) {
-    if (reservation.type === ReservationType.BLOCKED) {
-      return { date: dateKey, state: "BLOCKED", reservationId: reservation.id };
-    }
-    const startKey = reservation.startDate.toISOString().slice(0, 10);
-    const state = startKey > todayKey ? "RESERVED" : "HIRED";
+    const state =
+      reservation.type === ReservationType.BLOCKED
+        ? CraneStatus.UNDER_MAINTENANCE
+        : CraneStatus.RESERVED;
     return { date: dateKey, state, reservationId: reservation.id };
   }
-  if (status === CraneStatus.UNDER_MAINTENANCE) {
-    return { date: dateKey, state: "UNAVAILABLE", reservationId: null };
+  const free = { date: dateKey, state: CraneStatus.AVAILABLE, reservationId: null };
+  if (dateKey < todayKey) return free;
+  const until = (date: Date | null) => date === null || dateKey < date.toISOString().slice(0, 10);
+  switch (crane.currentStatus) {
+    case CraneStatus.RESERVED:
+      return until(crane.availableFrom) ? { ...free, state: CraneStatus.RESERVED } : free;
+    case CraneStatus.UNDER_MAINTENANCE:
+      return until(crane.expectedReadyDate)
+        ? { ...free, state: CraneStatus.UNDER_MAINTENANCE }
+        : free;
+    case CraneStatus.MOB:
+    case CraneStatus.DEMOB:
+      return { ...free, state: crane.currentStatus };
+    default:
+      return free;
   }
-  return { date: dateKey, state: "FREE", reservationId: null };
 }
 
 /**
- * The booking calendar (BPD 6.17): free, reserved, hired, blocked or
- * unavailable over a date range, filtered by ownership, crane type, vendor,
+ * The booking calendar (BPD 6.17): each crane's status, day by day, over a
+ * date range, filtered by ownership, crane type, vendor,
  * region and location.
  *
  * The Reservation table is the only booking record, so the calendar is a read
@@ -480,6 +460,8 @@ async function buildCalendarView(
       serialRegistrationNo: true,
       capacityT: true,
       currentStatus: true,
+      availableFrom: true,
+      expectedReadyDate: true,
       currentLocation: true,
       stateCode: true,
       ownershipType: true,
@@ -520,7 +502,7 @@ async function buildCalendarView(
           reservation.startDate.getTime() <= day.getTime() &&
           reservation.endDate.getTime() >= day.getTime(),
       );
-      return dayState(key, covering, crane.currentStatus, todayKey);
+      return dayState(key, covering, crane, todayKey);
     });
     return {
       craneId: crane.id,
@@ -611,7 +593,7 @@ export async function createBlockedReservation(
     actor: auditActor(actor),
   });
 
-  return toView(created, new Date());
+  return toView(created);
 }
 
 export interface ReleaseResult {
@@ -666,7 +648,7 @@ export async function releaseReservation(
 
   const notified = await notifyVendor(updated, actor, input.reason);
 
-  return { reservation: toView(updated, new Date()), notified };
+  return { reservation: toView(updated), notified };
 }
 
 /**
@@ -734,7 +716,7 @@ export async function completeOverdueReservations(now = new Date()): Promise<num
 }
 
 /**
- * The active reservations for a set of cranes, for badge derivation in list
+ * The active reservations for a set of cranes, for Reserved derivation in list
  * reads. Returns a map so callers do not repeat the query per crane.
  */
 export type CraneReservations = Array<{

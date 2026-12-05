@@ -55,7 +55,6 @@ export function offerPartyLabel(party: OfferParty, onBehalfOfVendor = false): st
 export const RATE_BASIS_OPTIONS = [
   { value: "PER_DAY", label: "Per day" },
   { value: "PER_MONTH", label: "Per month" },
-  { value: "LUMP_SUM", label: "Lump sum" },
 ] as const;
 
 export const TAX_BASIS_OPTIONS = [

@@ -145,7 +145,6 @@ async function quotedThread() {
       rateBasis: "PER_MONTH",
       mobilisationCharges: 10_000,
       availabilityConfirmed: true,
-      validityDate: inDays(14).toISOString(),
       acceptsCommercialTerms: true,
     },
   });
@@ -171,7 +170,6 @@ function counterBody(expectedVersion: number, rentalRate = 48_000) {
     rateBasis: "PER_MONTH",
     mobilisationCharges: 10_000,
     availabilityConfirmed: true,
-    validityDate: inDays(14).toISOString(),
     message: "Can you hold this rate for four months?",
     acknowledgeWarnings: true,
   };
@@ -397,7 +395,6 @@ describe("vendor quotes a crane SML did not tag", () => {
         rateBasis: "PER_MONTH",
         mobilisationCharges: 0,
         availabilityConfirmed: true,
-        validityDate: inDays(14).toISOString(),
         acknowledgeWarnings: true,
       },
     });

@@ -180,7 +180,6 @@ enum RfqStatus {
 enum RateBasis {
   PER_DAY
   PER_MONTH
-  LUMP_SUM
 }
 
 // Whether the quotation's total already includes GST (brief A2). Does not
@@ -873,6 +872,10 @@ model Rfq {
   threads        QuoteThread[]
 
   @@index([status])
+  @@index([createdAt])
+  @@index([sentAt])
+  @@index([createdById])
+  @@index([craneType])
   @@map("rfqs")
 }
 
@@ -937,6 +940,7 @@ model Reservation {
 
   @@index([craneId, status])
   @@index([status, startDate])
+  @@index([type, createdAt])
   @@map("reservations")
 }
 
@@ -965,6 +969,7 @@ model RfqVendorRecipient {
 
   @@unique([rfqId, vendorId])
   @@index([vendorId])
+  @@index([createdAt])
   @@map("rfq_vendor_recipients")
 }
 
@@ -994,7 +999,6 @@ model Quotation {
 
   availabilityConfirmed Boolean
   availableFrom         DateTime?
-  validityDate          DateTime
 
   acceptsCommercialTerms Boolean
   deviationText          String?
@@ -1045,6 +1049,8 @@ model Quotation {
   @@index([rfqId, isLatest])
   @@index([vendorId, status])
   @@index([threadId])
+  @@index([submittedAt])
+  @@index([status, submittedAt])
   @@map("quotations")
 }
 
@@ -1090,6 +1096,7 @@ model QuoteThread {
   @@index([rfqId, status])
   @@index([vendorId, status])
   @@index([craneId])
+  @@index([closedAt])
   @@map("quote_threads")
 }
 
@@ -1318,7 +1325,6 @@ model InboundReply {
   parsedDemobilisation Decimal?   @db.Decimal(14, 2)
   parsedAvailability   Boolean?
   parsedAvailableFrom  DateTime?
-  parsedValidityDate   DateTime?
   parsedCraneRef       String?
   parsedRemarks        String?
   parsedAcceptsTerms   Boolean?

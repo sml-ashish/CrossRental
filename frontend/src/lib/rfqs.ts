@@ -114,6 +114,11 @@ export interface RfqListRecipient {
 }
 
 export interface RfqListRow extends Rfq {
+  /** Lowest live vendor quote on the RFQ; null until a vendor quotes. */
+  /** The awarded total once awarded, else the lowest live price. */
+  bestQuote: { total: number; vendorName: string; liveQuotes: number; awarded: boolean } | null;
+  /** The newest thing that happened, in words, and whose move it was. */
+  lastActivity: { at: string; text: string; by: "vendor" | "sml" | "system" } | null;
   recipientCount: number;
   threadCount: number;
   quotationCount: number;
@@ -181,7 +186,6 @@ export interface ReceivedQuotation {
   calculationNote: string | null;
   availabilityConfirmed: boolean;
   availableFrom: string | null;
-  validityDate: string;
   acceptsCommercialTerms: boolean;
   deviationText: string | null;
   remarks: string | null;

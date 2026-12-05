@@ -15,7 +15,7 @@
  * across deployments.
  *
  * A real moment in time is a different thing and deliberately not routed through
- * here: offer validity and available-from dates are compared against `now`, so
+ * here: available-from dates are compared against `now`, so
  * they stay genuine instants.
  */
 

@@ -26,8 +26,11 @@ export interface SendRfqDialogProps {
   lineId: string;
   lineLabel: string;
   cranes: RecommendationCrane[];
-  /** Open with "all approved vendors" already ticked. */
-  startWithAll?: boolean;
+  /**
+   * How the cranes were chosen, for the copy: ticked by hand ("selected"), or
+   * every crane on the filtered recommendation list ("recommended").
+   */
+  craneScope?: "selected" | "recommended";
   /** Called after a successful send so the screen can clear its ticks. */
   onSent: () => void;
 }
@@ -54,7 +57,7 @@ export function SendRfqDialog({
   lineId,
   lineLabel,
   cranes,
-  startWithAll = false,
+  craneScope = "selected",
   onSent,
 }: SendRfqDialogProps) {
   const queryClient = useQueryClient();
@@ -75,9 +78,10 @@ export function SendRfqDialog({
     setError(null);
     setRfq(null);
     setResult(null);
-    setAllApproved(startWithAll);
+    // Every approved vendor is always an explicit opt-in, never the default.
+    setAllApproved(false);
     setTagCranes(true);
-  }, [open, lineId, startWithAll]);
+  }, [open, lineId]);
 
   async function submit(fieldKeys?: RfqLineFieldKey[], remark?: string) {
     if (!rfq && !fieldKeys) return;
@@ -125,7 +129,7 @@ export function SendRfqDialog({
       lineLabel={
         allApproved
           ? `${lineLabel} · every approved vendor, by email`
-          : `${lineLabel} · ${vendors.length} vendor${vendors.length === 1 ? "" : "s"}, ${cranes.length} crane${cranes.length === 1 ? "" : "s"} selected`
+          : `${lineLabel} · ${vendors.length} vendor${vendors.length === 1 ? "" : "s"}, ${cranes.length} ${craneScope} crane${cranes.length === 1 ? "" : "s"}`
       }
       confirmLabel={
         busy
@@ -133,7 +137,7 @@ export function SendRfqDialog({
           : rfq
             ? "Retry sending"
             : allApproved
-              ? "Raise and email all vendors"
+              ? "Raise and email every approved vendor"
               : `Raise and email ${vendors.length} vendor${vendors.length === 1 ? "" : "s"}`
       }
       pending={busy}
@@ -157,7 +161,9 @@ export function SendRfqDialog({
             <span>
               <span className="font-semibold">Send to all approved vendors</span>
               <span className="mt-0.5 block text-[13px] text-slate-600">
-                Emails every approved vendor, not just the ones with ticked cranes.
+                {craneScope === "recommended"
+                  ? "Emails every approved vendor, not just the ones with recommended cranes."
+                  : "Emails every approved vendor, not just the ones with ticked cranes."}
               </span>
             </span>
           </label>
@@ -173,7 +179,7 @@ export function SendRfqDialog({
               />
               <span>
                 <span className="font-semibold">
-                  Tag the {cranes.length} selected crane{cranes.length === 1 ? "" : "s"}
+                  Tag the {cranes.length} {craneScope} crane{cranes.length === 1 ? "" : "s"}
                 </span>
                 <span className="mt-0.5 block text-[13px] text-slate-600">
                   Each vendor sees its tagged cranes first. Untick to send without tagging.

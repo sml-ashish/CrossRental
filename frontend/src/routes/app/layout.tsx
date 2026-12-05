@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import {Agentation} from "agentation"
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   BarChart3,
@@ -11,6 +12,7 @@ import {
   LogOut,
   Menu,
   ShieldCheck,
+  TrendingUp,
   Truck,
   X,
 } from "lucide-react";
@@ -63,6 +65,12 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/app/calendar", label: "Calendar", icon: CalendarDays, roles: ["vendor_user"] },
   { to: "/app/fleet", label: "My fleet", icon: Truck, roles: ["vendor_user"] },
   {
+    to: "/app/vendor-analytics",
+    label: "My analytics",
+    icon: TrendingUp,
+    roles: ["vendor_user"],
+  },
+  {
     to: "/app/approvals",
     label: "Vendors",
     icon: Building2,
@@ -73,6 +81,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Reports",
     icon: BarChart3,
     roles: ["admin_user", "sales_user", "management_viewer"],
+  },
+  {
+    to: "/app/analytics",
+    label: "Analytics",
+    icon: TrendingUp,
+    roles: ["admin_user", "sales_user"],
   },
   { to: "/app/settings", label: "Settings", icon: ShieldCheck, roles: ["admin_user"] },
 ];
@@ -134,6 +148,9 @@ export function AppLayout() {
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
 
+  // The account pill shows a first name; an email-only account shows its name part.
+  const firstName = user.fullName?.trim().split(/\s+/)[0] ?? user.email.split("@")[0];
+
   const identity = (
     <div className="min-w-0">
       <p className="truncate text-sm font-medium text-slate-900">{user.fullName ?? user.email}</p>
@@ -145,55 +162,62 @@ export function AppLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-30 border-b border-ink-800 bg-ink-900 print:hidden">
-        <div className="flex h-12 items-center gap-4 px-4 sm:px-6">
+    <div className="app-shell min-h-screen">
+      {/* Floating pill navigation: logo left, links centred, account right. Its
+          outer height is --app-header-h, which full-height pages subtract. */}
+      <header className="sticky top-0 z-30 h-[var(--app-header-h)] px-4 pt-4 sm:px-8 lg:px-10 print:hidden">
+        <div className="flex h-14 w-full items-center gap-3 app-shell-bar rounded-full border pr-2 pl-3 shadow-[0_10px_30px_-14px_rgba(16,24,40,0.28)] sm:pl-5">
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-ink-800 text-slate-400 transition-colors hover:bg-ink-850 hover:text-white lg:hidden"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-ink-850 hover:text-white lg:hidden"
             aria-label="Open navigation"
             aria-expanded={open}
           >
-            <Menu className="size-4" aria-hidden />
+            <Menu className="size-5" aria-hidden />
           </button>
 
-          <Link to={ROLE_HOME[user.role]} className="flex shrink-0 items-center gap-2">
-            <span className="flex h-6 items-center gap-0.5" aria-hidden>
-              <span className="block h-4 w-[3px] -skew-x-[18deg] rounded-full bg-accent-500" />
-              <span className="block h-4 w-[3px] -skew-x-[18deg] rounded-full bg-accent-500/60" />
+          <Link to={ROLE_HOME[user.role]} className="flex shrink-0 items-center gap-2.5">
+            <span className="flex h-7 items-center gap-[3px]" aria-hidden>
+              <span className="block h-5 w-1 -skew-x-[18deg] rounded-full bg-accent-500" />
+              <span className="block h-5 w-1 -skew-x-[18deg] rounded-full bg-accent-500/60" />
             </span>
-            <span className="text-sm font-semibold tracking-tight text-white">crossrental</span>
+            <span className="text-[18px] font-semibold tracking-tight text-white">crossrental</span>
           </Link>
 
           <nav
             aria-label="Main navigation"
-            className="hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto lg:flex"
+            className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto lg:flex"
           >
             {items.map((item) => (
               <Link
                 key={`${item.to}:${item.label}`}
                 to={item.to}
                 activeOptions={{ exact: item.exact ?? false }}
-                className="shrink-0 rounded-md px-2.5 py-1.5 text-[15px] text-slate-500 transition-colors hover:bg-ink-850 hover:text-white"
-                activeProps={{ className: "bg-ink-850 text-white" }}
+                className="shrink-0 rounded-full px-3.5 py-2 text-[15px] font-medium text-slate-600 transition-colors hover:text-white 2xl:px-4 2xl:text-[16px]"
+                activeProps={{ className: "bg-ink-850 text-white ring-1 ring-ink-800" }}
               >
                 {item.label}
               </Link>
             ))}
           </nav>
 
-          <div className="relative ml-auto flex shrink-0 items-center gap-2">
-            <ThemeToggle />
+          <div className="relative ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
+            <ThemeToggle className="size-10 rounded-full" />
             <button
               type="button"
               onClick={() => setMenuOpen((value) => !value)}
               aria-expanded={menuOpen}
               aria-haspopup="menu"
               aria-label="Account"
-              className="flex size-8 items-center justify-center rounded-full bg-ink-700 text-[13px] font-semibold tracking-wide text-white transition-colors hover:bg-ink-800"
+              // bg-white / text-ink-950 flip with the theme: a black pill on the
+              // light page, a white pill on the dark one.
+              className="flex h-10 items-center gap-2 rounded-full bg-white pr-4 pl-1.5 text-[15px] font-medium text-ink-950 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)] transition-opacity hover:opacity-90"
             >
-              {initials || "U"}
+              <span className="grid size-7 place-items-center rounded-full bg-ink-950/15 text-[12px] font-semibold tracking-wide">
+                {initials || "U"}
+              </span>
+              <span className="hidden max-w-[140px] truncate sm:inline">{firstName}</span>
             </button>
 
             {menuOpen ? (
@@ -206,7 +230,7 @@ export function AppLayout() {
                 />
                 <div
                   role="menu"
-                  className="absolute top-10 right-0 z-[70] w-60 rounded-xl border border-ink-800 bg-ink-900 p-2 shadow-2xl"
+                  className="absolute top-12 right-0 z-[70] w-60 rounded-2xl border border-ink-800 bg-ink-900 p-2 shadow-2xl"
                 >
                   <div className="px-2 py-2">{identity}</div>
                   <div className="my-1 h-px bg-ink-800" />
@@ -226,9 +250,10 @@ export function AppLayout() {
         </div>
       </header>
 
-      <div className="px-4 py-6 sm:px-6 print:p-0">
+      <div className="px-4 py-6 sm:px-8 sm:py-8 lg:px-10 print:p-0">
         <main className="min-w-0">
           <Outlet />
+          {process.env.NODE_ENV === "development" && <Agentation />}
         </main>
       </div>
 

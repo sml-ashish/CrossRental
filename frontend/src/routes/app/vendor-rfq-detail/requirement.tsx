@@ -1,13 +1,7 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import { extraTermRows, type VendorRfqDetail } from "@/lib/quotations";
-import { formatCalendarDate } from "@/lib/format";
-import {
-  durationLabel,
-  expectedEndDate,
-  mapsUrl,
-  mobilisationWindow,
-  shortDate,
-} from "./rfq-utils";
+import { mapsUrl } from "./rfq-utils";
+import { CraneFiller } from "@/components/ui/crane-filler";
 import { Fact, FactGrid, WorkspaceSection } from "./workspace";
 
 /**
@@ -28,121 +22,111 @@ function machineMeasureRows(rfq: VendorRfqDetail["rfq"]): Array<[string, string]
   return rows.filter((row): row is [string, string] => row[1] !== null);
 }
 
-function requirementTitle(rfq: VendorRfqDetail["rfq"]): string {
-  return `${rfq.capacityT} t ${rfq.craneTypeName}${
-    rfq.quantity > 1 ? ` × ${rfq.quantity}` : ""
-  }`;
-}
+export type RequirementView = "requirement" | "terms";
 
-function siteOf(rfq: VendorRfqDetail["rfq"]): string {
-  return [rfq.siteStateName, rfq.siteLocation, rfq.sitePincode].filter(Boolean).join(", ");
+/** How many commercial-term rows SML sent, for the sub-tab count. */
+export function commercialTermCount(rfq: VendorRfqDetail["rfq"]): number {
+  const { costs, operations, compliance } = termGroupsOf(rfq);
+  return costs.length + operations.length + compliance.length;
 }
 
 /**
- * The whole requirement, laid out to be read. A vendor prices from these
- * details, so this is the first thing on the page, and it ends in the way
- * forward rather than leaving the vendor to find the quote form.
+ * The requirement below the fact strip, split like SML's overview: the
+ * "Requirement" sub-tab holds SML's note, the machine and job, and the SML
+ * contact; "Commercial terms" holds the terms. The crane, site, start and
+ * duration are already in the fact strip above, so they are not repeated.
  */
 export function RequirementFull({
   rfq,
+  view,
   canQuote,
   onQuote,
 }: {
   rfq: VendorRfqDetail["rfq"];
+  view: RequirementView;
   canQuote: boolean;
   onQuote: () => void;
 }) {
-  const start = rfq.startDateTbc ? "To be confirmed" : formatCalendarDate(rfq.requiredStartDate);
-  const end = expectedEndDate(rfq);
-  const mobilise = mobilisationWindow(rfq);
   const { costs, operations, compliance } = termGroupsOf(rfq);
   const hasTerms = costs.length + operations.length + compliance.length > 0;
   const hasMachine =
     rfq.capacityNote || rfq.configuration || machineMeasureRows(rfq).length > 0;
   const hasJob = rfq.applicationDescription || rfq.loadDescription;
+  const hasContact = Boolean(rfq.smlContact.name || rfq.smlContact.email || rfq.smlContact.mobile);
+
+  if (view === "terms") {
+    return hasTerms ? (
+      <WorkspaceSection
+        index="01"
+        title="Commercial terms"
+      >
+        <div className="space-y-5">
+          <TermGroup title="Costs and scope" rows={costs} />
+          <TermGroup title="Operations" rows={operations} />
+          <TermGroup title="Compliance and payment" rows={compliance} />
+        </div>
+      </WorkspaceSection>
+    ) : (
+      <p className="px-4 py-8 text-[15px] text-slate-500 sm:px-6 2xl:text-[16px]">
+        SML did not add any commercial terms to this RFQ.
+      </p>
+    );
+  }
+
+  let index = 0;
+  const next = () => String(++index).padStart(2, "0");
 
   return (
     <div>
-      <WorkspaceSection
-        index="01"
-        title="What SML needs"
-        description="The crane and the job as SML sent them."
-      >
-        <div className="rounded-lg border border-ink-800 bg-ink-900 px-4 py-3">
-          <p className="text-[22px] leading-tight font-semibold tracking-tight text-white">
-            {requirementTitle(rfq)}
-          </p>
-          <p className="mt-1 text-[13px] text-slate-500">
-            Required capacity {rfq.capacityT} t ·{" "}
-            {rfq.quantity === 1 ? "one crane" : `${rfq.quantity} cranes`}
-          </p>
+      {rfq.notes ? (
+        <div className="px-4 pb-4 sm:px-6">
+          <SmlNote text={rfq.notes} />
         </div>
-        <FactGrid className="mt-3">
-          <Fact label="Site" value={siteOf(rfq) || "—"} title={siteOf(rfq)} />
-          <Fact label="Starts" value={start} />
-          <Fact
-            label="Duration"
-            value={durationLabel(rfq)}
-            note={end ? `Ends ${shortDate(end)}` : undefined}
-          />
-          {mobilise ? <Fact label="Mobilisation" value={mobilise} wide /> : null}
-        </FactGrid>
-        {rfq.notes ? <SmlNote text={rfq.notes} /> : null}
-      </WorkspaceSection>
+      ) : null}
 
       {hasMachine || hasJob ? (
-        <WorkspaceSection index="02" title="Machine and job" description="What the lift involves.">
+        <WorkspaceSection index={next()} title="Machine and job" description="What the lift involves.">
           <div className="space-y-5">
             {hasMachine ? (
-              <Group title="Machine">
-                {rfq.capacityNote ? <Fact label="Capacity note" value={rfq.capacityNote} wide /> : null}
-                {rfq.configuration ? <Fact label="Configuration" value={rfq.configuration} wide /> : null}
-                {machineMeasureRows(rfq).map(([label, value]) => (
-                  <Fact key={label} label={label} value={value} />
-                ))}
-              </Group>
+              <Group
+                title="Machine"
+                facts={[
+                  ...(rfq.capacityNote ? [{ label: "Capacity note", value: rfq.capacityNote, wide: true }] : []),
+                  ...(rfq.configuration ? [{ label: "Configuration", value: rfq.configuration, wide: true }] : []),
+                  ...machineMeasureRows(rfq).map(([label, value]) => ({ label, value })),
+                ]}
+              />
             ) : null}
             {hasJob ? (
-              <Group title="Job">
-                {rfq.applicationDescription ? (
-                  <Fact label="Application" value={rfq.applicationDescription} wide />
-                ) : null}
-                {rfq.loadDescription ? (
-                  <Fact label="Load details" value={rfq.loadDescription} wide />
-                ) : null}
-              </Group>
+              <Group
+                title="Job"
+                facts={[
+                  ...(rfq.applicationDescription
+                    ? [{ label: "Application", value: rfq.applicationDescription, wide: true }]
+                    : []),
+                  ...(rfq.loadDescription ? [{ label: "Load details", value: rfq.loadDescription, wide: true }] : []),
+                ]}
+              />
             ) : null}
           </div>
         </WorkspaceSection>
       ) : null}
 
-      {hasTerms ? (
-        <WorkspaceSection
-          index="03"
-          title="Commercial terms"
-          description="As SML wrote them. By quoting you accept these unless you note a deviation."
-        >
-          <div className="space-y-5">
-            <TermGroup title="Costs and scope" rows={costs} />
-            <TermGroup title="Operations" rows={operations} />
-            <TermGroup title="Compliance and payment" rows={compliance} />
-          </div>
+      {hasContact ? (
+        <WorkspaceSection index={next()} title="SML contact">
+          <ContactPanel rfq={rfq} />
         </WorkspaceSection>
       ) : null}
-
-      <WorkspaceSection index="04" title="SML contact">
-        <ContactPanel rfq={rfq} />
-      </WorkspaceSection>
 
       {canQuote ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-800 bg-ink-900/40 px-4 py-4 sm:px-6 print:hidden">
           <div>
-            <p className="text-[15px] font-semibold text-white">Ready to quote?</p>
-            <p className="mt-0.5 text-[13px] text-slate-500">
+            <p className="text-[16px] 2xl:text-[17px] font-semibold text-white">Ready to quote?</p>
+            <p className="mt-0.5 text-[14px] 2xl:text-[15px] text-slate-500">
               You can keep this requirement open beside the quote form.
             </p>
           </div>
-          <button type="button" className="btn-primary min-h-10 px-5 text-[14px]" onClick={onQuote}>
+          <button type="button" className="btn-primary min-h-10 px-5 text-[15px] 2xl:text-[16px]" onClick={onQuote}>
             Continue to quote
           </button>
         </div>
@@ -154,23 +138,26 @@ export function RequirementFull({
 function SmlNote({ text }: { text: string }) {
   return (
     <div className="mt-3 border-l-2 border-amber-500/60 bg-amber-500/5 px-3 py-2">
-      <p className="text-[13px] font-medium text-amber-600">Note from SML</p>
-      <p className="mt-0.5 text-[14px] leading-relaxed whitespace-pre-wrap text-slate-700">{text}</p>
+      <p className="text-[14px] 2xl:text-[15px] font-medium text-amber-600">Note from SML</p>
+      <p className="mt-0.5 text-[15px] 2xl:text-[16px] leading-relaxed whitespace-pre-wrap text-slate-700">{text}</p>
     </div>
   );
 }
 
-function Group({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+type GroupFact = { label: string; value: string; wide?: boolean };
+
+/** A titled fact grid whose empty end is filled by the driving crane, as on SML's screen. */
+function Group({ title, facts }: { title: string; facts: GroupFact[] }) {
+  const cells = facts.reduce((sum, fact) => sum + (fact.wide ? 2 : 1), 0);
   return (
     <section>
       <p className="enq-label">{title}</p>
-      <FactGrid className="mt-2">{children}</FactGrid>
+      <FactGrid className="mt-2">
+        {facts.map((fact) => (
+          <Fact key={fact.label + fact.value} label={fact.label} value={fact.value} wide={fact.wide} />
+        ))}
+        <CraneFiller cells={cells} baseCells={facts.length} />
+      </FactGrid>
     </section>
   );
 }
@@ -228,13 +215,7 @@ function termGroupsOf(rfq: VendorRfqDetail["rfq"]) {
 
 function TermGroup({ title, rows }: { title: string; rows: TermRow[] }) {
   if (rows.length === 0) return null;
-  return (
-    <Group title={title}>
-      {rows.map((row) => (
-        <Fact key={row.label + row.value} label={row.label} value={row.value} wide />
-      ))}
-    </Group>
-  );
+  return <Group title={title} facts={rows.map((row) => ({ ...row, wide: true }))} />;
 }
 
 function compact(rows: Array<{ label: string; value: string | null }>): TermRow[] {
@@ -255,19 +236,19 @@ function ContactPanel({ rfq }: { rfq: VendorRfqDetail["rfq"] }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        {name ? <p className="text-[15px] font-medium text-white">{name}</p> : null}
-        <p className="mt-0.5 text-[13px] break-words text-slate-500">
+        {name ? <p className="text-[16px] 2xl:text-[17px] font-medium text-white">{name}</p> : null}
+        <p className="mt-0.5 text-[14px] 2xl:text-[15px] break-words text-slate-500">
           {[mobile, email].filter(Boolean).join(" · ")}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
         {tel ? (
-          <a href={`tel:${tel}`} className="btn-secondary min-h-10 px-3 py-1.5 text-[13px]">
+          <a href={`tel:${tel}`} className="btn-secondary min-h-10 px-3 py-1.5 text-[14px] 2xl:text-[15px]">
             <Phone className="size-3.5" aria-hidden /> Call
           </a>
         ) : null}
         {email ? (
-          <a href={`mailto:${email}`} className="btn-secondary min-h-10 px-3 py-1.5 text-[13px]">
+          <a href={`mailto:${email}`} className="btn-secondary min-h-10 px-3 py-1.5 text-[14px] 2xl:text-[15px]">
             <Mail className="size-3.5" aria-hidden /> Email
           </a>
         ) : null}
@@ -275,7 +256,7 @@ function ContactPanel({ rfq }: { rfq: VendorRfqDetail["rfq"] }) {
           href={mapsUrl(rfq)}
           target="_blank"
           rel="noreferrer"
-          className="btn-secondary min-h-10 px-3 py-1.5 text-[13px]"
+          className="btn-secondary min-h-10 px-3 py-1.5 text-[14px] 2xl:text-[15px]"
         >
           <MapPin className="size-3.5" aria-hidden /> Site in Maps
         </a>

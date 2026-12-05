@@ -24,21 +24,18 @@ import { updateAlertSettings, type PortalSettings } from "@/lib/settings";
 
 interface Draft {
   rfqSla: string;
-  quotationDays: string;
   bookingDays: string;
   emails: boolean;
 }
 
 const LIMITS = {
   rfqSla: { min: 1, max: 720 },
-  quotationDays: { min: 1, max: 90 },
   bookingDays: { min: 1, max: 90 },
 } as const;
 
 function draftFrom(settings: PortalSettings): Draft {
   return {
     rfqSla: String(settings.alertRfqSlaHours),
-    quotationDays: String(settings.alertQuotationExpiryDays),
     bookingDays: String(settings.alertBookingLeadDays),
     emails: settings.alertEmailsEnabled,
   };
@@ -47,13 +44,12 @@ function draftFrom(settings: PortalSettings): Draft {
 function sameDraft(a: Draft, b: Draft): boolean {
   return (
     a.rfqSla === b.rfqSla &&
-    a.quotationDays === b.quotationDays &&
     a.bookingDays === b.bookingDays &&
     a.emails === b.emails
   );
 }
 
-const EMPTY: Draft = { rfqSla: "", quotationDays: "", bookingDays: "", emails: false };
+const EMPTY: Draft = { rfqSla: "", bookingDays: "", emails: false };
 
 export function AlertsSection({ query }: { query: SettingsQuery }) {
   const queryClient = useQueryClient();
@@ -77,7 +73,6 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
     mutationFn: (next: Draft) =>
       updateAlertSettings({
         alertRfqSlaHours: Number(next.rfqSla),
-        alertQuotationExpiryDays: Number(next.quotationDays),
         alertBookingLeadDays: Number(next.bookingDays),
         alertEmailsEnabled: next.emails,
       }),
@@ -92,11 +87,6 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
 
   const clientErrors = {
     rfqSla: integerRangeError(draft.rfqSla, LIMITS.rfqSla.min, LIMITS.rfqSla.max),
-    quotationDays: integerRangeError(
-      draft.quotationDays,
-      LIMITS.quotationDays.min,
-      LIMITS.quotationDays.max,
-    ),
     bookingDays: integerRangeError(draft.bookingDays, LIMITS.bookingDays.min, LIMITS.bookingDays.max),
   };
   const invalid = Object.values(clientErrors).some(Boolean);
@@ -145,22 +135,6 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
                 min={LIMITS.rfqSla.min}
                 max={LIMITS.rfqSla.max}
                 error={clientErrors.rfqSla ?? apiError?.fieldError("alertRfqSlaHours") ?? null}
-                disabled={save.isPending}
-              />
-              <NumberStepper
-                id="alert-quotation-expiry"
-                label="Quotation validity window"
-                hint="Quotations nearing their stated validity date appear as alerts."
-                unit="days"
-                value={draft.quotationDays}
-                onChange={(value) => setDraft((prev) => ({ ...prev, quotationDays: value }))}
-                min={LIMITS.quotationDays.min}
-                max={LIMITS.quotationDays.max}
-                error={
-                  clientErrors.quotationDays ??
-                  apiError?.fieldError("alertQuotationExpiryDays") ??
-                  null
-                }
                 disabled={save.isPending}
               />
               <NumberStepper

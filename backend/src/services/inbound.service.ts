@@ -7,6 +7,7 @@ import {
   RateBasis,
 } from "../generated/prisma/client";
 import { prisma } from "../lib/database";
+import { recordAudit } from "./audit.service";
 import type { Actor } from "./quotation.service";
 import { createQuotationFromReply } from "./quotation.service";
 import { parseReply, type ParsedReplyFields } from "./replyParser.service";
@@ -279,9 +280,8 @@ function missingForAutoConversion(
   if (!matches.rfqId) missing.push("RFQ");
   if (!matches.craneId) missing.push("crane");
   if (parsed.rentalRate === null) missing.push("rental rate");
-  if (parsed.rateBasis === null) missing.push("rate basis (per day / per month / lump sum)");
+  if (parsed.rateBasis === null) missing.push("rate basis (per day / per month)");
   if (parsed.availabilityConfirmed !== true) missing.push("availability confirmation");
-  if (parsed.validityDate === null) missing.push("validity date");
   if (parsed.acceptsCommercialTerms !== true) missing.push("commercial terms acceptance");
   return missing;
 }
@@ -369,7 +369,6 @@ export async function ingestInboundMessage(input: InboundMessageInput): Promise<
           parsedDemobilisation: parsed.demobilisationCharges,
           parsedAvailability: parsed.availabilityConfirmed,
           parsedAvailableFrom: parsed.availableFrom,
-          parsedValidityDate: parsed.validityDate,
           parsedCraneRef: parsed.craneRef,
           parsedRemarks: parsed.remarks,
           parsedAcceptsTerms: parsed.acceptsCommercialTerms,
@@ -452,7 +451,6 @@ export async function tryConvertReply(
       parsedDemobilisation: true,
       parsedAvailability: true,
       parsedAvailableFrom: true,
-      parsedValidityDate: true,
       parsedCraneRef: true,
       parsedRemarks: true,
       parsedAcceptsTerms: true,
@@ -472,9 +470,6 @@ export async function tryConvertReply(
   }
   if (reply.parsedAvailability !== true) {
     return { converted: false, reason: "Confirm the crane is available before converting" };
-  }
-  if (reply.parsedValidityDate === null) {
-    return { converted: false, reason: "Validity date is required" };
   }
   if (reply.parsedAcceptsTerms !== true) {
     return { converted: false, reason: "Commercial terms must be accepted before converting" };
@@ -505,7 +500,6 @@ export async function tryConvertReply(
           reply.parsedDemobilisation === null ? 0 : Number(reply.parsedDemobilisation),
         availabilityConfirmed: reply.parsedAvailability,
         availableFrom: reply.parsedAvailableFrom,
-        validityDate: reply.parsedValidityDate,
         acceptsCommercialTerms: reply.parsedAcceptsTerms,
         remarks: reply.parsedRemarks,
         source: channel === MessageChannel.WHATSAPP ? QuoteSource.WHATSAPP : QuoteSource.EMAIL,
@@ -525,6 +519,20 @@ export async function tryConvertReply(
         parseNote: null,
       },
     });
+    await recordAudit({
+      entity: "inbound_reply",
+      entityId: reply.id,
+      action: "converted",
+      newValue: {
+        rfqId: reply.rfqId,
+        vendorId: reply.vendorId,
+        craneId: reply.craneId,
+        quotationId: quotation.quotationId,
+        channel,
+        automatic: !actor,
+      },
+      actor,
+    });
 
     return { converted: true, quotationId: quotation.quotationId };
   } catch (error) {
@@ -532,6 +540,13 @@ export async function tryConvertReply(
     await prisma.inboundReply.update({
       where: { id: reply.id },
       data: { parseNote: `Needs review: ${reason}` },
+    });
+    await recordAudit({
+      entity: "inbound_reply",
+      entityId: reply.id,
+      action: "conversion_failed",
+      newValue: { rfqId: reply.rfqId, vendorId: reply.vendorId, reason },
+      actor,
     });
     return { converted: false, reason };
   }
@@ -555,6 +570,29 @@ export async function editAndConvertReply(
       reviewedAt: new Date(),
     },
   });
+
+  // Record exactly which reply fields the reviewer changed, before and after.
+  const plain = (value: unknown) =>
+    value !== null && typeof value === "object" && !(value instanceof Date) && "toFixed" in (value as object)
+      ? String(value)
+      : value;
+  const changed = Object.keys(data).filter(
+    (key) => JSON.stringify(plain((reply as Record<string, unknown>)[key])) !== JSON.stringify(plain((updated as Record<string, unknown>)[key])),
+  );
+  if (changed.length > 0) {
+    await recordAudit({
+      entity: "inbound_reply",
+      entityId: replyId,
+      action: "edited",
+      oldValue: Object.fromEntries(changed.map((key) => [key, plain((reply as Record<string, unknown>)[key])])),
+      newValue: {
+        rfqId: updated.rfqId,
+        vendorId: updated.vendorId,
+        ...Object.fromEntries(changed.map((key) => [key, plain((updated as Record<string, unknown>)[key])])),
+      },
+      actor,
+    });
+  }
 
   if (updated.rfqId && updated.rfqId !== reply.rfqId) {
     await prisma.emailLog.updateMany({

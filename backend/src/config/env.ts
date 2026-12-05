@@ -158,6 +158,18 @@ export const env = Object.freeze({
     templateLanguage: str("WHATSAPP_TEMPLATE_LANGUAGE", "en"),
   }),
 
+  // Outbound-only Meta WhatsApp Cloud API client (lib/metaWhatsApp.ts). The
+  // META_* names are its own; the P6 WHATSAPP_* token and phone number id are
+  // used as a fallback so one set of credentials serves both.
+  metaWhatsApp: Object.freeze({
+    token: process.env["META_WHATSAPP_TOKEN"] || process.env["WHATSAPP_ACCESS_TOKEN"] || null,
+    phoneNumberId:
+      process.env["META_PHONE_NUMBER_ID"] || process.env["WHATSAPP_PHONE_NUMBER_ID"] || null,
+    apiVersion: str("META_API_VERSION", "v21.0"),
+    defaultCountryCode: str("META_DEFAULT_COUNTRY_CODE", "91"),
+    sendRatePerSecond: num("META_SEND_RATE_PER_SECOND", 20),
+  }),
+
   // P6: inbound email replies are polled from the shared mailbox. Polling is
   // off unless a host and credentials are present, so tests and local builds
   // never try to reach a real mailbox.
@@ -238,7 +250,6 @@ export const env = Object.freeze({
     // P5 alert SLAs (open item 11) and the report retention window. These are
     // seeded once; the database copy is authoritative afterwards.
     ALERT_RFQ_SLA_HOURS: num("ALERT_RFQ_SLA_HOURS", 48),
-    ALERT_QUOTATION_EXPIRY_DAYS: num("ALERT_QUOTATION_EXPIRY_DAYS", 3),
     ALERT_BOOKING_LEAD_DAYS: num("ALERT_BOOKING_LEAD_DAYS", 7),
     ALERT_EMAILS_ENABLED: bool("ALERT_EMAILS_ENABLED", true),
     REPORT_RETENTION_MONTHS: num("REPORT_RETENTION_MONTHS", 84),

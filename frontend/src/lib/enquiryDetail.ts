@@ -197,7 +197,7 @@ export function lineKeyFacts(
 
   return [
     {
-      label: "Start",
+      label: "Start date",
       value: start,
       ...(note && tone ? { note, tone } : {}),
     },

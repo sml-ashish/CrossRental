@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
-import { PageHeader } from "@/components/ui/page-header";
 import {
   ConfirmDialog,
   SettingsRegistryContext,
@@ -14,6 +13,8 @@ import { EmailTemplatesSection } from "@/components/settings/email-templates-sec
 import { RetentionSection } from "@/components/settings/retention-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { cn } from "@/lib/cn";
+import { useTheme } from "@/lib/theme";
+import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { loadSettings } from "@/lib/settings";
 
 /**
@@ -55,6 +56,7 @@ export function SettingsPage() {
   const [dirty, setDirty] = useState<Record<SettingSectionId, boolean>>(NO_DIRTY);
   const [handlers, setHandlers] = useState<Partial<Record<SettingSectionId, SectionHandlers>>>({});
   const [active, setActive] = useState<SettingSectionId>("quotations");
+  const { theme } = useTheme();
 
   const registry = useMemo(
     () => ({
@@ -150,25 +152,26 @@ export function SettingsPage() {
 
   return (
     <SettingsRegistryContext.Provider value={registry}>
-      <div className={cn("max-w-[1100px]", anyDirty ? "pb-24" : "pb-2")}>
-        <PageHeader
-          title="Settings"
-          titleClassName="text-[28px] leading-9 font-semibold tracking-tight"
-          description="Quotation rules, alert thresholds, email wording and retention. Each section saves on its own, and the API refuses changes from anyone who is not an admin."
-          meta={
-            <span className="text-xs text-slate-500">
-              Changes apply across the portal as soon as they are saved.
-            </span>
-          }
-        />
+      <div className={enquiryPageClass(theme, cn("font-[450]", anyDirty ? "pb-24" : "pb-2"))}>
+        {/* header: same type and spacing as the enquiry list */}
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <div className="min-w-0">
+            <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
+              Settings
+            </h1>
+            <p className="mt-1.5 text-[15px] text-slate-500 2xl:text-[16px]">
+              Quotation rules, alerts, email wording and retention. Each section saves on its own.
+            </p>
+          </div>
+        </div>
 
-        <div className="mt-8 grid gap-8 min-[900px]:grid-cols-[220px_minmax(0,1fr)] min-[900px]:gap-10">
+        <div className="grid gap-6 min-[900px]:grid-cols-[220px_minmax(0,1fr)] 2xl:grid-cols-[240px_minmax(0,1fr)]">
           {/* ---------------------------------------------------------- section nav */}
           <nav
             aria-label="Settings sections"
             className={cn(
               "-mx-1 flex gap-1 overflow-x-auto px-1 pb-1",
-              "min-[900px]:sticky min-[900px]:top-[72px] min-[900px]:mx-0 min-[900px]:block min-[900px]:space-y-0.5 min-[900px]:self-start min-[900px]:overflow-visible min-[900px]:px-0 min-[900px]:pb-0",
+              "min-[900px]:sticky min-[900px]:top-[calc(var(--app-header-h)+16px)] min-[900px]:mx-0 min-[900px]:block min-[900px]:space-y-0.5 min-[900px]:self-start min-[900px]:overflow-visible min-[900px]:rounded-2xl min-[900px]:border min-[900px]:border-ink-800 min-[900px]:bg-ink-900 min-[900px]:p-2",
             )}
           >
             {SECTIONS.map((section) => {
@@ -180,10 +183,10 @@ export function SettingsPage() {
                   href={`#${section.id}`}
                   aria-current={isActive ? "location" : undefined}
                   className={cn(
-                    "flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[15px] whitespace-nowrap transition-colors",
+                    "flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-[15px] whitespace-nowrap transition-colors 2xl:text-[16px]",
                     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
                     isActive
-                      ? "bg-ink-850 font-medium text-white"
+                      ? "bg-emerald-500/10 font-medium text-white ring-1 ring-emerald-600 ring-inset"
                       : "text-slate-500 hover:bg-ink-850 hover:text-white",
                   )}
                 >
@@ -201,7 +204,7 @@ export function SettingsPage() {
           </nav>
 
           {/* ------------------------------------------------------------- sections */}
-          <div className="min-w-0 space-y-7">
+          <div className="min-w-0 space-y-5">
             <QuotationsSection query={settings} />
             <AlertsSection query={settings} />
             <EmailTemplatesSection />
@@ -214,7 +217,7 @@ export function SettingsPage() {
       {/* ------------------------------------------------------------- unsaved bar */}
       {anyDirty ? (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-800 bg-ink-900/95 backdrop-blur print:hidden">
-          <div className="flex max-w-[1100px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-8 lg:px-10">
             <p className="flex items-center gap-2 text-[15px] text-slate-600">
               <span className="size-1.5 shrink-0 rounded-full bg-accent-500" aria-hidden />
               Unsaved changes in {dirtyCount} {dirtyCount === 1 ? "section" : "sections"}
@@ -229,7 +232,7 @@ export function SettingsPage() {
               </button>
               <button
                 type="button"
-                className="btn-primary px-3.5 py-1.5 text-[15px]"
+                className="btn-primary btn-gradient px-3.5 py-1.5 text-[15px]"
                 onClick={saveAll}
               >
                 Save changes

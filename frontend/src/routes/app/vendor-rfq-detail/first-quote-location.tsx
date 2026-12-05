@@ -29,7 +29,7 @@ export function FirstQuoteLocationCheck({
   if (!isFirstQuote) return null;
   if (crane.isError) {
     return (
-      <p className="text-[13px] text-red-600">
+      <p className="text-[14px] 2xl:text-[15px] text-red-600">
         Could not load this crane’s location. {(crane.error as Error).message}
       </p>
     );

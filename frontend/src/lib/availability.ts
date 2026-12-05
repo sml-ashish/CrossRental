@@ -1,4 +1,5 @@
 import type { CalendarCrane, CalendarDay, CalendarDayState } from "@/lib/calendar";
+import { CRANE_STATUS_LABELS } from "@/lib/craneStatus";
 
 /**
  * Pure answers to the only question this screen asks: "which cranes are free
@@ -36,7 +37,7 @@ export interface RangeAvailability {
   totalDays: number;
   /** The one plain sentence shown at the right of the row. */
   sentence: string;
-  /** "Booked 5 to 9 Dec" — what is in the way, for a partly free crane. */
+  /** "Reserved 5 to 9 Dec" — what is in the way, for a partly free crane. */
   blocker: string | null;
 }
 
@@ -142,59 +143,38 @@ export function formatSpan(start: string, end: string): string {
 // Day states and segments
 // ---------------------------------------------------------------------------
 
+/**
+ * How a day counts toward "free". MOB and DEMOB are movement states that do
+ * not hold the crane, so they count as free alongside Available.
+ */
 export function stripKind(state: CalendarDayState): StripKind {
   switch (state) {
-    case "HIRED":
     case "RESERVED":
       return "booked";
-    case "BLOCKED":
-    case "UNAVAILABLE":
+    case "UNDER_MAINTENANCE":
       return "unavailable";
     default:
       return "free";
   }
 }
 
-/** "On hire", "Reserved", … — the real wording for a booking line. */
+function isFreeDay(day: CalendarDay): boolean {
+  return stripKind(day.state) === "free";
+}
+
+/** "Available", "Reserved", "MOB", … — the crane status label. */
 export function stateWord(state: CalendarDayState): string {
-  switch (state) {
-    case "HIRED":
-      return "On hire";
-    case "RESERVED":
-      return "Reserved";
-    case "BLOCKED":
-      return "Blocked";
-    case "UNAVAILABLE":
-      return "Under maintenance";
-    default:
-      return "Free";
-  }
+  return CRANE_STATUS_LABELS[state] ?? state;
 }
 
-/** The word used mid-sentence: "then booked", "then in maintenance". */
+/** The word used mid-sentence: "then reserved", "then under maintenance". */
 function busyWord(state: CalendarDayState): string {
-  switch (state) {
-    case "HIRED":
-    case "RESERVED":
-      return "booked";
-    case "BLOCKED":
-      return "blocked";
-    default:
-      return "in maintenance";
-  }
+  return state === "RESERVED" ? "reserved" : "under maintenance";
 }
 
-/** The word that starts a sentence: "Booked until…", "In maintenance until…". */
+/** The word that starts a sentence: "Reserved until…", "Under maintenance until…". */
 function busyLead(state: CalendarDayState): string {
-  switch (state) {
-    case "HIRED":
-    case "RESERVED":
-      return "Booked";
-    case "BLOCKED":
-      return "Blocked";
-    default:
-      return "In maintenance";
-  }
+  return state === "RESERVED" ? "Reserved" : "Under maintenance";
 }
 
 /** Collapse consecutive days of the same state and reservation into one run. */
@@ -229,12 +209,12 @@ export function segmentsWithin(crane: CalendarCrane, from: string, to: string): 
   return collapseDays(crane.days.filter((day) => day.date >= from && day.date <= to));
 }
 
-/** Only the runs that keep a crane off the market — the expanded booking list. */
+/** Every run that is not plain Available — the expanded "In this period" list. */
 export function bookingsWithin(crane: CalendarCrane, from: string, to: string): DaySegment[] {
-  return segmentsWithin(crane, from, to).filter((segment) => segment.kind !== "free");
+  return segmentsWithin(crane, from, to).filter((segment) => segment.state !== "AVAILABLE");
 }
 
-/** "On hire, 12 Nov to 3 Jan" / "Blocked, 5 Dec". */
+/** "Reserved, 12 Nov to 3 Jan" / "MOB, 5 Dec". */
 export function bookingLine(segment: DaySegment): string {
   return `${stateWord(segment.state)}, ${formatSpan(segment.start, segment.end)}`;
 }
@@ -248,15 +228,15 @@ function availabilityText(crane: CalendarCrane, from: string, to: string): Omit<
   const totalDays = Math.max(1, diffDays(from, to) + 1);
 
   if (days.length === 0) {
-    return { kind: "none", sentence: "Not free in this period", blocker: null };
+    return { kind: "none", sentence: "Not available in this period", blocker: null };
   }
 
-  const freeDays = days.filter((day) => day.state === "FREE").length;
+  const freeDays = days.filter(isFreeDay).length;
   if (freeDays === totalDays) {
-    return { kind: "whole", sentence: "Free the whole time", blocker: null };
+    return { kind: "whole", sentence: "Available the whole time", blocker: null };
   }
 
-  const firstBusyIndex = days.findIndex((day) => day.state !== "FREE");
+  const firstBusyIndex = days.findIndex((day) => !isFreeDay(day));
 
   if (freeDays === 0) {
     // The run may continue beyond the visible window. Looking at the crane's
@@ -265,16 +245,13 @@ function availabilityText(crane: CalendarCrane, from: string, to: string): Omit<
     const startIndex = all.findIndex((day) => day.date === from);
     const first = all[startIndex] ?? days[0]!;
     let endIndex = startIndex >= 0 ? startIndex : 0;
-    while (endIndex + 1 < all.length && all[endIndex + 1]!.state !== "FREE") endIndex += 1;
+    while (endIndex + 1 < all.length && !isFreeDay(all[endIndex + 1]!)) endIndex += 1;
     const runEnd = all[endIndex]?.date ?? first.date;
     const next = all[endIndex + 1]?.date ?? null;
 
-    const sentence =
-      first.state === "UNAVAILABLE"
-        ? `In maintenance until ${formatDay(runEnd)}`
-        : next
-          ? `${busyLead(first.state)} until ${formatDay(runEnd)}, free from ${formatDay(next)}`
-          : `${busyLead(first.state)} for the rest of this period`;
+    const sentence = next
+      ? `${busyLead(first.state)} until ${formatDay(runEnd)}, available from ${formatDay(next)}`
+      : `${busyLead(first.state)} for the rest of this period`;
 
     const firstSegment = collapseDays(days).find((segment) => segment.kind !== "free")!;
     return {
@@ -288,11 +265,11 @@ function availabilityText(crane: CalendarCrane, from: string, to: string): Omit<
   const firstBusy = days[firstBusyIndex]!;
 
   if (firstBusyIndex === 0) {
-    // Starts busy, becomes free: "Booked until 3 Jan, free from 4 Jan".
-    const firstFreeIndex = days.findIndex((day) => day.state === "FREE");
+    // Starts busy, becomes free: "Reserved until 3 Jan, available from 4 Jan".
+    const firstFreeIndex = days.findIndex(isFreeDay);
     const lastBusy = days[firstFreeIndex - 1]!;
     const nextFree = days[firstFreeIndex]!;
-    const sentence = `${busyLead(firstBusy.state)} until ${formatDay(lastBusy.date)}, free from ${formatDay(nextFree.date)}`;
+    const sentence = `${busyLead(firstBusy.state)} until ${formatDay(lastBusy.date)}, available from ${formatDay(nextFree.date)}`;
     return {
       kind: "part",
       sentence,
@@ -300,12 +277,12 @@ function availabilityText(crane: CalendarCrane, from: string, to: string): Omit<
     };
   }
 
-  // Starts free, then busy: "Free until 9 Dec, then booked".
+  // Starts free, then busy: "Available until 9 Dec, then reserved".
   const lastFree = days[firstBusyIndex - 1]!;
   const firstBusySegment = segments.find((segment) => segment.kind !== "free")!;
   return {
     kind: "part",
-    sentence: `Free until ${formatDay(lastFree.date)}, then ${busyWord(firstBusy.state)}`,
+    sentence: `Available until ${formatDay(lastFree.date)}, then ${busyWord(firstBusy.state)}`,
     blocker: `${stateWord(firstBusy.state)} ${formatSpan(firstBusySegment.start, firstBusySegment.end)}`,
   };
 }
@@ -316,7 +293,7 @@ export function classifyRange(crane: CalendarCrane, from: string, to: string): R
   return {
     ...base,
     segments: collapseDays(days),
-    freeDays: days.filter((day) => day.state === "FREE").length,
+    freeDays: days.filter(isFreeDay).length,
     totalDays: Math.max(1, diffDays(from, to) + 1),
   };
 }

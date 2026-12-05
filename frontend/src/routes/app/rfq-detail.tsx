@@ -16,10 +16,10 @@ import { EditRfqFieldsDialog } from "@/components/edit-rfq-fields-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
-import { Menu } from "@/components/ui/menu";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { Tabs } from "@/components/ui/tabs";
+import { CraneFiller } from "@/components/ui/crane-filler";
 import { Field, TextArea } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
 import { RFQ_STATUS_LABELS } from "@/lib/rfqs";
@@ -112,12 +112,12 @@ function WorkspaceSection({
     <section id={id} className="scroll-mt-40 border-t border-ink-800 px-4 py-5 first:border-t-0 sm:px-6">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-baseline gap-2.5">
-          <span className="font-mono text-[13px] text-slate-500">{index}</span>
-          <h2 className="text-[15px] font-semibold text-white">{title}</h2>
+          <span className="font-mono text-[14px] 2xl:text-[15px] text-slate-500">{index}</span>
+          <h2 className="text-[16px] 2xl:text-[17px] font-semibold text-white">{title}</h2>
         </div>
         {description || actions ? (
           <div className="flex flex-wrap items-center gap-3">
-            {description ? <p className="text-[13px] text-slate-500">{description}</p> : null}
+            {description ? <p className="text-[14px] 2xl:text-[15px] text-slate-500">{description}</p> : null}
             {actions}
           </div>
         ) : null}
@@ -181,7 +181,7 @@ function Metric({
       {note ? (
         <span
           className={cn(
-            "text-[13px]",
+            "text-[14px] 2xl:text-[15px]",
             tone === "amber"
               ? "font-medium text-amber-600"
               : tone === "red"
@@ -223,6 +223,8 @@ function InternalRfqDetailPage() {
   const [mode] = useState<CandidateMode>(readStoredMode);
   const { theme } = useTheme();
   const [addingVendors, setAddingVendors] = useState(false);
+  /** Overview shows one block at a time: the requirement or the commercial terms. */
+  const [overviewTab, setOverviewTab] = useState<"requirement" | "terms">("requirement");
   const [actionForm, setActionForm] = useState<"cancel" | null>(null);
   const [outcome, setOutcome] = useState<SendOutcome | null>(null);
 
@@ -335,10 +337,10 @@ function InternalRfqDetailPage() {
   }
 
   return (
-    <div className={enquiryPageClass(theme)}>
+    <div className={enquiryPageClass(theme, "enq-detail font-[450]")}>
       {/* ---------------------------------------------------- slim header */}
       <header className="pb-4">
-        <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-3">
+        <div className="flex w-full items-center justify-between gap-3">
           <PageBackButton to="/app/enquiries" className="text-slate-400 hover:text-white" />
           {rfq ? (
             <RfqHeaderActions
@@ -346,23 +348,22 @@ function InternalRfqDetailPage() {
               isCancelled={isCancelled}
               onEditDraft={openEditFields}
               onCancel={() => setActionForm(actionForm === "cancel" ? null : "cancel")}
-              onAudit={() => setTab("audit")}
             />
           ) : null}
         </div>
 
         {rfq ? (
-          <div className="mx-auto mt-3 flex w-full max-w-[1400px] flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="mt-3 flex w-full flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-0">
-              <p className="font-mono text-[13px] tracking-[0.12em] text-slate-500 uppercase">
+              <p className="font-mono text-[14px] 2xl:text-[15px] tracking-[0.12em] text-slate-500 uppercase">
                 Request for quotation
               </p>
-              <h1 className="enq-serif enq-value-mono mt-1 text-[30px] leading-tight font-semibold text-white">
+              <h1 className="enq-serif enq-value-mono mt-1 text-[32px] 2xl:text-[34px] leading-tight font-semibold text-white">
                 {rfq.rfqNumber}
               </h1>
-              <p className="mt-1.5 text-[15px] text-slate-500">
+              <p className="mt-1.5 text-[16px] 2xl:text-[17px] text-slate-500">
                 {craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} · {rfq.capacityT} t
-                {" · "} qty {rfq.quantity} · {cityOf(rfq)}
+                {" · "}{cityOf(rfq)}
                 {rfq.siteState ? `, ${titleCase(rfq.siteState.name)}` : ""}
               </p>
             </div>
@@ -370,7 +371,7 @@ function InternalRfqDetailPage() {
               <StatusPill tone={RFQ_PILL_TONES[rfq.status]}>
                 {RFQ_STATUS_LABELS[rfq.status]}
               </StatusPill>
-              <span className="font-mono text-[13px] text-slate-500">
+              <span className="font-mono text-[14px] 2xl:text-[15px] text-slate-500">
                 Created {dayMonth(rfq.createdAt)} ·{" "}
                 {rfq.createdBy?.fullName ?? rfq.createdBy?.email ?? "—"}
               </span>
@@ -387,10 +388,10 @@ function InternalRfqDetailPage() {
         }}
         title={
           <span className="block">
-            <span className="block font-mono text-[13px] font-medium tracking-[0.12em] text-slate-500 uppercase">
+            <span className="block font-mono text-[14px] 2xl:text-[15px] font-medium tracking-[0.12em] text-slate-500 uppercase">
               RFQ action
             </span>
-            <span className="enq-serif mt-1 block text-[22px] leading-tight font-semibold text-white">
+            <span className="enq-serif mt-1 block text-[24px] 2xl:text-[26px] leading-tight font-semibold text-white">
               Cancel this RFQ
             </span>
           </span>
@@ -418,9 +419,9 @@ function InternalRfqDetailPage() {
         />
       ) : null}
 
-      <div className="mx-auto w-full max-w-[1400px] space-y-4">
+      <div className="w-full space-y-4">
         {detail.isLoading ? (
-          <div className="enq-card flex items-center gap-2 px-5 py-10 text-[14px] text-slate-500">
+          <div className="enq-card flex items-center gap-2 px-5 py-10 text-[15px] 2xl:text-[16px] text-slate-500">
             <Spinner /> Loading the RFQ
           </div>
         ) : detail.error ? (
@@ -467,6 +468,41 @@ function InternalRfqDetailPage() {
                   />
                 </div>
 
+                <div role="tablist" aria-label="RFQ overview" className="flex gap-1 border-b border-ink-800 px-3 sm:px-4">
+                  {(
+                    [
+                      ["requirement", "Requirement", null],
+                      ["terms", "Commercial terms", commercialTermRows(rfq).length],
+                    ] as const
+                  ).map(([key, label, count]) => {
+                    const selected = overviewTab === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => setOverviewTab(key)}
+                        className={cn(
+                          "relative flex items-center gap-2 px-3 py-3.5 text-[16px] font-semibold transition-colors 2xl:text-[17px]",
+                          selected ? "text-white" : "text-slate-500 hover:text-white",
+                        )}
+                      >
+                        {label}
+                        {count !== null ? (
+                          <span className="rounded-full bg-ink-850 px-2 py-0.5 text-[13px] font-medium text-slate-500 tabular-nums 2xl:text-[14px]">
+                            {count}
+                          </span>
+                        ) : null}
+                        {selected ? (
+                          <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent-500" aria-hidden />
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {overviewTab === "requirement" ? (
                 <WorkspaceSection
                   index="01"
                   title="Requirement"
@@ -483,7 +519,7 @@ function InternalRfqDetailPage() {
                     />
                     <Fact label="Job site" value={siteLabel(rfq)} />
                     <Fact
-                      label="Start"
+                      label="Start date"
                       value={
                         rfq.startDateTbc
                           ? "To be confirmed"
@@ -497,9 +533,10 @@ function InternalRfqDetailPage() {
                     {requirementExtras(rfq).map(([label, value]) => (
                       <Fact key={label} label={label} value={value} />
                     ))}
+                    <CraneFiller cells={5 + requirementExtras(rfq).length} />
                   </FactGrid>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink-800 pt-3 text-[14px] text-slate-500">
+                  <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink-800 pt-3 text-[15px] 2xl:text-[16px] text-slate-500">
                     <span>Enquiry</span>
                     <Link
                       to="/app/enquiries"
@@ -521,8 +558,9 @@ function InternalRfqDetailPage() {
                     <span>{rfq.sentAt ? `Sent ${formatDateTime(rfq.sentAt)}` : "Not sent yet"}</span>
                   </div>
                 </WorkspaceSection>
-
-                <CommercialTerms rfq={rfq} />
+                ) : (
+                  <CommercialTerms rfq={rfq} />
+                )}
               </div>
 
               <div
@@ -535,7 +573,7 @@ function InternalRfqDetailPage() {
                   id="rfq-vendors-summary"
                   className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-800 px-4 py-3 sm:px-6"
                 >
-                  <p className="text-[13px] text-slate-500 tabular-nums">
+                  <p className="text-[14px] 2xl:text-[15px] text-slate-500 tabular-nums">
                     {rfq.recipients.length === 0
                       ? "No vendors invited yet."
                       : `${rfq.recipients.length} vendor${rfq.recipients.length === 1 ? "" : "s"} invited.`}
@@ -544,7 +582,7 @@ function InternalRfqDetailPage() {
                     addingVendors ? (
                       <button
                         type="button"
-                        className="btn-secondary !py-1.5 !text-[14px]"
+                        className="btn-secondary !py-1.5 !text-[15px] 2xl:!text-[16px]"
                         onClick={() => setAddingVendors(false)}
                       >
                         Stop adding
@@ -552,7 +590,7 @@ function InternalRfqDetailPage() {
                     ) : (
                       <button
                         type="button"
-                        className="btn-secondary !py-1.5 !text-[14px]"
+                        className="btn-secondary !py-1.5 !text-[15px] 2xl:!text-[16px]"
                         onClick={() => {
                           setAddingVendors(true);
                           setOutcome(null);
@@ -586,7 +624,7 @@ function InternalRfqDetailPage() {
                 ) : null}
 
                 {outcome ? (
-                  <div className="border-b border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 text-[14px] text-emerald-700 sm:px-6">
+                  <div className="border-b border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 text-[15px] 2xl:text-[16px] text-emerald-700 sm:px-6">
                     <p className="font-medium">
                       Sent to {outcome.sent} vendor{outcome.sent === 1 ? "" : "s"}
                     </p>
@@ -678,8 +716,8 @@ function requirementExtras(rfq: RfqView): Array<[string, string]> {
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
 }
 
-/** Commercial terms: only what was filled in, collapsed until wanted. */
-function CommercialTerms({ rfq }: { rfq: RfqView }) {
+/** The commercial terms that were filled in, label and value. */
+function commercialTermRows(rfq: RfqView): Array<[string, string]> {
   const rows: Array<[string, string | null]> = [
     ["Payment terms", rfq.paymentTerms],
     ["OT charges", rfq.otCharges],
@@ -702,29 +740,26 @@ function CommercialTerms({ rfq }: { rfq: RfqView }) {
   for (const term of extraTermRows(rfq.commercialTermsExtra)) {
     rows.push([term.label, term.value]);
   }
-  const filled = rows.filter((row): row is [string, string] => Boolean(row[1]));
+  return rows.filter((row): row is [string, string] => Boolean(row[1]));
+}
+
+/** Commercial terms: only what was filled in, shown on its own overview tab. */
+function CommercialTerms({ rfq }: { rfq: RfqView }) {
+  const filled = commercialTermRows(rfq);
   const hasContact = Boolean(rfq.smlContactName || rfq.smlContactMobile || rfq.smlContactEmail);
 
   return (
-    <details className="border-t border-ink-800" open={filled.length > 0 && filled.length <= 4}>
-      <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-5 sm:px-6 [&::-webkit-details-marker]:hidden">
-        <span className="flex items-baseline gap-2.5">
-          <span className="font-mono text-[13px] text-slate-500">02</span>
-          <span className="text-[15px] font-semibold text-white">Commercial terms</span>
-        </span>
-        <span className="text-[13px] text-slate-500">
-          {filled.length === 0 ? "None specified" : `${filled.length} specified`}
-        </span>
-      </summary>
-      <div className="space-y-4 border-t border-ink-800 px-4 py-5 sm:px-6">
+    <section className="px-4 py-5 sm:px-6">
+      <div className="space-y-4">
         {filled.length > 0 ? (
           <FactGrid>
             {filled.map(([label, value]) => (
               <Fact key={label} label={label} value={value} />
             ))}
+            <CraneFiller cells={filled.length} />
           </FactGrid>
         ) : (
-          <p className="text-[14px] text-slate-500">No commercial terms were added to this RFQ.</p>
+          <p className="text-[15px] 2xl:text-[16px] text-slate-500">No commercial terms were added to this RFQ.</p>
         )}
         {hasContact ? (
           <div className="border-t border-ink-800 pt-3">
@@ -739,7 +774,7 @@ function CommercialTerms({ rfq }: { rfq: RfqView }) {
         {rfq.attachments.length > 0 ? (
           <div className="border-t border-ink-800 pt-3">
             <p className="enq-label">Attachments</p>
-            <ul className="mt-1 space-y-0.5 text-[14px] text-slate-700">
+            <ul className="mt-1 space-y-0.5 text-[15px] 2xl:text-[16px] text-slate-700">
               {rfq.attachments.map((file) => (
                 <li key={file.id}>{file.fileName}</li>
               ))}
@@ -747,7 +782,7 @@ function CommercialTerms({ rfq }: { rfq: RfqView }) {
           </div>
         ) : null}
       </div>
-    </details>
+    </section>
   );
 }
 
@@ -769,6 +804,91 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+/** "rentalRate" → "Rental rate"; "OTHER_VENDOR_AWARDED" → "Other vendor awarded". */
+function humanise(key: string): string {
+  if (!key) return "";
+  const words = key.includes("_") ? key.toLowerCase().replaceAll("_", " ") : key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Which email this was, in words: "rfq_invite" → "RFQ invitation". */
+function templateLabel(template: string | null): string | null {
+  if (!template) return null;
+  const known: Record<string, string> = {
+    rfq_invitation: "RFQ invitation",
+    quotation_receipt: "Quotation receipt to the vendor",
+    quotation_received: "New quotation alert to SML",
+    thread_counter_to_vendor: "Counter-offer to the vendor",
+    thread_rejected: "Offer rejected notice",
+    thread_awarded: "Award notice",
+    thread_closed: "Quote closed notice",
+  };
+  return known[template] ?? humanise(template);
+}
+
+/** The fields an edit touched, by label. */
+function changedFields(event: RfqAuditEvent): string | undefined {
+  const keys = new Set([...Object.keys(event.oldValue ?? {}), ...Object.keys(event.newValue ?? {})]);
+  const labels = [...keys]
+    .filter((key) => !["rfqId", "vendorId", "quotationId", "craneId"].includes(key))
+    .map((key) => AUDIT_FIELD_LABELS[key] ?? humanise(key));
+  return labels.length > 0 ? labels.join(", ") : undefined;
+}
+
+/** A recorded value as text: dates read as dates, objects and lists flattened. */
+function auditValue(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "number") return value.toLocaleString("en-IN");
+  if (typeof value === "string") {
+    if (/^\d{4}-\d{2}-\d{2}T/.test(value)) return formatDateTime(value);
+    return /^[A-Z][A-Z_]+$/.test(value) ? humanise(value) : value;
+  }
+  if (Array.isArray(value)) return value.map(auditValue).join(", ") || "—";
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([key, inner]) => `${humanise(key)}: ${auditValue(inner)}`)
+      .join(" · ");
+  }
+  return String(value);
+}
+
+/** Every recorded field of an event, before and after, for the details panel. */
+function auditRows(event: RfqAuditEvent): Array<{ label: string; before: string | null; after: string }> {
+  const before = event.oldValue ?? {};
+  const after = event.newValue ?? {};
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+    (key) => !["rfqId", "quotationId", "craneId", "vendorId", "vendorIds"].includes(key),
+  );
+  return keys.map((key) => ({
+    label: AUDIT_FIELD_LABELS[key] ?? humanise(key),
+    before: key in before ? auditValue((before as Record<string, unknown>)[key]) : null,
+    after: key in after ? auditValue((after as Record<string, unknown>)[key]) : "—",
+  }));
+}
+
+const AUDIT_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "rfq", label: "RFQ" },
+  { key: "quotes", label: "Quotes & offers" },
+  { key: "messages", label: "Messages & replies" },
+  { key: "bookings", label: "Bookings" },
+] as const;
+type AuditFilter = (typeof AUDIT_FILTERS)[number]["key"];
+
+function auditGroup(event: RfqAuditEvent): Exclude<AuditFilter, "all"> {
+  if (event.entity === "message" || event.entity === "inbound_reply") return "messages";
+  if (event.entity === "reservation") return "bookings";
+  if (event.entity === "quotation" || event.entity === "quote_thread") return "quotes";
+  return "rfq";
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  admin_user: "Admin",
+  sales_user: "Sales",
+  vendor_user: "Vendor",
+};
+
 /** One human sentence per event, plus an optional line of detail beneath it. */
 function describeAudit(
   event: RfqAuditEvent,
@@ -778,6 +898,108 @@ function describeAudit(
   const vendor = (event.vendorId ? names[event.vendorId] : null) ??
     (typeof value.vendorId === "string" ? names[value.vendorId] : null) ??
     "A vendor";
+
+  const vendorOrNull =
+    (event.vendorId ? names[event.vendorId] : null) ??
+    (typeof value.vendorId === "string" ? names[value.vendorId] : null) ??
+    null;
+
+  if (event.entity === "message") {
+    const channel = value.channel === "WHATSAPP" ? "WhatsApp" : "Email";
+    const to = vendorOrNull ?? asString(value.to) ?? "a recipient";
+    const what = templateLabel(asString(value.template));
+    const subject = asString(value.subject);
+    switch (event.action) {
+      case "failed":
+        return {
+          title: `${channel} to ${to} failed to send`,
+          detail: [what, asString(value.error)].filter(Boolean).join(" · ") || undefined,
+          tone: "bad",
+        };
+      case "queued":
+        return { title: `${channel} to ${to} queued`, detail: what ?? subject ?? undefined, tone: "neutral" };
+      default:
+        return {
+          title: `${channel} sent to ${to}`,
+          detail: [what, subject].filter(Boolean).join(" · ") || undefined,
+          tone: "neutral",
+        };
+    }
+  }
+
+  if (event.entity === "inbound_reply") {
+    const from = vendorOrNull ?? asString(value.from) ?? "A vendor";
+    switch (event.action) {
+      case "received":
+        return {
+          title: `${from} replied by ${value.channel === "WHATSAPP" ? "WhatsApp" : "email"}`,
+          detail: asString(value.subject) ?? asString(value.excerpt) ?? undefined,
+          tone: "neutral",
+        };
+      case "converted":
+        return {
+          title: `Reply from ${from} was turned into a quotation`,
+          detail: value.automatic ? "Converted automatically" : "Converted after review",
+          tone: "good",
+        };
+      case "conversion_failed":
+        return {
+          title: `Reply from ${from} could not be turned into a quotation`,
+          detail: asString(value.reason) ?? undefined,
+          tone: "warn",
+        };
+      case "edited":
+        return { title: `Reply from ${from} was corrected`, detail: changedFields(event), tone: "neutral" };
+      case "dismissed":
+        return { title: `Reply from ${from} was dismissed`, detail: asString(value.note) ?? undefined, tone: "bad" };
+      default:
+        return { title: `Reply from ${from}: ${humanise(event.action)}`, tone: "neutral" };
+    }
+  }
+
+  if (event.entity === "reservation") {
+    const crane = asString(value.crane);
+    const span =
+      asString(value.startDate) && asString(value.endDate)
+        ? `${formatCalendarDate(String(value.startDate))} – ${formatCalendarDate(String(value.endDate))}`
+        : null;
+    switch (event.action) {
+      case "booked":
+        return {
+          title: `Crane ${crane ?? ""} booked${vendorOrNull ? ` with ${vendorOrNull}` : ""}`.replace("  ", " "),
+          detail: span ?? undefined,
+          tone: "good",
+        };
+      case "block":
+        return { title: `Crane ${crane ?? ""} blocked`.trim(), detail: span ?? undefined, tone: "neutral" };
+      case "release":
+        return {
+          title: `Crane ${crane ?? ""} booking released`.replace("  ", " "),
+          detail: asString(value.reason) ?? asString(value.releaseReason) ?? span ?? undefined,
+          tone: "warn",
+        };
+      case "completed":
+        return { title: `Crane ${crane ?? ""} hire completed`.replace("  ", " "), detail: span ?? undefined, tone: "good" };
+      default:
+        return { title: `Booking ${humanise(event.action)}`, detail: span ?? undefined, tone: "neutral" };
+    }
+  }
+
+  if (event.entity === "quote_thread" && (event.action === "opened" || event.action === "auto_closed")) {
+    const crane = asString(value.crane);
+    return event.action === "opened"
+      ? { title: `Crane quote opened with ${vendor}`, detail: crane ?? undefined, tone: "neutral" }
+      : {
+          title: `Crane quote with ${vendor} closed`,
+          detail: [
+            value.reason === "OTHER_VENDOR_AWARDED" ? "Another vendor was awarded" : "The RFQ was cancelled",
+            crane,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          tone: "neutral",
+        };
+  }
 
   if (event.entity === "quote_thread") {
     const total =
@@ -865,6 +1087,18 @@ function describeAudit(
             : "RFQ closed",
           tone: "good",
         };
+      case "withdraw":
+        return { title: `${vendor} withdrew their quotation`, detail: total ?? undefined, tone: "warn" };
+      case "mark":
+        return {
+          title: `${vendor}'s quotation was marked ${humanise(String(value.status ?? value.mark ?? "")).toLowerCase()}`.trim(),
+          detail: asString(value.reason) ?? undefined,
+          tone: "neutral",
+        };
+      case "viewed":
+        return { title: `${vendor}'s quotation was opened`, tone: "neutral" };
+      case "mark_lost":
+        return { title: `${vendor}'s quotation was marked lost`, detail: asString(value.reason) ?? undefined, tone: "bad" };
       default:
         return { title: `${vendor}: quotation ${event.action.replaceAll("_", " ")}`, tone: "neutral" };
     }
@@ -874,7 +1108,13 @@ function describeAudit(
     case "create":
       return { title: "RFQ created", tone: "neutral" };
     case "update":
-      return { title: "Draft edited", tone: "neutral" };
+      return { title: "RFQ details edited", detail: changedFields(event), tone: "neutral" };
+    case "status_change":
+      return {
+        title: `Status changed: ${humanise(String((event.oldValue ?? {}).status ?? "—"))} → ${humanise(String(value.status ?? "—"))}`,
+        detail: asString(value.reason) ?? undefined,
+        tone: "neutral",
+      };
     case "confirm_site_pin":
     case "site_pin":
       return { title: "Job-site pin confirmed", tone: "neutral" };
@@ -947,7 +1187,9 @@ function AuditTrailSection({ rfqId, active }: { rfqId: string; active: boolean }
     refetchOnMount: "always",
   });
 
-  const events = audit.data?.events ?? [];
+  const [filter, setFilter] = useState<AuditFilter>("all");
+  const allEvents = audit.data?.events ?? [];
+  const events = filter === "all" ? allEvents : allEvents.filter((event) => auditGroup(event) === filter);
   const names = audit.data?.vendorNames ?? {};
   const dots = {
     neutral: "bg-slate-400",
@@ -959,39 +1201,105 @@ function AuditTrailSection({ rfqId, active }: { rfqId: string; active: boolean }
   return (
     <>
       {audit.isLoading ? (
-        <div className="flex items-center gap-2 text-[14px] text-slate-500">
+        <div className="flex items-center gap-2 text-[15px] 2xl:text-[16px] text-slate-500">
           <Spinner /> Loading the audit trail
         </div>
       ) : audit.error ? (
         <Alert title="Could not load the audit trail">{(audit.error as Error).message}</Alert>
-      ) : events.length === 0 ? (
-        <p className="text-[14px] text-slate-500">Nothing has been recorded for this RFQ yet.</p>
+      ) : allEvents.length === 0 ? (
+        <p className="text-[15px] 2xl:text-[16px] text-slate-500">Nothing has been recorded for this RFQ yet.</p>
       ) : (
-        <ol className="relative space-y-0 border-l border-ink-800 pl-6">
-          {events.map((event) => {
-            const info = describeAudit(event, names);
-            return (
-              <li key={event.id} className="relative pb-5 last:pb-0">
-                <span
-                  aria-hidden
-                  className={cn(
-                    "absolute top-1.5 -left-[31px] size-2.5 rounded-full ring-4 ring-ink-850",
-                    dots[info.tone],
-                  )}
-                />
-                <p className="text-[15px] font-medium text-slate-900">{info.title}</p>
-                {info.detail ? (
-                  <p className="mt-0.5 text-[14px] text-slate-600">{info.detail}</p>
-                ) : null}
-                <p className="mt-0.5 text-[13px] text-slate-500">
-                  {formatDateTime(event.at)}
-                  {event.actor ? ` · ${event.actor}` : ""}
-                  {event.onBehalfOfVendor ? " · on behalf of the vendor" : ""}
-                </p>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter the audit trail">
+              {AUDIT_FILTERS.map((option) => {
+                const count =
+                  option.key === "all"
+                    ? allEvents.length
+                    : allEvents.filter((event) => auditGroup(event) === option.key).length;
+                const selected = filter === option.key;
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setFilter(option.key)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[14px] font-medium transition-colors 2xl:text-[15px]",
+                      selected
+                        ? "border-emerald-600 bg-emerald-500/10 text-white"
+                        : "border-ink-800 text-slate-600 hover:border-ink-700 hover:text-white",
+                    )}
+                  >
+                    {option.label}
+                    <span className={cn("tabular-nums", selected ? "text-emerald-600" : "text-slate-500")}>{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[14px] text-slate-500 2xl:text-[15px]">Newest first · every action on this RFQ</p>
+          </div>
+
+          {events.length === 0 ? (
+            <p className="text-[15px] 2xl:text-[16px] text-slate-500">Nothing of this kind has happened yet.</p>
+          ) : (
+            <ol className="relative space-y-0 border-l border-ink-800 pl-6">
+              {events.map((event) => {
+                const info = describeAudit(event, names);
+                const rows = auditRows(event);
+                const who = event.actor
+                  ? `${event.actor}${event.actorRole ? ` (${ROLE_LABELS[event.actorRole] ?? humanise(event.actorRole)})` : ""}`
+                  : event.entity === "message" || event.entity === "inbound_reply" || event.entity === "quote_thread" || event.entity === "reservation"
+                    ? null
+                    : "System";
+                return (
+                  <li key={event.id} className="relative pb-5 last:pb-0">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute top-1.5 -left-[31px] size-2.5 rounded-full ring-4 ring-ink-850",
+                        dots[info.tone],
+                      )}
+                    />
+                    <p className="text-[16px] 2xl:text-[17px] font-medium text-slate-900">{info.title}</p>
+                    {info.detail ? (
+                      <p className="mt-0.5 text-[15px] 2xl:text-[16px] text-slate-600">{info.detail}</p>
+                    ) : null}
+                    <p className="mt-0.5 text-[14px] 2xl:text-[15px] text-slate-500">
+                      {formatDateTime(event.at)}
+                      {who ? ` · ${who}` : ""}
+                      {event.onBehalfOfVendor ? " · on behalf of the vendor" : ""}
+                    </p>
+                    {rows.length > 0 ? (
+                      <details className="group mt-1.5">
+                        <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[14px] font-medium text-slate-500 hover:text-white 2xl:text-[15px] [&::-webkit-details-marker]:hidden">
+                          <span className="transition-transform group-open:rotate-90" aria-hidden>›</span>
+                          Details
+                        </summary>
+                        <dl className="mt-2 grid max-w-3xl grid-cols-[minmax(120px,auto)_1fr] gap-x-4 gap-y-1.5 rounded-lg border border-ink-800 bg-ink-850/50 px-3.5 py-3 text-[14px] 2xl:text-[15px]">
+                          {rows.map((row) => (
+                            <div key={row.label} className="contents">
+                              <dt className="text-slate-500">{row.label}</dt>
+                              <dd className="min-w-0 break-words text-slate-800">
+                                {row.before !== null ? (
+                                  <>
+                                    <span className="text-slate-500 line-through decoration-slate-400">{row.before}</span>
+                                    <span className="mx-1.5 text-slate-400" aria-label="changed to">→</span>
+                                  </>
+                                ) : null}
+                                {row.after}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </details>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
       )}
     </>
   );
@@ -1000,21 +1308,19 @@ function AuditTrailSection({ rfqId, active }: { rfqId: string; active: boolean }
 // --- actions ---------------------------------------------------------------
 
 /**
- * The RFQ's page-level actions. A draft gets an explicit edit button; the rest
- * stay behind one menu so the header remains a quiet place to start reading.
+ * The RFQ's page-level actions, each a direct button: edit (drafts only),
+ * and cancel (until the RFQ is cancelled). The audit trail is its own tab.
  */
 function RfqHeaderActions({
   isDraft,
   isCancelled,
   onEditDraft,
   onCancel,
-  onAudit,
 }: {
   isDraft: boolean;
   isCancelled: boolean;
   onEditDraft: () => void;
   onCancel: () => void;
-  onAudit: () => void;
 }) {
   return (
     <div className="flex items-center gap-2">
@@ -1022,28 +1328,22 @@ function RfqHeaderActions({
         <button
           type="button"
           onClick={onEditDraft}
-          className="btn-secondary !py-1.5 !text-[14px]"
+          className="btn-secondary !py-1.5 !text-[15px] 2xl:!text-[16px]"
         >
           <Pencil className="size-4" aria-hidden />
           Edit draft
         </button>
       ) : null}
-      <Menu
-        label="RFQ actions"
-        items={[
-          { label: "Audit trail", onSelect: onAudit },
-          ...(isCancelled
-            ? []
-            : [
-                {
-                  label: "Cancel RFQ",
-                  icon: <X className="size-4" aria-hidden />,
-                  tone: "danger" as const,
-                  onSelect: onCancel,
-                },
-              ]),
-        ]}
-      />
+      {isCancelled ? null : (
+        <button
+          type="button"
+          onClick={onCancel}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 px-3 py-1.5 text-[15px] font-medium text-red-600 transition-colors hover:bg-red-500/10 2xl:text-[16px]"
+        >
+          <X className="size-4" aria-hidden />
+          Cancel RFQ
+        </button>
+      )}
     </div>
   );
 }
@@ -1064,7 +1364,7 @@ function CancelForm({ rfqId, onDone }: { rfqId: string; onDone: () => void }) {
         cancel.mutate();
       }}
     >
-      <p className="rounded-lg border border-red-500/25 bg-red-500/[0.06] px-3 py-2.5 text-[14px] leading-5 text-red-700">
+      <p className="rounded-lg border border-red-500/25 bg-red-500/[0.06] px-3 py-2.5 text-[15px] 2xl:text-[16px] leading-5 text-red-700">
         {RFQ_CANCEL_NOTICE}
       </p>
       <Field label="Reason" htmlFor="cancel-reason" required>
@@ -1074,14 +1374,14 @@ function CancelForm({ rfqId, onDone }: { rfqId: string; onDone: () => void }) {
       <div className="flex items-center justify-end gap-2 border-t border-ink-800 pt-4">
         <button
           type="button"
-          className="btn-secondary !py-2 !text-[14px]"
+          className="btn-secondary !py-2 !text-[15px] 2xl:!text-[16px]"
           onClick={onDone}
         >
           Keep RFQ
         </button>
         <button
           type="submit"
-          className="btn-primary !py-2 !text-[14px]"
+          className="btn-primary !py-2 !text-[15px] 2xl:!text-[16px]"
           disabled={cancel.isPending || reason.trim().length < 3}
         >
           {cancel.isPending ? <Spinner /> : null}
@@ -1105,13 +1405,13 @@ function InboundRepliesSection({ rfqId }: { rfqId: string }) {
   return (
     <>
       {replies.isLoading ? (
-        <div className="flex items-center gap-2 text-[14px] text-slate-500">
+        <div className="flex items-center gap-2 text-[15px] 2xl:text-[16px] text-slate-500">
           <Spinner /> Loading replies
         </div>
       ) : replies.error ? (
         <Alert tone="error">{(replies.error as Error).message}</Alert>
       ) : (replies.data?.replies.length ?? 0) === 0 ? (
-        <p className="text-[14px] text-slate-500">
+        <p className="text-[15px] 2xl:text-[16px] text-slate-500">
           No replies yet. Email answers from the invited vendors appear here once they are matched to
           this RFQ.
         </p>
@@ -1119,7 +1419,7 @@ function InboundRepliesSection({ rfqId }: { rfqId: string }) {
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-3">
             <Badge tone={pending > 0 ? "amber" : "neutral"}>{pending} pending</Badge>
-            <span className="text-[13px] text-slate-500">
+            <span className="text-[14px] 2xl:text-[15px] text-slate-500">
               {replies.data?.replies.length} repl
               {(replies.data?.replies.length ?? 0) === 1 ? "y" : "ies"} in this conversation
             </span>
@@ -1130,10 +1430,10 @@ function InboundRepliesSection({ rfqId }: { rfqId: string }) {
               <article key={reply.id} className="py-4 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[15px] font-medium text-slate-900">
+                    <p className="text-[16px] 2xl:text-[17px] font-medium text-slate-900">
                       {reply.vendor?.name ?? reply.fromAddress}
                     </p>
-                    <p className="mt-0.5 text-[13px] text-slate-500">
+                    <p className="mt-0.5 text-[14px] 2xl:text-[15px] text-slate-500">
                       {reply.subject ?? "No subject"} · Email ·{" "}
                       {new Date(reply.receivedAt).toLocaleString("en-IN")}
                     </p>
@@ -1142,7 +1442,7 @@ function InboundRepliesSection({ rfqId }: { rfqId: string }) {
                     {REPLY_STATUS_LABELS[reply.status]}
                   </Badge>
                 </div>
-                <pre className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap font-sans text-[14px] leading-6 text-slate-700">
+                <pre className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap font-sans text-[15px] 2xl:text-[16px] leading-6 text-slate-700">
                   {reply.bodyText}
                 </pre>
                 <FactGrid className="mt-3 sm:grid-cols-3 lg:grid-cols-3">
@@ -1157,23 +1457,15 @@ function InboundRepliesSection({ rfqId }: { rfqId: string }) {
                     }
                   />
                   <Fact
-                    label="Validity"
-                    value={
-                      reply.parsedValidityDate
-                        ? new Date(reply.parsedValidityDate).toLocaleDateString("en-IN")
-                        : "—"
-                    }
-                  />
-                  <Fact
                     label="Crane"
                     value={reply.crane?.serialRegistrationNo ?? "Not matched"}
                   />
                 </FactGrid>
                 {reply.parseNote ? (
-                  <p className="mt-2 text-[13px] text-amber-700">{reply.parseNote}</p>
+                  <p className="mt-2 text-[14px] 2xl:text-[15px] text-amber-700">{reply.parseNote}</p>
                 ) : null}
                 {reply.convertedQuotationId ? (
-                  <p className="mt-2 text-[13px] text-emerald-700">
+                  <p className="mt-2 text-[14px] 2xl:text-[15px] text-emerald-700">
                     Converted to quotation {reply.convertedQuotationId.slice(0, 8)}.
                   </p>
                 ) : null}

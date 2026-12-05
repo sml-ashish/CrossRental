@@ -106,7 +106,6 @@ function completeReply(): string {
   return [
     "Rate: 5000 per day",
     "Availability: yes",
-    "Validity: 15/11/2026",
     "We accept the commercial terms.",
     "Remarks: crane can mobilise within two days.",
   ].join("\n");
@@ -118,14 +117,12 @@ describe("reply parser", () => {
     expect(parsed.rentalRate).toBe(5000);
     expect(parsed.rateBasis).toBe("PER_DAY");
     expect(parsed.availabilityConfirmed).toBe(true);
-    expect(parsed.validityDate?.toISOString().slice(0, 10)).toBe("2026-11-15");
     expect(parsed.acceptsCommercialTerms).toBe(true);
   });
 
   it("does not invent a rate that was never stated", () => {
     const parsed = parseReply("We can offer this crane. Please confirm.");
     expect(parsed.rentalRate).toBeNull();
-    expect(parsed.validityDate).toBeNull();
   });
 });
 
@@ -254,7 +251,6 @@ describe("P6 inbound capture", () => {
           parsedRentalRate: 4500,
           parsedRateBasis: "PER_DAY",
           parsedAvailability: true,
-          parsedValidityDate: inDays(20).toISOString(),
           parsedAcceptsTerms: true,
         },
       },
@@ -317,7 +313,6 @@ describe("P6 inbound capture", () => {
           parsedRentalRate: 4500,
           parsedRateBasis: "PER_DAY",
           parsedAvailability: true,
-          parsedValidityDate: inDays(20).toISOString(),
           parsedAcceptsTerms: true,
         },
       },
@@ -335,7 +330,6 @@ describe("P6 inbound capture", () => {
           parsedRentalRate: 4500,
           parsedRateBasis: "PER_DAY",
           parsedAvailability: true,
-          parsedValidityDate: inDays(20).toISOString(),
           parsedAcceptsTerms: true,
         },
       },

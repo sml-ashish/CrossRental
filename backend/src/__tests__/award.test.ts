@@ -181,7 +181,6 @@ async function submitQuote(
       rateBasis: "PER_MONTH",
       mobilisationCharges: 10_000,
       availabilityConfirmed: true,
-      validityDate: inDays(14).toISOString(),
       acceptsCommercialTerms: true,
     },
   });
@@ -210,7 +209,6 @@ async function reviseQuote(quotationId: string, token: string, rate: number) {
         rentalRate: rate,
         rateBasis: "PER_MONTH",
         mobilisationCharges: 0,
-        validityDate: inDays(14).toISOString(),
         availabilityConfirmed: true,
         acceptsCommercialTerms: true,
       },

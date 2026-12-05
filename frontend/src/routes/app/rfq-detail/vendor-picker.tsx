@@ -282,7 +282,7 @@ export function VendorPickerSection({
         <Alert title="Could not load cranes">{(candidates.error as Error).message}</Alert>
         <button
           type="button"
-          className="btn-secondary px-3 py-2 text-[15px]"
+          className="btn-secondary px-3 py-2 text-[16px] 2xl:text-[17px]"
           onClick={() => void candidates.refetch()}
         >
           Retry
@@ -305,12 +305,12 @@ export function VendorPickerSection({
             <button
               type="button"
               onClick={() => setView("recommended")}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[15px] font-medium text-slate-600 transition-colors hover:bg-ink-850 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[16px] 2xl:text-[17px] font-medium text-slate-600 transition-colors hover:bg-ink-850 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
             >
               <ChevronLeft className="size-3.5" aria-hidden />
               Back to recommended cranes
             </button>
-            <p className="text-[15px] text-slate-500">
+            <p className="text-[16px] 2xl:text-[17px] text-slate-500">
               {approvedGroups.filter((entry) => entry.sendable).length} can receive an RFQ
             </p>
           </div>
@@ -326,7 +326,7 @@ export function VendorPickerSection({
           </div>
 
           {approved.isLoading ? (
-            <p className="mt-3 text-[15px] text-slate-500">Loading vendors…</p>
+            <p className="mt-3 text-[16px] 2xl:text-[17px] text-slate-500">Loading vendors…</p>
           ) : approved.isError ? (
             <div className="mt-3">
               <Alert title="Could not load approved vendors">
@@ -356,13 +356,13 @@ export function VendorPickerSection({
                       className="mt-1 size-4 cursor-pointer rounded border-slate-400 accent-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 disabled:cursor-not-allowed"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[16px] font-medium text-slate-900">{vendor.name}</p>
-                      <p className="mt-0.5 text-[14px] text-slate-500">
+                      <p className="text-[17px] 2xl:text-[18px] font-medium text-slate-900">{vendor.name}</p>
+                      <p className="mt-0.5 text-[15px] 2xl:text-[16px] text-slate-500">
                         {vendor.operatingRegions.map((region) => region.state.name).join(", ") ||
                           "No operating regions set"}
                       </p>
                     </div>
-                    <span className="shrink-0 text-[14px] text-slate-500">
+                    <span className="shrink-0 text-[15px] 2xl:text-[16px] text-slate-500">
                       {!sendable
                         ? "No active user"
                         : already
@@ -375,7 +375,7 @@ export function VendorPickerSection({
                 );
               })}
               {approvedGroups.length === 0 ? (
-                <li className="px-4 py-4 text-[15px] text-slate-500">
+                <li className="px-4 py-4 text-[16px] 2xl:text-[17px] text-slate-500">
                   No approved vendor matches that search.
                 </li>
               ) : null}
@@ -392,21 +392,21 @@ export function VendorPickerSection({
                 label="Sort recommended cranes"
                 options={PICKER_SORT_OPTIONS}
               />
-              <p className="text-[15px] text-slate-500">
+              <p className="text-[16px] 2xl:text-[17px] text-slate-500">
                 {sort === "best" ? capacitySummary : PICKER_COPY.sortHints[sort]}
               </p>
             </div>
           </div>
 
-          {notice ? <p className="text-[14px] text-slate-500">{notice}</p> : null}
+          {notice ? <p className="text-[15px] 2xl:text-[16px] text-slate-500">{notice}</p> : null}
 
           {topRows.length === 0 ? (
             <div className="rounded-lg border border-ink-800 bg-ink-900 px-4 py-5">
-              <p className="text-[15px] text-slate-700">{PICKER_COPY.noMatchingCranes}</p>
+              <p className="text-[16px] 2xl:text-[17px] text-slate-700">{PICKER_COPY.noMatchingCranes}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="btn-secondary px-3 py-1.5 text-[14px]"
+                  className="btn-secondary px-3 py-1.5 text-[15px] 2xl:text-[16px]"
                   onClick={() => setView("approved")}
                 >
                   Choose from all approved vendors
@@ -415,7 +415,7 @@ export function VendorPickerSection({
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[15px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[16px] 2xl:text-[17px]">
                 <p className="text-slate-600 tabular-nums">
                   Top {topRows.length} of {totalCranes} matching crane
                   {totalCranes === 1 ? "" : "s"}
@@ -424,7 +424,7 @@ export function VendorPickerSection({
                   <button
                     type="button"
                     onClick={() => setView("approved")}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[14px] font-medium text-accent-400 transition-colors hover:bg-ink-850 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[15px] 2xl:text-[16px] font-medium text-accent-400 transition-colors hover:bg-ink-850 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
                   >
                     Not right? Choose from all approved vendors
                     <ChevronRight className="size-3.5" aria-hidden />
@@ -433,7 +433,7 @@ export function VendorPickerSection({
                     type="button"
                     onClick={toggleAllTop}
                     disabled={selectableTopCranes.length === 0}
-                    className="rounded-md px-2 py-1 text-[14px] font-medium text-slate-600 transition-colors hover:bg-ink-850 hover:text-white disabled:opacity-50"
+                    className="rounded-md px-2 py-1 text-[15px] 2xl:text-[16px] font-medium text-slate-600 transition-colors hover:bg-ink-850 hover:text-white disabled:opacity-50"
                   >
                     {allTopCranesSelected ? "Clear these" : "Select all"}
                   </button>
@@ -452,14 +452,14 @@ export function VendorPickerSection({
                 onToggleCrane={toggleCrane}
               />
 
-              <p className="text-[14px] text-slate-500">
+              <p className="text-[15px] 2xl:text-[16px] text-slate-500">
                 Only the cranes you tick are tagged to this RFQ. The vendor is told which ones to quote.
               </p>
             </>
           )}
 
           {contactedIndex.otherDrafts.length > 0 ? (
-            <p className="text-[14px] text-slate-500">
+            <p className="text-[15px] 2xl:text-[16px] text-slate-500">
               {contactedIndex.otherDrafts.length} other draft
               {contactedIndex.otherDrafts.length === 1 ? " exists" : "s exist"} for this enquiry
               line: {contactedIndex.otherDrafts.map((row) => row.rfqNumber).join(", ")}. Only send

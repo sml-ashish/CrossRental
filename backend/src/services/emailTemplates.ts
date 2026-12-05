@@ -229,8 +229,7 @@ Rate: INR {{rentalRate}} per {{rateBasis}}
 Mobilisation: INR {{mobilisationCharges}}
 Demobilisation: INR {{demobilisationCharges}}
 Tax basis: {{taxBasis}}
-Total quoted value: INR {{totalQuotedValue}}
-Validity: {{validityDate}}`,
+Total quoted value: INR {{totalQuotedValue}}`,
       "",
       "{{calculationNote}}",
       "",

@@ -52,14 +52,14 @@ export const CRANE_STATUS_STYLE: Record<CraneStatus, CraneStatusStyle> = {
     label: "MOB",
     compactLabel: "MOB",
     pillTone: "neutral",
-    dotClass: "bg-slate-400",
+    dotClass: "bg-cyan-500",
     fill: "#5b8def",
   },
   DEMOB: {
     label: "DEMOB",
     compactLabel: "DEMOB",
     pillTone: "muted",
-    dotClass: "bg-slate-500",
+    dotClass: "bg-violet-500",
     fill: "#a78bfa",
   },
 };

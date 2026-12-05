@@ -87,7 +87,6 @@ export function ReplyEditor({
   const [demobilisation, setDemobilisation] = useState(numberString(reply.parsedDemobilisation));
   const [available, setAvailable] = useState(reply.parsedAvailability ?? false);
   const [availableFrom, setAvailableFrom] = useState(toDateInput(reply.parsedAvailableFrom));
-  const [validity, setValidity] = useState(toDateInput(reply.parsedValidityDate));
   const [craneRef, setCraneRef] = useState(reply.parsedCraneRef ?? "");
   const [remarks, setRemarks] = useState(reply.parsedRemarks ?? "");
   const [acceptsTerms, setAcceptsTerms] = useState(reply.parsedAcceptsTerms ?? false);
@@ -105,7 +104,6 @@ export function ReplyEditor({
       parsedDemobilisation: nullableNumber(demobilisation),
       parsedAvailability: available,
       parsedAvailableFrom: availableFrom || null,
-      parsedValidityDate: validity || null,
       parsedCraneRef: nullableText(craneRef),
       parsedRemarks: nullableText(remarks),
       parsedAcceptsTerms: acceptsTerms,
@@ -260,18 +258,8 @@ export function ReplyEditor({
             options={[
               { value: "PER_DAY", label: "Per day" },
               { value: "PER_MONTH", label: "Per month" },
-              { value: "LUMP_SUM", label: "Lump sum" },
             ]}
             placeholder="Choose basis"
-            disabled={readOnly}
-          />
-        </Field>
-        <Field label="Validity date" htmlFor="reply-validity" required>
-          <TextInput
-            id="reply-validity"
-            type="date"
-            value={validity}
-            onChange={setValidity}
             disabled={readOnly}
           />
         </Field>

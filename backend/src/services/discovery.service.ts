@@ -584,8 +584,8 @@ export interface DiscoveryCalendarResult {
  * busy". Both apply the same filter (`discoveryWhere`), so switching tabs
  * cannot change which cranes are in scope — only how they are drawn. Day states
  * come from the booking calendar's own read: a reservation wins over the
- * crane's stored status, and `availableFrom` is not used to paint days. The
- * hire window still narrows the set, it just does not colour the grid.
+ * crane's stored status, which holds until its `availableFrom` (Reserved) or
+ * `expectedReadyDate` (Under maintenance). The hire window narrows the set.
  */
 export async function discoveryCalendar(
   raw: unknown,

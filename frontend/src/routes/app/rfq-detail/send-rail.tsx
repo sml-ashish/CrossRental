@@ -39,7 +39,7 @@ export function ConfirmPinCard({ rfqId, onDone }: { rfqId: string; onDone: () =>
 
   return (
     <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
-      <p className="text-[15px] text-amber-700">
+      <p className="text-[16px] 2xl:text-[17px] text-amber-700">
         The job site has no confirmed pin, so distances are hidden. Enter its coordinates to
         rank by distance.
       </p>
@@ -58,7 +58,7 @@ export function ConfirmPinCard({ rfqId, onDone }: { rfqId: string; onDone: () =>
         </Field>
         <button
           type="submit"
-          className="btn-secondary px-3 py-2 text-[15px]"
+          className="btn-secondary px-3 py-2 text-[16px] 2xl:text-[17px]"
           disabled={confirm.isPending || lat === "" || lng === ""}
         >
           {confirm.isPending ? <Spinner /> : null}
@@ -105,14 +105,14 @@ function SendConfirm({
         <div className="flex items-center justify-end gap-2">
           <button
             type="button"
-            className="btn-secondary !py-2 !text-[14px]"
+            className="btn-secondary !py-2 !text-[15px] 2xl:!text-[16px]"
             onClick={onCancel}
           >
             Cancel
           </button>
           <button
             type="button"
-            className="btn-primary !py-2 !text-[14px]"
+            className="btn-primary !py-2 !text-[15px] 2xl:!text-[16px]"
             onClick={onConfirm}
             disabled={pending}
           >
@@ -127,10 +127,10 @@ function SendConfirm({
           {selected.map((vendor) => (
             <li
               key={vendor.vendorId}
-              className="border-b border-ink-800 px-3 py-2 text-[15px] text-slate-800 last:border-b-0"
+              className="border-b border-ink-800 px-3 py-2 text-[16px] 2xl:text-[17px] text-slate-800 last:border-b-0"
             >
               {vendor.vendorName}
-              <span className="ml-2 text-[13px] text-slate-500">
+              <span className="ml-2 text-[14px] 2xl:text-[15px] text-slate-500">
                 {vendor.craneCount
                   ? `${vendor.craneCount} crane${vendor.craneCount === 1 ? "" : "s"} tagged`
                   : "any crane"}
@@ -140,7 +140,7 @@ function SendConfirm({
         </ul>
 
         {contacted.length > 0 ? (
-          <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-[14px] text-amber-700">
+          <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-[15px] 2xl:text-[16px] text-amber-700">
             {contacted.join(", ")} {contacted.length === 1 ? "was" : "were"} already sent an RFQ for
             this enquiry line. Sending again will add a second email.
           </p>
@@ -183,14 +183,14 @@ export function SendBar({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-ink-800 bg-ink-900 px-4 py-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-semibold text-slate-900 tabular-nums">
+          <p className="text-[17px] 2xl:text-[18px] font-semibold text-slate-900 tabular-nums">
             {selected.length === 0
               ? "No vendors ticked"
               : `${selected.length} vendor${selected.length === 1 ? "" : "s"} ticked`}
           </p>
           <p
             className={cn(
-              "truncate text-[14px]",
+              "truncate text-[15px] 2xl:text-[16px]",
               blockReason && selected.length > 0 ? "text-amber-600" : "text-slate-500",
             )}
             title={names.join(", ")}
@@ -203,7 +203,7 @@ export function SendBar({
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 text-[14px] text-slate-500">
+        <span className="inline-flex items-center gap-1.5 text-[15px] 2xl:text-[16px] text-slate-500">
           <Mail className="size-4" aria-hidden />
           Email
         </span>
@@ -212,7 +212,7 @@ export function SendBar({
           <button
             type="button"
             onClick={onClear}
-            className="rounded-md px-2 py-1 text-[14px] font-medium text-slate-500 transition-colors hover:text-white"
+            className="rounded-md px-2 py-1 text-[15px] 2xl:text-[16px] font-medium text-slate-500 transition-colors hover:text-white"
           >
             Clear
           </button>
@@ -220,7 +220,7 @@ export function SendBar({
 
         <button
           type="button"
-          className="btn-primary px-5 py-2.5 text-[16px]"
+          className="btn-primary px-5 py-2.5 text-[17px] 2xl:text-[18px]"
           onClick={() => setConfirming(true)}
           disabled={!canSend || pending}
         >

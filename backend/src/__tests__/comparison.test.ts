@@ -178,7 +178,6 @@ async function submitQuote(
       rateBasis: "PER_MONTH",
       mobilisationCharges: 10_000,
       availabilityConfirmed: true,
-      validityDate: inDays(14).toISOString(),
       acceptsCommercialTerms: true,
     },
   });
@@ -277,7 +276,6 @@ describe("quote comparison (P3, BPD 6.15)", () => {
           rateBasis: "PER_MONTH",
           mobilisationCharges: 5_000,
           availabilityConfirmed: true,
-          validityDate: inDays(14).toISOString(),
           acceptsCommercialTerms: true,
         },
       },

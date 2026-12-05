@@ -199,8 +199,7 @@ export type RfqStatus = (typeof RfqStatus)[keyof typeof RfqStatus]
 
 export const RateBasis = {
   PER_DAY: 'PER_DAY',
-  PER_MONTH: 'PER_MONTH',
-  LUMP_SUM: 'LUMP_SUM'
+  PER_MONTH: 'PER_MONTH'
 } as const
 
 export type RateBasis = (typeof RateBasis)[keyof typeof RateBasis]

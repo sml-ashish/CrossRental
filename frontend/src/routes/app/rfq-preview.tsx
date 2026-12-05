@@ -346,7 +346,6 @@ export function RfqPreview({
                           </p>
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[14px] text-slate-500">
-                          <span>Valid to {formatCalendarDate(quotation.validityDate)}</span>
                           {quotation.totalQuotedValue === lowest ? (
                             <span className="text-emerald-600">Lowest</span>
                           ) : null}

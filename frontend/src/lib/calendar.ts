@@ -1,21 +1,18 @@
 import { api } from "@/lib/api";
+import { CRANE_STATUS_LABELS, type CraneStatus } from "@/lib/craneStatus";
 
 /**
  * Client for the booking calendar endpoint (P2, brief 6.17).
  *
  * The calendar answers one question — what is this crane doing on this day —
  * across SML and vendor cranes. Reservations win the day: a booking is a
- * commitment, so it reads RESERVED or HIRED before a crane's own status is
- * consulted. Nothing here writes; blocking and releasing live with the
+ * commitment, so it reads RESERVED (or UNDER_MAINTENANCE for a manual hold)
+ * before a crane's own status is consulted. A day is always one of the five
+ * crane statuses. Nothing here writes; blocking and releasing live with the
  * reservation endpoints.
  */
 
-export type CalendarDayState =
-  | "FREE"
-  | "RESERVED"
-  | "HIRED"
-  | "BLOCKED"
-  | "UNAVAILABLE";
+export type CalendarDayState = CraneStatus;
 
 export type CalendarOwnershipType = "SML" | "VENDOR";
 
@@ -93,10 +90,16 @@ export function getVendorBookingCalendar(
   return api(`/vendors/me/booking-calendar?${params.toString()}`);
 }
 
-export const DAY_STATE_LABELS: Record<CalendarDayState, string> = {
-  FREE: "Free",
-  RESERVED: "Reserved",
-  HIRED: "Hired",
-  BLOCKED: "Blocked",
-  UNAVAILABLE: "Under maintenance",
+export const DAY_STATE_LABELS: Record<CalendarDayState, string> = CRANE_STATUS_LABELS;
+
+/** One colour per status for every calendar strip, dot and legend. */
+export const DAY_STATE_TONES: Record<CalendarDayState, string> = {
+  AVAILABLE: "bg-emerald-500/70",
+  RESERVED: "bg-blue-500",
+  UNDER_MAINTENANCE: "bg-amber-500",
+  MOB: "bg-cyan-500",
+  DEMOB: "bg-violet-500",
 };
+
+/** The calendar's legend order. */
+export const DAY_STATES: CalendarDayState[] = ["AVAILABLE", "RESERVED", "UNDER_MAINTENANCE", "MOB", "DEMOB"];

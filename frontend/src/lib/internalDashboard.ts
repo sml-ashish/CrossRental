@@ -8,7 +8,6 @@ import { api } from "@/lib/api";
 
 export type AlertKind =
   | "RFQ_SLA"
-  | "QUOTATION_EXPIRY"
   | "NO_VENDOR_RESPONSE"
   | "BOOKING_UNCONFIRMED"
   | "STALE_FLEET"
@@ -35,11 +34,10 @@ export interface SalesDashboard {
     finalised: number;
     lostEnquiries: number;
     overdueRfqs: number;
-    expiringQuotations: number;
     needsAction: number;
   };
   linesAtEachStage: Record<string, number>;
-  thresholds: { alertRfqSlaHours: number; alertQuotationExpiryDays: number };
+  thresholds: { alertRfqSlaHours: number };
   alerts: AlertItem[];
 }
 

@@ -22,13 +22,11 @@ export interface SalesDashboard {
     finalised: number;
     lostEnquiries: number;
     overdueRfqs: number;
-    expiringQuotations: number;
     needsAction: number;
   };
   linesAtEachStage: Record<string, number>;
   thresholds: {
     alertRfqSlaHours: number;
-    alertQuotationExpiryDays: number;
   };
   alerts: AlertItem[];
 }
@@ -41,16 +39,12 @@ const FINAL_STAGES = ["VENDOR_FINALISED", "BOOKED", "FULFILLED_INTERNALLY"] as c
 export async function salesDashboard(): Promise<SalesDashboard> {
   const settings = await getSettings();
   const now = new Date();
-  const expiryBefore = new Date(
-    now.getTime() + settings.alertQuotationExpiryDays * 86_400_000,
-  );
 
   const [
     newEnquiries,
     lostEnquiries,
     stageGroups,
     overdueRfqs,
-    expiringQuotations,
     alerts,
   ] = await Promise.all([
     prisma.enquiry.count({ where: { overallStatus: "RECEIVED_PENDING_SOURCING" } }),
@@ -67,13 +61,6 @@ export async function salesDashboard(): Promise<SalesDashboard> {
             lt: new Date(now.getTime() - settings.alertRfqSlaHours * 3_600_000),
           },
         },
-      },
-    }),
-    prisma.quotation.count({
-      where: {
-        isLatest: true,
-        status: "SUBMITTED",
-        validityDate: { gte: now, lte: expiryBefore },
       },
     }),
     salesAlerts(),
@@ -100,13 +87,11 @@ export async function salesDashboard(): Promise<SalesDashboard> {
       finalised,
       lostEnquiries,
       overdueRfqs,
-      expiringQuotations,
-      needsAction: overdueRfqs + expiringQuotations + silentLines,
+      needsAction: overdueRfqs + silentLines,
     },
     linesAtEachStage: Object.fromEntries(stage),
     thresholds: {
       alertRfqSlaHours: settings.alertRfqSlaHours,
-      alertQuotationExpiryDays: settings.alertQuotationExpiryDays,
     },
     alerts,
   };

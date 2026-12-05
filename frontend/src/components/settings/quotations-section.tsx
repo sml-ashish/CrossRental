@@ -114,7 +114,7 @@ export function QuotationsSection({ query }: { query: SettingsQuery }) {
         {(loaded) => (
           <>
             <fieldset disabled={save.isPending}>
-              <legend className="text-sm font-medium text-slate-900">
+              <legend className="text-[15px] font-medium text-slate-900 2xl:text-[16px]">
                 How a quoted month converts to days
               </legend>
               <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
@@ -143,16 +143,16 @@ export function QuotationsSection({ query }: { query: SettingsQuery }) {
                       />
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-medium text-slate-900">
+                          <span className="text-[15px] font-medium text-slate-900 2xl:text-[16px]">
                             {option.label}
                           </span>
                           {inUse ? (
-                            <span className="rounded-full border border-ink-700 px-1.5 py-0.5 text-xs font-medium tracking-wide text-slate-500 uppercase">
+                            <span className="rounded-full border border-ink-700 px-1.5 py-0.5 text-[13px] 2xl:text-[14px] font-medium tracking-wide text-slate-500 uppercase">
                               In use
                             </span>
                           ) : null}
                         </span>
-                        <span className="mt-1 block text-[15px] leading-relaxed text-slate-500">
+                        <span className="mt-1 block text-[14px] leading-relaxed text-slate-500 2xl:text-[15px]">
                           {option.explanation}
                         </span>
                       </span>
@@ -232,8 +232,8 @@ function WorkedExample({ basis }: { basis: RateDayBasis }) {
 
   return (
     <div className="mt-6 rounded-xl border border-ink-800 bg-ink-900 p-4">
-      <h3 className="text-sm font-medium text-slate-900">Worked example</h3>
-      <p className="mt-1 text-[15px] leading-relaxed text-slate-500">
+      <h3 className="text-[15px] font-medium text-slate-900 2xl:text-[16px]">Worked example</h3>
+      <p className="mt-1 text-[14px] leading-relaxed text-slate-500 2xl:text-[15px]">
         A vendor quotes{" "}
         <span className="font-medium text-slate-700">
           {formatRupees(WORKED_EXAMPLE.ratePerDay)} per day
@@ -270,7 +270,7 @@ function WorkedExample({ basis }: { basis: RateDayBasis }) {
                   <span className="flex flex-wrap items-center gap-2">
                     {row.label}
                     {selected ? (
-                      <span className="rounded-full bg-accent-500/15 px-1.5 py-0.5 text-xs font-medium text-accent-400">
+                      <span className="rounded-full bg-accent-500/15 px-1.5 py-0.5 text-[13px] 2xl:text-[14px] font-medium text-accent-400">
                         Selected
                       </span>
                     ) : null}
@@ -288,7 +288,7 @@ function WorkedExample({ basis }: { basis: RateDayBasis }) {
         </tbody>
       </table>
 
-      <p className="mt-3 text-xs leading-relaxed text-slate-500">
+      <p className="mt-3 text-[13px] 2xl:text-[14px] leading-relaxed text-slate-500">
         Working days come from the RFQ; {DEFAULT_WORKING_DAYS_PER_MONTH} is the fallback when it
         carries none. Mobilisation, demobilisation and tax are added after this line. A monthly
         rate for a monthly hire multiplies out the same under either basis.

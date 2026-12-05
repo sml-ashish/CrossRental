@@ -67,22 +67,22 @@ export const LINE_STEPS: readonly EnquiryLineStatus[] = [
 /** All visible statuses, in display order (reports, filters, charts). */
 export const LINE_STATUS_ORDER: readonly EnquiryLineStatus[] = [...LINE_STEPS, "Cancelled"];
 
-export type LineStatusTone = "neutral" | "blue" | "amber" | "emerald" | "muted";
+export type LineStatusTone = "neutral" | "violet" | "blue" | "amber" | "emerald" | "red" | "muted";
 
 export const LINE_STATUS_TONES: Record<EnquiryLineStatus, LineStatusTone> = {
-  "Sourcing pending": "neutral",
+  "Sourcing pending": "violet",
   "RFQ sent": "blue",
   "Quotes received": "amber",
   Booked: "emerald",
-  Cancelled: "muted",
+  Cancelled: "red",
 };
 
 const LINE_STATUS_DOT_CLASSES: Record<EnquiryLineStatus, string> = {
-  "Sourcing pending": "bg-slate-400",
+  "Sourcing pending": "bg-violet-500",
   "RFQ sent": "bg-blue-500",
   "Quotes received": "bg-amber-500",
   Booked: "bg-emerald-500",
-  Cancelled: "bg-slate-500",
+  Cancelled: "bg-red-500",
 };
 
 export function lineStatusDot(status: EnquiryLineStatus): string {
@@ -232,6 +232,18 @@ export interface EnquiryListRow extends Enquiry {
    */
   project: string | null;
   summary: EnquirySummary;
+  /** Live lines grouped by crane type and capacity, largest group first. */
+  requirement?: Array<{ craneTypeName: string | null; capacityT: number | null; count: number }>;
+  /** Who raised the enquiry; null for imported or orphaned rows. */
+  raisedBy?: { id: string; name: string } | null;
+  /** The newest meaningful audit event on the enquiry, its lines, RFQs or quotes. */
+  lastActivity?: {
+    at: string;
+    entity: string;
+    action: string;
+    actorName: string | null;
+    actorRole: string | null;
+  } | null;
 }
 
 /** The KPI numbers. Unfiltered: a KPI that moves with a filter is a filter. */

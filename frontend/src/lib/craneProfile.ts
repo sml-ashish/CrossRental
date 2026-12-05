@@ -24,7 +24,6 @@ export interface CraneReservation {
   status: string;
   startDate: string;
   endDate: string;
-  badge: "BOOKED" | "HIRED" | null;
 }
 
 export interface CraneProfile {

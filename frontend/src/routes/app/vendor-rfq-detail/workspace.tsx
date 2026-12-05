@@ -28,12 +28,12 @@ export function WorkspaceSection({
     <section id={id} className="scroll-mt-24 border-t border-ink-800 px-4 py-5 sm:px-6">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-baseline gap-2.5">
-          <span className="font-mono text-[13px] text-slate-500">{index}</span>
-          <h2 className="text-[15px] font-semibold text-white">{title}</h2>
+          <span className="tabular-nums text-[14px] 2xl:text-[15px] text-slate-500">{index}</span>
+          <h2 className="enq-serif text-[19px] leading-tight font-medium text-white 2xl:text-[20px]">{title}</h2>
         </div>
         {description || actions ? (
           <div className="flex flex-wrap items-center gap-3">
-            {description ? <p className="text-[13px] text-slate-500">{description}</p> : null}
+            {description ? <p className="text-[14px] 2xl:text-[15px] text-slate-500">{description}</p> : null}
             {actions}
           </div>
         ) : null}
@@ -82,11 +82,11 @@ export function Fact({
   return (
     <div className={cn("min-w-0 bg-ink-900 px-3.5 py-2.5", wide && "sm:col-span-2")} title={title}>
       <dt className="enq-label">{label}</dt>
-      <dd className={cn("enq-value", mono && "enq-value-mono")}>{value || "—"}</dd>
+      <dd className={cn("enq-value", mono && "tabular-nums")}>{value || "—"}</dd>
       {note ? (
         <p
           className={cn(
-            "mt-0.5 text-[13px]",
+            "mt-0.5 text-[14px] 2xl:text-[15px]",
             tone === "amber"
               ? "font-medium text-amber-600"
               : tone === "red"

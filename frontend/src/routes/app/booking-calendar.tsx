@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import {
   ArrowUpRight,
-  CalendarDays,
   ChevronDown,
   Mail,
   RefreshCw,
+  Search,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Select, TextInput } from "@/components/ui/form";
 import { PageBackButton } from "@/components/ui/page-back-button";
@@ -25,7 +27,6 @@ import {
   diffDays,
   formatDay,
   formatDayFull,
-  formatRange,
   groupByAvailability,
   isDay,
   matchesFilters,
@@ -37,10 +38,17 @@ import {
   type DaySegment,
   type RangeAvailability,
 } from "@/lib/availability";
-import { getBookingCalendar, type CalendarView, type CalendarCrane } from "@/lib/calendar";
+import {
+  DAY_STATE_LABELS,
+  DAY_STATE_TONES,
+  DAY_STATES,
+  getBookingCalendar,
+  type CalendarView,
+  type CalendarCrane,
+} from "@/lib/calendar";
 import { cn } from "@/lib/cn";
 import { useTheme } from "@/lib/theme";
-import { workspacePageClass } from "@/lib/enquiryLayout";
+import { enquiryPageClass } from "@/lib/enquiryLayout";
 
 /**
  * Crane availability — "which cranes are free between these dates?".
@@ -60,6 +68,11 @@ import { workspacePageClass } from "@/lib/enquiryLayout";
  */
 
 const SEARCH_DEBOUNCE_MS = 220;
+
+type Focus = "all" | "whole" | "part" | "none";
+
+const TOOL_BUTTON =
+  "inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-800 bg-ink-900 px-2.5 text-[14px] font-medium text-slate-700 transition-colors hover:border-ink-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 2xl:h-9 2xl:text-[15px]";
 
 interface ViewState {
   from: string;
@@ -154,7 +167,7 @@ export function BookingCalendarPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showNotAvailable, setShowNotAvailable] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [focus, setFocus] = useState<"all" | "whole" | "part">("all");
+  const [focus, setFocus] = useState<Focus>("all");
 
   // ---- URL is the view -----------------------------------------------------
   const routeKey = keyOf(routeSearch);
@@ -309,473 +322,376 @@ export function BookingCalendarPage() {
       (view.filters.sort && view.filters.sort !== "capacity-asc"),
   );
 
-  const rangeLabel = formatRange(view.from, view.to);
   const rangeProse = `${formatDay(view.from)} to ${formatDay(view.to)}`;
-  const capacityProse = view.filters.min
-    ? view.filters.max
-      ? `${view.filters.min}–${view.filters.max} t`
-      : `${view.filters.min} t or larger`
-    : view.filters.max
-      ? `up to ${view.filters.max} t`
-      : "";
-  const summaryParts = [
-    rangeLabel,
-    view.filters.type ? types.find((type) => type.value === view.filters.type)?.label : "",
-    capacityProse,
-    view.filters.state ? states.find((state) => state.value === view.filters.state)?.label : "",
+  const filterCount = [
+    view.filters.type,
+    view.filters.min,
+    view.filters.max,
+    view.filters.state,
     view.filters.city,
-    view.filters.vendorId ? vendors.find((vendor) => vendor.value === view.filters.vendorId)?.label : "",
-    view.filters.minFreeDays ? `${view.filters.minFreeDays}+ free days` : "",
-  ].filter(Boolean);
+    view.filters.vendorId,
+    view.filters.minFreeDays,
+    view.filters.sort && view.filters.sort !== "capacity-asc" ? view.filters.sort : "",
+  ].filter(Boolean).length;
+
+  const focusTabs: Array<{ value: Focus; label: string; count: number }> = [
+    { value: "all", label: "All", count: classified.length },
+    { value: "whole", label: "Whole period", count: groups.whole.length },
+    { value: "part", label: "Part period", count: groups.part.length },
+    { value: "none", label: "Not available", count: groups.none.length },
+  ];
 
   const toggleExpanded = useCallback((craneId: string) => {
     setExpandedId((previous) => (previous === craneId ? null : craneId));
   }, []);
 
-  return (
-    <div className={workspacePageClass(theme)}>
-      <div className="mx-auto w-full max-w-[1360px]">
-        <header className="mb-4">
-          <PageBackButton className="text-slate-400 hover:text-white" />
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="enq-serif text-[26px] leading-tight font-semibold text-white">
-                Crane availability
-              </h1>
-              <p className="mt-1.5 text-[14px] text-slate-500">
-                Which cranes are free for your dates, and when?
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <MetaChip mono icon={<CalendarDays className="size-3.5" aria-hidden />}>
-                {formatRange(view.from, view.to)}
-              </MetaChip>
-              <MetaChip>{freeCount} free</MetaChip>
-            </div>
-          </div>
-        </header>
+  const groupProps = { expandedId, view, onToggle: toggleExpanded };
+  const focusEmpty =
+    focus === "whole" ? groups.whole.length === 0 : focus === "part" ? groups.part.length === 0 : focus === "none" ? groups.none.length === 0 : classified.length === 0;
 
-        <section className="enq-card" aria-labelledby="availability-dates-heading">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-800 px-5 py-3">
-            <div className="min-w-0">
-              <h2 id="availability-dates-heading" className="text-sm font-semibold text-white">
-                When do you need a crane?
-              </h2>
-              <p className="mt-0.5 text-[14px] text-slate-500">
-                Choose the dates, then narrow the list if you need to.
-              </p>
+  return (
+    <div className={enquiryPageClass(theme, "font-[450]")}>
+      {/* header: same type and spacing as the enquiry list */}
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <PageBackButton className="mb-1 text-slate-500 hover:text-white" />
+          <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
+            Crane availability
+          </h1>
+        </div>
+        <p className="text-[15px] text-slate-500 2xl:text-[16px]" aria-live="polite">
+          {freeCount} {freeCount === 1 ? "crane" : "cranes"} available · {rangeProse}
+        </p>
+      </div>
+
+      <section
+        className="rounded-2xl border border-ink-800 bg-ink-900 shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
+        aria-label="Cranes by availability"
+      >
+        {/* toolbar: groups on the left, dates, search and filters on the right */}
+        <div className="flex flex-wrap items-center gap-2 px-4 pt-4 2xl:px-5 2xl:pt-5">
+          <div
+            role="tablist"
+            aria-label="Show cranes by availability"
+            className="flex items-center gap-0.5 overflow-x-auto rounded-lg bg-ink-950 p-0.5"
+          >
+            {focusTabs.map((item) => {
+              const active = focus === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFocus(item.value)}
+                  className={cn(
+                    "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[14px] whitespace-nowrap transition-colors 2xl:h-8 2xl:text-[15px]",
+                    active
+                      ? "bg-ink-900 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.08)] ring-1 ring-ink-800"
+                      : "text-slate-600 hover:text-white",
+                  )}
+                >
+                  {item.label}
+                  <span className="text-slate-500 tabular-nums">{calendar.isPending ? "–" : item.count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="availability-from" className="sr-only">From</label>
+              <input
+                id="availability-from"
+                type="date"
+                value={view.from}
+                onChange={(event) => setFrom(event.target.value)}
+                className="field-input h-8 w-[150px] py-0 text-[14px] 2xl:h-9 2xl:text-[15px]"
+              />
+              <span className="text-slate-500" aria-hidden>–</span>
+              <label htmlFor="availability-to" className="sr-only">To</label>
+              <input
+                id="availability-to"
+                type="date"
+                value={view.to}
+                onChange={(event) => setTo(event.target.value)}
+                className="field-input h-8 w-[150px] py-0 text-[14px] 2xl:h-9 2xl:text-[15px]"
+              />
+            </div>
+            <div className="relative">
+              <label htmlFor="availability-q" className="sr-only">Search crane or vendor</label>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-500"
+                aria-hidden
+              />
+              <input
+                id="availability-q"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search crane, vendor or city"
+                className="field-input h-8 w-56 py-0 pr-7 pl-8 text-[14px] 2xl:h-9 2xl:w-64 2xl:text-[15px]"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-0.5 text-slate-500 hover:text-white"
+                >
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              ) : null}
             </div>
             <button
               type="button"
               aria-expanded={filtersOpen}
               aria-controls="availability-filters"
               onClick={() => setFiltersOpen((open) => !open)}
-              className="btn-secondary !py-1.5 !text-[14px] md:hidden"
+              className={cn(TOOL_BUTTON, filtersOpen && "border-ink-700 text-white")}
             >
               <SlidersHorizontal className="size-3.5" aria-hidden />
-              {filtersOpen ? "Hide filters" : "Change dates and filters"}
+              Filters
+              {filterCount > 0 ? (
+                <span className="rounded-full bg-accent-500 px-1.5 text-[12px] leading-[18px] font-semibold text-[#ffffff] tabular-nums">
+                  {filterCount}
+                </span>
+              ) : null}
             </button>
+            {activeFilters ? (
+              <button type="button" onClick={clearFilters} className={TOOL_BUTTON}>
+                Clear
+              </button>
+            ) : null}
           </div>
+        </div>
 
-          <div className="enq-form px-5 py-4">
-            <p className="mb-3 text-[14px] text-slate-500 md:hidden">
-              {summaryParts.join(" · ")}
-            </p>
-            <div
-              id="availability-filters"
-              className={cn("space-y-4", !filtersOpen && "hidden md:block")}
-            >
-              <div className="flex flex-wrap items-end gap-3">
-                <Field label="From" htmlFor="availability-from">
-                  <TextInput
-                    id="availability-from"
-                    type="date"
-                    value={view.from}
-                    onChange={setFrom}
-                  />
-                </Field>
-                <Field label="To" htmlFor="availability-to">
-                  <TextInput id="availability-to" type="date" value={view.to} onChange={setTo} />
-                </Field>
+        <Dialog
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          title={
+            <span className="enq-serif block text-[22px] leading-tight font-semibold text-white">
+              Filters
+            </span>
+          }
+          description={<span className="text-[14px] text-slate-500 2xl:text-[15px]">Narrow the cranes and pick a period.</span>}
+          viewportClassName="sm:items-stretch sm:justify-end sm:p-0"
+          className="transition-transform duration-200 ease-out data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full motion-reduce:transition-none sm:h-[100dvh] sm:max-h-[100dvh] sm:max-w-[440px] sm:rounded-none sm:border-0 sm:border-l"
+          footer={
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={clearFilters}
+                disabled={!activeFilters}
+                className="btn-secondary !py-2 !text-[15px] 2xl:!text-[16px]"
+              >
+                Clear all
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="btn-primary btn-gradient !py-2 !text-[15px] 2xl:!text-[16px]"
+              >
+                Show {freeCount} {freeCount === 1 ? "crane" : "cranes"}
+              </button>
+            </div>
+          }
+        >
+          <div id="availability-filters" className="enq-form font-[450]">
+            <p className="mb-2 text-[14px] font-medium text-slate-600 2xl:text-[15px]">Period</p>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick date ranges">
+              {presets.map((preset) => {
+                const selected = view.from === preset.from && view.to === preset.to;
+                return (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setRange(preset.from, preset.to)}
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-[14px] font-medium transition-colors duration-150 2xl:text-[15px]",
+                      selected
+                        ? "border-emerald-600 bg-emerald-500/10 text-white"
+                        : "border-ink-800 bg-ink-900 text-slate-600 hover:border-ink-700 hover:text-white",
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-5 grid grid-cols-1 gap-4">
+              <Field label="Crane type" htmlFor="availability-type">
+                <Select
+                  id="availability-type"
+                  value={view.filters.type}
+                  onChange={(value) => setFilter("type", value)}
+                  placeholder="Any type"
+                  options={types}
+                />
+              </Field>
+              <Field label="Min capacity (t)" htmlFor="availability-min">
+                <TextInput
+                  id="availability-min"
+                  type="number"
+                  value={view.filters.min ?? ""}
+                  onChange={(value) => setFilter("min", value.replace(/[^0-9]/g, ""))}
+                  placeholder="Any"
+                  inputMode="numeric"
+                />
+              </Field>
+              <Field label="Max capacity (t)" htmlFor="availability-max">
+                <TextInput
+                  id="availability-max"
+                  type="number"
+                  value={view.filters.max ?? ""}
+                  onChange={(value) => setFilter("max", value.replace(/[^0-9]/g, ""))}
+                  placeholder="Any"
+                  inputMode="numeric"
+                />
+              </Field>
+              <Field label="State" htmlFor="availability-state">
+                <Select
+                  id="availability-state"
+                  value={view.filters.state}
+                  onChange={(value) => setFilter("state", value)}
+                  placeholder="Any state"
+                  options={states}
+                />
+              </Field>
+              <Field label="City" htmlFor="availability-city">
+                <Select
+                  id="availability-city"
+                  value={view.filters.city ?? ""}
+                  onChange={(value) => setFilter("city", value)}
+                  placeholder="Any city"
+                  options={cities}
+                />
+              </Field>
+              <Field label="Vendor" htmlFor="availability-vendor">
+                <Select
+                  id="availability-vendor"
+                  value={view.filters.vendorId ?? ""}
+                  onChange={(value) => setFilter("vendorId", value)}
+                  placeholder="Any vendor"
+                  options={vendors}
+                />
+              </Field>
+              <Field label="Available days at least" htmlFor="availability-free-days">
+                <TextInput
+                  id="availability-free-days"
+                  type="number"
+                  value={view.filters.minFreeDays ?? ""}
+                  onChange={(value) => setFilter("minFreeDays", value.replace(/[^0-9]/g, ""))}
+                  placeholder="Any"
+                  inputMode="numeric"
+                />
+              </Field>
+              <Field label="Sort by" htmlFor="availability-sort">
+                <Select
+                  id="availability-sort"
+                  value={view.filters.sort ?? "capacity-asc"}
+                  onChange={(value) => setFilter("sort", value as AvailabilityFilters["sort"])}
+                  placeholder="Smallest first"
+                  options={[
+                    { value: "capacity-asc", label: "Smallest first" },
+                    { value: "capacity-desc", label: "Largest first" },
+                    { value: "crane", label: "Crane name" },
+                    { value: "vendor", label: "Vendor name" },
+                  ]}
+                />
+              </Field>
+            </div>
+          </div>
+        </Dialog>
 
-                <div
-                  className="flex flex-wrap items-center gap-1.5 pb-1"
-                  role="group"
-                  aria-label="Quick date ranges"
-                >
-                  {presets.map((preset) => {
-                    const selected = view.from === preset.from && view.to === preset.to;
-                    return (
-                      <button
-                        key={preset.key}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setRange(preset.from, preset.to)}
-                        className={cn(
-                          "rounded-full border px-3 py-1.5 text-[14px] font-medium transition-colors duration-150",
-                          selected
-                            ? "border-brand-300 bg-brand-50 text-brand-700"
-                            : "border-ink-800 bg-ink-850 text-slate-600 hover:border-ink-700 hover:text-white",
-                        )}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+        {/* legend */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-3 text-[13px] text-slate-500 2xl:px-5 2xl:text-[14px]">
+          {DAY_STATES.map((state) => (
+            <span key={state} className="inline-flex items-center gap-1.5">
+              <span className={cn("size-2 rounded-sm", DAY_STATE_TONES[state])} aria-hidden />
+              {DAY_STATE_LABELS[state]}
+            </span>
+          ))}
+        </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Field label="Crane type" htmlFor="availability-type">
-                  <Select
-                    id="availability-type"
-                    value={view.filters.type}
-                    onChange={(value) => setFilter("type", value)}
-                    placeholder="Any type"
-                    options={types}
-                  />
-                </Field>
+        <div className="mt-4 border-t border-ink-800" />
 
-                <Field label="Min capacity (t)" htmlFor="availability-min">
-                  <TextInput
-                    id="availability-min"
-                    type="number"
-                    value={view.filters.min ?? ""}
-                    onChange={(value) => setFilter("min", value.replace(/[^0-9]/g, ""))}
-                    placeholder="Any"
-                    inputMode="numeric"
-                  />
-                </Field>
-
-                <Field label="Max capacity (t)" htmlFor="availability-max">
-                  <TextInput
-                    id="availability-max"
-                    type="number"
-                    value={view.filters.max ?? ""}
-                    onChange={(value) => setFilter("max", value.replace(/[^0-9]/g, ""))}
-                    placeholder="Any"
-                    inputMode="numeric"
-                  />
-                </Field>
-
-                <Field label="State" htmlFor="availability-state">
-                  <Select
-                    id="availability-state"
-                    value={view.filters.state}
-                    onChange={(value) => setFilter("state", value)}
-                    placeholder="Any state"
-                    options={states}
-                  />
-                </Field>
-
-                <Field label="City" htmlFor="availability-city">
-                  <Select
-                    id="availability-city"
-                    value={view.filters.city ?? ""}
-                    onChange={(value) => setFilter("city", value)}
-                    placeholder="Any city"
-                    options={cities}
-                  />
-                </Field>
-
-                <Field label="Vendor" htmlFor="availability-vendor">
-                  <Select
-                    id="availability-vendor"
-                    value={view.filters.vendorId ?? ""}
-                    onChange={(value) => setFilter("vendorId", value)}
-                    placeholder="Any vendor"
-                    options={vendors}
-                  />
-                </Field>
-
-                <Field label="Free days at least" htmlFor="availability-free-days">
-                  <TextInput
-                    id="availability-free-days"
-                    type="number"
-                    value={view.filters.minFreeDays ?? ""}
-                    onChange={(value) => setFilter("minFreeDays", value.replace(/[^0-9]/g, ""))}
-                    placeholder="Any"
-                    inputMode="numeric"
-                  />
-                </Field>
-
-                <Field label="Sort by" htmlFor="availability-sort">
-                  <Select
-                    id="availability-sort"
-                    value={view.filters.sort ?? "capacity-asc"}
-                    onChange={(value) => setFilter("sort", value as AvailabilityFilters["sort"])}
-                    placeholder="Smallest first"
-                    options={[
-                      { value: "capacity-asc", label: "Smallest first" },
-                      { value: "capacity-desc", label: "Largest first" },
-                      { value: "crane", label: "Crane name" },
-                      { value: "vendor", label: "Vendor name" },
-                    ]}
-                  />
-                </Field>
-
-                <Field label="Search crane or vendor" htmlFor="availability-q">
-                  <TextInput
-                    id="availability-q"
-                    value={query}
-                    onChange={setQuery}
-                    placeholder="Name, vendor or city"
-                  />
-                </Field>
-              </div>
-
-              {activeFilters ? (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="text-[14px] font-medium text-brand-700 underline-offset-2 hover:underline"
-                >
+        {calendar.isPending ? (
+          <LoadingRows />
+        ) : calendar.isError ? (
+          <div className="p-5">
+            <Alert tone="error" title="Could not load crane availability">
+              <p>The calendar could not be read for these dates. Nothing has changed; try again.</p>
+              <button
+                type="button"
+                onClick={() => void calendar.refetch()}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-red-200 px-2 py-1 text-xs font-medium text-red-800 hover:bg-red-100"
+              >
+                <RefreshCw className="size-3.5" aria-hidden />
+                Retry
+              </button>
+            </Alert>
+          </div>
+        ) : cranes.length === 0 ? (
+          <EmptyState
+            title="No cranes in this period"
+            description="The calendar returned no cranes for these dates. Try another period."
+            action={
+              <button
+                type="button"
+                onClick={() => setRange(today, addDays(today, 29))}
+                className="btn-secondary !py-1.5 !text-[15px]"
+              >
+                Reset dates
+              </button>
+            }
+          />
+        ) : focusEmpty ? (
+          <EmptyState
+            title="No cranes match these dates and filters."
+            description="Try another period, another tab or fewer filters."
+            action={
+              activeFilters ? (
+                <button type="button" onClick={clearFilters} className="btn-secondary !py-1.5 !text-[15px]">
                   Clear filters
                 </button>
-              ) : null}
-            </div>
-          </div>
-        </section>
-
-        <div className="mt-4">
-          {calendar.isPending ? (
-            <LoadingRows />
-          ) : calendar.isError ? (
-            <div className="enq-card p-5">
-              <Alert tone="error" title="Could not load crane availability">
-                <p>The calendar could not be read for these dates. Nothing has changed; try again.</p>
-                <button
-                  type="button"
-                  onClick={() => void calendar.refetch()}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-red-200 px-2 py-1 text-xs font-medium text-red-800 hover:bg-red-100"
-                >
-                  <RefreshCw className="size-3.5" aria-hidden />
-                  Retry
-                </button>
-              </Alert>
-            </div>
-          ) : cranes.length === 0 ? (
-            <div className="enq-card">
-              <EmptyState
-                title="No cranes in this period"
-                description="The calendar returned no cranes for these dates. Try another period."
-                action={
-                  <button
-                    type="button"
-                    onClick={() => setRange(today, addDays(today, 29))}
-                    className="btn-secondary !py-1.5 !text-[14px]"
-                  >
-                    Reset dates
-                  </button>
-                }
-              />
-            </div>
-          ) : (
-            <section className="enq-card overflow-hidden" aria-label="Cranes by availability">
-              <div className="border-b border-ink-800 bg-ink-900/40 px-5 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <SummaryStat
-                      tone="whole"
-                      count={groups.whole.length}
-                      label="whole period"
-                      active={focus === "whole"}
-                      onClick={() => setFocus(focus === "whole" ? "all" : "whole")}
-                    />
-                    <SummaryStat
-                      tone="part"
-                      count={groups.part.length}
-                      label="part period"
-                      active={focus === "part"}
-                      onClick={() => setFocus(focus === "part" ? "all" : "part")}
-                    />
-                    <span className="text-[13px] text-slate-500">
-                      {groups.none.length} unavailable
-                    </span>
-                  </div>
-                  <p className="text-[14px] text-slate-500" aria-live="polite">
-                    {freeCount} {freeCount === 1 ? "crane" : "cranes"} free · {rangeProse}
-                  </p>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-500">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="size-2 rounded-sm bg-emerald-500/70" aria-hidden /> Free
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="size-2 rounded-sm bg-blue-500" aria-hidden /> Booked
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="size-2 rounded-sm bg-amber-500" aria-hidden /> Blocked
-                  </span>
-                </div>
-              </div>
-
-              {freeCount === 0 ? (
-                <EmptyState
-                  title="No cranes match these dates and filters."
-                  description="Try a shorter period or fewer filters."
-                  action={
-                    activeFilters ? (
-                      <button
-                        type="button"
-                        onClick={clearFilters}
-                        className="btn-secondary !py-1.5 !text-[14px]"
-                      >
-                        Clear filters
-                      </button>
-                    ) : undefined
-                  }
-                />
-              ) : focus === "whole" && groups.whole.length === 0 ? (
-                <EmptyState
-                  title="No cranes are free for the whole period"
-                  description="Try a shorter period, or look at cranes that are free for part of it."
-                  action={
-                    <button
-                      type="button"
-                      onClick={() => setFocus("all")}
-                      className="btn-secondary !py-1.5 !text-[14px]"
-                    >
-                      Show all results
-                    </button>
-                  }
-                />
-              ) : focus === "part" && groups.part.length === 0 ? (
-                <EmptyState
-                  title="No cranes are free for part of the period"
-                  description="Try a shorter period, or look at cranes that are free the whole time."
-                  action={
-                    <button
-                      type="button"
-                      onClick={() => setFocus("all")}
-                      className="btn-secondary !py-1.5 !text-[14px]"
-                    >
-                      Show all results
-                    </button>
-                  }
-                />
-              ) : (
-                <>
-                  {focus !== "part" ? (
-                    <GroupSection
-                      title="Free for the whole period"
-                      tone="whole"
-                      count={groups.whole.length}
-                      rows={groups.whole}
-                      open
-                      expandedId={expandedId}
-                      view={view}
-                      onToggle={toggleExpanded}
-                    />
-                  ) : null}
-                  {focus !== "whole" ? (
-                    <GroupSection
-                      title="Free for part of the period"
-                      tone="part"
-                      count={groups.part.length}
-                      rows={groups.part}
-                      open
-                      expandedId={expandedId}
-                      view={view}
-                      onToggle={toggleExpanded}
-                    />
-                  ) : null}
-                  {focus === "all" ? (
-                    <GroupSection
-                      title="Not available"
-                      tone="none"
-                      count={groups.none.length}
-                      rows={groups.none}
-                      open={showNotAvailable}
-                      onOpenChange={setShowNotAvailable}
-                      expandedId={expandedId}
-                      view={view}
-                      onToggle={toggleExpanded}
-                    />
-                  ) : null}
-                </>
-              )}
-            </section>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MetaChip({
-  children,
-  mono,
-  icon,
-}: {
-  children: ReactNode;
-  mono?: boolean;
-  icon?: ReactNode;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-ink-800 bg-ink-850 px-2.5 py-1 text-[13px] font-medium text-slate-500",
-        mono && "font-mono tracking-tight text-slate-600",
-      )}
-    >
-      {icon}
-      {children}
-    </span>
-  );
-}
-
-function SummaryStat({
-  tone,
-  count,
-  label,
-  active,
-  onClick,
-}: {
-  tone: "whole" | "part";
-  count: number;
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  const whole = tone === "whole";
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
-        whole
-          ? active
-            ? "border-emerald-600/60 bg-emerald-500/15"
-            : "border-emerald-500/25 bg-emerald-500/[0.06] hover:border-emerald-500/50"
-          : active
-            ? "border-amber-600/60 bg-amber-500/15"
-            : "border-amber-500/25 bg-amber-500/[0.06] hover:border-amber-500/50",
-      )}
-    >
-      <span
-        className={cn("size-2 shrink-0 rounded-full", whole ? "bg-emerald-500" : "bg-amber-500")}
-        aria-hidden
-      />
-      <span
-        className={cn(
-          "font-mono text-[16px] leading-none font-semibold tabular-nums",
-          whole ? "text-emerald-700" : "text-amber-700",
+              ) : undefined
+            }
+          />
+        ) : focus === "all" ? (
+          <>
+            <GroupSection title="Available for the whole period" tone="whole" count={groups.whole.length} rows={groups.whole} open {...groupProps} />
+            <GroupSection title="Available for part of the period" tone="part" count={groups.part.length} rows={groups.part} open {...groupProps} />
+            <GroupSection
+              title="Not available"
+              tone="none"
+              count={groups.none.length}
+              rows={groups.none}
+              open={showNotAvailable}
+              onOpenChange={setShowNotAvailable}
+              {...groupProps}
+            />
+          </>
+        ) : (
+          <GroupSection
+            title={focusTabs.find((tab) => tab.value === focus)!.label}
+            tone={focus}
+            count={groups[focus].length}
+            rows={groups[focus]}
+            open
+            first
+            {...groupProps}
+          />
         )}
-      >
-        {count}
-      </span>
-      <span className="text-[13px] font-medium text-slate-600">{label}</span>
-    </button>
+      </section>
+    </div>
   );
 }
 
 function LoadingRows() {
   return (
-    <div className="enq-card space-y-3 p-5" role="status" aria-label="Loading crane availability">
+    <div className="space-y-3 p-5" role="status" aria-label="Loading crane availability">
       {[0, 1, 2, 3, 4].map((row) => (
         <div key={row} className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1.2fr)_minmax(220px,1.5fr)_minmax(0,1fr)] md:items-center">
           <div className="space-y-1.5">
@@ -802,11 +718,13 @@ function GroupSection({
   count,
   rows,
   open,
+  first = false,
   onOpenChange,
   expandedId,
   view,
   onToggle,
 }: {
+  first?: boolean;
   title: string;
   tone: "whole" | "part" | "none";
   count: number;
@@ -832,27 +750,27 @@ function GroupSection({
         <span className="size-3.5 shrink-0" aria-hidden />
       )}
       <span className={cn("size-2 shrink-0 rounded-full", GROUP_DOT[tone])} aria-hidden />
-      <span className="text-[15px] font-semibold text-white">{title}</span>
-      <span className="font-mono text-[13px] text-slate-500 tabular-nums">{count}</span>
+      <span className="text-[13px] font-medium tracking-[0.06em] text-slate-500 uppercase 2xl:text-[14px]">{title}</span>
+      <span className="text-[13px] text-slate-500 tabular-nums 2xl:text-[14px]">{count}</span>
       {!open && collapsible && count > 0 ? (
-        <span className="ml-auto text-[14px] font-medium text-brand-700">Show</span>
+        <span className="ml-auto text-[14px] font-medium text-accent-500 2xl:text-[15px]">Show</span>
       ) : null}
     </>
   );
 
   return (
-    <section aria-label={`${title}, ${count}`} className="border-t border-ink-800">
+    <section aria-label={`${title}, ${count}`} className={cn(!first && "border-t border-ink-800")}>
       {collapsible ? (
         <button
           type="button"
           onClick={() => onOpenChange?.(!open)}
           aria-expanded={open}
-          className="flex w-full items-center gap-2 px-5 py-3 text-left transition-colors hover:bg-ink-850/70"
+          className="flex w-full items-center gap-2 bg-ink-950/40 px-4 py-2.5 text-left transition-colors hover:bg-ink-850/70 2xl:px-5"
         >
           {headerContent}
         </button>
       ) : (
-        <div className="flex w-full items-center gap-2 px-5 py-3 text-left">{headerContent}</div>
+        <div className="flex w-full items-center gap-2 bg-ink-950/40 px-4 py-2.5 text-left 2xl:px-5">{headerContent}</div>
       )}
 
       {open
@@ -925,13 +843,13 @@ function CraneRow({
           }
         }}
         className={cn(
-          "grid cursor-pointer grid-cols-1 gap-3 px-5 py-4 outline-offset-[-3px] transition-colors hover:bg-ink-850/80",
+          "grid cursor-pointer grid-cols-1 gap-3 px-4 py-4 outline-offset-[-3px] transition-colors hover:bg-ink-850/80 2xl:px-5 2xl:py-[18px]",
           "md:grid-cols-[minmax(0,1.05fr)_minmax(260px,1.3fr)_minmax(0,0.9fr)] md:items-center md:gap-5",
           expanded && "border-l-2 border-brand-500",
         )}
       >
         <div className="order-1 min-w-0">
-          <p className="flex items-center gap-2 text-[15px] leading-tight font-semibold text-white">
+          <p className="flex items-center gap-2 text-[15px] leading-tight font-semibold text-white 2xl:text-[16px]">
             <span className="grid size-5 shrink-0 place-items-center rounded-md border border-ink-800 bg-ink-900">
               <ChevronDown
                 className={cn(
@@ -943,10 +861,10 @@ function CraneRow({
             </span>
             <span className="truncate">{crane.craneLabel}</span>
           </p>
-          <p className="mt-1.5 truncate font-mono text-[13px] tracking-tight text-slate-500">
+          <p className="mt-1.5 truncate pl-7 text-[14px] text-slate-500 2xl:text-[15px]">
             {crane.capacityT} t · {crane.craneTypeName.replace(/\s+Crane$/i, "")}
           </p>
-          <p className="truncate text-[14px] text-slate-500">
+          <p className="truncate pl-7 text-[14px] text-slate-500 2xl:text-[15px]">
             {crane.vendorName} · {crane.currentLocation}
           </p>
         </div>
@@ -962,11 +880,11 @@ function CraneRow({
         </div>
 
         <div className="order-2 min-w-0 md:order-3 md:text-right">
-          <p className="text-[15px] leading-snug font-medium text-slate-600">
+          <p className="text-[15px] leading-snug font-medium text-slate-600 2xl:text-[16px]">
             {availability.sentence}
           </p>
           {availability.kind === "part" && availability.blocker ? (
-            <p className="mt-1 text-[13px] leading-snug text-slate-500">
+            <p className="mt-1 text-[14px] leading-snug text-slate-500 2xl:text-[15px]">
               {availability.blocker}
             </p>
           ) : null}
@@ -974,13 +892,13 @@ function CraneRow({
       </div>
 
       {expanded ? (
-        <div id={panelId} className="border-t border-ink-800 bg-ink-900/30 px-5 py-4 md:pl-11">
-          <p className="text-[13px] font-medium tracking-[0.1em] text-slate-400 uppercase">
+        <div id={panelId} className="border-t border-ink-800 bg-ink-900/30 px-4 py-4 md:pl-11 2xl:px-5 2xl:md:pl-12">
+          <p className="text-[13px] font-medium tracking-[0.06em] text-slate-500 uppercase 2xl:text-[14px]">
             In this period
           </p>
           {bookings.length === 0 ? (
-            <p className="mt-2 text-[14px] text-slate-500">
-              No bookings or blocks in this period.
+            <p className="mt-2 text-[15px] text-slate-500 2xl:text-[16px]">
+              Available the whole period.
             </p>
           ) : (
             <ul className="mt-2 space-y-1.5">
@@ -997,7 +915,7 @@ function CraneRow({
             <Link
               to="/app/cranes/$craneId"
               params={{ craneId: crane.craneId }}
-              className="btn-secondary !py-1.5 !text-[14px]"
+              className="btn-secondary !py-1.5 !text-[15px] 2xl:!text-[16px]"
             >
               <ArrowUpRight className="size-3.5" aria-hidden />
               Open crane
@@ -1005,7 +923,7 @@ function CraneRow({
             <button
               type="button"
               onClick={() => setRequestOpen(true)}
-              className="btn-primary !py-1.5 !text-[14px]"
+              className="btn-primary btn-gradient !py-1.5 !text-[15px] 2xl:!text-[16px]"
             >
               <Mail className="size-3.5" aria-hidden />
               Start an RFQ
@@ -1018,7 +936,7 @@ function CraneRow({
             freeWindow={freeWindow}
             availabilityNote={
               availability.kind === "none"
-                ? availability.blocker ?? "Not free in this period"
+                ? availability.blocker ?? "Not available in this period"
                 : undefined
             }
             crane={{
@@ -1043,12 +961,9 @@ function CraneRow({
 
 function BookingLineRow({ segment }: { segment: DaySegment }) {
   return (
-    <li className="flex items-center gap-2.5 text-[14px] text-slate-600">
+    <li className="flex items-center gap-2.5 text-[15px] text-slate-600 2xl:text-[16px]">
       <span
-        className={cn(
-          "size-1.5 shrink-0 rounded-full",
-          segment.kind === "booked" ? "bg-blue-500" : "bg-amber-500",
-        )}
+        className={cn("size-1.5 shrink-0 rounded-full", DAY_STATE_TONES[segment.state])}
         aria-hidden
       />
       <span className="font-mono tracking-tight tabular-nums">{bookingLine(segment)}</span>
@@ -1072,7 +987,7 @@ function CraneStrip({
   const segments =
     availability.segments.length > 0
       ? availability.segments
-      : [{ state: "FREE" as const, kind: "free" as const, reservationId: null, start: from, end: to, days: totalDays }];
+      : [{ state: "AVAILABLE" as const, kind: "free" as const, reservationId: null, start: from, end: to, days: totalDays }];
 
   return (
     <div className="rounded-lg bg-ink-950/60 px-2.5 py-2 ring-1 ring-inset ring-ink-800">
@@ -1085,12 +1000,7 @@ function CraneStrip({
           <span
             key={`${segment.start}-${segment.state}-${segment.reservationId ?? "none"}`}
             title={bookingLine(segment)}
-            className={cn(
-              "h-full",
-              segment.kind === "free" && "bg-emerald-500/70",
-              segment.kind === "booked" && "bg-blue-500",
-              segment.kind === "unavailable" && "bg-amber-500",
-            )}
+            className={cn("h-full", DAY_STATE_TONES[segment.state])}
             style={{ flexGrow: segment.days, flexBasis: 0 }}
           />
         ))}

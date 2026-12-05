@@ -62,7 +62,7 @@ import type { ValidatedUpload } from "../middleware/upload";
  * a 403 they could read into an existence answer.
  *
  * **Brief 6.7 splits rules into blocks and warnings, and this file keeps that
- * split exactly.** Blocks (crane ownership, status, rate, validity, deadline)
+ * split exactly.** Blocks (crane ownership, status, rate, deadline)
  * throw. Warnings (wrong type, too old, frees up late) are computed, stored on
  * the quotation and shown to both sides. Making a warning a block would stop a
  * vendor offering their best alternative crane, which is precisely what they do
@@ -118,6 +118,7 @@ export function assertVendor(actor: Actor): void {
 const RECIPIENT_SELECT = {
   id: true,
   vendorId: true,
+  createdAt: true,
   firstViewedAt: true,
   emails: true,
   candidateSnapshot: true,
@@ -142,7 +143,6 @@ const RECIPIENT_SELECT = {
       windJibM: true,
       startDateTbc: true,
       workingDaysPerMonth: true,
-      quantity: true,
       siteLocation: true,
       siteStateCode: true,
       sitePincode: true,
@@ -774,6 +774,153 @@ export function vendorRfqRollupStatus(
   return "CLOSED";
 }
 
+type InboxFleetCrane = Awaited<ReturnType<typeof loadVendorFleetForInbox>>[number];
+
+/** The vendor's own live cranes, with the commitments that block a date. */
+function loadVendorFleetForInbox(vendorId: string) {
+  return prisma.crane.findMany({
+    where: { vendorId, isActive: true, approvalStatus: "APPROVED" },
+    select: {
+      typeOfCraneCode: true,
+      capacityT: true,
+      currentStatus: true,
+      availableFrom: true,
+      expectedReadyDate: true,
+      reservations: {
+        where: { status: "ACTIVE" },
+        select: { startDate: true, endDate: true },
+      },
+    },
+  });
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The first day on or after `from` the crane is free: past its status hold
+ * (RESERVED until available-from, maintenance until the ready date) and
+ * outside every active reservation. Null when no date is known.
+ */
+function firstFreeDay(crane: InboxFleetCrane, from: Date): Date | null {
+  let day = startOfUtcDay(from);
+  const hold =
+    crane.currentStatus === CraneStatus.RESERVED
+      ? crane.availableFrom
+      : crane.currentStatus === CraneStatus.UNDER_MAINTENANCE
+        ? crane.expectedReadyDate
+        : undefined;
+  if (hold === null) return null;
+  if (hold && startOfUtcDay(hold) > day) day = startOfUtcDay(hold);
+  // Reservations can chain back to back, so walk until nothing covers the day.
+  for (let moved = true; moved; ) {
+    moved = false;
+    for (const booking of crane.reservations) {
+      if (startOfUtcDay(booking.startDate) <= day && startOfUtcDay(booking.endDate) >= day) {
+        day = new Date(startOfUtcDay(booking.endDate).getTime() + DAY_MS);
+        moved = true;
+      }
+    }
+  }
+  return day;
+}
+
+/** How many of the vendor's cranes fit an RFQ, and how many are free on its start date. */
+function matchFleet(
+  fleet: InboxFleetCrane[],
+  rfq: { craneType: string; capacityT: number; start: Date },
+) {
+  const today = todayUtcMidnight();
+  const start = rfq.start > today ? startOfUtcDay(rfq.start) : today;
+  const fits = fleet.filter(
+    (crane) => crane.typeOfCraneCode === rfq.craneType && Number(crane.capacityT) >= rfq.capacityT,
+  );
+  const freeDays = fits.map((crane) => firstFreeDay(crane, start));
+  const freeAtStart = freeDays.filter((day) => day && day.getTime() === start.getTime()).length;
+  const later = freeDays
+    .filter((day): day is Date => day !== null && day.getTime() > start.getTime())
+    .sort((a, b) => a.getTime() - b.getTime())[0];
+  return {
+    fit: fits.length,
+    freeAtStart,
+    nextFreeDate: freeAtStart === 0 && later ? toCalendarDateString(later) : null,
+  };
+}
+
+type InboxThread = {
+  status: ThreadStatus;
+  closedReason: ThreadClosedReason | null;
+  closedAt: Date | null;
+  updatedAt: Date;
+  quotations: { totalQuotedValue: Prisma.Decimal; submittedAt: Date; offeredBy: OfferParty; version: number }[];
+};
+
+const RUPEES = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+
+/**
+ * The newest thing that happened on this RFQ, as the vendor would describe it.
+ * Built only from what the vendor can already see: their invite, their own
+ * offers, SML's counters to them and their own threads' outcomes.
+ */
+function lastVendorActivity(invitedAt: Date, threads: InboxThread[]) {
+  type Activity = { at: Date; text: string; by: "vendor" | "sml" | "system" };
+  const events: Activity[] = [{ at: invitedAt, text: "RFQ received", by: "system" }];
+  for (const thread of threads) {
+    for (const quote of thread.quotations) {
+      const value = RUPEES.format(Number(quote.totalQuotedValue));
+      events.push(
+        quote.offeredBy === OfferParty.SML
+          ? { at: quote.submittedAt, text: `SML countered ${value}`, by: "sml" }
+          : quote.version > 1
+            ? { at: quote.submittedAt, text: `You revised to ${value}`, by: "vendor" }
+            : { at: quote.submittedAt, text: `You quoted ${value}`, by: "vendor" },
+      );
+    }
+    if (thread.status === ThreadStatus.AWARDED) {
+      events.push({ at: thread.updatedAt, text: "Awarded to you", by: "sml" });
+    } else if (thread.status === ThreadStatus.VENDOR_ACCEPTED) {
+      events.push({ at: thread.updatedAt, text: "You accepted the counter", by: "vendor" });
+    } else if (thread.status === ThreadStatus.CLOSED) {
+      const at = thread.closedAt ?? thread.updatedAt;
+      const reason = thread.closedReason;
+      events.push(
+        reason === ThreadClosedReason.WITHDRAWN_BY_VENDOR
+          ? { at, text: "You withdrew", by: "vendor" }
+          : reason === ThreadClosedReason.DECLINED_BY_VENDOR
+            ? { at, text: "You declined", by: "vendor" }
+            : reason === ThreadClosedReason.RFQ_CANCELLED
+              ? { at, text: "RFQ cancelled", by: "system" }
+              : { at, text: "Not selected", by: "sml" },
+      );
+    }
+  }
+  const newest = events.reduce((a, b) => (b.at >= a.at ? b : a));
+  return { at: newest.at.toISOString(), text: newest.text, by: newest.by };
+}
+
+/**
+ * What the vendor owes on this RFQ: the thread to open first, how many of its
+ * waiting threads are answering an SML counter, and since when the oldest one
+ * has been waiting. Quotations arrive newest first.
+ */
+function vendorWaitFacts(threads: (InboxThread & { id: string; createdAt: Date })[]) {
+  const waiting = threads
+    .filter((thread) => thread.status === ThreadStatus.WAITING_FOR_VENDOR)
+    .map((thread) => {
+      const newest = thread.quotations[0];
+      return {
+        id: thread.id,
+        counter: newest?.offeredBy === OfferParty.SML,
+        since: newest?.submittedAt ?? thread.createdAt,
+      };
+    })
+    .sort((a, b) => a.since.getTime() - b.since.getTime());
+  return {
+    actionThreadId: waiting[0]?.id ?? null,
+    pendingCounterCount: waiting.filter((entry) => entry.counter).length,
+    waitingSince: waiting[0]?.since.toISOString() ?? null,
+  };
+}
+
 /**
  * The vendor's RFQ list.
  *
@@ -809,15 +956,26 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
   const threads = await prisma.quoteThread.findMany({
     where: { rfqId: { in: rfqIds }, vendorId },
     select: {
+      id: true,
       rfqId: true,
       status: true,
+      createdAt: true,
+      closedReason: true,
+      closedAt: true,
+      updatedAt: true,
       quotations: {
-        where: { isLatest: true },
         orderBy: { submittedAt: "desc" },
-        select: { totalQuotedValue: true, submittedAt: true },
+        select: {
+          totalQuotedValue: true,
+          submittedAt: true,
+          isLatest: true,
+          offeredBy: true,
+          version: true,
+        },
       },
     },
   });
+  const fleet = await loadVendorFleetForInbox(vendorId);
   const byRfq = new Map<string, typeof threads>();
   for (const thread of threads) {
     const rows = byRfq.get(thread.rfqId) ?? [];
@@ -830,7 +988,7 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
       const rows = byRfq.get(recipient.rfq.id) ?? [];
       if (query.status && !rows.some((row) => row.status === query.status)) return [];
       const latest = rows
-        .flatMap((row) => row.quotations)
+        .flatMap((row) => row.quotations.filter((quote) => quote.isLatest))
         .sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime())[0];
       return {
         recipientId: recipient.id,
@@ -840,7 +998,6 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
         craneType: recipient.rfq.craneType,
         craneTypeName: recipient.rfq.craneTypeRef.name,
         capacityT: Number(recipient.rfq.capacityT),
-        quantity: recipient.rfq.quantity,
         siteLocation: recipient.rfq.siteLocation,
         siteStateCode: recipient.rfq.siteStateCode,
         siteStateName: recipient.rfq.siteState.name,
@@ -856,8 +1013,18 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
           row.status === ThreadStatus.WAITING_FOR_VENDOR ||
           row.status === ThreadStatus.WAITING_FOR_SML
         ).length,
-        quotationCount: rows.reduce((count, row) => count + row.quotations.length, 0),
+        quotationCount: rows.reduce(
+          (count, row) => count + row.quotations.filter((quote) => quote.isLatest).length,
+          0,
+        ),
         latestQuotationTotal: latest ? Number(latest.totalQuotedValue) : null,
+        matchingCranes: matchFleet(fleet, {
+          craneType: recipient.rfq.craneType,
+          capacityT: Number(recipient.rfq.capacityT),
+          start: recipient.rfq.requiredStartDate,
+        }),
+        lastActivity: lastVendorActivity(recipient.createdAt, rows),
+        ...vendorWaitFacts(rows),
       };
     }),
   };
@@ -892,7 +1059,6 @@ const QUOTATION_SELECT = {
   calculationNote: true,
   availabilityConfirmed: true,
   availableFrom: true,
-  validityDate: true,
   acceptsCommercialTerms: true,
   deviationText: true,
   remarks: true,
@@ -991,7 +1157,6 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
       luffingJibM: rfq.luffingJibM === null ? null : Number(rfq.luffingJibM),
       windJibM: rfq.windJibM === null ? null : Number(rfq.windJibM),
       startDateTbc: rfq.startDateTbc,
-      quantity: rfq.quantity,
       siteLocation: rfq.siteLocation,
       siteStateCode: rfq.siteStateCode,
       siteStateName: rfq.siteState.name,
@@ -1060,7 +1225,6 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
       calculationNote: q.calculationNote,
       availabilityConfirmed: q.availabilityConfirmed,
       availableFrom: q.availableFrom?.toISOString() ?? null,
-      validityDate: q.validityDate.toISOString(),
       acceptsCommercialTerms: q.acceptsCommercialTerms,
       deviationText: q.deviationText,
       remarks: q.remarks,
@@ -1187,7 +1351,6 @@ export async function submitQuotation(
         calculationNote: note,
         availabilityConfirmed: true,
         availableFrom: input.availableFrom,
-        validityDate: startOfUtcDay(input.validityDate),
         acceptsCommercialTerms: input.acceptsCommercialTerms,
         deviationText: input.deviationText,
         remarks: input.remarks,
@@ -1300,7 +1463,6 @@ export interface InboundQuotationInput {
   taxBasis?: TaxBasisOfQuotation;
   availabilityConfirmed: boolean;
   availableFrom?: Date | null;
-  validityDate: Date;
   acceptsCommercialTerms: boolean;
   deviationText?: string | null;
   remarks?: string | null;
@@ -1405,7 +1567,6 @@ export async function createQuotationFromReply(
         calculationNote: note,
         availabilityConfirmed: input.availabilityConfirmed,
         availableFrom: input.availableFrom ?? null,
-        validityDate: startOfUtcDay(input.validityDate),
         acceptsCommercialTerms: input.acceptsCommercialTerms,
         deviationText: input.deviationText ?? null,
         remarks: input.remarks ?? null,
@@ -1489,10 +1650,19 @@ async function markResponded(_recipientId: string, _actor: Actor | null): Promis
  * thread status, not the RFQ header, says which vendor owes the next action.
  */
 async function rollUpToQuotesReceived(rfqId: string): Promise<void> {
-  await prisma.rfq.updateMany({
+  const moved = await prisma.rfq.updateMany({
     where: { id: rfqId, status: RfqStatus.DRAFT },
     data: { status: RfqStatus.OPEN },
   });
+  if (moved.count > 0) {
+    await recordAudit({
+      entity: "rfq",
+      entityId: rfqId,
+      action: "status_change",
+      oldValue: { status: RfqStatus.DRAFT },
+      newValue: { status: RfqStatus.OPEN, reason: "First quotation received" },
+    });
+  }
 }
 
 /**
@@ -1525,7 +1695,6 @@ async function notifyVendorOfReceipt(
       demobilisationCharges: true,
       taxBasis: true,
       totalQuotedValue: true,
-      validityDate: true,
       calculationNote: true,
       crane: {
         select: {
@@ -1557,7 +1726,6 @@ async function notifyVendorOfReceipt(
       demobilisationCharges: Number(quotation.demobilisationCharges).toFixed(2),
       taxBasis: taxBasisLabel(quotation.taxBasis),
       totalQuotedValue: Number(quotation.totalQuotedValue).toFixed(2),
-      validityDate: toCalendarDateString(quotation.validityDate),
       calculationNote: quotation.calculationNote ?? "",
       rfqUrl: `${portalBase}/app/rfqs/${recipient.rfq.id}`,
       threadUrl: `${portalBase}/app/rfqs/${recipient.rfq.id}/threads/${quotation.threadId}`,
@@ -1786,7 +1954,6 @@ export async function reviseQuotation(
           calculationNote: note,
           availabilityConfirmed: true,
           availableFrom: input.availableFrom,
-          validityDate: startOfUtcDay(input.validityDate),
           acceptsCommercialTerms: input.acceptsCommercialTerms,
           deviationText: input.deviationText,
           remarks: input.remarks,
@@ -2091,7 +2258,6 @@ export async function listQuotationHistory(rfqId: string, actor: Actor) {
       taxBasis: true,
       totalQuotedValue: true,
       calculationNote: true,
-      validityDate: true,
       status: true,
       submittedAt: true,
       warnings: true,
@@ -2130,7 +2296,6 @@ export async function listQuotationHistory(rfqId: string, actor: Actor) {
         taxBasis: q.taxBasis,
         totalQuotedValue: Number(q.totalQuotedValue),
         calculationNote: q.calculationNote,
-        validityDate: q.validityDate.toISOString(),
         status: q.status,
         submittedAt: q.submittedAt.toISOString(),
         warnings: (q.warnings ?? []) as Array<{

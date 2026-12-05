@@ -21,7 +21,6 @@ export interface OfferFormValues {
   mobilisationCharges: string;
   demobilisationCharges: string;
   taxBasis: TaxBasis;
-  validityDate: string;
   availableFrom: string;
   availabilityConfirmed: boolean;
   deviationText: string;
@@ -35,7 +34,6 @@ export function emptyOfferForm(overrides: Partial<OfferFormValues> = {}): OfferF
     mobilisationCharges: "0",
     demobilisationCharges: "0",
     taxBasis: "EXCLUSIVE_OF_GST",
-    validityDate: "",
     availableFrom: "",
     availabilityConfirmed: true,
     deviationText: "",
@@ -92,7 +90,6 @@ export function OfferFieldsForm({
         <Field
           label="Tax basis"
           htmlFor={`${prefix}-tax`}
-          hint="For comparison only; it does not change the total."
         >
           <Select
             id={`${prefix}-tax`}
@@ -132,21 +129,6 @@ export function OfferFieldsForm({
             invalid={Boolean(errorFor?.("demobilisationCharges"))}
           />
         </Field>
-        <Field
-          label="Offer valid until"
-          htmlFor={`${prefix}-validity`}
-          required
-          error={errorFor?.("validityDate")}
-        >
-          <TextInput
-            id={`${prefix}-validity`}
-            type="date"
-            value={values.validityDate}
-            onChange={(value) => onChange({ validityDate: value })}
-            disabled={disableTerms}
-            invalid={Boolean(errorFor?.("validityDate"))}
-          />
-        </Field>
       </div>
 
       <Checkbox
@@ -157,7 +139,7 @@ export function OfferFieldsForm({
         disabled={disableTerms}
       />
       {errorFor?.("availabilityConfirmed") ? (
-        <p className="text-[13px] font-medium text-red-600">
+        <p className="text-[14px] 2xl:text-[15px] font-medium text-red-600">
           {errorFor("availabilityConfirmed")}
         </p>
       ) : null}
@@ -200,7 +182,6 @@ export function toOfferFields(values: OfferFormValues): OfferTerms {
     mobilisationCharges: Number(values.mobilisationCharges || 0),
     demobilisationCharges: Number(values.demobilisationCharges || 0),
     taxBasis: values.taxBasis,
-    validityDate: values.validityDate,
     availableFrom: values.availableFrom || null,
     availabilityConfirmed: values.availabilityConfirmed,
     deviationText: values.deviationText || null,
@@ -211,9 +192,7 @@ export function toOfferFields(values: OfferFormValues): OfferTerms {
 /** Prefill an offer from the thread's current offer, or leave a clean form. */
 export function offerFormFrom(offer: OfferTerms | null): OfferFormValues {
   if (!offer) {
-    return emptyOfferForm({
-      validityDate: defaultValidityDate(),
-    });
+    return emptyOfferForm();
   }
   return emptyOfferForm({
     rentalRate: String(offer.rentalRate),
@@ -221,16 +200,9 @@ export function offerFormFrom(offer: OfferTerms | null): OfferFormValues {
     mobilisationCharges: String(offer.mobilisationCharges),
     demobilisationCharges: String(offer.demobilisationCharges),
     taxBasis: offer.taxBasis,
-    validityDate: offer.validityDate.slice(0, 10),
     availableFrom: offer.availableFrom?.slice(0, 10) ?? "",
     availabilityConfirmed: offer.availabilityConfirmed,
     deviationText: offer.deviationText ?? "",
     message: "",
   });
-}
-
-function defaultValidityDate(): string {
-  const date = new Date();
-  date.setDate(date.getDate() + 30);
-  return date.toISOString().slice(0, 10);
 }

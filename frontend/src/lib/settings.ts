@@ -67,7 +67,6 @@ export interface PortalSettings {
   rateDayBasis: RateDayBasis;
   quoteRankRule: QuoteRankRule;
   alertRfqSlaHours: number;
-  alertQuotationExpiryDays: number;
   alertBookingLeadDays: number;
   alertEmailsEnabled: boolean;
   reportRetentionMonths: number;
@@ -105,7 +104,6 @@ export async function updateMasterList(
 export type AlertSettings = Pick<
   PortalSettings,
   | "alertRfqSlaHours"
-  | "alertQuotationExpiryDays"
   | "alertBookingLeadDays"
   | "alertEmailsEnabled"
   | "reportRetentionMonths"
