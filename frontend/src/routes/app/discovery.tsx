@@ -272,6 +272,9 @@ function greeting(now = new Date()): string {
   return "Good evening";
 }
 
+/** Shared empty tick set, so a line with no ticks keeps a stable identity. */
+const NO_TICKS: ReadonlySet<string> = new Set();
+
 export function DiscoveryPage() {
   const { user } = useAuth();
   const [theme, toggleTheme] = useDiscoveryTheme();
@@ -303,8 +306,20 @@ export function DiscoveryPage() {
   const [distanceSort, setDistanceSort] = useState<DistanceSort>("best");
   /** Which of the server's route options is highlighted. Null = the primary. */
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
-  /** Cranes ticked in the recommendation list, to send an RFQ to their vendors. */
-  const [checkedIds, setCheckedIds] = useState<ReadonlySet<string>>(() => new Set());
+  /**
+   * Cranes ticked in the recommendation list, to send an RFQ to their vendors.
+   * Kept per line, so switching to another line and back never loses a
+   * half-built RFQ.
+   */
+  const [checkedByLine, setCheckedByLine] = useState<Record<string, ReadonlySet<string>>>({});
+  const checkedIds = useMemo<ReadonlySet<string>>(
+    () => (lineId ? (checkedByLine[lineId] ?? NO_TICKS) : NO_TICKS),
+    [checkedByLine, lineId],
+  );
+  const setCheckedIds = (update: (prev: ReadonlySet<string>) => ReadonlySet<string>) => {
+    if (!lineId) return;
+    setCheckedByLine((all) => ({ ...all, [lineId]: update(all[lineId] ?? NO_TICKS) }));
+  };
   const [searchText, setSearchText] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
   const [linePanelCollapsed, setLinePanelCollapsed] = useState(false);
@@ -795,7 +810,6 @@ export function DiscoveryPage() {
     });
 
   const pickLine = (nextLineId: string) => {
-    setCheckedIds(new Set());
     setLineId(nextLineId);
     setMode("technical");
     setSelectedCraneId(null);
@@ -803,14 +817,13 @@ export function DiscoveryPage() {
 
   const clearLine = () => {
     setFilters((prev) => (prev.siteLocation ? { ...prev, siteLocation: "" } : prev));
-    setCheckedIds(new Set());
     setLineId(null);
     setMode("technical");
     setSelectedCraneId(null);
   };
 
+  // Ticks survive a mode change: the panel only counts ticks still on the list.
   const changeMode = (nextMode: RecommendationMode) => {
-    setCheckedIds(new Set());
     setMode(nextMode);
     setSelectedCraneId(null);
   };
@@ -889,7 +902,7 @@ export function DiscoveryPage() {
       onSelect={setSelectedCraneId}
       checkedIds={checkedIds}
       onToggleChecked={toggleChecked}
-      onSetChecked={(ids) => setCheckedIds(new Set(ids))}
+      onSetChecked={(ids) => setCheckedIds(() => new Set(ids))}
       onModeChange={changeMode}
       extraFilter={(crane) => matchesLineFilters(crane, filters)}
       extraFilterActive={lineFilterCount}
@@ -1083,7 +1096,7 @@ export function DiscoveryPage() {
   ) : null;
 
   return (
-    <div className={cn("isolate -mx-4 -my-6 flex h-[calc(100dvh-3rem)] flex-col overflow-hidden bg-ink-950 text-neutral-200 sm:-mx-6", theme === "light" ? "theme-light" : "theme-dark")}>
+    <div className={cn("isolate -mx-4 -my-6 flex h-[calc(100dvh-var(--app-header-h))] flex-col overflow-hidden bg-ink-950 text-neutral-200 sm:-mx-8 sm:-my-8 lg:-mx-10", theme === "light" ? "theme-light" : "theme-dark")}>
       <div className="shrink-0 px-4 pt-1">
         <PageBackButton className="text-slate-400 hover:text-white" />
       </div>

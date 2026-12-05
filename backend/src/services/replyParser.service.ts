@@ -16,7 +16,6 @@ export interface ParsedReplyFields {
   demobilisationCharges: number | null;
   availabilityConfirmed: boolean | null;
   availableFrom: Date | null;
-  validityDate: Date | null;
   craneRef: string | null;
   remarks: string | null;
   acceptsCommercialTerms: boolean | null;
@@ -29,7 +28,6 @@ const EMPTY: ParsedReplyFields = {
   demobilisationCharges: null,
   availabilityConfirmed: null,
   availableFrom: null,
-  validityDate: null,
   craneRef: null,
   remarks: null,
   acceptsCommercialTerms: null,
@@ -98,7 +96,6 @@ export function parseLooseDate(raw: string): Date | null {
 }
 
 function basisFrom(text: string): RateBasis | null {
-  if (/\b(lump\s*sum|one\s*time|whole\s*job)\b/i.test(text)) return RateBasis.LUMP_SUM;
   if (/\b(per\s*month|monthly|\/\s*month|p\.?m\.?)\b/i.test(text)) return RateBasis.PER_MONTH;
   if (/\b(per\s*day|daily|\/\s*day|p\.?d\.?)\b/i.test(text)) return RateBasis.PER_DAY;
   return null;
@@ -134,11 +131,9 @@ export function parseReply(text: string): ParsedReplyFields {
       : null;
 
   const availableFromRaw = labelledText(body, ["available\\s*from", "free\\s*from", "available\\s*on"]);
-  const validityRaw = labelledText(body, ["valid(?:ity)?\\s*(?:until|upto|up\\s*to|date)?", "quote\\s*valid"]);
   const craneRaw = labelledText(body, ["crane\\s*(?:ref(?:erence)?|no\\.?|number|registration)?", "registration"]);
   const remarks = labelledText(body, ["remarks?", "comments?", "note"]);
   const availableFrom = availableFromRaw ? parseLooseDate(availableFromRaw) : null;
-  const parsedValidity = validityRaw ? parseLooseDate(validityRaw) : null;
 
   const acceptsCommercialTerms = /\b(do\s+not|don't|not)\s+accept\b/i.test(body)
     ? false
@@ -153,7 +148,6 @@ export function parseReply(text: string): ParsedReplyFields {
     demobilisationCharges: demobilisation,
     availabilityConfirmed,
     availableFrom,
-    validityDate: parsedValidity ? startOfUtcDay(parsedValidity) : null,
     craneRef: craneRaw && !/^(?:is|are|available|not)$/i.test(craneRaw) ? craneRaw : null,
     remarks,
     acceptsCommercialTerms,

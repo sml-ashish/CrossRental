@@ -22,7 +22,6 @@ export const SETTING_KEYS = [
   // P5: alert SLAs and report retention (open item 11). Owner supplies the
   // final values; these defaults keep the alerts meaningful until then.
   "ALERT_RFQ_SLA_HOURS",
-  "ALERT_QUOTATION_EXPIRY_DAYS",
   "ALERT_BOOKING_LEAD_DAYS",
   "ALERT_EMAILS_ENABLED",
   "REPORT_RETENTION_MONTHS",
@@ -43,7 +42,6 @@ export interface PortalSettings {
   rateDayBasis: RateDayBasis;
   quoteRankRule: QuoteRankRule;
   alertRfqSlaHours: number;
-  alertQuotationExpiryDays: number;
   alertBookingLeadDays: number;
   alertEmailsEnabled: boolean;
   reportRetentionMonths: number;
@@ -65,7 +63,6 @@ const FALLBACK: PortalSettings = {
       ? "TOTAL_ESTIMATED_COST"
       : "TOTAL_ESTIMATED_COST",
   alertRfqSlaHours: env.defaultSettings.ALERT_RFQ_SLA_HOURS,
-  alertQuotationExpiryDays: env.defaultSettings.ALERT_QUOTATION_EXPIRY_DAYS,
   alertBookingLeadDays: env.defaultSettings.ALERT_BOOKING_LEAD_DAYS,
   alertEmailsEnabled: env.defaultSettings.ALERT_EMAILS_ENABLED,
   reportRetentionMonths: env.defaultSettings.REPORT_RETENTION_MONTHS,
@@ -124,10 +121,6 @@ export async function getSettings(): Promise<PortalSettings> {
     alertRfqSlaHours: parseNumber(
       map.get("ALERT_RFQ_SLA_HOURS") ?? "",
       FALLBACK.alertRfqSlaHours,
-    ),
-    alertQuotationExpiryDays: parseNumber(
-      map.get("ALERT_QUOTATION_EXPIRY_DAYS") ?? "",
-      FALLBACK.alertQuotationExpiryDays,
     ),
     alertBookingLeadDays: parseNumber(
       map.get("ALERT_BOOKING_LEAD_DAYS") ?? "",

@@ -640,7 +640,6 @@ describe("trail follows the sourcing journey (P1)", () => {
           rateBasis: "PER_MONTH",
           mobilisationCharges: 10_000,
           availabilityConfirmed: true,
-          validityDate: inDays(14).toISOString(),
           acceptsCommercialTerms: true,
         },
       },
@@ -794,7 +793,6 @@ describe("enquiry list screen (P1 workspace)", () => {
         rateBasis: "PER_MONTH",
         mobilisationCharges: 10_000,
         availabilityConfirmed: true,
-        validityDate: inDays(14).toISOString(),
         acceptsCommercialTerms: true,
       },
     });

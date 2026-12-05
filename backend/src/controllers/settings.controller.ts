@@ -45,7 +45,6 @@ const updateSchema = z
     rateDayBasis: z.enum(["CALENDAR_DAYS", "WORKING_DAYS_PER_MONTH"]).optional(),
     // P5 alert SLAs and retention. Open item 11 supplies the final values.
     alertRfqSlaHours: z.number().int().min(1).max(720).optional(),
-    alertQuotationExpiryDays: z.number().int().min(1).max(90).optional(),
     alertBookingLeadDays: z.number().int().min(1).max(90).optional(),
     alertEmailsEnabled: z.boolean().optional(),
     reportRetentionMonths: z.number().int().min(1).max(600).optional(),
@@ -72,13 +71,6 @@ export const update = asyncHandler(async (req: Request, res: Response) => {
   }
   if (body.alertRfqSlaHours !== undefined) {
     await setSetting("ALERT_RFQ_SLA_HOURS", String(body.alertRfqSlaHours), updatedBy);
-  }
-  if (body.alertQuotationExpiryDays !== undefined) {
-    await setSetting(
-      "ALERT_QUOTATION_EXPIRY_DAYS",
-      String(body.alertQuotationExpiryDays),
-      updatedBy,
-    );
   }
   if (body.alertBookingLeadDays !== undefined) {
     await setSetting("ALERT_BOOKING_LEAD_DAYS", String(body.alertBookingLeadDays), updatedBy);

@@ -28,7 +28,12 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CRANE_PATH, craneFill } from "@/components/crane-glyph";
-import { capacityText, lineReference } from "@/components/discovery/line-panel";
+import {
+  capacityText,
+  durationText,
+  lineReference,
+  startText,
+} from "@/components/discovery/line-panel";
 import type { RouteSummary } from "@/components/discovery/route-card";
 import { SendRfqDialog } from "@/components/discovery/send-rfq-dialog";
 import { cn } from "@/lib/cn";
@@ -143,7 +148,8 @@ export function RecommendationPanel({
   const noticeId = useId();
   const notice = visibleCandidateNotice(recommendations?.notice);
   const [sendOpen, setSendOpen] = useState(false);
-  const [sendAll, setSendAll] = useState(false);
+  /** Who the dialog emails: the ticked cranes' vendors, or every recommended vendor. */
+  const [sendScope, setSendScope] = useState<"ticked" | "recommended">("ticked");
   /** How many of the ranked cranes are revealed; the list opens on the best ten. */
   const [shown, setShown] = useState(RECOMMENDED_PAGE_SIZE);
   const sortCopy = RECOMMENDATION_COPY.sorts[distanceSort];
@@ -163,6 +169,9 @@ export function RecommendationPanel({
   const checkedCranes = matching.filter((crane) => checkedIds.has(crane.craneId));
   const checkedVendors = new Set(checkedCranes.map((crane) => crane.vendorId)).size;
   const allChecked = total > 0 && checkedCranes.length === total;
+  // Nothing ticked: the footer offers the vendors of every crane on the list as
+  // filtered, never every approved vendor (that stays an opt-in in the dialog).
+  const recommendedVendors = new Set(matching.map((crane) => crane.vendorId)).size;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -178,14 +187,19 @@ export function RecommendationPanel({
             className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[13px] text-neutral-400 transition-colors hover:bg-ink-850 hover:text-white"
           >
             <X className="size-3" aria-hidden />
-            Clear
+            Browse all
           </button>
         </div>
         {line ? (
-          <p className="mt-0.5 truncate text-[13px] text-neutral-400">
-            {line.craneTypeName ?? line.craneTypeCode ?? "Crane type not set"} · {capacityText(line)}
-            {line.shipToCity ? ` · ${line.shipToCity}` : ""}
-          </p>
+          <>
+            <p className="mt-0.5 truncate text-[14px] text-neutral-300">
+              {line.craneTypeName ?? line.craneTypeCode ?? "Crane type not set"} · {capacityText(line)}
+              {line.shipToCity ? ` · ${line.shipToCity}` : ""}
+            </p>
+            <p className="mt-0.5 truncate text-[13px] text-neutral-500">
+              {startText(line)} · {durationText(line)}
+            </p>
+          </>
         ) : null}
 
         <div
@@ -365,34 +379,34 @@ export function RecommendationPanel({
               onClick={() => onSetChecked([])}
               className="ml-2 text-neutral-500 underline-offset-2 hover:text-white hover:underline"
             >
-              Clear
+              Untick all
             </button>
           </p>
           <button
             type="button"
             onClick={() => {
-              setSendAll(false);
+              setSendScope("ticked");
               setSendOpen(true);
             }}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-[14px] font-semibold text-[#fff] transition-colors hover:bg-accent-600"
+            className="btn-gradient flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-semibold text-[#fff]"
           >
             <Mail className="size-3.5" aria-hidden />
             Email {checkedVendors} vendor{checkedVendors === 1 ? "" : "s"}
           </button>
         </div>
-      ) : recommendations ? (
+      ) : recommendations && recommendedVendors > 0 ? (
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-ink-800 bg-ink-900 px-4 py-3">
-          <p className="min-w-0 text-[14px] text-neutral-400">Tick cranes to email their vendors</p>
+          <p className="min-w-0 text-[14px] text-neutral-400">Tick cranes to email only their vendors</p>
           <button
             type="button"
             onClick={() => {
-              setSendAll(true);
+              setSendScope("recommended");
               setSendOpen(true);
             }}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-[14px] font-semibold text-[#fff] transition-colors hover:bg-accent-600"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-2 text-[14px] font-semibold text-neutral-200 transition-colors hover:bg-ink-850 hover:text-white"
           >
             <Mail className="size-3.5" aria-hidden />
-            Email all vendors
+            Email {recommendedVendors} recommended vendor{recommendedVendors === 1 ? "" : "s"}
           </button>
         </div>
       ) : null}
@@ -402,8 +416,8 @@ export function RecommendationPanel({
         onOpenChange={setSendOpen}
         lineId={lineId}
         lineLabel={line ? lineReference(line) : "Selected line"}
-        cranes={checkedCranes}
-        startWithAll={sendAll}
+        cranes={sendScope === "recommended" ? matching : checkedCranes}
+        craneScope={sendScope === "recommended" ? "recommended" : "selected"}
         onSent={() => onSetChecked([])}
       />
     </div>
@@ -457,9 +471,12 @@ function RecommendationRow({
         aria-pressed={selected}
         className={cn(
           "min-w-0 flex-1 rounded-xl border px-3.5 py-3.5 text-left transition-colors",
-          selected || checked
-            ? "border-accent-500/70 bg-accent-500/10"
-            : "border-ink-800 bg-ink-900 hover:border-ink-700 hover:bg-ink-850",
+          // Selected (shown on the map) is a strong outline; ticked (in the RFQ)
+          // is a quiet tint beside its checkbox. The two never share a style.
+          selected
+            ? "border-white bg-ink-850 ring-1 ring-white"
+            : "border-ink-800 hover:border-ink-700 hover:bg-ink-850",
+          checked ? "bg-accent-500/5" : !selected && "bg-ink-900",
         )}
       >
         <div className="flex items-start gap-3.5">

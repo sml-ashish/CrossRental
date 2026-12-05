@@ -620,8 +620,17 @@ export async function getOrEvaluateLatest(
   actor: Actor,
 ): Promise<RecommendationResult> {
   assertInternal(actor);
-  const latest = await getLatestRecommendation(lineId);
+  const [latest, line] = await Promise.all([
+    getLatestRecommendation(lineId),
+    prisma.enquiryLineItem.findUnique({ where: { id: lineId }, select: { updatedAt: true } }),
+  ]);
   if (latest) {
+    // The line was edited after this list was evaluated (crane type, capacity,
+    // dates...), so the stored list answers an old question. Evaluate again
+    // once; the new snapshot is then newer than the line and is reused.
+    if (line && line.updatedAt.getTime() > new Date(latest.evaluatedAt).getTime()) {
+      return evaluateAndStore(lineId, actor, "refresh");
+    }
     // A snapshot taken while the job site could not be pinned (no geocoder
     // configured yet, or a lookup that failed) keeps showing "no pin" and no
     // distances forever. Retry the pin; only when it now succeeds is the list

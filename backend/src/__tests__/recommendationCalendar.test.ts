@@ -295,7 +295,7 @@ describe("booking calendar (P2)", () => {
     );
     expect(row).toBeTruthy();
     expect(row.ownershipType).toBe("VENDOR");
-    expect(row.days[0].state).toBe("BLOCKED");
+    expect(row.days[0].state).toBe("UNDER_MAINTENANCE");
 
     const released = await call(
       app,
@@ -309,7 +309,7 @@ describe("booking calendar (P2)", () => {
     const freed = after.body.calendar.cranes.find(
       (crane: any) => crane.craneId === ctx.a.craneId,
     );
-    expect(freed.days[0].state).toBe("FREE");
+    expect(freed.days[0].state).toBe("AVAILABLE");
   });
 
   it("filters by ownership type", async () => {
@@ -393,7 +393,7 @@ describe("vendor booking calendar", () => {
       (crane) => crane.craneId === ctx.a.craneId,
     );
     expect(row).toBeTruthy();
-    expect(row!.days[0]!.state).toBe("BLOCKED");
+    expect(row!.days[0]!.state).toBe("UNDER_MAINTENANCE");
   });
 
   it("does not expose a booking on another vendor's crane", async () => {

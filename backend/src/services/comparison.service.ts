@@ -56,7 +56,6 @@ export interface ComparisonQuotation {
   craneAgeYears: number | null;
   availabilityConfirmed: boolean;
   availableFrom: string | null;
-  validityDate: string;
   responseTimeHours: number | null;
   remarks: string | null;
   acceptsCommercialTerms: boolean;
@@ -170,7 +169,6 @@ export async function compareQuotationsForLine(
       distanceMethod: true,
       availabilityConfirmed: true,
       availableFrom: true,
-      validityDate: true,
       remarks: true,
       acceptsCommercialTerms: true,
       deviationText: true,
@@ -233,7 +231,6 @@ export async function compareQuotationsForLine(
       craneAgeYears: q.crane.yom ? currentYear - q.crane.yom : null,
       availabilityConfirmed: q.availabilityConfirmed,
       availableFrom: q.availableFrom?.toISOString() ?? null,
-      validityDate: q.validityDate.toISOString(),
       responseTimeHours: q.rfq.sentAt
         ? Math.round((q.submittedAt.getTime() - q.rfq.sentAt.getTime()) / 3_600_000)
         : null,

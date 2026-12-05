@@ -5,7 +5,7 @@ import { ArrowUpRight, CalendarDays, FileText, Pencil } from "lucide-react";
 import { getCraneProfile } from "@/lib/craneProfile";
 import { openLoadChart } from "@/lib/fleet";
 import { craneStatusDot, craneStatusLabel } from "@/lib/craneStatus";
-import { DAY_STATE_LABELS, type CalendarDayState } from "@/lib/calendar";
+import { DAY_STATE_LABELS, DAY_STATE_TONES, DAY_STATES } from "@/lib/calendar";
 import { collapseDays, formatDay, formatSpan } from "@/lib/availability";
 import { formatDate } from "@/lib/enquiries";
 import { cn } from "@/lib/cn";
@@ -24,14 +24,6 @@ import type { CraneReservation } from "@/lib/craneProfile";
  * is laid out like the enquiry workspace: one ruled specification sheet, with
  * the time-sensitive facts in a companion rail.
  */
-
-const DAY_TONE: Record<CalendarDayState, string> = {
-  FREE: "bg-emerald-500/70",
-  RESERVED: "bg-blue-500",
-  HIRED: "bg-blue-600",
-  BLOCKED: "bg-amber-500",
-  UNAVAILABLE: "bg-red-500",
-};
 
 export function CraneDetailPage() {
   const { craneId } = useParams({ from: "/app/cranes/$craneId" });
@@ -279,16 +271,16 @@ export function CraneDetailPage() {
                     <span
                       key={`${segment.start}-${segment.state}-${segment.reservationId ?? "none"}`}
                       title={`${DAY_STATE_LABELS[segment.state] ?? segment.state} · ${formatSpan(segment.start, segment.end)}`}
-                      className={cn("h-full", DAY_TONE[segment.state])}
+                      className={cn("h-full", DAY_STATE_TONES[segment.state])}
                       style={{ flexGrow: segment.days, flexBasis: 0 }}
                     />
                   ))}
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-slate-500">
-                  {(Object.keys(DAY_STATE_LABELS) as CalendarDayState[]).map((state) => (
+                  {DAY_STATES.map((state) => (
                     <span key={state} className="inline-flex items-center gap-1.5">
                       <span
-                        className={cn("size-2 rounded-sm", DAY_TONE[state])}
+                        className={cn("size-2 rounded-sm", DAY_STATE_TONES[state])}
                         aria-hidden
                       />
                       {DAY_STATE_LABELS[state]}

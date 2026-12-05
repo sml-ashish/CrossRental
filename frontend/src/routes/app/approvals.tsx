@@ -87,7 +87,7 @@ export function ApprovalQueuePage() {
     <div
       className={enquiryPageClass(
         theme,
-        "flex min-h-[calc(100dvh-49px)] flex-col gap-4 xl:h-[calc(100dvh-49px)] xl:flex-row",
+        "flex min-h-[calc(100dvh-var(--app-header-h))] flex-col gap-4 xl:h-[calc(100dvh-var(--app-header-h))] xl:flex-row",
       )}
     >
       <section className="enq-card flex min-w-0 flex-1 flex-col overflow-hidden">

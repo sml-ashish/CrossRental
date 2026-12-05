@@ -1641,7 +1641,6 @@ describe("the tracking list and detail", () => {
         taxBasis: "INCLUSIVE_OF_GST",
         availabilityConfirmed: true,
         availableFrom: inDays(10).toISOString(),
-        validityDate: inDays(14).toISOString(),
         acceptsCommercialTerms: false,
         deviationText: "Payment terms 45 days",
         remarks: "Crane can reach the site in two days",
@@ -1661,7 +1660,6 @@ describe("the tracking list and detail", () => {
       remarks: "Crane can reach the site in two days",
     });
     expect(row?.availableFrom).toBeTruthy();
-    expect(row?.validityDate).toBeTruthy();
   });
 
   it("lists only approved vendors with an active user", async () => {

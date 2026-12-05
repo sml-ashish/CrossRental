@@ -5,7 +5,7 @@ import type { AuthedRequest } from "../middleware/auth";
 import { getSettings } from "../utils/settings";
 import {
   activeReservationsByCrane,
-  deriveBookingBadge,
+  isLiveBooking,
 } from "./reservations.service";
 import {
   QuotationStatus,
@@ -144,6 +144,10 @@ const CRANES_SELECT = {
   updatedOnBehalf: true,
 } as const;
 
+function toUtcMidnightMs(date: Date): number {
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
 export async function vendorDashboard(actor: DashboardActor): Promise<VendorDashboard> {
   const vendorId = requireVendorId(actor);
   const settings = await getSettings();
@@ -196,33 +200,31 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
       statusUpdatedAt: c.statusUpdatedAt.toISOString(),
     }));
 
-  // Active and upcoming bookings (brief 7.5): Booked and Hired are derived from
-  // the reservations on the crane, never stored (brief 6.1, phase B). A
-  // reservation covering today reads Hired, one starting later reads Booked,
-  // and the crane's own status stays the vendor's word underneath.
+  // Active and upcoming bookings (brief 7.5): a live booking reads Reserved,
+  // derived from the reservations on the crane, never stored (brief 6.1,
+  // phase B). The crane's own status stays the vendor's word underneath.
   const reservationMap = await activeReservationsByCrane(active.map((c) => c.id));
+  const todayMs = toUtcMidnightMs(now);
 
   const bookings: VendorDashboard["fleet"]["bookings"]["cranes"] = [];
   for (const crane of active) {
-    const badges = (reservationMap.get(crane.id) ?? [])
-      .map((reservation) => ({ reservation, badge: deriveBookingBadge(reservation, now) }))
-      .filter(
-        (row): row is typeof row & { badge: "BOOKED" | "HIRED" } => row.badge !== null,
-      );
+    const live = (reservationMap.get(crane.id) ?? []).filter((reservation) =>
+      isLiveBooking(reservation, now),
+    );
 
-    if (badges.length > 0) {
+    if (live.length > 0) {
       // A crane can carry several future bookings; the one covering today is the
       // headline, otherwise the soonest upcoming one.
       const chosen =
-        badges.find((row) => row.badge === "HIRED") ??
-        badges.reduce((a, b) => (a.reservation.startDate <= b.reservation.startDate ? a : b));
+        live.find((reservation) => reservation.startDate.getTime() <= todayMs) ??
+        live.reduce((a, b) => (a.startDate <= b.startDate ? a : b));
       bookings.push({
         craneId: crane.id,
         label: label(crane),
-        currentStatus: chosen.badge,
-        statusUpdatedAt: chosen.reservation.startDate.toISOString(),
-        startDate: chosen.reservation.startDate.toISOString(),
-        endDate: chosen.reservation.endDate.toISOString(),
+        currentStatus: "RESERVED",
+        statusUpdatedAt: chosen.startDate.toISOString(),
+        startDate: chosen.startDate.toISOString(),
+        endDate: chosen.endDate.toISOString(),
       });
       continue;
     }

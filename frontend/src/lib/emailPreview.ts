@@ -88,7 +88,6 @@ const SAMPLES: Record<string, string> = {
   demobilisationCharges: "25,000.00",
   taxBasis: "Exclusive of GST",
   totalQuotedValue: "5,30,000.00",
-  validityDate: "30 November 2026",
   calculationNote:
     "₹8,000.00 per day × 60 days = ₹4,80,000.00, plus mobilisation ₹25,000.00 and demobilisation ₹25,000.00 = ₹5,30,000.00.",
   distanceText: "312 km by road",

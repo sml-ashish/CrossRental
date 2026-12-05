@@ -341,7 +341,7 @@ export function RouteCard({
           type="button"
           onClick={() => setRequestOpen(true)}
           className={cn(
-            "flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-4 font-semibold text-[#fff] transition-colors hover:bg-accent-600",
+            "btn-gradient flex w-full items-center justify-center gap-2 rounded-xl px-4 font-semibold text-[#fff]",
             tight ? "mt-2.5 py-2 text-[16px]" : "mt-4 py-2.5 text-sm",
           )}
         >

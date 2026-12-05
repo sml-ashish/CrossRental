@@ -46,8 +46,7 @@ export function round2(value: number): number {
  * mobilisation, demobilisation and tax.
  *
  * This is the one shape where the admin's choice moves the total: a monthly
- * rate against a monthly hire multiplies out the same either way, and a lump sum
- * has no duration to convert. A per-day rate against a two-month hire does, so
+ * rate against a monthly hire multiplies out the same either way. A per-day rate against a two-month hire does, so
  * that is what the worked example shows.
  */
 export function perDayHireTotal(ratePerDay: number, months: number, basis: DayBasis): number {

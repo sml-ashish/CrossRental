@@ -226,7 +226,7 @@ export function RfqNewPage() {
   );
 
   return (
-    <div className="theme-dark -mx-4 -my-6 flex h-[calc(100dvh-49px)] overflow-hidden bg-ink-950 text-neutral-200 sm:-mx-6">
+    <div className="theme-dark -mx-4 -my-6 flex h-[calc(100dvh-var(--app-header-h))] overflow-hidden bg-ink-950 text-neutral-200 sm:-mx-8 sm:-my-8 lg:-mx-10">
       {/* ------------------------------------------------------------- picker */}
       <section className="flex min-w-0 flex-1 flex-col">
         <div className="shrink-0 border-b border-ink-800 px-6 pt-5 pb-4">

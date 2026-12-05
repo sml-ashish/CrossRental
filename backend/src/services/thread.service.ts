@@ -164,7 +164,6 @@ function offerView(offer: OfferRow, thread: ThreadRow) {
     mobilisationCharges: Number(offer.mobilisationCharges),
     demobilisationCharges: Number(offer.demobilisationCharges),
     taxBasis: offer.taxBasis,
-    validityDate: offer.validityDate.toISOString(),
     availabilityConfirmed: offer.availabilityConfirmed,
     availableFrom: offer.availableFrom?.toISOString() ?? null,
     deviationText: offer.deviationText,
@@ -200,9 +199,15 @@ function allowedActions(thread: ThreadRow, actor: ActorInput): string[] {
   if (thread.status === ThreadStatus.VENDOR_ACCEPTED) {
     return ["accept", "reject", "close", "log_vendor_offer"];
   }
-  return thread.status === ThreadStatus.WAITING_FOR_SML
-    ? ["accept", "counter", "reject", "log_vendor_offer"]
-    : ["close", "edit_counter", "log_vendor_offer"];
+  if (thread.status === ThreadStatus.WAITING_FOR_SML) {
+    return ["accept", "counter", "reject", "log_vendor_offer"];
+  }
+  // Waiting for the vendor. "Edit counter" only when the latest offer is SML's
+  // own counter: with no quote yet, or the vendor's offer on top, there is no
+  // counter to edit (the same rule `assertOfferAction` enforces on save).
+  return current?.offeredBy === OfferParty.SML
+    ? ["close", "edit_counter", "log_vendor_offer"]
+    : ["close", "log_vendor_offer"];
 }
 
 function threadSummary(thread: ThreadRow, actor: ActorInput) {
@@ -708,7 +713,6 @@ export async function appendOffer(
         taxBasis: input.taxBasis,
         totalQuotedValue: total.total,
         calculationNote: total.note,
-        validityDate: input.validityDate,
         availableFrom: input.availableFrom,
         availabilityConfirmed: input.availabilityConfirmed,
         acceptsCommercialTerms: true,
@@ -1015,7 +1019,6 @@ function legacyOfferBody(input: {
   mobilisationCharges: number;
   demobilisationCharges: number;
   taxBasis: SubmitOfferInput["taxBasis"];
-  validityDate: Date;
   availableFrom: Date | null;
   availabilityConfirmed: boolean;
   deviationText: string | null;
@@ -1029,7 +1032,6 @@ function legacyOfferBody(input: {
     mobilisationCharges: input.mobilisationCharges,
     demobilisationCharges: input.demobilisationCharges,
     taxBasis: input.taxBasis,
-    validityDate: input.validityDate,
     availableFrom: input.availableFrom,
     availabilityConfirmed: input.availabilityConfirmed,
     deviationText: input.deviationText,

@@ -61,7 +61,6 @@ export type QuotationMinAggregateOutputType = {
   calculationNote: string | null
   availabilityConfirmed: boolean | null
   availableFrom: Date | null
-  validityDate: Date | null
   acceptsCommercialTerms: boolean | null
   deviationText: string | null
   remarks: string | null
@@ -99,7 +98,6 @@ export type QuotationMaxAggregateOutputType = {
   calculationNote: string | null
   availabilityConfirmed: boolean | null
   availableFrom: Date | null
-  validityDate: Date | null
   acceptsCommercialTerms: boolean | null
   deviationText: string | null
   remarks: string | null
@@ -137,7 +135,6 @@ export type QuotationCountAggregateOutputType = {
   calculationNote: number
   availabilityConfirmed: number
   availableFrom: number
-  validityDate: number
   acceptsCommercialTerms: number
   deviationText: number
   remarks: number
@@ -197,7 +194,6 @@ export type QuotationMinAggregateInputType = {
   calculationNote?: true
   availabilityConfirmed?: true
   availableFrom?: true
-  validityDate?: true
   acceptsCommercialTerms?: true
   deviationText?: true
   remarks?: true
@@ -235,7 +231,6 @@ export type QuotationMaxAggregateInputType = {
   calculationNote?: true
   availabilityConfirmed?: true
   availableFrom?: true
-  validityDate?: true
   acceptsCommercialTerms?: true
   deviationText?: true
   remarks?: true
@@ -273,7 +268,6 @@ export type QuotationCountAggregateInputType = {
   calculationNote?: true
   availabilityConfirmed?: true
   availableFrom?: true
-  validityDate?: true
   acceptsCommercialTerms?: true
   deviationText?: true
   remarks?: true
@@ -400,7 +394,6 @@ export type QuotationGroupByOutputType = {
   calculationNote: string | null
   availabilityConfirmed: boolean
   availableFrom: Date | null
-  validityDate: Date
   acceptsCommercialTerms: boolean
   deviationText: string | null
   remarks: string | null
@@ -463,7 +456,6 @@ export type QuotationWhereInput = {
   calculationNote?: Prisma.StringNullableFilter<"Quotation"> | string | null
   availabilityConfirmed?: Prisma.BoolFilter<"Quotation"> | boolean
   availableFrom?: Prisma.DateTimeNullableFilter<"Quotation"> | Date | string | null
-  validityDate?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   acceptsCommercialTerms?: Prisma.BoolFilter<"Quotation"> | boolean
   deviationText?: Prisma.StringNullableFilter<"Quotation"> | string | null
   remarks?: Prisma.StringNullableFilter<"Quotation"> | string | null
@@ -510,7 +502,6 @@ export type QuotationOrderByWithRelationInput = {
   calculationNote?: Prisma.SortOrderInput | Prisma.SortOrder
   availabilityConfirmed?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrderInput | Prisma.SortOrder
-  validityDate?: Prisma.SortOrder
   acceptsCommercialTerms?: Prisma.SortOrder
   deviationText?: Prisma.SortOrderInput | Prisma.SortOrder
   remarks?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -561,7 +552,6 @@ export type QuotationWhereUniqueInput = Prisma.AtLeast<{
   calculationNote?: Prisma.StringNullableFilter<"Quotation"> | string | null
   availabilityConfirmed?: Prisma.BoolFilter<"Quotation"> | boolean
   availableFrom?: Prisma.DateTimeNullableFilter<"Quotation"> | Date | string | null
-  validityDate?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   acceptsCommercialTerms?: Prisma.BoolFilter<"Quotation"> | boolean
   deviationText?: Prisma.StringNullableFilter<"Quotation"> | string | null
   remarks?: Prisma.StringNullableFilter<"Quotation"> | string | null
@@ -608,7 +598,6 @@ export type QuotationOrderByWithAggregationInput = {
   calculationNote?: Prisma.SortOrderInput | Prisma.SortOrder
   availabilityConfirmed?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrderInput | Prisma.SortOrder
-  validityDate?: Prisma.SortOrder
   acceptsCommercialTerms?: Prisma.SortOrder
   deviationText?: Prisma.SortOrderInput | Prisma.SortOrder
   remarks?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -656,7 +645,6 @@ export type QuotationScalarWhereWithAggregatesInput = {
   calculationNote?: Prisma.StringNullableWithAggregatesFilter<"Quotation"> | string | null
   availabilityConfirmed?: Prisma.BoolWithAggregatesFilter<"Quotation"> | boolean
   availableFrom?: Prisma.DateTimeNullableWithAggregatesFilter<"Quotation"> | Date | string | null
-  validityDate?: Prisma.DateTimeWithAggregatesFilter<"Quotation"> | Date | string
   acceptsCommercialTerms?: Prisma.BoolWithAggregatesFilter<"Quotation"> | boolean
   deviationText?: Prisma.StringNullableWithAggregatesFilter<"Quotation"> | string | null
   remarks?: Prisma.StringNullableWithAggregatesFilter<"Quotation"> | string | null
@@ -692,7 +680,6 @@ export type QuotationCreateInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -739,7 +726,6 @@ export type QuotationUncheckedCreateInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -778,7 +764,6 @@ export type QuotationUpdateInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -825,7 +810,6 @@ export type QuotationUncheckedUpdateInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -868,7 +852,6 @@ export type QuotationCreateManyInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -904,7 +887,6 @@ export type QuotationUpdateManyMutationInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -944,7 +926,6 @@ export type QuotationUncheckedUpdateManyInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1006,7 +987,6 @@ export type QuotationCountOrderByAggregateInput = {
   calculationNote?: Prisma.SortOrder
   availabilityConfirmed?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrder
-  validityDate?: Prisma.SortOrder
   acceptsCommercialTerms?: Prisma.SortOrder
   deviationText?: Prisma.SortOrder
   remarks?: Prisma.SortOrder
@@ -1055,7 +1035,6 @@ export type QuotationMaxOrderByAggregateInput = {
   calculationNote?: Prisma.SortOrder
   availabilityConfirmed?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrder
-  validityDate?: Prisma.SortOrder
   acceptsCommercialTerms?: Prisma.SortOrder
   deviationText?: Prisma.SortOrder
   remarks?: Prisma.SortOrder
@@ -1093,7 +1072,6 @@ export type QuotationMinOrderByAggregateInput = {
   calculationNote?: Prisma.SortOrder
   availabilityConfirmed?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrder
-  validityDate?: Prisma.SortOrder
   acceptsCommercialTerms?: Prisma.SortOrder
   deviationText?: Prisma.SortOrder
   remarks?: Prisma.SortOrder
@@ -1383,7 +1361,6 @@ export type QuotationCreateWithoutVendorInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -1428,7 +1405,6 @@ export type QuotationUncheckedCreateWithoutVendorInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -1500,7 +1476,6 @@ export type QuotationScalarWhereInput = {
   calculationNote?: Prisma.StringNullableFilter<"Quotation"> | string | null
   availabilityConfirmed?: Prisma.BoolFilter<"Quotation"> | boolean
   availableFrom?: Prisma.DateTimeNullableFilter<"Quotation"> | Date | string | null
-  validityDate?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   acceptsCommercialTerms?: Prisma.BoolFilter<"Quotation"> | boolean
   deviationText?: Prisma.StringNullableFilter<"Quotation"> | string | null
   remarks?: Prisma.StringNullableFilter<"Quotation"> | string | null
@@ -1536,7 +1511,6 @@ export type QuotationCreateWithoutCraneInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -1581,7 +1555,6 @@ export type QuotationUncheckedCreateWithoutCraneInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -1646,7 +1619,6 @@ export type QuotationCreateWithoutRfqInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -1691,7 +1663,6 @@ export type QuotationUncheckedCreateWithoutRfqInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -1756,7 +1727,6 @@ export type QuotationCreateWithoutReservationsInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -1802,7 +1772,6 @@ export type QuotationUncheckedCreateWithoutReservationsInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -1856,7 +1825,6 @@ export type QuotationUpdateWithoutReservationsInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1902,7 +1870,6 @@ export type QuotationUncheckedUpdateWithoutReservationsInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1940,7 +1907,6 @@ export type QuotationCreateWithoutAttachmentsInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -1986,7 +1952,6 @@ export type QuotationUncheckedCreateWithoutAttachmentsInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -2040,7 +2005,6 @@ export type QuotationUpdateWithoutAttachmentsInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2086,7 +2050,6 @@ export type QuotationUncheckedUpdateWithoutAttachmentsInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2124,7 +2087,6 @@ export type QuotationCreateWithoutThreadInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -2169,7 +2131,6 @@ export type QuotationUncheckedCreateWithoutThreadInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -2234,7 +2195,6 @@ export type QuotationCreateWithoutInboundReplyInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -2280,7 +2240,6 @@ export type QuotationUncheckedCreateWithoutInboundReplyInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -2334,7 +2293,6 @@ export type QuotationUpdateWithoutInboundReplyInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2380,7 +2338,6 @@ export type QuotationUncheckedUpdateWithoutInboundReplyInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2421,7 +2378,6 @@ export type QuotationCreateManyVendorInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -2457,7 +2413,6 @@ export type QuotationUpdateWithoutVendorInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2502,7 +2457,6 @@ export type QuotationUncheckedUpdateWithoutVendorInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2544,7 +2498,6 @@ export type QuotationUncheckedUpdateManyWithoutVendorInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2583,7 +2536,6 @@ export type QuotationCreateManyCraneInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -2619,7 +2571,6 @@ export type QuotationUpdateWithoutCraneInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2664,7 +2615,6 @@ export type QuotationUncheckedUpdateWithoutCraneInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2706,7 +2656,6 @@ export type QuotationUncheckedUpdateManyWithoutCraneInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2745,7 +2694,6 @@ export type QuotationCreateManyRfqInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -2781,7 +2729,6 @@ export type QuotationUpdateWithoutRfqInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2826,7 +2773,6 @@ export type QuotationUncheckedUpdateWithoutRfqInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2868,7 +2814,6 @@ export type QuotationUncheckedUpdateManyWithoutRfqInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2907,7 +2852,6 @@ export type QuotationCreateManyThreadInput = {
   calculationNote?: string | null
   availabilityConfirmed: boolean
   availableFrom?: Date | string | null
-  validityDate: Date | string
   acceptsCommercialTerms: boolean
   deviationText?: string | null
   remarks?: string | null
@@ -2943,7 +2887,6 @@ export type QuotationUpdateWithoutThreadInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2988,7 +2931,6 @@ export type QuotationUncheckedUpdateWithoutThreadInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3030,7 +2972,6 @@ export type QuotationUncheckedUpdateManyWithoutThreadInput = {
   calculationNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   availabilityConfirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  validityDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   acceptsCommercialTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deviationText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3110,7 +3051,6 @@ export type QuotationSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   calculationNote?: boolean
   availabilityConfirmed?: boolean
   availableFrom?: boolean
-  validityDate?: boolean
   acceptsCommercialTerms?: boolean
   deviationText?: boolean
   remarks?: boolean
@@ -3158,7 +3098,6 @@ export type QuotationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   calculationNote?: boolean
   availabilityConfirmed?: boolean
   availableFrom?: boolean
-  validityDate?: boolean
   acceptsCommercialTerms?: boolean
   deviationText?: boolean
   remarks?: boolean
@@ -3202,7 +3141,6 @@ export type QuotationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   calculationNote?: boolean
   availabilityConfirmed?: boolean
   availableFrom?: boolean
-  validityDate?: boolean
   acceptsCommercialTerms?: boolean
   deviationText?: boolean
   remarks?: boolean
@@ -3246,7 +3184,6 @@ export type QuotationSelectScalar = {
   calculationNote?: boolean
   availabilityConfirmed?: boolean
   availableFrom?: boolean
-  validityDate?: boolean
   acceptsCommercialTerms?: boolean
   deviationText?: boolean
   remarks?: boolean
@@ -3269,7 +3206,7 @@ export type QuotationSelectScalar = {
   updatedAt?: boolean
 }
 
-export type QuotationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "craneId" | "threadId" | "version" | "isLatest" | "rentalRate" | "rateBasis" | "mobilisationCharges" | "demobilisationCharges" | "taxBasis" | "totalQuotedValue" | "calculationNote" | "availabilityConfirmed" | "availableFrom" | "validityDate" | "acceptsCommercialTerms" | "deviationText" | "remarks" | "message" | "offeredBy" | "onBehalfOfVendor" | "channel" | "warnings" | "submittedAt" | "source" | "craneLocationSnapshot" | "distanceToSiteKm" | "distanceMethod" | "status" | "statusReasonCode" | "statusReasonText" | "statusChangedAt" | "statusChangedById" | "createdAt" | "updatedAt", ExtArgs["result"]["quotation"]>
+export type QuotationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "craneId" | "threadId" | "version" | "isLatest" | "rentalRate" | "rateBasis" | "mobilisationCharges" | "demobilisationCharges" | "taxBasis" | "totalQuotedValue" | "calculationNote" | "availabilityConfirmed" | "availableFrom" | "acceptsCommercialTerms" | "deviationText" | "remarks" | "message" | "offeredBy" | "onBehalfOfVendor" | "channel" | "warnings" | "submittedAt" | "source" | "craneLocationSnapshot" | "distanceToSiteKm" | "distanceMethod" | "status" | "statusReasonCode" | "statusReasonText" | "statusChangedAt" | "statusChangedById" | "createdAt" | "updatedAt", ExtArgs["result"]["quotation"]>
 export type QuotationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -3321,7 +3258,6 @@ export type $QuotationPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     calculationNote: string | null
     availabilityConfirmed: boolean
     availableFrom: Date | null
-    validityDate: Date
     acceptsCommercialTerms: boolean
     deviationText: string | null
     remarks: string | null
@@ -3788,7 +3724,6 @@ export interface QuotationFieldRefs {
   readonly calculationNote: Prisma.FieldRef<"Quotation", 'String'>
   readonly availabilityConfirmed: Prisma.FieldRef<"Quotation", 'Boolean'>
   readonly availableFrom: Prisma.FieldRef<"Quotation", 'DateTime'>
-  readonly validityDate: Prisma.FieldRef<"Quotation", 'DateTime'>
   readonly acceptsCommercialTerms: Prisma.FieldRef<"Quotation", 'Boolean'>
   readonly deviationText: Prisma.FieldRef<"Quotation", 'String'>
   readonly remarks: Prisma.FieldRef<"Quotation", 'String'>

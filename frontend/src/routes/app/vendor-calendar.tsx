@@ -28,6 +28,7 @@ import {
 import {
   getVendorBookingCalendar,
   type CalendarCrane,
+  DAY_STATE_TONES,
   type CalendarDayState,
   type CalendarView,
 } from "@/lib/calendar";
@@ -41,24 +42,8 @@ import { cn } from "@/lib/cn";
  *
  * Read-only and vendor-scoped by the endpoint: there is no customer, site,
  * budget or other vendor in the response, and nothing here writes a booking.
- * SML sets BOOKED and HIRED when a quotation is awarded.
+ * A day reads as one of the five crane statuses; SML's award makes it Reserved.
  */
-
-const SEGMENT_TONES: Record<CalendarDayState, string> = {
-  FREE: "bg-transparent",
-  HIRED: "bg-emerald-500",
-  RESERVED: "bg-blue-500",
-  BLOCKED: "bg-amber-500",
-  UNAVAILABLE: "bg-amber-500",
-};
-
-const DOT_TONES: Record<CalendarDayState, string> = {
-  FREE: "bg-transparent",
-  HIRED: "bg-emerald-500",
-  RESERVED: "bg-blue-500",
-  BLOCKED: "bg-amber-500",
-  UNAVAILABLE: "bg-amber-500",
-};
 
 function mergeCalendars(calendars: CalendarView[]): CalendarView {
   const byId = new Map<string, CalendarCrane>();
@@ -83,7 +68,7 @@ function mergeCalendars(calendars: CalendarView[]): CalendarView {
 }
 
 function stateOn(crane: CalendarCrane, day: string): CalendarDayState {
-  return crane.days.find((entry) => entry.date === day)?.state ?? "FREE";
+  return crane.days.find((entry) => entry.date === day)?.state ?? "AVAILABLE";
 }
 
 function summarySentence(cranes: CalendarCrane[], from: string, to: string): string {
@@ -93,20 +78,17 @@ function summarySentence(cranes: CalendarCrane[], from: string, to: string): str
   const today = todayKey();
   const reference = days.includes(today) ? today : from;
 
-  let onHire = 0;
-  let booked = 0;
-  let free = 0;
+  let reserved = 0;
+  let available = 0;
   let busyDays = 0;
 
   for (const crane of cranes) {
     const state = stateOn(crane, reference);
-    if (state === "HIRED") onHire += 1;
-    else if (state === "RESERVED") booked += 1;
-    else if (state === "FREE") free += 1;
+    if (state === "RESERVED") reserved += 1;
+    else if (state === "AVAILABLE") available += 1;
 
     for (const day of days) {
-      const dayState = stateOn(crane, day);
-      if (dayState === "HIRED" || dayState === "RESERVED") busyDays += 1;
+      if (stateOn(crane, day) === "RESERVED") busyDays += 1;
     }
   }
 
@@ -114,7 +96,7 @@ function summarySentence(cranes: CalendarCrane[], from: string, to: string): str
   const percent = totalDays === 0 ? 0 : Math.round((busyDays / totalDays) * 100);
   const label = reference === today ? "today" : `on ${formatDay(reference)}`;
 
-  return `${onHire} on hire · ${booked} booked · ${free} free ${label}. Your cranes are booked ${percent}% of this period.`;
+  return `${reserved} reserved · ${available} available ${label}. Your cranes are reserved ${percent}% of this period.`;
 }
 
 export function VendorBookingCalendarPage() {
@@ -379,7 +361,7 @@ export function VendorBookingCalendarPage() {
             ) : (
               <>
                 <GroupSection
-                  title="Free for your whole period"
+                  title="Available for your whole period"
                   count={groups.whole.length}
                   rows={groups.whole}
                   open
@@ -393,7 +375,7 @@ export function VendorBookingCalendarPage() {
                   }
                 />
                 <GroupSection
-                  title="Free for part of your period"
+                  title="Available for part of your period"
                   count={groups.part.length}
                   rows={groups.part}
                   open
@@ -618,7 +600,7 @@ function VendorCraneRow({
           <p className="text-[14px] font-medium text-slate-500">In this period</p>
           {bookings.length === 0 ? (
             <p className="mt-1.5 text-[15px] text-slate-500">
-              No bookings or blocks in this period.
+              Available the whole period.
             </p>
           ) : (
             <ul className="mt-1.5 space-y-1">
@@ -651,7 +633,7 @@ function BookingLineRow({ segment }: { segment: DaySegment }) {
   return (
     <li className="flex items-baseline gap-2 text-[15px] text-slate-700">
       <span
-        className={cn("mt-1 size-1.5 shrink-0 rounded-full", DOT_TONES[segment.state])}
+        className={cn("mt-1 size-1.5 shrink-0 rounded-full", DAY_STATE_TONES[segment.state])}
         aria-hidden
       />
       <span>{bookingLine(segment)}</span>
@@ -677,7 +659,7 @@ function CraneStrip({
       ? availability.segments
       : [
           {
-            state: "FREE" as const,
+            state: "AVAILABLE" as const,
             kind: "free" as const,
             reservationId: null,
             start: from,
@@ -697,7 +679,7 @@ function CraneStrip({
           <span
             key={`${segment.start}-${segment.state}-${segment.reservationId ?? "none"}`}
             title={bookingLine(segment)}
-            className={cn("h-full", SEGMENT_TONES[segment.state])}
+            className={cn("h-full", DAY_STATE_TONES[segment.state])}
             style={{ flexGrow: segment.days, flexBasis: 0 }}
           />
         ))}

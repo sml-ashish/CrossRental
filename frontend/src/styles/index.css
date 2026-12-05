@@ -123,6 +123,12 @@
 }
 
 @layer base {
+  :root {
+    /* The floating top bar's full height (16px gap + 56px pill + 8px gap).
+       Full-height pages subtract this. */
+    --app-header-h: 80px;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     /* Native scrollbars, date pickers and select menus follow the dark surface. */
@@ -143,6 +149,30 @@
   ::selection {
     background: var(--color-accent-500);
     color: #ffffff;
+  }
+
+  /* Anything clickable shows the hand cursor. Tailwind v4 dropped this
+     default for buttons, which made controls look inert. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  a[href],
+  summary,
+  label[for],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="date"]:not(:disabled),
+  input[type="file"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
   }
 
   /* Inputs inherit the compact density of the rest of the UI. */
@@ -671,7 +701,7 @@
 }
 
 .enq-card {
-  background: var(--color-ink-850);
+  background: var(--color-ink-900);
   border: 1px solid var(--enq-card-border);
   border-radius: 1rem;
   box-shadow: var(--enq-card-shadow);
@@ -775,6 +805,11 @@
   background: color-mix(in srgb, var(--color-ink-800) 45%, transparent);
 }
 
+/* Hovering a button inside a row is about the button, not the row. */
+.fiori-row:has(.row-action:hover) {
+  background: transparent;
+}
+
 .fiori-row[data-selected="true"] {
   background: color-mix(in srgb, var(--color-accent-500) 9%, transparent);
   box-shadow: inset 3px 0 0 var(--color-accent-500);
@@ -795,10 +830,11 @@
 .enq-form .field-input {
   border-radius: 0.5rem;
   background: var(--color-ink-900);
+  font-size: 15px;
 }
 
 .enq-form .field-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--color-slate-500);
@@ -926,5 +962,251 @@
 
   .enq-form-footer {
     padding: 12px 16px;
+  }
+}
+
+/* Enquiry list: a start date within a week, with cranes still unsourced, is
+   marked by a red dot with a soft pulsing halo. The reduced-motion rule above
+   stills it. */
+@keyframes glow-dot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18), 0 0 8px 2px rgba(239, 68, 68, 0.45);
+  }
+}
+
+.glow-dot {
+  animation: glow-dot 1.6s ease-in-out infinite;
+}
+
+/* ==========================================================================
+ * Neutral palette (zinc greys).
+ *
+ * The standard modern tool look: an off-white page, white cards, crisp light
+ * grey hairlines and near-black ink, with a terracotta accent in the family
+ * of the Sanghvi red. Quiet chrome so the data and status colours carry it.
+ * Status hues (red / amber / emerald / sky / violet) are deliberately left
+ * alone. Applied through the tokens, so every screen follows; delete this
+ * block to return to the previous palette.
+ * ========================================================================== */
+
+/* ---- light ------------------------------------------------------------- */
+.theme-light,
+.enq.theme-light,
+.enq.enq-fiori.theme-light {
+  --color-white: #09090b; /* strong ink */
+
+  --color-ink-950: #f7f7f8; /* page */
+  --color-ink-900: #ffffff; /* surfaces */
+  --color-ink-850: #f4f4f5; /* raised, inputs, hover */
+  --color-ink-800: #e4e4e7; /* hairlines */
+  --color-ink-700: #d4d4d8; /* hover borders */
+
+  --color-accent-400: #b91c1c; /* accent text */
+  --color-accent-500: #dc2626; /* red */
+  --color-accent-600: #b91c1c;
+
+  --color-neutral-100: #09090b;
+  --color-neutral-200: #18181b;
+  --color-neutral-300: #3f3f46;
+  --color-neutral-400: #52525b;
+  --color-neutral-500: #71717a;
+  --color-neutral-600: #a1a1aa;
+
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e4e4e7;
+  --color-slate-300: #d4d4d8;
+  --color-slate-400: #a1a1aa;
+  --color-slate-500: #71717a;
+  --color-slate-600: #52525b;
+  --color-slate-700: #3f3f46;
+  --color-slate-800: #27272a;
+  --color-slate-900: #18181b;
+  --color-slate-950: #09090b;
+
+  --enq-card-border: #e4e4e7;
+}
+
+/* ---- dark: zinc --------------------------------------------------------- */
+.theme-dark,
+.enq.theme-dark {
+  --color-white: #fafafa;
+
+  --color-ink-950: #09090b;
+  --color-ink-900: #111113;
+  --color-ink-850: #18181b;
+  --color-ink-800: #27272a;
+  --color-ink-700: #3f3f46;
+
+  --color-accent-400: #f87171;
+  --color-accent-500: #ef4444;
+  --color-accent-600: #dc2626;
+
+  --color-slate-50: #09090b;
+  --color-slate-100: #111113;
+  --color-slate-200: #18181b;
+  --color-slate-300: #27272a;
+  --color-slate-400: #71717a;
+  --color-slate-500: #8b8b94;
+  --color-slate-600: #a1a1aa;
+  --color-slate-700: #d4d4d8;
+  --color-slate-800: #e4e4e7;
+  --color-slate-900: #f4f4f5;
+  --color-slate-950: #ffffff;
+}
+
+/* Buttons: the conventional design-system treatment. Flat fills, an 8px
+   radius, a hairline shadow, and a plain colour change on hover. */
+@layer components {
+  /* Primary: solid red, white text. */
+  .btn-primary {
+    background-image: none;
+    background-color: #dc2626;
+    color: #ffffff;
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+    transition: background-color 150ms ease;
+  }
+
+  .btn-primary:hover {
+    background-image: none;
+    background-color: #b91c1c;
+  }
+
+  .btn-primary:active {
+    background-color: #991b1b;
+  }
+
+  /* Secondary: white surface, hairline border, dark text. */
+  .btn-secondary {
+    border-radius: 0.5rem;
+    border-color: var(--color-ink-800);
+    background-color: var(--color-ink-900);
+    color: var(--color-white);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--color-ink-700);
+    background-color: var(--color-ink-850);
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent-500) 25%, transparent);
+  color: inherit;
+}
+
+/*
+ * App shell: the page colour behind the floating top bar, the same token the
+ * workspace pages use, so the bar, the page and the cards read as one surface.
+ */
+.app-shell {
+  background: var(--color-ink-950);
+}
+
+.app-shell-bar {
+  background: var(--color-ink-900);
+  border-color: var(--color-ink-800);
+}
+
+/* ==========================================================================
+ * Landing page motion. Slow, mechanical, and off when the user asks for
+ * reduced motion.
+ * ========================================================================== */
+@keyframes lp-trolley { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(120px); } }
+@keyframes lp-trolley-b { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-80px); } }
+@keyframes lp-cable { 0%, 20%, 100% { transform: scaleY(1); } 55%, 75% { transform: scaleY(0.6); } }
+@keyframes lp-hook { 0%, 20%, 100% { transform: translateY(0); } 55%, 75% { transform: translateY(-42.4px); } }
+@keyframes lp-dash { to { stroke-dashoffset: -36; } }
+@keyframes lp-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes lp-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes lp-ping { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.2); opacity: 0; } }
+
+.lp-trolley { animation: lp-trolley 12s ease-in-out infinite; }
+.lp-trolley-b { animation: lp-trolley-b 15s ease-in-out infinite; }
+.lp-cable { animation: lp-cable 12s ease-in-out infinite; }
+.lp-cable-hook { animation: lp-hook 12s ease-in-out infinite; }
+.lp-cable-b { animation: lp-cable 15s ease-in-out infinite; }
+.lp-cable-b-hook { animation: lp-hook 15s ease-in-out infinite; }
+.lp-route { animation: lp-dash 1.4s linear infinite; }
+.lp-float { animation: lp-float 6s ease-in-out infinite; }
+.lp-float-slow { animation: lp-float 8s ease-in-out infinite; }
+.lp-rise { animation: lp-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.lp-ping { transform-box: fill-box; transform-origin: center; animation: lp-ping 2.2s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-trolley, .lp-trolley-b, .lp-cable, .lp-cable-hook, .lp-cable-b, .lp-cable-b-hook,
+  .lp-route, .lp-float, .lp-float-slow, .lp-rise, .lp-ping { animation: none; }
+}
+
+/* Form type matches the enquiry list: one step up on wide screens. */
+@media (min-width: 1536px) {
+  .enq-form .field-input {
+    font-size: 16px;
+  }
+  .enq-form .field-label {
+    font-size: 15px;
+  }
+  .enq-form-section-title,
+  .enq-form-group-title {
+    font-size: 14px;
+  }
+}
+
+/* Red left-to-right gradient for the main call to action (New enquiry, form
+   Next / Create / Save). Unlayered, so it wins over the flat .btn-primary. */
+.btn-gradient {
+  background-image: linear-gradient(to right, #ef4444, #b91c1c);
+}
+.btn-gradient:hover {
+  background-image: linear-gradient(to right, #dc2626, #991b1b);
+}
+.btn-gradient:disabled {
+  background-image: linear-gradient(to right, #ef4444, #b91c1c);
+}
+
+/* Enquiry detail: label / value pairs one step up, matching the enquiry list. */
+.enq-detail .enq-label {
+  font-size: 14px;
+}
+.enq-detail .enq-value {
+  font-size: 17px;
+}
+@media (min-width: 1536px) {
+  .enq-detail .enq-label {
+    font-size: 15px;
+  }
+  .enq-detail .enq-value {
+    font-size: 18px;
+  }
+}
+
+/* RFQ requirement grid: the Sanghvi crane drives across the gap from one end
+   to the other at a steady speed, then comes round again. `left` runs from
+   just off the left edge (minus the crane's width) to just off the right. */
+@keyframes crane-drive {
+  from {
+    left: -200px;
+  }
+  to {
+    left: 100%;
+  }
+}
+.crane-drive {
+  animation: crane-drive 14s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crane-drive {
+    animation: none;
+    left: auto;
+    right: 1.5rem;
   }
 }

@@ -117,25 +117,25 @@ export function SettingsSection({
     <section
       id={id}
       aria-labelledby={titleId}
-      className="scroll-mt-[84px] border-t border-ink-800 pt-7 first:border-t-0 first:pt-0"
+      className="scroll-mt-[calc(var(--app-header-h)+16px)] rounded-2xl border border-ink-800 bg-ink-900 shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
     >
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
-        <div className="min-w-0 max-w-[64ch]">
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 border-b border-ink-800 px-5 py-4 2xl:px-6">
+        <div className="min-w-0 max-w-[70ch]">
           <h2
             id={titleId}
-            className="text-[18px] leading-6 font-semibold tracking-tight text-slate-900"
+            className="enq-serif text-[20px] leading-tight font-semibold tracking-tight text-white 2xl:text-[22px]"
           >
             {title}
           </h2>
           {summary ? (
-            <p className="mt-1.5 text-[15px] leading-relaxed text-slate-500">{summary}</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-slate-500 2xl:text-[15px]">{summary}</p>
           ) : null}
         </div>
         {actions ? (
           <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
         ) : null}
       </div>
-      <div className="mt-5">{children}</div>
+      <div className="px-5 py-4 2xl:px-6 2xl:py-5">{children}</div>
     </section>
   );
 }
@@ -219,7 +219,7 @@ export function SectionActions({
 
       <button
         type="button"
-        className="btn-primary px-3.5 py-1.5 text-[15px]"
+        className="btn-primary btn-gradient px-3.5 py-1.5 text-[15px]"
         onClick={onSave}
         disabled={!dirty || pending || !canSave}
       >
@@ -356,10 +356,10 @@ export function NumberStepper({
 
   return (
     <div className="py-4">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-900">
+      <label htmlFor={id} className="block text-[15px] font-medium text-slate-900 2xl:text-[16px]">
         {label}
       </label>
-      <p id={hintId} className="mt-1 max-w-[58ch] text-[15px] leading-relaxed text-slate-500">
+      <p id={hintId} className="mt-1 max-w-[58ch] text-[14px] leading-relaxed text-slate-500 2xl:text-[15px]">
         {hint}
       </p>
 
@@ -404,13 +404,13 @@ export function NumberStepper({
           </button>
         </div>
         <span className="text-[15px] text-slate-500">{unit}</span>
-        <span className="text-xs text-slate-500">
+        <span className="text-[13px] 2xl:text-[14px] text-slate-500">
           Between {min} and {max}
         </span>
       </div>
 
       {error ? (
-        <p id={errorId} className="mt-1.5 text-xs font-medium text-red-600">
+        <p id={errorId} className="mt-1.5 text-[13px] 2xl:text-[14px] font-medium text-red-600">
           {error}
         </p>
       ) : null}
@@ -439,10 +439,10 @@ export function SwitchField({
   return (
     <div className="flex items-start justify-between gap-6 py-4">
       <div className="min-w-0">
-        <span id={labelId} className="block text-sm font-medium text-slate-900">
+        <span id={labelId} className="block text-[15px] font-medium text-slate-900 2xl:text-[16px]">
           {label}
         </span>
-        <p id={hintId} className="mt-1 max-w-[58ch] text-[15px] leading-relaxed text-slate-500">
+        <p id={hintId} className="mt-1 max-w-[58ch] text-[14px] leading-relaxed text-slate-500 2xl:text-[15px]">
           {hint}
         </p>
       </div>
@@ -586,7 +586,7 @@ export function ConfirmDialog({
         <h3 id={titleId} className="text-[17px] font-semibold text-slate-900">
           {title}
         </h3>
-        <div id={bodyId} className="mt-2 text-[15px] leading-relaxed text-slate-500">
+        <div id={bodyId} className="mt-2 text-[14px] leading-relaxed text-slate-500 2xl:text-[15px]">
           {children}
         </div>
         <div className="mt-5 flex flex-wrap justify-end gap-2">

@@ -9,7 +9,7 @@ import type { RfqStatus } from "@/lib/rfqs";
  * and the shared `/api/threads` surface.
  */
 
-export type RateBasis = "PER_DAY" | "PER_MONTH" | "LUMP_SUM";
+export type RateBasis = "PER_DAY" | "PER_MONTH";
 export type DurationUnit = "DAYS" | "MONTHS";
 export type DistanceMethod = "road" | "straight_line";
 /** Server-owned rollup of this vendor's quote threads on one RFQ. */
@@ -18,7 +18,6 @@ export type VendorRfqStatus = "YOUR_TURN" | "AWAITING_SML" | "AWARDED" | "CLOSED
 export const RATE_BASIS_LABELS: Record<RateBasis, string> = {
   PER_DAY: "Per day",
   PER_MONTH: "Per month",
-  LUMP_SUM: "Lump sum",
 };
 
 export interface VendorInboxRow {
@@ -29,7 +28,6 @@ export interface VendorInboxRow {
   craneType: string;
   craneTypeName: string;
   capacityT: number;
-  quantity: number;
   siteLocation: string;
   siteStateCode: string;
   siteStateName: string;
@@ -45,6 +43,16 @@ export interface VendorInboxRow {
   needsMyActionCount: number;
   quotationCount: number;
   latestQuotationTotal: number | null;
+  /** The vendor's own live cranes that fit this RFQ's type and capacity. */
+  matchingCranes: { fit: number; freeAtStart: number; nextFreeDate: string | null };
+  /** The newest thing that happened on this RFQ, worded for the vendor. */
+  lastActivity: { at: string; text: string; by: "vendor" | "sml" | "system" };
+  /** The oldest crane quote waiting on the vendor; null when nothing is. */
+  actionThreadId: string | null;
+  /** Waiting crane quotes whose newest offer is an SML counter. */
+  pendingCounterCount: number;
+  /** When the oldest waiting crane quote started waiting on the vendor. */
+  waitingSince: string | null;
 }
 
 export interface VendorRfqDetail {
@@ -67,7 +75,6 @@ export interface VendorRfqDetail {
     luffingJibM: number | null;
     windJibM: number | null;
     startDateTbc: boolean;
-    quantity: number;
     siteLocation: string;
     siteStateCode: string;
     siteStateName: string;

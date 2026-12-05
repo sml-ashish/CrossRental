@@ -19,7 +19,7 @@ export type VendorCraneStatus = (typeof CRANE_STATUS_VALUES)[number];
 
 export const DEFAULT_CRANE_STATUS = CraneStatus.AVAILABLE;
 
-/** Every crane status is vendor-selectable; Booked/Hired are reservation badges. */
+/** Every crane status is vendor-selectable; a live booking also reads as Reserved. */
 export const VENDOR_SELECTABLE_STATUSES = CRANE_STATUS_VALUES;
 
 export const CRANE_STATUS_LABELS: Record<CraneStatus, string> = {

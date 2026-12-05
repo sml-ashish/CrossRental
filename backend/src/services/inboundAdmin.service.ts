@@ -1,5 +1,6 @@
 import { InboundReplyStatus } from "../generated/prisma/client";
 import { prisma } from "../lib/database";
+import { recordAudit } from "./audit.service";
 import { AppError } from "../middleware/errorHandler";
 import type { Actor } from "./quotation.service";
 import { editAndConvertReply, tryConvertReply } from "./inbound.service";
@@ -27,7 +28,6 @@ export interface ReplyListRow {
   crane: { id: string; serialRegistrationNo: string } | null;
   parsedRentalRate: number | null;
   parsedRateBasis: string | null;
-  parsedValidityDate: Date | null;
   parseNote: string | null;
   convertedQuotationId: string | null;
   createdAt: Date;
@@ -99,7 +99,6 @@ function mapRow(row: {
   createdAt: Date;
   parsedRentalRate: unknown;
   parsedRateBasis: string | null;
-  parsedValidityDate: Date | null;
   vendor: { id: string; name: string | null } | null;
   rfq: { id: string; rfqNumber: string } | null;
   crane: { id: string; serialRegistrationNo: string } | null;
@@ -117,7 +116,6 @@ function mapRow(row: {
     crane: row.crane,
     parsedRentalRate: toNumber(row.parsedRentalRate),
     parsedRateBasis: row.parsedRateBasis,
-    parsedValidityDate: row.parsedValidityDate,
     parseNote: row.parseNote,
     convertedQuotationId: row.convertedQuotationId,
     createdAt: row.createdAt,
@@ -137,7 +135,6 @@ const LIST_SELECT = {
   createdAt: true,
   parsedRentalRate: true,
   parsedRateBasis: true,
-  parsedValidityDate: true,
   vendor: { select: { id: true, name: true } },
   rfq: { select: { id: true, rfqNumber: true } },
   crane: { select: { id: true, serialRegistrationNo: true } },
@@ -331,7 +328,7 @@ export async function dismissInboundReply(
 ) {
   await replyForScope(id, actor, scope.rfqId);
 
-  await prisma.inboundReply.update({
+  const dismissed = await prisma.inboundReply.update({
     where: { id },
     data: {
       status: InboundReplyStatus.DISMISSED,
@@ -339,6 +336,14 @@ export async function dismissInboundReply(
       reviewedAt: new Date(),
       reviewNote: note,
     },
+    select: { rfqId: true, vendorId: true },
+  });
+  await recordAudit({
+    entity: "inbound_reply",
+    entityId: id,
+    action: "dismissed",
+    newValue: { rfqId: dismissed.rfqId, vendorId: dismissed.vendorId, note },
+    actor,
   });
   return getInboundReply(id, actor, scope);
 }

@@ -24,7 +24,7 @@ export const REPLY_STATUS_TONES: Record<InboundReplyStatus, BadgeTone> = {
 };
 
 export type ReplyChannel = "EMAIL" | "WHATSAPP";
-export type ReplyRateBasis = "PER_DAY" | "PER_MONTH" | "LUMP_SUM";
+export type ReplyRateBasis = "PER_DAY" | "PER_MONTH";
 
 export interface InboundReplySummary {
   id: string;
@@ -39,7 +39,6 @@ export interface InboundReplySummary {
   crane: { id: string; serialRegistrationNo: string } | null;
   parsedRentalRate: number | null;
   parsedRateBasis: string | null;
-  parsedValidityDate: string | null;
   parseNote: string | null;
   convertedQuotationId: string | null;
   createdAt: string;
@@ -89,7 +88,6 @@ export interface ReplyPatch {
   parsedDemobilisation?: number | null;
   parsedAvailability?: boolean | null;
   parsedAvailableFrom?: string | null;
-  parsedValidityDate?: string | null;
   parsedCraneRef?: string | null;
   parsedRemarks?: string | null;
   parsedAcceptsTerms?: boolean | null;

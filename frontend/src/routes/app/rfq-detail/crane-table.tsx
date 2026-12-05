@@ -48,7 +48,7 @@ function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-medium",
+        "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[14px] 2xl:text-[15px] font-medium",
         tone === "warning" ? "bg-amber-500/10 text-amber-600" : "bg-ink-800 text-slate-600",
       )}
     >
@@ -132,7 +132,7 @@ export function TopCranesTable({
                 {picked ? <Check className="size-3.5" strokeWidth={3} /> : null}
               </span>
 
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink-800 text-[13px] font-semibold text-slate-600 tabular-nums">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink-800 text-[14px] 2xl:text-[15px] font-semibold text-slate-600 tabular-nums">
                 {index + 1}
               </span>
 
@@ -140,31 +140,31 @@ export function TopCranesTable({
                 {/* 1 · Crane */}
                 <div className="col-span-2 min-w-0 lg:col-span-1">
                   <div className="flex min-w-0 items-center gap-2">
-                    <p className="truncate text-[16px] font-semibold text-slate-900">{label}</p>
-                    <span className="shrink-0 rounded-md bg-ink-800 px-1.5 py-0.5 text-[13px] font-medium text-slate-600">
+                    <p className="truncate text-[17px] 2xl:text-[18px] font-semibold text-slate-900">{label}</p>
+                    <span className="shrink-0 rounded-md bg-ink-800 px-1.5 py-0.5 text-[14px] 2xl:text-[15px] font-medium text-slate-600">
                       {crane.typeOfCraneName}
                     </span>
                   </div>
-                  <p className="truncate text-[14px] text-slate-600">
+                  <p className="truncate text-[15px] 2xl:text-[16px] text-slate-600">
                     <span className="font-medium text-slate-700">{group.vendorName}</span>
                     {crane.yom ? ` · YOM ${crane.yom}` : ""}
                     {crane.ownershipType === "SML" ? " · SML-owned" : ""}
                   </p>
                   {already ? (
-                    <p className="text-[13px] text-slate-500">{PICKER_COPY.alreadySent}</p>
+                    <p className="text-[14px] 2xl:text-[15px] text-slate-500">{PICKER_COPY.alreadySent}</p>
                   ) : contacted.has(group.vendorId) ? (
-                    <p className="text-[13px] text-amber-600">{PICKER_COPY.sentForThisLine}</p>
+                    <p className="text-[14px] 2xl:text-[15px] text-amber-600">{PICKER_COPY.sentForThisLine}</p>
                   ) : null}
                 </div>
 
                 {/* 2 · Capacity */}
                 <div className="min-w-0">
-                  <p className="text-[18px] font-semibold leading-tight text-slate-900 tabular-nums">
+                  <p className="text-[19px] 2xl:text-[20px] font-semibold leading-tight text-slate-900 tabular-nums">
                     {crane.capacityT} t
                   </p>
                   <p
                     className={cn(
-                      "text-[13px] font-medium",
+                      "text-[14px] 2xl:text-[15px] font-medium",
                       crane.belowRequiredCapacity ? "text-amber-600" : "text-emerald-600",
                     )}
                   >
@@ -175,7 +175,7 @@ export function TopCranesTable({
                 {/* 3 · Boom & jib */}
                 <div className="min-w-0">
                   {specs.length > 0 ? (
-                    <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[13px]">
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[14px] 2xl:text-[15px]">
                       {specs.map((spec) => (
                         <div key={spec.label} className="flex min-w-0 items-baseline gap-1">
                           <dt className="truncate text-slate-500">{spec.label}</dt>
@@ -184,27 +184,27 @@ export function TopCranesTable({
                       ))}
                     </dl>
                   ) : (
-                    <p className="text-[13px] text-slate-500">Boom &amp; jib not recorded</p>
+                    <p className="text-[14px] 2xl:text-[15px] text-slate-500">Boom &amp; jib not recorded</p>
                   )}
                 </div>
 
                 {/* 4 · Location */}
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-[14px] font-medium text-slate-800">
+                  <p className="flex items-center gap-1.5 text-[15px] 2xl:text-[16px] font-medium text-slate-800">
                     <MapPin className="size-3.5 shrink-0 text-slate-500" aria-hidden />
                     <span className="truncate">
                       {crane.currentLocation}, {crane.stateName}
                     </span>
                   </p>
                   {hasDistance ? (
-                    <p className="text-[13px] text-slate-600">
-                      <span className="text-[15px] font-semibold text-slate-900 tabular-nums">
+                    <p className="text-[14px] 2xl:text-[15px] text-slate-600">
+                      <span className="text-[16px] 2xl:text-[17px] font-semibold text-slate-900 tabular-nums">
                         {distance}
                       </span>{" "}
                       from site
                     </p>
                   ) : null}
-                  <p className="text-[13px] text-slate-500">
+                  <p className="text-[14px] 2xl:text-[15px] text-slate-500">
                     Location updated {updatedOn(crane.locationUpdatedAt)}
                   </p>
                 </div>
@@ -213,7 +213,7 @@ export function TopCranesTable({
                 <div className="flex min-w-0 flex-col items-start gap-1 lg:items-end">
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold",
+                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[14px] 2xl:text-[15px] font-semibold",
                       availability.tone === "warning"
                         ? "bg-amber-500/10 text-amber-600"
                         : "bg-emerald-500/10 text-emerald-600",

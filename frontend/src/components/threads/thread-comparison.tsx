@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ChevronRight, Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Select } from "@/components/ui/form";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/data-table";
 import { Spinner } from "@/components/ui/spinner";
 import {
-  ThreadActionBar,
+  ThreadActionButtons,
+  ThreadActionForm,
   ThreadCurrentOffer,
   ThreadHistory,
   ThreadStatusChip,
@@ -24,6 +25,7 @@ import {
   listRfqThreads,
   startRfqThread,
   type QuoteCrane,
+  type ThreadAction,
   type RateBasis,
   type TaxBasis,
   type ThreadSummary,
@@ -32,7 +34,6 @@ import {
 const RATE_LABELS: Record<RateBasis, string> = {
   PER_DAY: "Per day",
   PER_MONTH: "Per month",
-  LUMP_SUM: "Lump sum",
 };
 
 const TAX_LABELS: Record<TaxBasis, string> = {
@@ -64,14 +65,9 @@ const QUOTATIONS_COPY = {
     status: "Status",
     lastActivity: "Last activity",
     distance: "Distance",
-    open: "Open",
   },
-  dialogSmlDescription: "Current offer first, with every earlier offer below it.",
-  dialogVendorDescription:
-    "Your current offer first, with every earlier offer below it. Read the latest before you act.",
   loadingThread: "Loading this crane quote…",
   close: "Close",
-  open: "Open",
   openLabel: "Open this crane quote",
   addQuote: "Quote another crane",
   addTitle: "Quote another crane",
@@ -139,14 +135,14 @@ export function ThreadComparisonSection({
 
   if (threads.isLoading) {
     return (
-      <div className="flex items-center gap-2 py-6 text-[13px] text-slate-500">
+      <div className="flex items-center gap-2 py-6 text-[14px] 2xl:text-[15px] text-slate-500">
         <Spinner /> {QUOTATIONS_COPY.loading}
       </div>
     );
   }
   if (threads.error || !threads.data) {
     return (
-      <p className="py-6 text-[14px] text-red-600">
+      <p className="py-6 text-[15px] 2xl:text-[16px] text-red-600">
         {(threads.error as Error)?.message ?? QUOTATIONS_COPY.loadError}
       </p>
     );
@@ -158,16 +154,16 @@ export function ThreadComparisonSection({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-800 pb-3">
-        <p className="text-[14px] text-slate-500">
-          <span className="font-mono font-medium text-white">{quotedCount}</span>
+        <p className="text-[15px] 2xl:text-[16px] text-slate-500">
+          <span className="tabular-nums font-medium text-white">{quotedCount}</span>
           {QUOTATIONS_COPY.of}
-          <span className="font-mono font-medium text-white">{threadCount}</span>{" "}
+          <span className="tabular-nums font-medium text-white">{threadCount}</span>{" "}
           {QUOTATIONS_COPY.quotedSuffix(threadCount)}
         </p>
         {!isSml && canQuoteAnother ? (
           <button
             type="button"
-            className="btn-secondary inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-[13px]"
+            className="btn-secondary inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-[14px] 2xl:text-[15px]"
             onClick={() => setAdding(true)}
           >
             <Plus className="size-3.5" aria-hidden />
@@ -178,14 +174,14 @@ export function ThreadComparisonSection({
 
       {all.length === 0 ? (
         <div className="border-y border-ink-800 py-8 text-center">
-          <p className="text-[15px] font-medium text-white">
+          <p className="text-[16px] 2xl:text-[17px] font-medium text-white">
             {isSml
               ? QUOTATIONS_COPY.emptyTitle
               : canQuoteAnother
                 ? QUOTATIONS_COPY.emptyVendorOpenTitle
                 : QUOTATIONS_COPY.emptyVendorTitle}
           </p>
-          <p className="mt-1 text-[13px] text-slate-500">
+          <p className="mt-1 text-[14px] 2xl:text-[15px] text-slate-500">
             {isSml
               ? QUOTATIONS_COPY.emptyBody
               : canQuoteAnother
@@ -204,16 +200,15 @@ export function ThreadComparisonSection({
               <TH>{QUOTATIONS_COPY.columns.status}</TH>
               <TH>{QUOTATIONS_COPY.columns.lastActivity}</TH>
               <TH>{QUOTATIONS_COPY.columns.distance}</TH>
-              {isSml ? null : (
-                <TH>
-                  <span className="sr-only">{QUOTATIONS_COPY.columns.open}</span>
-                </TH>
-              )}
             </tr>
           </THead>
           <TBody>
             {all.map((thread) => (
-              <TR key={thread.id} onClick={() => setActiveThread(thread)}>
+              <TR
+                key={thread.id}
+                onClick={() => setActiveThread(thread)}
+                ariaLabel={`${QUOTATIONS_COPY.openLabel}: ${thread.craneLabel}`}
+              >
                 {isSml ? (
                   <TD>
                     <button
@@ -229,10 +224,10 @@ export function ThreadComparisonSection({
                   </TD>
                 ) : null}
                 <TD>
-                  <span className="block font-mono text-[14px] font-medium text-white">
+                  <span className="block tabular-nums text-[15px] 2xl:text-[16px] font-medium text-white">
                     {thread.serialRegistrationNo}
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-slate-500">
+                  <span className="mt-0.5 block text-[14px] 2xl:text-[15px] text-slate-500">
                     {thread.craneLabel}
                   </span>
                 </TD>
@@ -240,7 +235,7 @@ export function ThreadComparisonSection({
                   <span className="font-medium text-white tabular-nums">
                     {thread.currentOffer ? `₹${inr(thread.currentOffer.totalQuotedValue)}` : "—"}
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-slate-500">
+                  <span className="mt-0.5 block text-[14px] 2xl:text-[15px] text-slate-500">
                     {basisLabel(thread)}
                   </span>
                 </TD>
@@ -254,22 +249,6 @@ export function ThreadComparisonSection({
                 </TD>
                 <TD>{shortOfferDate(thread.lastActivityAt)}</TD>
                 <TD>{distanceLabel(thread.distanceToSiteKm)}</TD>
-                {isSml ? null : (
-                  <TD align="right">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 text-[13px] font-medium text-white underline-offset-2 hover:underline"
-                      aria-label={`${QUOTATIONS_COPY.openLabel}: ${thread.craneLabel}`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setActiveThread(thread);
-                      }}
-                    >
-                      {QUOTATIONS_COPY.open}
-                      <ChevronRight className="size-4" aria-hidden />
-                    </button>
-                  </TD>
-                )}
               </TR>
             ))}
           </TBody>
@@ -319,10 +298,32 @@ function ThreadDialog({
   renderBeforeOffer?: (thread: ThreadSummary) => ReactNode;
   onClose: () => void;
   onDone: () => void;
-}) {  const detail = useQuery({
+}) {
+  const detail = useQuery({
     queryKey: ["thread", thread.id],
     queryFn: () => getThread(thread.id),
   });
+  // The panel shows either the quote (offer + history) or one action's form,
+  // never the form tucked under the history.
+  const [action, setAction] = useState<ThreadAction | null>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const autoOpened = useRef(false);
+
+  // A crane the vendor has not priced yet opens straight on the quote form.
+  useEffect(() => {
+    const loaded = detail.data?.thread;
+    if (!loaded || autoOpened.current) return;
+    autoOpened.current = true;
+    if (actor === "VENDOR" && !loaded.currentOffer && loaded.allowedActions.includes("send_quote")) {
+      setAction("send_quote");
+    }
+  }, [detail.data, actor]);
+
+  useEffect(() => {
+    topRef.current?.scrollIntoView({ block: "start" });
+  }, [action]);
+
+  const loaded = detail.data?.thread;
 
   return (
     <Dialog
@@ -332,13 +333,13 @@ function ThreadDialog({
       }}
       title={
         <span className="block">
-          <span className="enq-serif mt-1 block text-[22px] leading-tight font-semibold text-white">
+          <span className="enq-serif mt-1 block text-[22px] leading-tight font-medium 2xl:text-[24px] text-white">
             {actor === "SML" ? thread.vendorName : thread.serialRegistrationNo}
           </span>
-          <span className="mt-1 block text-[13px] font-normal text-slate-500">
+          <span className="mt-1 block text-[14px] 2xl:text-[15px] font-normal text-slate-500">
             {actor === "SML" ? (
               <>
-                <span className="font-mono text-slate-300">{thread.serialRegistrationNo}</span>
+                <span className="tabular-nums text-slate-700">{thread.serialRegistrationNo}</span>
                 <span className="mx-1">·</span>
                 {thread.craneLabel}
               </>
@@ -348,39 +349,61 @@ function ThreadDialog({
           </span>
         </span>
       }
-      description={
-        actor === "SML"
-          ? QUOTATIONS_COPY.dialogSmlDescription
-          : QUOTATIONS_COPY.dialogVendorDescription
-      }
-      className="sm:max-w-[880px]"
+      // A side panel rather than a centred modal: the quote list stays in view
+      // on the left, and the offer, history and reply read top to bottom.
+      viewportClassName="sm:items-stretch sm:justify-end sm:p-0"
+      className="transition-transform duration-200 ease-out data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full motion-reduce:transition-none sm:h-[100dvh] sm:max-h-[100dvh] sm:max-w-[760px] sm:rounded-none sm:border-0 sm:border-l 2xl:max-w-[840px]"
       footer={
-        <div className="flex justify-end">
-          <button type="button" className="btn-secondary !py-2 !text-[14px]" onClick={onClose}>
+        // Actions live in the pinned footer so they are always in reach; while
+        // a form is open its own Cancel / Submit take over.
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {loaded && !action ? (
+            <ThreadActionButtons thread={loaded} actor={actor} onPick={setAction} />
+          ) : (
+            <span />
+          )}
+          <button type="button" className="btn-secondary !py-2 !text-[15px] 2xl:text-[16px]" onClick={onClose}>
             {QUOTATIONS_COPY.close}
           </button>
         </div>
       }
     >
-      {detail.isLoading || !detail.data ? (
-        <div className="flex items-center gap-2 py-6 text-[13px] text-slate-500">
+      <div ref={topRef} className="scroll-mt-4" />
+      {detail.isLoading || !loaded ? (
+        <div className="flex items-center gap-2 py-6 text-[14px] 2xl:text-[15px] text-slate-500">
           <Spinner /> {QUOTATIONS_COPY.loadingThread}
         </div>
       ) : detail.error ? (
-        <p className="text-[14px] text-red-600">{(detail.error as Error).message}</p>
-      ) : (
-        <div className="space-y-5">
-          {renderBeforeOffer?.(detail.data.thread)}
-          <ThreadCurrentOffer thread={detail.data.thread} />
-          <ThreadHistory thread={detail.data.thread} />
-          <ThreadActionBar
-            thread={detail.data.thread}
+        <p className="text-[15px] 2xl:text-[16px] text-red-600">{(detail.error as Error).message}</p>
+      ) : action ? (
+        <div className="space-y-4">
+          {loaded.currentOffer ? (
+            <button
+              type="button"
+              onClick={() => setAction(null)}
+              className="inline-flex items-center gap-1 text-[14px] font-medium text-slate-600 transition-colors hover:text-white 2xl:text-[15px]"
+            >
+              <ArrowLeft className="size-4" aria-hidden /> Back to the offer
+            </button>
+          ) : null}
+          {renderBeforeOffer?.(loaded)}
+          <ThreadActionForm
+            thread={loaded}
             actor={actor}
+            action={action}
+            onCancel={() => setAction(null)}
             onDone={() => {
+              setAction(null);
               void detail.refetch();
               onDone();
             }}
           />
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {renderBeforeOffer?.(loaded)}
+          <ThreadCurrentOffer thread={loaded} />
+          <ThreadHistory thread={loaded} />
         </div>
       )}
     </Dialog>
@@ -438,10 +461,10 @@ function AddCraneDialog({
       }}
       title={
         <span className="block">
-          <span className="enq-serif block text-[22px] leading-tight font-semibold text-white">
+          <span className="enq-serif block text-[22px] leading-tight font-medium 2xl:text-[24px] text-white">
             {QUOTATIONS_COPY.addTitle}
           </span>
-          <span className="mt-1 block text-[15px] leading-5 font-normal text-slate-500">
+          <span className="mt-1 block text-[16px] 2xl:text-[17px] leading-5 font-normal text-slate-500">
             {QUOTATIONS_COPY.addDescription}
           </span>
         </span>
@@ -457,11 +480,11 @@ function AddCraneDialog({
         }}
       >
         {fleet.isLoading ? (
-          <div className="flex items-center gap-2 py-4 text-[13px] text-slate-500">
+          <div className="flex items-center gap-2 py-4 text-[14px] 2xl:text-[15px] text-slate-500">
             <Spinner /> {QUOTATIONS_COPY.addLoading}
           </div>
         ) : ordered.length === 0 ? (
-          <p className="border-y border-ink-800 py-6 text-center text-[14px] text-slate-500">
+          <p className="border-y border-ink-800 py-6 text-center text-[15px] 2xl:text-[16px] text-slate-500">
             {QUOTATIONS_COPY.addEmpty}
           </p>
         ) : (
@@ -488,7 +511,7 @@ function AddCraneDialog({
         <div className="flex flex-wrap gap-2 border-t border-ink-800 pt-3">
           <button
             type="submit"
-            className="btn-primary min-h-10 px-4 text-[14px] disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary min-h-10 px-4 text-[15px] 2xl:text-[16px] disabled:cursor-not-allowed disabled:opacity-50"
             disabled={!craneId || start.isPending || ordered.length === 0}
           >
             {start.isPending ? <Spinner /> : null}
@@ -496,7 +519,7 @@ function AddCraneDialog({
           </button>
           <button
             type="button"
-            className="btn-secondary min-h-10 px-4 text-[14px]"
+            className="btn-secondary min-h-10 px-4 text-[15px] 2xl:text-[16px]"
             onClick={onClose}
           >
             {QUOTATIONS_COPY.close}

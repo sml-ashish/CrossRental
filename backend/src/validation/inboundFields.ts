@@ -38,16 +38,11 @@ export const inboundReplyPatchSchema = z.object({
   craneId: nullableId.optional(),
 
   parsedRentalRate: nullableMoney.optional(),
-  parsedRateBasis: z.enum([
-    RateBasis.PER_DAY,
-    RateBasis.PER_MONTH,
-    RateBasis.LUMP_SUM,
-  ]).nullable().optional(),
+  parsedRateBasis: z.enum([RateBasis.PER_DAY, RateBasis.PER_MONTH]).nullable().optional(),
   parsedMobilisation: nullableMoney.optional(),
   parsedDemobilisation: nullableMoney.optional(),
   parsedAvailability: nullableBoolean.optional(),
   parsedAvailableFrom: nullableDate.optional(),
-  parsedValidityDate: nullableDate.optional(),
   parsedCraneRef: nullableText.optional(),
   parsedRemarks: nullableText.optional(),
   parsedAcceptsTerms: nullableBoolean.optional(),

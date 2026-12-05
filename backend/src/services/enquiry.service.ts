@@ -333,21 +333,138 @@ export async function updateEnquiry(enquiryId: string, raw: unknown, actor: Acto
  * not drag every template field of every line across the wire.
  */
 const LIST_LINE_SELECT = {
+  id: true,
   trailStatus: true,
   requiredStartDate: true,
   cancelledAt: true,
   applicationDescription: true,
+  capacityT: true,
+  craneType: { select: { name: true } },
   rfqs: {
-    select: { id: true, _count: { select: { quotations: true } } },
+    select: {
+      id: true,
+      _count: { select: { quotations: true } },
+      // Ids only: the list's "Last activity" looks these up in the audit log.
+      quotations: { select: { id: true } },
+    },
   },
 } as const;
 
 interface ListLineRow {
+  id?: string;
   trailStatus: EnquiryLineTrailStatus;
   requiredStartDate: Date | string | null;
   cancelledAt: Date | null;
   applicationDescription: string | null;
-  rfqs: Array<{ id: string; _count?: { quotations?: number } }>;
+  capacityT?: number | { toString(): string } | null;
+  craneType?: { name: string } | null;
+  rfqs: Array<{
+    id: string;
+    _count?: { quotations?: number };
+    quotations?: Array<{ id: string }>;
+  }>;
+}
+
+/** The list's "Last activity" cell: the newest meaningful audit event. */
+export interface EnquiryLastActivity {
+  at: Date;
+  entity: string;
+  action: string;
+  actorName: string | null;
+  actorRole: string | null;
+}
+
+/**
+ * Audit actions that are bookkeeping, not something a person did: the line
+ * trail moves and the enquiry status roll-up always follow a real event, which
+ * is the one worth showing.
+ */
+const SILENT_AUDIT_ACTIONS = ["trail", "rollup"];
+
+/**
+ * The newest audit event per enquiry, across the enquiry, its lines, their
+ * RFQs and the quotations on those RFQs (the same scope as the History page).
+ *
+ * One query: `DISTINCT ON` keeps the newest row per audited object, and the
+ * per-enquiry maximum is taken here. Uses the (entity, entityId) index.
+ */
+async function lastActivityByEnquiry(
+  rows: Array<{ id: string; lines: ListLineRow[] }>,
+): Promise<Map<string, EnquiryLastActivity>> {
+  const owner = new Map<string, string>();
+  for (const row of rows) {
+    owner.set(row.id, row.id);
+    for (const line of row.lines) {
+      if (line.id) owner.set(line.id, row.id);
+      for (const rfq of line.rfqs) {
+        owner.set(rfq.id, row.id);
+        for (const quotation of rfq.quotations ?? []) owner.set(quotation.id, row.id);
+      }
+    }
+  }
+  const result = new Map<string, EnquiryLastActivity>();
+  const ids = [...owner.keys()];
+  if (ids.length === 0) return result;
+
+  const events = await prisma.$queryRaw<
+    Array<{
+      entity: string;
+      entityId: string;
+      action: string;
+      actorName: string | null;
+      actorRole: string | null;
+      createdAt: Date;
+    }>
+  >`
+    SELECT DISTINCT ON ("entityId")
+      "entity", "entityId", "action", "actorName", "actorRole", "createdAt"
+    FROM "audit_logs"
+    WHERE "entity" IN ('enquiry', 'enquiry_line', 'rfq', 'quotation')
+      AND "entityId" = ANY(${ids})
+      AND "action" <> ALL(${SILENT_AUDIT_ACTIONS})
+    ORDER BY "entityId", "createdAt" DESC
+  `;
+
+  for (const event of events) {
+    const enquiryId = owner.get(event.entityId);
+    if (!enquiryId) continue;
+    const current = result.get(enquiryId);
+    if (!current || event.createdAt > current.at) {
+      result.set(enquiryId, {
+        at: event.createdAt,
+        entity: event.entity,
+        action: event.action,
+        actorName: event.actorName,
+        actorRole: event.actorRole,
+      });
+    }
+  }
+  return result;
+}
+
+/**
+ * The list's "Requirement" cell: the live lines grouped by crane type and
+ * capacity, largest group first, so sales can read what is being sourced
+ * without opening the enquiry.
+ */
+function requirementMixOf(lines: ListLineRow[]): Array<{
+  craneTypeName: string | null;
+  capacityT: number | null;
+  count: number;
+}> {
+  const groups = new Map<string, { craneTypeName: string | null; capacityT: number | null; count: number }>();
+  for (const line of lines) {
+    if (line.cancelledAt) continue;
+    const craneTypeName = line.craneType?.name ?? null;
+    const capacityT = line.capacityT == null ? null : Number(line.capacityT);
+    const key = `${craneTypeName ?? ""}|${capacityT ?? ""}`;
+    const group = groups.get(key);
+    if (group) group.count += 1;
+    else groups.set(key, { craneTypeName, capacityT, count: 1 });
+  }
+  return [...groups.values()].sort(
+    (a, b) => b.count - a.count || (b.capacityT ?? 0) - (a.capacityT ?? 0),
+  );
 }
 
 /** A line is sourced once a vendor is chosen for it. */
@@ -526,9 +643,14 @@ export async function listEnquiries(rawQuery: unknown, actor: Actor) {
     select: {
       ...ENQUIRY_SELECT,
       lines: { select: LIST_LINE_SELECT, orderBy: { lineNo: "asc" } },
+      createdBy: { select: { id: true, fullName: true, email: true } },
     },
     orderBy: [{ enquiryDate: "desc" }, { createdAt: "desc" }],
   });
+
+  const activity = await lastActivityByEnquiry(
+    rows.map((row) => ({ id: row.id, lines: (row.lines ?? []) as ListLineRow[] })),
+  );
 
   const mapped = rows.map((row) => {
     const lines = (row.lines ?? []) as ListLineRow[];
@@ -544,6 +666,16 @@ export async function listEnquiries(rawQuery: unknown, actor: Actor) {
         lines.find((line) => !line.cancelledAt && line.applicationDescription)
           ?.applicationDescription ?? null,
       summary: stageCountsOf(lines),
+      requirement: requirementMixOf(lines),
+      lastActivity: activity.get(row.id) ?? null,
+      // Who raised it, so a team lead can see ownership at a glance and a
+      // salesperson can narrow the list to their own book.
+      raisedBy: row.createdBy
+        ? {
+            id: row.createdBy.id,
+            name: row.createdBy.fullName || row.createdBy.email.split("@")[0],
+          }
+        : null,
     };
   });
 

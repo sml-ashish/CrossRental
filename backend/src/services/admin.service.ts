@@ -57,7 +57,6 @@ export interface AdminDashboard {
     staleFlagDays: number;
     fleetApprovalRequired: boolean;
     alertRfqSlaHours: number;
-    alertQuotationExpiryDays: number;
     alertBookingLeadDays: number;
   };
   alerts: AlertItem[];
@@ -123,7 +122,6 @@ export async function adminDashboard(): Promise<AdminDashboard> {
       staleFlagDays: settings.staleFlagDays,
       fleetApprovalRequired: settings.fleetApprovalRequired,
       alertRfqSlaHours: settings.alertRfqSlaHours,
-      alertQuotationExpiryDays: settings.alertQuotationExpiryDays,
       alertBookingLeadDays: settings.alertBookingLeadDays,
     },
     alerts,

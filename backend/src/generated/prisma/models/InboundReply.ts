@@ -62,7 +62,6 @@ export type InboundReplyMinAggregateOutputType = {
   parsedDemobilisation: runtime.Decimal | null
   parsedAvailability: boolean | null
   parsedAvailableFrom: Date | null
-  parsedValidityDate: Date | null
   parsedCraneRef: string | null
   parsedRemarks: string | null
   parsedAcceptsTerms: boolean | null
@@ -95,7 +94,6 @@ export type InboundReplyMaxAggregateOutputType = {
   parsedDemobilisation: runtime.Decimal | null
   parsedAvailability: boolean | null
   parsedAvailableFrom: Date | null
-  parsedValidityDate: Date | null
   parsedCraneRef: string | null
   parsedRemarks: string | null
   parsedAcceptsTerms: boolean | null
@@ -128,7 +126,6 @@ export type InboundReplyCountAggregateOutputType = {
   parsedDemobilisation: number
   parsedAvailability: number
   parsedAvailableFrom: number
-  parsedValidityDate: number
   parsedCraneRef: number
   parsedRemarks: number
   parsedAcceptsTerms: number
@@ -176,7 +173,6 @@ export type InboundReplyMinAggregateInputType = {
   parsedDemobilisation?: true
   parsedAvailability?: true
   parsedAvailableFrom?: true
-  parsedValidityDate?: true
   parsedCraneRef?: true
   parsedRemarks?: true
   parsedAcceptsTerms?: true
@@ -209,7 +205,6 @@ export type InboundReplyMaxAggregateInputType = {
   parsedDemobilisation?: true
   parsedAvailability?: true
   parsedAvailableFrom?: true
-  parsedValidityDate?: true
   parsedCraneRef?: true
   parsedRemarks?: true
   parsedAcceptsTerms?: true
@@ -242,7 +237,6 @@ export type InboundReplyCountAggregateInputType = {
   parsedDemobilisation?: true
   parsedAvailability?: true
   parsedAvailableFrom?: true
-  parsedValidityDate?: true
   parsedCraneRef?: true
   parsedRemarks?: true
   parsedAcceptsTerms?: true
@@ -363,7 +357,6 @@ export type InboundReplyGroupByOutputType = {
   parsedDemobilisation: runtime.Decimal | null
   parsedAvailability: boolean | null
   parsedAvailableFrom: Date | null
-  parsedValidityDate: Date | null
   parsedCraneRef: string | null
   parsedRemarks: string | null
   parsedAcceptsTerms: boolean | null
@@ -420,7 +413,6 @@ export type InboundReplyWhereInput = {
   parsedDemobilisation?: Prisma.DecimalNullableFilter<"InboundReply"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.BoolNullableFilter<"InboundReply"> | boolean | null
   parsedAvailableFrom?: Prisma.DateTimeNullableFilter<"InboundReply"> | Date | string | null
-  parsedValidityDate?: Prisma.DateTimeNullableFilter<"InboundReply"> | Date | string | null
   parsedCraneRef?: Prisma.StringNullableFilter<"InboundReply"> | string | null
   parsedRemarks?: Prisma.StringNullableFilter<"InboundReply"> | string | null
   parsedAcceptsTerms?: Prisma.BoolNullableFilter<"InboundReply"> | boolean | null
@@ -461,7 +453,6 @@ export type InboundReplyOrderByWithRelationInput = {
   parsedDemobilisation?: Prisma.SortOrderInput | Prisma.SortOrder
   parsedAvailability?: Prisma.SortOrderInput | Prisma.SortOrder
   parsedAvailableFrom?: Prisma.SortOrderInput | Prisma.SortOrder
-  parsedValidityDate?: Prisma.SortOrderInput | Prisma.SortOrder
   parsedCraneRef?: Prisma.SortOrderInput | Prisma.SortOrder
   parsedRemarks?: Prisma.SortOrderInput | Prisma.SortOrder
   parsedAcceptsTerms?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -506,7 +497,6 @@ export type InboundReplyWhereUniqueInput = Prisma.AtLeast<{
   parsedDemobilisation?: Prisma.DecimalNullableFilter<"InboundReply"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.BoolNullableFilter<"InboundReply"> | boolean | null
   parsedAvailableFrom?: Prisma.DateTimeNullableFilter<"InboundReply"> | Date | string | null
-  parsedValidityDate?: Prisma.DateTimeNullableFilter<"InboundReply"> | Date | string | null
   parsedCraneRef?: Prisma.StringNullableFilter<"InboundReply"> | string | null
   parsedRemarks?: Prisma.StringNullableFilter<"InboundReply"> | string | null
   parsedAcceptsTerms?: Prisma.BoolNullableFilter<"InboundReply"> | boolean | null
@@ -546,7 +536,6 @@ export type InboundReplyOrderByWithAggregationInput = {
   parsedDemobilisation?: Prisma.SortOrderInput | Prisma.SortOrder
   parsedAvailability?: Prisma.SortOrderInput | Prisma.SortOrder
   parsedAvailableFrom?: Prisma.SortOrderInput | Prisma.SortOrder
-  parsedValidityDate?: Prisma.SortOrderInput | Prisma.SortOrder
   parsedCraneRef?: Prisma.SortOrderInput | Prisma.SortOrder
   parsedRemarks?: Prisma.SortOrderInput | Prisma.SortOrder
   parsedAcceptsTerms?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -588,7 +577,6 @@ export type InboundReplyScalarWhereWithAggregatesInput = {
   parsedDemobilisation?: Prisma.DecimalNullableWithAggregatesFilter<"InboundReply"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.BoolNullableWithAggregatesFilter<"InboundReply"> | boolean | null
   parsedAvailableFrom?: Prisma.DateTimeNullableWithAggregatesFilter<"InboundReply"> | Date | string | null
-  parsedValidityDate?: Prisma.DateTimeNullableWithAggregatesFilter<"InboundReply"> | Date | string | null
   parsedCraneRef?: Prisma.StringNullableWithAggregatesFilter<"InboundReply"> | string | null
   parsedRemarks?: Prisma.StringNullableWithAggregatesFilter<"InboundReply"> | string | null
   parsedAcceptsTerms?: Prisma.BoolNullableWithAggregatesFilter<"InboundReply"> | boolean | null
@@ -618,7 +606,6 @@ export type InboundReplyCreateInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -656,7 +643,6 @@ export type InboundReplyUncheckedCreateInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -686,7 +672,6 @@ export type InboundReplyUpdateInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -724,7 +709,6 @@ export type InboundReplyUncheckedUpdateInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -758,7 +742,6 @@ export type InboundReplyCreateManyInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -788,7 +771,6 @@ export type InboundReplyUpdateManyMutationInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -819,7 +801,6 @@ export type InboundReplyUncheckedUpdateManyInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -868,7 +849,6 @@ export type InboundReplyCountOrderByAggregateInput = {
   parsedDemobilisation?: Prisma.SortOrder
   parsedAvailability?: Prisma.SortOrder
   parsedAvailableFrom?: Prisma.SortOrder
-  parsedValidityDate?: Prisma.SortOrder
   parsedCraneRef?: Prisma.SortOrder
   parsedRemarks?: Prisma.SortOrder
   parsedAcceptsTerms?: Prisma.SortOrder
@@ -908,7 +888,6 @@ export type InboundReplyMaxOrderByAggregateInput = {
   parsedDemobilisation?: Prisma.SortOrder
   parsedAvailability?: Prisma.SortOrder
   parsedAvailableFrom?: Prisma.SortOrder
-  parsedValidityDate?: Prisma.SortOrder
   parsedCraneRef?: Prisma.SortOrder
   parsedRemarks?: Prisma.SortOrder
   parsedAcceptsTerms?: Prisma.SortOrder
@@ -941,7 +920,6 @@ export type InboundReplyMinOrderByAggregateInput = {
   parsedDemobilisation?: Prisma.SortOrder
   parsedAvailability?: Prisma.SortOrder
   parsedAvailableFrom?: Prisma.SortOrder
-  parsedValidityDate?: Prisma.SortOrder
   parsedCraneRef?: Prisma.SortOrder
   parsedRemarks?: Prisma.SortOrder
   parsedAcceptsTerms?: Prisma.SortOrder
@@ -1258,7 +1236,6 @@ export type InboundReplyCreateWithoutVendorInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1294,7 +1271,6 @@ export type InboundReplyUncheckedCreateWithoutVendorInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1357,7 +1333,6 @@ export type InboundReplyScalarWhereInput = {
   parsedDemobilisation?: Prisma.DecimalNullableFilter<"InboundReply"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.BoolNullableFilter<"InboundReply"> | boolean | null
   parsedAvailableFrom?: Prisma.DateTimeNullableFilter<"InboundReply"> | Date | string | null
-  parsedValidityDate?: Prisma.DateTimeNullableFilter<"InboundReply"> | Date | string | null
   parsedCraneRef?: Prisma.StringNullableFilter<"InboundReply"> | string | null
   parsedRemarks?: Prisma.StringNullableFilter<"InboundReply"> | string | null
   parsedAcceptsTerms?: Prisma.BoolNullableFilter<"InboundReply"> | boolean | null
@@ -1387,7 +1362,6 @@ export type InboundReplyCreateWithoutReviewedByInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1424,7 +1398,6 @@ export type InboundReplyUncheckedCreateWithoutReviewedByInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1479,7 +1452,6 @@ export type InboundReplyCreateWithoutCraneInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1516,7 +1488,6 @@ export type InboundReplyUncheckedCreateWithoutCraneInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1571,7 +1542,6 @@ export type InboundReplyCreateWithoutRfqInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1607,7 +1577,6 @@ export type InboundReplyUncheckedCreateWithoutRfqInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1663,7 +1632,6 @@ export type InboundReplyCreateWithoutConvertedQuotationInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1700,7 +1668,6 @@ export type InboundReplyUncheckedCreateWithoutConvertedQuotationInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1745,7 +1712,6 @@ export type InboundReplyUpdateWithoutConvertedQuotationInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -1782,7 +1748,6 @@ export type InboundReplyUncheckedUpdateWithoutConvertedQuotationInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -1811,7 +1776,6 @@ export type InboundReplyCreateWithoutEnquiryLineInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1847,7 +1811,6 @@ export type InboundReplyUncheckedCreateWithoutEnquiryLineInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1903,7 +1866,6 @@ export type InboundReplyCreateWithoutMessageLogInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1939,7 +1901,6 @@ export type InboundReplyUncheckedCreateWithoutMessageLogInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -1985,7 +1946,6 @@ export type InboundReplyUpdateWithoutMessageLogInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2021,7 +1981,6 @@ export type InboundReplyUncheckedUpdateWithoutMessageLogInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2054,7 +2013,6 @@ export type InboundReplyCreateManyVendorInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -2084,7 +2042,6 @@ export type InboundReplyUpdateWithoutVendorInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2120,7 +2077,6 @@ export type InboundReplyUncheckedUpdateWithoutVendorInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2153,7 +2109,6 @@ export type InboundReplyUncheckedUpdateManyWithoutVendorInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2187,7 +2142,6 @@ export type InboundReplyCreateManyReviewedByInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -2216,7 +2170,6 @@ export type InboundReplyUpdateWithoutReviewedByInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2253,7 +2206,6 @@ export type InboundReplyUncheckedUpdateWithoutReviewedByInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2286,7 +2238,6 @@ export type InboundReplyUncheckedUpdateManyWithoutReviewedByInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2319,7 +2270,6 @@ export type InboundReplyCreateManyCraneInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -2348,7 +2298,6 @@ export type InboundReplyUpdateWithoutCraneInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2385,7 +2334,6 @@ export type InboundReplyUncheckedUpdateWithoutCraneInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2418,7 +2366,6 @@ export type InboundReplyUncheckedUpdateManyWithoutCraneInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2450,7 +2397,6 @@ export type InboundReplyCreateManyRfqInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -2480,7 +2426,6 @@ export type InboundReplyUpdateWithoutRfqInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2516,7 +2461,6 @@ export type InboundReplyUncheckedUpdateWithoutRfqInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2549,7 +2493,6 @@ export type InboundReplyUncheckedUpdateManyWithoutRfqInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2582,7 +2525,6 @@ export type InboundReplyCreateManyEnquiryLineInput = {
   parsedDemobilisation?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: boolean | null
   parsedAvailableFrom?: Date | string | null
-  parsedValidityDate?: Date | string | null
   parsedCraneRef?: string | null
   parsedRemarks?: string | null
   parsedAcceptsTerms?: boolean | null
@@ -2612,7 +2554,6 @@ export type InboundReplyUpdateWithoutEnquiryLineInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2648,7 +2589,6 @@ export type InboundReplyUncheckedUpdateWithoutEnquiryLineInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2681,7 +2621,6 @@ export type InboundReplyUncheckedUpdateManyWithoutEnquiryLineInput = {
   parsedDemobilisation?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   parsedAvailability?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   parsedAvailableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  parsedValidityDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   parsedCraneRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parsedAcceptsTerms?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -2717,7 +2656,6 @@ export type InboundReplySelect<ExtArgs extends runtime.Types.Extensions.Internal
   parsedDemobilisation?: boolean
   parsedAvailability?: boolean
   parsedAvailableFrom?: boolean
-  parsedValidityDate?: boolean
   parsedCraneRef?: boolean
   parsedRemarks?: boolean
   parsedAcceptsTerms?: boolean
@@ -2758,7 +2696,6 @@ export type InboundReplySelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   parsedDemobilisation?: boolean
   parsedAvailability?: boolean
   parsedAvailableFrom?: boolean
-  parsedValidityDate?: boolean
   parsedCraneRef?: boolean
   parsedRemarks?: boolean
   parsedAcceptsTerms?: boolean
@@ -2799,7 +2736,6 @@ export type InboundReplySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   parsedDemobilisation?: boolean
   parsedAvailability?: boolean
   parsedAvailableFrom?: boolean
-  parsedValidityDate?: boolean
   parsedCraneRef?: boolean
   parsedRemarks?: boolean
   parsedAcceptsTerms?: boolean
@@ -2840,7 +2776,6 @@ export type InboundReplySelectScalar = {
   parsedDemobilisation?: boolean
   parsedAvailability?: boolean
   parsedAvailableFrom?: boolean
-  parsedValidityDate?: boolean
   parsedCraneRef?: boolean
   parsedRemarks?: boolean
   parsedAcceptsTerms?: boolean
@@ -2855,7 +2790,7 @@ export type InboundReplySelectScalar = {
   updatedAt?: boolean
 }
 
-export type InboundReplyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "messageLogId" | "channel" | "fromAddress" | "subject" | "bodyText" | "receivedAt" | "vendorId" | "rfqId" | "enquiryLineId" | "matchedBy" | "parseNote" | "parsedRentalRate" | "parsedRateBasis" | "parsedMobilisation" | "parsedDemobilisation" | "parsedAvailability" | "parsedAvailableFrom" | "parsedValidityDate" | "parsedCraneRef" | "parsedRemarks" | "parsedAcceptsTerms" | "craneId" | "attachments" | "status" | "convertedQuotationId" | "reviewedById" | "reviewedAt" | "reviewNote" | "createdAt" | "updatedAt", ExtArgs["result"]["inboundReply"]>
+export type InboundReplyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "messageLogId" | "channel" | "fromAddress" | "subject" | "bodyText" | "receivedAt" | "vendorId" | "rfqId" | "enquiryLineId" | "matchedBy" | "parseNote" | "parsedRentalRate" | "parsedRateBasis" | "parsedMobilisation" | "parsedDemobilisation" | "parsedAvailability" | "parsedAvailableFrom" | "parsedCraneRef" | "parsedRemarks" | "parsedAcceptsTerms" | "craneId" | "attachments" | "status" | "convertedQuotationId" | "reviewedById" | "reviewedAt" | "reviewNote" | "createdAt" | "updatedAt", ExtArgs["result"]["inboundReply"]>
 export type InboundReplyInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   messageLog?: boolean | Prisma.EmailLogDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.InboundReply$vendorArgs<ExtArgs>
@@ -2914,7 +2849,6 @@ export type $InboundReplyPayload<ExtArgs extends runtime.Types.Extensions.Intern
     parsedDemobilisation: runtime.Decimal | null
     parsedAvailability: boolean | null
     parsedAvailableFrom: Date | null
-    parsedValidityDate: Date | null
     parsedCraneRef: string | null
     parsedRemarks: string | null
     parsedAcceptsTerms: boolean | null
@@ -3375,7 +3309,6 @@ export interface InboundReplyFieldRefs {
   readonly parsedDemobilisation: Prisma.FieldRef<"InboundReply", 'Decimal'>
   readonly parsedAvailability: Prisma.FieldRef<"InboundReply", 'Boolean'>
   readonly parsedAvailableFrom: Prisma.FieldRef<"InboundReply", 'DateTime'>
-  readonly parsedValidityDate: Prisma.FieldRef<"InboundReply", 'DateTime'>
   readonly parsedCraneRef: Prisma.FieldRef<"InboundReply", 'String'>
   readonly parsedRemarks: Prisma.FieldRef<"InboundReply", 'String'>
   readonly parsedAcceptsTerms: Prisma.FieldRef<"InboundReply", 'Boolean'>

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { RateBasis, DurationUnit, ThreadStatus } from "../generated/prisma/client";
-import { parseDateInput, startOfUtcDay, todayUtcMidnight } from "../lib/dates";
+import { parseDateInput } from "../lib/dates";
 
 /**
  * Quotation field rules from brief 6.7.
@@ -9,8 +9,8 @@ import { parseDateInput, startOfUtcDay, todayUtcMidnight } from "../lib/dates";
  * this file.
  *
  * **Blocks** are things that make a quotation meaningless or unsafe: no rate, a
- * crane that is not the vendor's, a crane SML has booked, a quote already past
- * its validity. A vendor who trips one of these has to change the form.
+ * crane that is not the vendor's, a crane SML has booked. A vendor who trips
+ * one of these has to change the form.
  *
  * **Warnings** are things sales needs to see but the vendor is allowed to answer
  * anyway: a crane of the wrong type, one too old for the customer's criteria, one
@@ -107,18 +107,6 @@ export function calculateTotal(input: {
           ? `plus mobilisation ${money(mobilisationCharges)} `
           : `plus mobilisation ${money(mobilisationCharges)} and demobilisation ${money(demobilisationCharges)} `;
 
-  if (rateBasis === RateBasis.LUMP_SUM) {
-    const total = round2(rentalRate + mobilisationCharges + demobilisationCharges);
-    return {
-      rentalCharge: round2(rentalRate),
-      total,
-      note:
-        `Lump sum ${money(rentalRate)} ${bothCharges}` +
-        `= ${money(total)}. A lump sum is the whole job, so the ${trimNumber(durationValue)} ` +
-        `${plural(durationUnit, durationValue)} rental period is not multiplied into it.`,
-    };
-  }
-
   const days = durationInDays(durationValue, durationUnit, dayBasis);
 
   let rentalCharge: number;
@@ -190,31 +178,6 @@ export const optionalText = (max: number) =>
       return text === "" ? null : text;
     });
 
-/** `validity_date` is a calendar date, anchored like every other one. See lib/dates. */
-const calendarDateField = z
-  .union([z.string(), z.date()])
-  .transform((v, ctx) => {
-    const parsed = parseDateInput(v);
-    if (!parsed) {
-      ctx.addIssue({ code: "custom", message: "Enter a valid date" });
-      return z.NEVER;
-    }
-    return parsed;
-  });
-
-/**
- * Quote validity: today or later.
- *
- * A quotation that expired before anyone read it is worse than useless — sales
- * would compare a dead price against a live one. Checked against the same UTC
- * anchor the rest of the calendar dates use, so this does not reject a date the
- * vendor entered this morning.
- */
-export const validityDateField = calendarDateField.refine(
-  (d) => startOfUtcDay(d) >= todayUtcMidnight(),
-  "The validity date is today or later",
-);
-
 const commercialAnswer = z
   .union([z.boolean(), z.literal("true"), z.literal("false")])
   .transform((v) => v === true || v === "true");
@@ -232,7 +195,7 @@ export const submitQuotationSchema = z.object({
   rentalRate: z.coerce
     .number({ message: "Enter the rental rate" })
     .positive("The rental rate must be greater than 0"),
-  rateBasis: z.enum([RateBasis.PER_DAY, RateBasis.PER_MONTH, RateBasis.LUMP_SUM]),
+  rateBasis: z.enum([RateBasis.PER_DAY, RateBasis.PER_MONTH]),
   mobilisationCharges: z.coerce
     .number({ message: "Enter the mobilisation charges" })
     .min(0, "Mobilisation charges cannot be negative")
@@ -258,8 +221,6 @@ export const submitQuotationSchema = z.object({
     .union([z.string(), z.date(), z.null()])
     .optional()
     .transform((v): Date | null => (v == null || v === "" ? null : (parseDateInput(v) ?? null))),
-
-  validityDate: validityDateField,
 
   acceptsCommercialTerms: commercialAnswer,
   /** Required when the vendor did not accept the terms, or the answer is noise. */

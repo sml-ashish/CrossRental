@@ -33,15 +33,37 @@ export function TR({
   children,
   className,
   onClick,
+  ariaLabel,
 }: {
   children: ReactNode;
   className?: string;
   onClick?: () => void;
+  /** Read out when a clickable row gets keyboard focus. */
+  ariaLabel?: string;
 }) {
   return (
     <tr
-      className={cn("transition-colors hover:bg-ink-800/80", onClick && "cursor-pointer", className)}
+      className={cn(
+        "transition-colors hover:bg-ink-800/80",
+        onClick &&
+          "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
+        className,
+      )}
       onClick={onClick}
+      // A clickable row is reachable and openable from the keyboard too.
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? ariaLabel : undefined}
+      onKeyDown={
+        onClick
+          ? (event) => {
+              if (event.target !== event.currentTarget) return;
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
     >
       {children}
     </tr>

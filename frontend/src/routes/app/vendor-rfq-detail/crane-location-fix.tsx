@@ -112,7 +112,6 @@ export function CraneLocationFix({
     Boolean(crane.currentLocation?.trim()) &&
     Boolean(crane.stateCode?.trim()) &&
     (storedPincode === "" || PINCODE_RE.test(storedPincode));
-  const pincodeMissing = storedPincode === "";
 
   // `confirm` re-saves the values already on file so the crane's last-updated
   // date moves forward; `edit` saves what the vendor typed in the form.
@@ -163,12 +162,12 @@ export function CraneLocationFix({
       .join(", ");
     return (
       <div className="mt-4 border-y border-ink-800 bg-ink-900/40 px-3.5 py-3">
-        <p className="flex items-center gap-2 text-[13px] text-slate-400">
+        <p className="flex items-center gap-2 text-[14px] 2xl:text-[15px] text-slate-500">
           <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
           {saved === "confirmed" ? "Current location confirmed" : "Current location changed"}
         </p>
         <p className="enq-value mt-1 break-words">{shown || onFile}</p>
-        <p className="mt-1 text-[13px] text-slate-500">The quote will use these details.</p>
+        <p className="mt-1 text-[14px] 2xl:text-[15px] text-slate-500">The quote will use these details.</p>
       </div>
     );
   }
@@ -179,7 +178,7 @@ export function CraneLocationFix({
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-3 sm:justify-start">
             <p className="enq-label">Crane current location</p>
-            <p className="flex items-center gap-1.5 text-[13px] text-slate-400">
+            <p className="flex items-center gap-1.5 text-[14px] 2xl:text-[15px] text-slate-500">
               <span
                 className={`size-1.5 rounded-full ${needsFix ? "bg-amber-500" : "bg-emerald-500"}`}
                 aria-hidden
@@ -188,22 +187,11 @@ export function CraneLocationFix({
             </p>
           </div>
           <p className="enq-value mt-1 break-words">{onFile || "Not set yet"}</p>
-          <p className="mt-1 text-[13px] text-slate-500">
-            {needsFix
-              ? hasDetails
-                ? pincodeMissing
-                  ? "The pincode is missing. Confirm this is where the crane is now, or change the location to add the pincode, before you send the quote."
-                  : "We could not place this location on the map. Confirm it is where the crane is now, or change it, before you send the quote."
-                : "The city, state or pincode is missing or not valid. Add the current location before you send the quote."
-              : locked
-                ? "This crane is deployed to the booked enquiry site, so its location is set there."
-                : "Confirm this is where the crane is now and will be sent from, or change it if it has moved."}
-          </p>
           {update.isError && !open ? (
-            <p className="mt-1 text-[13px] text-red-600">{(update.error as ApiError).message}</p>
+            <p className="mt-1 text-[14px] 2xl:text-[15px] text-red-600">{(update.error as ApiError).message}</p>
           ) : null}
           {refreshAvailability ? (
-            <p className="mt-1 text-[13px] text-slate-500">
+            <p className="mt-1 text-[14px] 2xl:text-[15px] text-slate-500">
               Its saved availability date has passed, so it will be refreshed to today when you save.
             </p>
           ) : null}
@@ -214,7 +202,7 @@ export function CraneLocationFix({
             {hasDetails ? (
               <button
                 type="button"
-                className="btn-primary min-h-10 px-4 py-2 text-[13px]"
+                className="btn-primary min-h-10 px-4 py-2 text-[14px] 2xl:text-[15px]"
                 disabled={update.isPending}
                 onClick={() => update.mutate("confirm")}
               >
@@ -223,7 +211,7 @@ export function CraneLocationFix({
             ) : null}
             <button
               type="button"
-              className={`${hasDetails ? "btn-secondary" : "btn-primary"} min-h-10 px-4 py-2 text-[13px]`}
+              className={`${hasDetails ? "btn-secondary" : "btn-primary"} min-h-10 px-4 py-2 text-[14px] 2xl:text-[15px]`}
               disabled={update.isPending}
               onClick={() => setOpen(true)}
             >
@@ -260,7 +248,7 @@ export function CraneLocationFix({
               </div>
               <button
                 type="button"
-                className="btn-secondary shrink-0 px-4 py-2.5 text-[13px]"
+                className="btn-secondary shrink-0 px-4 py-2.5 text-[14px] 2xl:text-[15px]"
                 disabled={fillFromLink.isPending || mapsLink.trim() === ""}
                 onClick={() => fillFromLink.mutate()}
               >
@@ -327,7 +315,7 @@ export function CraneLocationFix({
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="btn-primary min-h-10 px-4 py-2 text-[13px]"
+              className="btn-primary min-h-10 px-4 py-2 text-[14px] 2xl:text-[15px]"
               disabled={!canSave || update.isPending}
               onClick={() => update.mutate("edit")}
             >
@@ -335,14 +323,14 @@ export function CraneLocationFix({
             </button>
             <button
               type="button"
-              className="btn-secondary min-h-10 px-4 py-2 text-[13px]"
+              className="btn-secondary min-h-10 px-4 py-2 text-[14px] 2xl:text-[15px]"
               onClick={() => setOpen(false)}
               disabled={update.isPending}
             >
               Cancel
             </button>
             {!canSave && !update.isPending ? (
-              <span className="text-[13px] text-slate-500">
+              <span className="text-[14px] 2xl:text-[15px] text-slate-500">
                 {currentLocation.trim().length < 3 || stateCode === ""
                   ? "Add the city and state to save."
                   : "Enter a six-digit pincode to save."}

@@ -8,7 +8,6 @@ import { AppError } from "../middleware/errorHandler";
 import { getCraneDetail, type Actor, type CraneView } from "./crane.service";
 import {
   bookingCalendar,
-  deriveBookingBadge,
   findOverlappingReservation,
   reservationWindowForRfq,
   type CalendarView,
@@ -47,8 +46,6 @@ export interface CraneReservation {
   status: ReservationStatus;
   startDate: string;
   endDate: string;
-  /** Booked/Hired as derived for the vendor, from the reservation's dates. */
-  badge: "BOOKED" | "HIRED" | null;
 }
 
 export interface CraneProfile {
@@ -181,7 +178,6 @@ export async function craneProfile(actor: Actor, craneId: string): Promise<Crane
       status: reservation.status,
       startDate: reservation.startDate.toISOString(),
       endDate: reservation.endDate.toISOString(),
-      badge: deriveBookingBadge(reservation, today),
     })),
   };
 }
@@ -332,7 +328,7 @@ export async function checkCraneWindowAvailability(
       ...dates,
       available: false,
       code: "RESERVATION_OVERLAP",
-      message: `Booked ${isoDay(clash.startDate)} – ${isoDay(clash.endDate)}`,
+      message: `Reserved ${isoDay(clash.startDate)} – ${isoDay(clash.endDate)}`,
       blocker: { startDate: isoDay(clash.startDate), endDate: isoDay(clash.endDate) },
     };
   }

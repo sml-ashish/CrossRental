@@ -35,7 +35,7 @@ export type OfferAction = Extract<
 
 export type OfferParty = "SML" | "VENDOR";
 
-export type RateBasis = "PER_DAY" | "PER_MONTH" | "LUMP_SUM";
+export type RateBasis = "PER_DAY" | "PER_MONTH";
 
 export type TaxBasis = "EXCLUSIVE_OF_GST" | "INCLUSIVE_OF_GST";
 
@@ -55,7 +55,6 @@ export interface OfferTerms {
   mobilisationCharges: number;
   demobilisationCharges: number;
   taxBasis: TaxBasis;
-  validityDate: string;
   availableFrom: string | null;
   availabilityConfirmed: boolean;
   deviationText: string | null;

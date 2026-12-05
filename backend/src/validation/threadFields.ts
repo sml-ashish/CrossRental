@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { QuoteSource, RateBasis } from "../generated/prisma/enums";
 import { parseDateInput } from "../lib/dates";
-import { optionalText, validityDateField } from "./quotationFields";
+import { optionalText } from "./quotationFields";
 
 /**
  * Quote-thread offer bodies.
@@ -19,7 +19,7 @@ const offerFields = {
   rentalRate: z.coerce
     .number({ message: "Enter the rental rate" })
     .positive("The rental rate must be greater than 0"),
-  rateBasis: z.enum([RateBasis.PER_DAY, RateBasis.PER_MONTH, RateBasis.LUMP_SUM]),
+  rateBasis: z.enum([RateBasis.PER_DAY, RateBasis.PER_MONTH]),
   mobilisationCharges: z.coerce
     .number({ message: "Enter the mobilisation charges" })
     .min(0, "Mobilisation charges cannot be negative")
@@ -29,7 +29,6 @@ const offerFields = {
     .min(0, "Demobilisation charges cannot be negative")
     .default(0),
   taxBasis: z.enum(["EXCLUSIVE_OF_GST", "INCLUSIVE_OF_GST"]).default("EXCLUSIVE_OF_GST"),
-  validityDate: validityDateField,
   availableFrom: z
     .union([z.string(), z.date(), z.null()])
     .optional()

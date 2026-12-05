@@ -673,7 +673,12 @@ export async function listRfqs(rawQuery: unknown, actor: Actor) {
       ...RFQ_SELECT,
       _count: { select: { recipients: true, threads: true, quotations: true } },
       recipients: {
-        select: { id: true, vendorId: true, vendor: { select: { name: true } } },
+        select: {
+          id: true,
+          vendorId: true,
+          firstViewedAt: true,
+          vendor: { select: { name: true } },
+        },
       },
       threads: {
         select: {
@@ -682,8 +687,17 @@ export async function listRfqs(rawQuery: unknown, actor: Actor) {
           vendor: { select: { name: true } },
           // All offers, not just the latest: a quote awaiting SML is only a
           // counter-offer when SML has countered that thread at least once.
+          // Value, time and status feed "best quote" and "last activity".
           quotations: {
-            select: { offeredBy: true, isLatest: true },
+            select: {
+              offeredBy: true,
+              isLatest: true,
+              version: true,
+              totalQuotedValue: true,
+              submittedAt: true,
+              status: true,
+              statusChangedAt: true,
+            },
           },
         },
       },
@@ -742,8 +756,93 @@ export async function listRfqs(rawQuery: unknown, actor: Actor) {
         thread.quotations.some((offer) => offer.offeredBy === OfferParty.SML),
     ).length;
 
+    // Best quote. Once a crane quote is awarded, the price that counts is the
+    // awarded one (often SML's counter the vendor accepted), so awarded RFQs
+    // show the awarded total. Otherwise it is the lowest live price, one per
+    // crane quote: a counter the vendor accepted, else the vendor's most recent
+    // offer unless it was withdrawn or rejected.
+    const awardedOffers = row.threads.flatMap((thread) =>
+      thread.quotations
+        .filter((offer) => offer.status === "AWARDED")
+        .map((offer) => ({ total: Number(offer.totalQuotedValue), vendorName: thread.vendor.name })),
+    );
+    const liveOffers = row.threads.flatMap((thread) => {
+      const newest = [...thread.quotations].sort(
+        (a, b) => b.submittedAt.getTime() - a.submittedAt.getTime(),
+      );
+      if (thread.status === ThreadStatus.VENDOR_ACCEPTED && newest[0]) {
+        return [{ total: Number(newest[0].totalQuotedValue), vendorName: thread.vendor.name }];
+      }
+      const latest = newest.find((offer) => offer.offeredBy === OfferParty.VENDOR);
+      if (!latest || latest.status === "WITHDRAWN" || latest.status === "REJECTED") return [];
+      return [{ total: Number(latest.totalQuotedValue), vendorName: thread.vendor.name }];
+    });
+    const cheapest = liveOffers.reduce<(typeof liveOffers)[number] | null>(
+      (best, offer) => (best === null || offer.total < best.total ? offer : best),
+      null,
+    );
+    const bestQuote =
+      awardedOffers.length > 0
+        ? {
+            total: awardedOffers.reduce((sum, offer) => sum + offer.total, 0),
+            vendorName: [...new Set(awardedOffers.map((offer) => offer.vendorName))].join(", "),
+            liveQuotes: awardedOffers.length,
+            awarded: true,
+          }
+        : cheapest
+          ? { total: cheapest.total, vendorName: cheapest.vendorName, liveQuotes: liveOffers.length, awarded: false }
+          : null;
+
+    // Last activity: the newest thing that happened on the RFQ, in words.
+    type Activity = { at: Date; text: string; by: "vendor" | "sml" | "system" };
+    const activity: Activity[] = [{ at: row.createdAt, text: "RFQ created", by: "sml" }];
+    if (row.sentAt) {
+      const count = row.recipients.length;
+      activity.push({ at: row.sentAt, text: `Sent to ${count} vendor${count === 1 ? "" : "s"}`, by: "sml" });
+    }
+    for (const recipient of row.recipients) {
+      if (recipient.firstViewedAt) {
+        activity.push({ at: recipient.firstViewedAt, text: `${recipient.vendor.name} opened the RFQ`, by: "vendor" });
+      }
+    }
+    for (const thread of row.threads) {
+      const vendor = thread.vendor.name;
+      for (const offer of thread.quotations) {
+        if (offer.offeredBy === OfferParty.SML) {
+          activity.push({ at: offer.submittedAt, text: `SML sent a counter to ${vendor}`, by: "sml" });
+        } else {
+          activity.push({
+            at: offer.submittedAt,
+            text: offer.version > 1 ? `${vendor} revised their quote` : `${vendor} sent a quote`,
+            by: "vendor",
+          });
+        }
+        if (offer.statusChangedAt) {
+          const word =
+            offer.status === "AWARDED"
+              ? `${vendor} was awarded`
+              : offer.status === "REJECTED"
+                ? `${vendor}'s quote was rejected`
+                : offer.status === "WITHDRAWN"
+                  ? `${vendor} withdrew their quote`
+                  : null;
+          if (word) {
+            activity.push({ at: offer.statusChangedAt, text: word, by: offer.status === "WITHDRAWN" ? "vendor" : "sml" });
+          }
+        }
+      }
+    }
+    if (row.cancelledAt) activity.push({ at: row.cancelledAt, text: "RFQ cancelled", by: "sml" });
+    const latestActivity = activity.reduce((a, b) => (b.at > a.at ? b : a));
+
     return {
       ...toRfqView(row),
+      bestQuote,
+      lastActivity: {
+        at: latestActivity.at.toISOString(),
+        text: latestActivity.text,
+        by: latestActivity.by,
+      },
       recipientCount: row.recipients.length,
       threadCount: row._count.threads,
       quotationCount: row._count.quotations,
@@ -897,7 +996,6 @@ async function listQuotationsForRfq(rfqId: string) {
       calculationNote: true,
       availabilityConfirmed: true,
       availableFrom: true,
-      validityDate: true,
       acceptsCommercialTerms: true,
       deviationText: true,
       remarks: true,
@@ -942,7 +1040,6 @@ async function listQuotationsForRfq(rfqId: string) {
     calculationNote: r.calculationNote,
     availabilityConfirmed: r.availabilityConfirmed,
     availableFrom: r.availableFrom?.toISOString() ?? null,
-    validityDate: r.validityDate,
     acceptsCommercialTerms: r.acceptsCommercialTerms,
     deviationText: r.deviationText,
     remarks: r.remarks,
@@ -1480,10 +1577,19 @@ export type { CandidateCrane };
 
 
 /**
- * Everything that has happened to one RFQ, newest first: the RFQ's own events
- * (created, edited, sent, cancelled, viewed), its quotations' (submitted,
- * revised, awarded) and its quote threads' offers and state changes. Vendors
- * are named here so the screen never has to show a bare id.
+ * Everything that has happened to one RFQ, newest first, so no action is missed:
+ *
+ *  - audit log rows for the RFQ itself (created, edited, sent, viewed, status
+ *    changes, cancelled), its quotations (submitted, revised, marked, awarded,
+ *    withdrawn), its quote threads (offers, counters, accept, reject, close),
+ *    its crane bookings (blocked, released) and the vendor replies matched to
+ *    it (edited, converted, dismissed);
+ *  - every email and WhatsApp message sent about it, delivered or failed;
+ *  - every vendor reply received for it;
+ *  - each quote thread opening, and threads closed by an award or a cancel;
+ *  - bookings made by an award and bookings that ran to completion.
+ *
+ * Vendors are named here so the screen never has to show a bare id.
  */
 export async function getRfqAudit(rfqId: string, actor: Actor) {
   assertInternal(actor);
@@ -1500,7 +1606,69 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
   // this RFQ in the audit read.
   const threads = await prisma.quoteThread.findMany({
     where: { rfqId },
-    select: { id: true },
+    select: {
+      id: true,
+      vendorId: true,
+      createdAt: true,
+      closedAt: true,
+      closedReason: true,
+      crane: { select: { serialRegistrationNo: true, capacityT: true } },
+    },
+  });
+  const reservations = await prisma.reservation.findMany({
+    where: { rfqId },
+    select: {
+      id: true,
+      type: true,
+      status: true,
+      startDate: true,
+      endDate: true,
+      createdAt: true,
+      updatedAt: true,
+      quotation: { select: { vendorId: true } },
+      crane: { select: { serialRegistrationNo: true, vendorId: true } },
+      createdBy: { select: { fullName: true, email: true } },
+    },
+  });
+  const replies = await prisma.inboundReply.findMany({
+    where: { rfqId },
+    select: {
+      id: true,
+      vendorId: true,
+      channel: true,
+      fromAddress: true,
+      subject: true,
+      bodyText: true,
+      receivedAt: true,
+    },
+  });
+  const messageEntities: Prisma.EmailLogWhereInput[] = [
+    { entity: "rfq", entityId: rfqId },
+    ...(quotations.length > 0
+      ? [{ entity: "quotation", entityId: { in: quotations.map((quotation) => quotation.id) } }]
+      : []),
+    ...(threads.length > 0
+      ? [{ entity: "quote_thread", entityId: { in: threads.map((thread) => thread.id) } }]
+      : []),
+  ];
+  const messages = await prisma.emailLog.findMany({
+    // Vendor replies are listed from `replies`, so only what SML sent here.
+    where: { direction: "OUTBOUND", OR: messageEntities },
+    orderBy: { createdAt: "desc" },
+    take: 1000,
+    select: {
+      id: true,
+      toEmail: true,
+      ccEmail: true,
+      template: true,
+      subject: true,
+      status: true,
+      error: true,
+      channel: true,
+      entity: true,
+      entityId: true,
+      createdAt: true,
+    },
   });
 
   const rows = await prisma.auditLog.findMany({
@@ -1513,10 +1681,16 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
         ...(threads.length > 0
           ? [{ entity: "quote_thread", entityId: { in: threads.map((thread) => thread.id) } }]
           : []),
+        ...(reservations.length > 0
+          ? [{ entity: "reservation", entityId: { in: reservations.map((row) => row.id) } }]
+          : []),
+        ...(replies.length > 0
+          ? [{ entity: "inbound_reply", entityId: { in: replies.map((reply) => reply.id) } }]
+          : []),
       ],
     },
     orderBy: { createdAt: "desc" },
-    take: 500,
+    take: 2000,
     select: {
       id: true,
       entity: true,
@@ -1534,6 +1708,9 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
 
   const vendorIds = new Set<string>();
   for (const quotation of quotations) vendorIds.add(quotation.vendorId);
+  for (const thread of threads) vendorIds.add(thread.vendorId);
+  for (const reply of replies) if (reply.vendorId) vendorIds.add(reply.vendorId);
+  for (const row of reservations) if (row.crane?.vendorId) vendorIds.add(row.crane.vendorId);
   for (const row of rows) {
     const value = row.newValue as { vendorId?: unknown; vendorIds?: unknown } | null;
     if (typeof value?.vendorId === "string") vendorIds.add(value.vendorId);
@@ -1551,8 +1728,7 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
     vendors.map((vendor) => [vendor.id, vendor.name ?? "A vendor"]),
   );
 
-  return {
-    events: rows.map((row) => {
+  const logged = rows.map((row) => {
       const quotation = row.entity === "quotation" ? quotationById.get(row.entityId) : undefined;
       const payload = row.newValue as { vendorId?: unknown; quotationVersion?: unknown } | null;
       return {
@@ -1565,14 +1741,126 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
         onBehalfOfVendor: row.onBehalfOfVendor,
         vendorId:
           quotation?.vendorId ??
-          (typeof payload?.vendorId === "string" ? payload.vendorId : null),
+          (typeof payload?.vendorId === "string" ? payload.vendorId : null) ??
+          (row.entity === "quote_thread"
+            ? (threads.find((thread) => thread.id === row.entityId)?.vendorId ?? null)
+            : null),
         quotationVersion:
           quotation?.version ??
           (typeof payload?.quotationVersion === "number" ? payload.quotationVersion : null),
         oldValue: row.oldValue,
         newValue: row.newValue,
       };
-    }),
+    });
+
+  type AuditEvent = (typeof logged)[number];
+  const event = (
+    id: string,
+    at: Date,
+    entity: string,
+    action: string,
+    vendorId: string | null,
+    newValue: Record<string, unknown>,
+    actorName: string | null = null,
+  ): AuditEvent => ({
+    id,
+    at: at.toISOString(),
+    entity,
+    action,
+    actor: actorName,
+    actorRole: null,
+    onBehalfOfVendor: false,
+    vendorId,
+    quotationVersion: null,
+    oldValue: null,
+    newValue: newValue as AuditEvent["newValue"],
+  });
+
+  const threadVendor = new Map(threads.map((thread) => [thread.id, thread.vendorId]));
+  const quotationVendor = new Map(quotations.map((quotation) => [quotation.id, quotation.vendorId]));
+  const derived: AuditEvent[] = [];
+
+  for (const message of messages) {
+    const vendorId =
+      message.entity === "quote_thread"
+        ? (threadVendor.get(message.entityId ?? "") ?? null)
+        : message.entity === "quotation"
+          ? (quotationVendor.get(message.entityId ?? "") ?? null)
+          : null;
+    derived.push(
+      event(`message:${message.id}`, message.createdAt, "message", message.status.toLowerCase(), vendorId, {
+        channel: message.channel,
+        to: message.toEmail,
+        cc: message.ccEmail,
+        subject: message.subject,
+        template: message.template,
+        error: message.error,
+      }),
+    );
+  }
+
+  for (const reply of replies) {
+    derived.push(
+      event(`reply:${reply.id}`, reply.receivedAt, "inbound_reply", "received", reply.vendorId, {
+        channel: reply.channel,
+        from: reply.fromAddress,
+        subject: reply.subject,
+        excerpt: reply.bodyText.length > 280 ? `${reply.bodyText.slice(0, 280)}…` : reply.bodyText,
+      }),
+    );
+  }
+
+  for (const thread of threads) {
+    const crane = thread.crane
+      ? `${thread.crane.serialRegistrationNo} (${Number(thread.crane.capacityT)} t)`
+      : null;
+    derived.push(event(`thread-open:${thread.id}`, thread.createdAt, "quote_thread", "opened", thread.vendorId, { crane }));
+    // Closures made by an award or a cancel are not logged per thread; the
+    // vendor's and SML's own closes (withdraw, decline, reject) already are.
+    if (
+      thread.closedAt &&
+      (thread.closedReason === "OTHER_VENDOR_AWARDED" || thread.closedReason === "RFQ_CANCELLED")
+    ) {
+      derived.push(
+        event(`thread-close:${thread.id}`, thread.closedAt, "quote_thread", "auto_closed", thread.vendorId, {
+          crane,
+          reason: thread.closedReason,
+        }),
+      );
+    }
+  }
+
+  for (const row of reservations) {
+    const vendorId = row.quotation?.vendorId ?? row.crane?.vendorId ?? null;
+    const detail = {
+      crane: row.crane?.serialRegistrationNo ?? null,
+      type: row.type,
+      startDate: row.startDate,
+      endDate: row.endDate,
+    };
+    // Blocks are logged when made; bookings come from the award, so list them here.
+    if (row.type === "BOOKED") {
+      derived.push(
+        event(
+          `booking:${row.id}`,
+          row.createdAt,
+          "reservation",
+          "booked",
+          vendorId,
+          detail,
+          row.createdBy?.fullName ?? row.createdBy?.email ?? null,
+        ),
+      );
+    }
+    if (row.status === "COMPLETED") {
+      derived.push(event(`booking-done:${row.id}`, row.updatedAt, "reservation", "completed", vendorId, detail));
+    }
+  }
+
+  const events = [...logged, ...derived].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+
+  return {
+    events,
     vendorNames,
   };
 }

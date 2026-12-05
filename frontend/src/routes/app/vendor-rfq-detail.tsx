@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, Phone } from "lucide-react";
@@ -19,8 +20,16 @@ import {
 import { useTheme } from "@/lib/theme";
 import { ThreadComparisonSection } from "@/components/threads/thread-comparison";
 import { FirstQuoteLocationCheck } from "./vendor-rfq-detail/first-quote-location";
-import { RequirementFull } from "./vendor-rfq-detail/requirement";
-import { durationLabel } from "./vendor-rfq-detail/rfq-utils";
+import {
+  RequirementFull,
+  commercialTermCount,
+  type RequirementView,
+} from "./vendor-rfq-detail/requirement";
+import {
+  durationLabel,
+  expectedEndDate,
+  shortDate,
+} from "./vendor-rfq-detail/rfq-utils";
 import { Fact, FactGrid, WorkspaceSection } from "./vendor-rfq-detail/workspace";
 
 /**
@@ -45,6 +54,7 @@ export function VendorRfqDetailPage() {
   const navigate = useNavigate();
   const { theme } = useTheme();
   const queryClient = useQueryClient();
+  const [requirementView, setRequirementView] = useState<RequirementView>("requirement");
 
   // A thread deep link always opens the quotations panel, even when an old link
   // has no `tab` parameter. The choice lives in the URL so a panel can be linked.
@@ -137,10 +147,10 @@ export function VendorRfqDetailPage() {
   ];
 
   return (
-    <div className={enquiryPageClass(theme)}>
+    <div className={enquiryPageClass(theme, "enq-detail font-[450]")}>
       <div className="mx-auto w-full max-w-[1400px] space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3 pb-1">
-          <PageBackButton to="/app/approvals" className="text-slate-400 hover:text-white" />
+          <PageBackButton to="/app/approvals" className="text-slate-500 hover:text-white" />
           {actionItems.length > 0 ? <Menu label="RFQ actions" items={actionItems} /> : null}
         </header>
 
@@ -149,10 +159,10 @@ export function VendorRfqDetailPage() {
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
               <div className="min-w-0">
                 <p className="enq-label">Request for quotation</p>
-                <h1 className="enq-serif mt-1 text-[28px] leading-tight font-semibold text-white">
+                <h1 className="enq-serif mt-1 text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
                   {rfq.rfqNumber}
                 </h1>
-                <p className="mt-1.5 text-[14px] text-slate-500">
+                <p className="mt-1.5 text-[15px] 2xl:text-[16px] text-slate-500">
                   {rfq.enquiryNo}
                   {rfq.lineNo ? ` · line ${rfq.lineNo}` : ""}
                   {site ? ` · ${site}` : ""}
@@ -160,7 +170,7 @@ export function VendorRfqDetailPage() {
               </div>
               <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
             </div>
-            <p className="mt-4 max-w-3xl text-[14px] text-slate-500">{message}</p>
+            <p className="mt-4 max-w-3xl text-[15px] 2xl:text-[16px] text-slate-500">{message}</p>
           </header>
         </section>
 
@@ -185,25 +195,63 @@ export function VendorRfqDetailPage() {
             aria-labelledby="vendor-rfq-tab-requirement"
             className={cn(tab !== "requirement" && "hidden")}
           >
-            <FactGrid className="rounded-none border-x-0 border-t-0 lg:grid-cols-6">
+            <FactGrid className="rounded-none border-x-0 border-t-0 lg:grid-cols-5">
               <Fact
                 label="Crane"
                 value={`${rfq.capacityT} t ${rfq.craneTypeName}`}
                 note="Required capacity"
               />
-              <Fact label="Quantity" value={String(rfq.quantity)} mono />
               <Fact label="Site" value={site || "—"} title={site} />
               <Fact
-                label="Starts"
+                label="Start date"
                 value={rfq.startDateTbc ? "To be confirmed" : formatCalendarDate(rfq.requiredStartDate)}
                 mono={!rfq.startDateTbc}
               />
-              <Fact label="Duration" value={durationLabel(rfq)} />
+              <Fact
+                label="Duration"
+                value={durationLabel(rfq)}
+                note={expectedEndDate(rfq) ? `Ends ${shortDate(expectedEndDate(rfq)!)}` : undefined}
+              />
               <Fact label="Crane quotes" value={String(response.threadCount)} mono />
             </FactGrid>
 
+            {/* Sub-tabs, styled like SML's overview tabs. */}
+            <div role="tablist" aria-label="Requirement sections" className="flex gap-1 border-b border-ink-800 px-3 sm:px-4">
+              {(
+                [
+                  ["requirement", "Requirement", null],
+                  ["terms", "Commercial terms", commercialTermCount(rfq)],
+                ] as const
+              ).map(([key, label, count]) => {
+                const selected = requirementView === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setRequirementView(key)}
+                    className={cn(
+                      "relative flex items-center gap-2 px-3 py-3.5 text-[16px] font-semibold transition-colors 2xl:text-[17px]",
+                      selected ? "text-white" : "text-slate-500 hover:text-white",
+                    )}
+                  >
+                    {label}
+                    {count !== null ? (
+                      <span className="rounded-full bg-ink-850 px-2 py-0.5 text-[13px] font-medium text-slate-500 tabular-nums 2xl:text-[14px]">
+                        {count}
+                      </span>
+                    ) : null}
+                    {selected ? (
+                      <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent-500" aria-hidden />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
             <div id="rfq-print">
-              <RequirementFull rfq={rfq} canQuote={false} onQuote={() => undefined} />
+              <RequirementFull rfq={rfq} view={requirementView} canQuote={false} onQuote={() => undefined} />
             </div>
           </div>
 

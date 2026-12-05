@@ -19,6 +19,7 @@ import { ActivatePage } from "@/routes/auth/activate";
 import { ResetPasswordPage } from "@/routes/auth/reset-password";
 import { AppLayout, VendorProfilePage } from "@/routes/app/placeholders";
 import { OnboardingStartPage } from "@/routes/onboarding/start";
+import { LandingPage } from "@/routes/landing";
 import { ApprovalQueuePage } from "@/routes/app/approvals";
 import { FleetPage } from "@/routes/app/fleet";
 import { CraneFormPage } from "@/routes/app/crane-form";
@@ -43,6 +44,8 @@ import { CommunicationHistoryPage } from "@/routes/app/communications";
 import { EnquiryHistoryPage } from "@/routes/app/enquiry-history";
 import { ManagementDashboardPage } from "@/routes/app/management";
 import { ReportsPage } from "@/routes/app/reports";
+import { AnalyticsPage } from "@/routes/app/analytics";
+import { VendorAnalyticsPage } from "@/routes/app/vendor-analytics";
 
 /**
  * Route map.
@@ -79,6 +82,13 @@ const rootRoute = createRootRoute({
 });
 
 // --- Signed-out ------------------------------------------------------------
+
+/** Public landing page: what crossrental does, with a way in. */
+const landingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  component: LandingPage,
+});
 
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -511,6 +521,28 @@ const reportsRoute = createRoute({
   ),
 });
 
+/** P5: analytics. Admin and Sales only; the API also scopes sales to their RFQs. */
+const analyticsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/analytics",
+  component: () => (
+    <RequireAuth roles={["admin_user", "sales_user"]}>
+      <AnalyticsPage />
+    </RequireAuth>
+  ),
+});
+
+/** Vendor analytics. Vendors only; the API scopes every number to the caller. */
+const vendorAnalyticsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/vendor-analytics",
+  component: () => (
+    <RequireAuth roles={["vendor_user"]}>
+      <VendorAnalyticsPage />
+    </RequireAuth>
+  ),
+});
+
 const approvalsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/approvals",
@@ -561,6 +593,7 @@ const adminRepliesRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
+  landingRoute,
   loginRoute,
   otpLoginRoute,
   ssoCallbackRoute,
@@ -594,6 +627,8 @@ const routeTree = rootRoute.addChildren([
     approvalsRoute,
     managementDashboardRoute,
     reportsRoute,
+    analyticsRoute,
+    vendorAnalyticsRoute,
     vendorsRoute,
     vendorDetailRoute,
     settingsRoute,

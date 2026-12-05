@@ -7,10 +7,8 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
-  Ruler,
   Search,
   Sun,
-  Timer,
   X,
 } from "lucide-react";
 import {
@@ -56,7 +54,7 @@ export function capacityText(line: Pick<RaisableLine, "capacityT">): string {
   return `${line.capacityT} t`;
 }
 
-function durationText(line: Pick<RaisableLine, "durationValue" | "durationUnit">): string {
+export function durationText(line: Pick<RaisableLine, "durationValue" | "durationUnit">): string {
   if (line.durationValue === null || !line.durationUnit) return "Duration not set";
   const unit = line.durationUnit === "DAYS" ? "day" : "month";
   const plural = line.durationValue === 1 ? "" : "s";
@@ -74,7 +72,7 @@ function shortDay(iso: string | null): string | null {
   });
 }
 
-function startText(line: Pick<RaisableLine, "startDateTbc" | "requiredStartDate">): string {
+export function startText(line: Pick<RaisableLine, "startDateTbc" | "requiredStartDate">): string {
   if (line.startDateTbc) return "Start TBC";
   return shortDay(line.requiredStartDate) ?? "No start date";
 }
@@ -429,49 +427,6 @@ function LineRow({
           </span>
         </span>
       </button>
-
-      {selected ? (
-        <div className="border-t border-accent-500/25 px-3.5 py-3">
-          <p className="text-[13px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-            Requirement
-          </p>
-          <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-3 text-[14px]">
-            <Fact icon={Ruler} label="Crane" value={line.craneTypeName ?? "Not set"} />
-            <Fact icon={Ruler} label="Capacity" value={capacityText(line)} />
-            <Fact icon={CalendarDays} label="Start" value={startText(line)} />
-            <Fact icon={Timer} label="Duration" value={durationText(line)} />
-            <div className="col-span-2 flex min-w-0 items-start gap-1.5">
-              <MapPin className="mt-0.5 size-3.5 shrink-0 text-neutral-500" aria-hidden />
-              <dd className="min-w-0">
-                <span className="block truncate text-neutral-300">{place}</span>
-                <span className="mt-1 block text-[13px] text-neutral-500">
-                  Placed from city and state
-                </span>
-              </dd>
-            </div>
-          </dl>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function Fact({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="min-w-0">
-      <dt className="flex items-center gap-1 text-[13px] tracking-[0.06em] text-neutral-500 uppercase">
-        <Icon className="size-2.5" aria-hidden />
-        {label}
-      </dt>
-      <dd className="mt-0.5 truncate text-neutral-300">{value}</dd>
     </div>
   );
 }

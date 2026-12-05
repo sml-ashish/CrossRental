@@ -17,7 +17,6 @@ import { portalUrl } from "../utils/jwt";
 
 export type AlertKind =
   | "RFQ_SLA"
-  | "QUOTATION_EXPIRY"
   | "NO_VENDOR_RESPONSE"
   | "BOOKING_UNCONFIRMED"
   | "STALE_FLEET"
@@ -56,9 +55,8 @@ export async function salesAlerts(): Promise<AlertItem[]> {
   const settings = await getSettings();
   const now = new Date();
   const slaBefore = hoursAgo(settings.alertRfqSlaHours);
-  const expiryBefore = daysFromNow(settings.alertQuotationExpiryDays);
 
-  const [slaThreads, expiringQuotations, silentLines, unconfirmedBookings] =
+  const [slaThreads, silentLines, unconfirmedBookings] =
     await Promise.all([
     // (a) A quote thread still waiting for the vendor beyond the SLA. Threads
     // have no deadline, so age since dispatch is the only chase signal.
@@ -81,25 +79,7 @@ export async function salesAlerts(): Promise<AlertItem[]> {
       take: MAX_ALERTS_PER_KIND,
     }),
 
-    // (b) A live quotation whose validity is close to running out.
-    prisma.quotation.findMany({
-      where: {
-        isLatest: true,
-        status: "SUBMITTED",
-        validityDate: { gte: now, lte: expiryBefore },
-      },
-      select: {
-        id: true,
-        rfqId: true,
-        validityDate: true,
-        rfq: { select: { rfqNumber: true } },
-        vendor: { select: { name: true } },
-      },
-      orderBy: { validityDate: "asc" },
-      take: MAX_ALERTS_PER_KIND,
-    }),
-
-    // (c) A line whose RFQs have been out past the SLA with no vendor having
+    // (b) A line whose RFQs have been out past the SLA with no vendor having
     // quoted. Only silence is the alert.
     prisma.enquiryLineItem.findMany({
       where: {
@@ -125,7 +105,7 @@ export async function salesAlerts(): Promise<AlertItem[]> {
       take: MAX_ALERTS_PER_KIND,
     }),
 
-    // (d) A booking starting soon whose quotation did not confirm availability.
+    // (c) A booking starting soon whose quotation did not confirm availability.
     // Admin sees the same condition on its own dashboard.
     prisma.reservation.findMany({
       where: {
@@ -159,17 +139,6 @@ export async function salesAlerts(): Promise<AlertItem[]> {
       title: `${row.rfq.rfqNumber}: no response from ${row.vendor.name ?? "vendor"}`,
       detail: `Awaiting an offer for more than ${settings.alertRfqSlaHours}h.`,
       to: `/app/rfqs/${row.rfqId}/threads/${row.id}`,
-    });
-  }
-
-  for (const row of expiringQuotations) {
-    alerts.push({
-      id: `quotation-expiry:${row.id}`,
-      kind: "QUOTATION_EXPIRY",
-      tone: "warning",
-      title: `${row.rfq.rfqNumber}: quotation from ${row.vendor.name ?? "vendor"} expires soon`,
-      detail: `Valid until ${row.validityDate.toLocaleDateString()}.`,
-      to: `/app/rfqs/${row.rfqId}`,
     });
   }
 

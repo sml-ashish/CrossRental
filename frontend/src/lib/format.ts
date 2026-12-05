@@ -54,8 +54,8 @@ export function formatDate(iso: string | null): string {
 /**
  * A calendar date, printed as the UTC day it names.
  *
- * Brief 6.4 anchors calendar dates (required start, quote validity, available
- * from) at UTC midnight so the stored date means the same thing everywhere.
+ * Brief 6.4 anchors calendar dates (required start, available from) at UTC
+ * midnight so the stored date means the same thing everywhere.
  * Formatting that instant in the browser's own zone shifts it by a day for
  * anyone west of UTC — `2026-01-01T00:00:00Z` would print as 31 December, which
  * is a calendar date stated wrongly. Only whole days belong here; a real moment

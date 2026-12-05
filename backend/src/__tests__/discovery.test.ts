@@ -395,9 +395,9 @@ describe("manual vendor discovery (P4, BPD 6.8)", () => {
     // A future booking reads RESERVED; the crane is free again after it ends.
     expect(stateOn(crane(ctx.a.craneId), bookingStart)).toBe("RESERVED");
     expect(stateOn(crane(ctx.a.craneId), bookingEnd)).toBe("RESERVED");
-    expect(stateOn(crane(ctx.a.craneId), dayString(inDays(5)))).toBe("FREE");
+    expect(stateOn(crane(ctx.a.craneId), dayString(inDays(5)))).toBe("AVAILABLE");
     // The other crane has no booking and stays free.
-    expect(stateOn(crane(ctx.b.craneId), bookingStart)).toBe("FREE");
+    expect(stateOn(crane(ctx.b.craneId), bookingStart)).toBe("AVAILABLE");
   });
 
   it("applies the discovery filters to the calendar", async () => {

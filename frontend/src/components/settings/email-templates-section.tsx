@@ -248,9 +248,9 @@ export function EmailTemplatesSection() {
           onRetry={() => void templates.refetch()}
         />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)]">
+        <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-0 lg:divide-x lg:divide-ink-800">
           {/* ------------------------------------------------------- list */}
-          <div className="min-w-0">
+          <div className="min-w-0 lg:pr-5">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-500"
@@ -265,11 +265,11 @@ export function EmailTemplatesSection() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search templates"
-                className="field-input py-1.5 pl-8 text-[15px]"
+                className="field-input h-9 py-0 pl-8 text-[15px] 2xl:text-[16px]"
               />
             </div>
 
-            <ul className="mt-2.5 max-h-[460px] space-y-0.5 overflow-y-auto pr-1">
+            <ul className="mt-3 max-h-[560px] space-y-0.5 overflow-y-auto pr-1">
               {filtered.map((row) => {
                 const active = row.key === selected;
                 return (
@@ -283,12 +283,12 @@ export function EmailTemplatesSection() {
                         "w-full rounded-lg px-2.5 py-2 text-left transition-colors",
                         "disabled:cursor-not-allowed disabled:opacity-60",
                         active
-                          ? "bg-ink-850 text-white"
+                          ? "bg-emerald-500/10 text-white ring-1 ring-emerald-600 ring-inset"
                           : "text-slate-600 hover:bg-ink-850 hover:text-white",
                       )}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
+                        <span className="min-w-0 flex-1 truncate text-[15px] font-medium 2xl:text-[16px]">
                           {friendlyTemplateName(row.key)}
                         </span>
                         {active && dirty ? (
@@ -297,7 +297,7 @@ export function EmailTemplatesSection() {
                           </span>
                         ) : null}
                       </span>
-                      <span className="mt-0.5 block truncate text-xs text-slate-500">
+                      <span className="mt-0.5 block truncate text-[13px] 2xl:text-[14px] text-slate-500">
                         {editedLabel(row.updatedAt, now)}
                       </span>
                     </button>
@@ -314,24 +314,24 @@ export function EmailTemplatesSection() {
 
           {/* ----------------------------------------------------- editor */}
           {draft && current ? (
-            <div className="min-w-0">
+            <div className="min-w-0 lg:pl-6">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0">
-                  <h3 className="text-sm font-medium text-slate-900">
+                  <h3 className="text-[17px] font-semibold text-slate-900 2xl:text-[18px]">
                     {friendlyTemplateName(current.key)}
                   </h3>
-                  <p className="mt-0.5 font-mono text-xs text-slate-500">{current.key}</p>
+                  <p className="mt-0.5 font-mono text-[13px] 2xl:text-[14px] text-slate-500">{current.key}</p>
                 </div>
-                <div className="flex gap-1 lg:hidden">
+                <div className="flex items-center gap-0.5 rounded-lg bg-ink-950 p-0.5 2xl:hidden" role="group" aria-label="Edit or preview">
                   <button
                     type="button"
                     aria-pressed={pane === "edit"}
                     onClick={() => setPane("edit")}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[15px]",
+                      "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[14px] transition-colors 2xl:text-[15px]",
                       pane === "edit"
-                        ? "border-ink-700 bg-ink-800 text-white"
-                        : "border-ink-800 text-slate-500",
+                        ? "bg-ink-900 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.08)] ring-1 ring-ink-800"
+                        : "text-slate-600 hover:text-white",
                     )}
                   >
                     <Code2 className="size-3.5" aria-hidden />
@@ -342,10 +342,10 @@ export function EmailTemplatesSection() {
                     aria-pressed={pane === "preview"}
                     onClick={() => setPane("preview")}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[15px]",
+                      "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[14px] transition-colors 2xl:text-[15px]",
                       pane === "preview"
-                        ? "border-ink-700 bg-ink-800 text-white"
-                        : "border-ink-800 text-slate-500",
+                        ? "bg-ink-900 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.08)] ring-1 ring-ink-800"
+                        : "text-slate-600 hover:text-white",
                     )}
                   >
                     <Eye className="size-3.5" aria-hidden />
@@ -354,14 +354,14 @@ export function EmailTemplatesSection() {
                 </div>
               </div>
 
-              <p className="mt-2 max-w-[62ch] text-[15px] leading-relaxed text-slate-500">
+              <p className="mt-2 max-w-[62ch] text-[14px] leading-relaxed text-slate-500 2xl:text-[15px]">
                 Saving changes this email for every recipient from now on. Emails already sent keep
                 the wording they were sent with.
               </p>
 
-              <div className="mt-4 grid gap-5 lg:grid-cols-2">
+              <div className="mt-4 grid gap-6 2xl:grid-cols-2">
                 {/* fields */}
-                <div className={cn("min-w-0 space-y-4", pane === "preview" && "hidden lg:block")}>
+                <div className={cn("min-w-0 space-y-4", pane === "preview" && "hidden 2xl:block")}>
                   <div>
                     <Field
                       label="Subject"
@@ -376,7 +376,7 @@ export function EmailTemplatesSection() {
                         invalid={Boolean(subjectError)}
                       />
                     </Field>
-                    <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
+                    <div className="mt-1.5 flex items-center justify-between text-[13px] 2xl:text-[14px] text-slate-500">
                       <span>Placeholders work in the subject too.</span>
                       <span
                         className={cn(
@@ -413,11 +413,11 @@ export function EmailTemplatesSection() {
                       )}
                     />
                     {bodyError ? (
-                      <p id="template-body-error" className="mt-1 text-xs font-medium text-red-600">
+                      <p id="template-body-error" className="mt-1 text-[13px] 2xl:text-[14px] font-medium text-red-600">
                         {bodyError}
                       </p>
                     ) : (
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-[13px] 2xl:text-[14px] text-slate-500">
                         Keep the layout tags intact; the preview shows what the recipient gets.
                       </p>
                     )}
@@ -428,12 +428,12 @@ export function EmailTemplatesSection() {
                       Variables in this template
                     </p>
                     {originalVariables.length === 0 ? (
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-[13px] 2xl:text-[14px] text-slate-500">
                         The saved template uses no placeholders.
                       </p>
                     ) : (
                       <>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-[13px] 2xl:text-[14px] text-slate-500">
                           Click a variable to insert it where the cursor is.
                         </p>
                         <ul className="mt-2 flex flex-wrap gap-1.5">
@@ -442,7 +442,7 @@ export function EmailTemplatesSection() {
                               <button
                                 type="button"
                                 onClick={() => insertVariable(name)}
-                                className="rounded-full border border-ink-700 bg-ink-850 px-2 py-0.5 font-mono text-xs text-slate-700 transition-colors hover:border-ink-700 hover:bg-ink-800 hover:text-white"
+                                className="rounded-full border border-ink-700 bg-ink-850 px-2 py-0.5 font-mono text-[13px] 2xl:text-[14px] text-slate-700 transition-colors hover:border-ink-700 hover:bg-ink-800 hover:text-white"
                               >
                                 {name}
                               </button>
@@ -469,10 +469,10 @@ export function EmailTemplatesSection() {
                 </div>
 
                 {/* preview */}
-                <div className={cn("min-w-0", pane === "edit" && "hidden lg:block")}>
+                <div className={cn("min-w-0", pane === "edit" && "hidden 2xl:block")}>
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="text-[15px] font-medium text-slate-900">Preview</p>
-                    <p className="text-xs text-slate-500">Sample values · no scripts run</p>
+                    <p className="text-[13px] 2xl:text-[14px] text-slate-500">Sample values · no scripts run</p>
                   </div>
                   <div className="mt-2 overflow-hidden rounded-xl border border-ink-800 bg-white">
                     <iframe

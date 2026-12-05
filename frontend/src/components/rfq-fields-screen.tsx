@@ -37,6 +37,8 @@ export interface RfqFieldsScreenProps {
    */
   onConfirm: (keys: RfqLineFieldKey[], remark?: string) => void;
   title: string;
+  /** Small overline above the title; "RFQ details" by default. */
+  eyebrow?: string;
   /** One line naming the enquiry line, shown under the title. */
   lineLabel?: string;
   /** A full line when the caller already has it; otherwise `lineId` is fetched. */
@@ -96,6 +98,7 @@ export function RfqFieldsScreen({
   onClose,
   onConfirm,
   title,
+  eyebrow = "RFQ details",
   lineLabel,
   line: providedLine,
   lineId,
@@ -178,7 +181,7 @@ export function RfqFieldsScreen({
       title={
         <span className="block">
           <span className="block font-mono text-[13px] font-medium tracking-[0.12em] text-slate-500 uppercase">
-            RFQ details
+            {eyebrow}
           </span>
           <span className="enq-serif mt-1 block text-[22px] leading-tight font-semibold text-white">
             {title}
