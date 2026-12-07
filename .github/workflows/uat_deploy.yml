@@ -55,6 +55,16 @@ jobs:
             # newer git refuses as "dubious ownership". Trust this one path, once.
             git config --global --get-all safe.directory | grep -qxF "$DEPLOY_PATH" \
               || git config --global --add safe.directory "$DEPLOY_PATH"
+            # git also has to write inside the clone. If another user owns it, hand
+            # it to the deploy user (uploads live in named volumes, not in here).
+            if [ ! -w .git ] || [ -n "$(find . -path ./node_modules -prune -o ! -user "$(id -un)" -print -quit)" ]; then
+              echo "[uat] $DEPLOY_PATH is not fully owned by $(id -un); fixing ownership"
+              if ! sudo -n chown -R "$(id -un):$(id -gn)" "$DEPLOY_PATH"; then
+                echo "Could not change ownership without a password." >&2
+                echo "Run once on the server: sudo chown -R $(id -un):$(id -gn) $DEPLOY_PATH" >&2
+                exit 1
+              fi
+            fi
             # Check out the tag first so deploy/uat-deploy.sh exists even if the
             # server clone is stale. The script then rebuilds and restarts.
             git fetch --all --tags --prune
