@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
@@ -131,6 +132,7 @@ export function CraneLocationFix({
       }),
     onSuccess: (_data, kind) => {
       setSaved(kind === "confirm" ? "confirmed" : "updated");
+      toast.success(kind === "confirm" ? "Current location confirmed." : "Current location changed.");
       setOpen(false);
       void queryClient.invalidateQueries({ queryKey: ["crane", crane.id] });
       void queryClient.invalidateQueries({ queryKey: ["cranes"] });
@@ -162,10 +164,7 @@ export function CraneLocationFix({
       .join(", ");
     return (
       <div className="mt-4 border-y border-ink-800 bg-ink-900/40 px-3.5 py-3">
-        <p className="flex items-center gap-2 text-[14px] 2xl:text-[15px] text-slate-500">
-          <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
-          {saved === "confirmed" ? "Current location confirmed" : "Current location changed"}
-        </p>
+        <p className="enq-label">Crane current location</p>
         <p className="enq-value mt-1 break-words">{shown || onFile}</p>
         <p className="mt-1 text-[14px] 2xl:text-[15px] text-slate-500">The quote will use these details.</p>
       </div>

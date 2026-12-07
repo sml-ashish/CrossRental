@@ -39,6 +39,7 @@ import {
   AttachmentKind,
   CraneStatus,
   DistanceMethod,
+  type DurationUnit,
   OfferParty,
   QuotationStatus,
   QuoteSource,
@@ -776,16 +777,16 @@ export function vendorRfqRollupStatus(
 
 type InboxFleetCrane = Awaited<ReturnType<typeof loadVendorFleetForInbox>>[number];
 
-/** The vendor's own live cranes, with the commitments that block a date. */
+/**
+ * The vendor's own cranes that can take a new job: active, approved and
+ * Available. Reserved, under maintenance, MOB and DEMOB cranes are left out.
+ */
 function loadVendorFleetForInbox(vendorId: string) {
   return prisma.crane.findMany({
-    where: { vendorId, isActive: true, approvalStatus: "APPROVED" },
+    where: { vendorId, isActive: true, approvalStatus: "APPROVED", currentStatus: CraneStatus.AVAILABLE },
     select: {
       typeOfCraneCode: true,
       capacityT: true,
-      currentStatus: true,
-      availableFrom: true,
-      expectedReadyDate: true,
       reservations: {
         where: { status: "ACTIVE" },
         select: { startDate: true, endDate: true },
@@ -795,54 +796,61 @@ function loadVendorFleetForInbox(vendorId: string) {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** A crane fits when its capacity is within this many tonnes of the RFQ's, either way. */
+const FIT_BAND_T = 50;
 
 /**
- * The first day on or after `from` the crane is free: past its status hold
- * (RESERVED until available-from, maintenance until the ready date) and
- * outside every active reservation. Null when no date is known.
+ * The first day on or after `from` from which the crane is free for `days`
+ * days in a row: no active booking or block touches that stretch. Bookings
+ * can chain back to back, so it keeps stepping past each one it meets.
  */
-function firstFreeDay(crane: InboxFleetCrane, from: Date): Date | null {
-  let day = startOfUtcDay(from);
-  const hold =
-    crane.currentStatus === CraneStatus.RESERVED
-      ? crane.availableFrom
-      : crane.currentStatus === CraneStatus.UNDER_MAINTENANCE
-        ? crane.expectedReadyDate
-        : undefined;
-  if (hold === null) return null;
-  if (hold && startOfUtcDay(hold) > day) day = startOfUtcDay(hold);
-  // Reservations can chain back to back, so walk until nothing covers the day.
+function firstFreeStart(crane: InboxFleetCrane, from: Date, days: number): Date {
+  let start = startOfUtcDay(from);
   for (let moved = true; moved; ) {
     moved = false;
+    const end = new Date(start.getTime() + (days - 1) * DAY_MS);
     for (const booking of crane.reservations) {
-      if (startOfUtcDay(booking.startDate) <= day && startOfUtcDay(booking.endDate) >= day) {
-        day = new Date(startOfUtcDay(booking.endDate).getTime() + DAY_MS);
+      if (startOfUtcDay(booking.startDate) <= end && startOfUtcDay(booking.endDate) >= start) {
+        start = new Date(startOfUtcDay(booking.endDate).getTime() + DAY_MS);
         moved = true;
       }
     }
   }
-  return day;
+  return start;
 }
 
-/** How many of the vendor's cranes fit an RFQ, and how many are free on its start date. */
+/**
+ * How many of the vendor's Available cranes fit the RFQ (same type, capacity
+ * within ±50 t), how many are free for the whole hire period, and, when none
+ * is, the earliest date one could start a hire of the same length.
+ */
 function matchFleet(
   fleet: InboxFleetCrane[],
-  rfq: { craneType: string; capacityT: number; start: Date },
+  rfq: { craneType: string; capacityT: number; start: Date; durationValue: number; durationUnit: DurationUnit },
 ) {
   const today = todayUtcMidnight();
   const start = rfq.start > today ? startOfUtcDay(rfq.start) : today;
+  // A start already past is checked from today, for the same length of hire.
+  const window = reservationWindowForRfq({
+    requiredStartDate: start,
+    startDateTbc: false,
+    durationValue: rfq.durationValue,
+    durationUnit: rfq.durationUnit,
+  })!;
+  const days = Math.round((window.end.getTime() - window.start.getTime()) / DAY_MS) + 1;
+
   const fits = fleet.filter(
-    (crane) => crane.typeOfCraneCode === rfq.craneType && Number(crane.capacityT) >= rfq.capacityT,
+    (crane) =>
+      crane.typeOfCraneCode === rfq.craneType &&
+      Math.abs(Number(crane.capacityT) - rfq.capacityT) <= FIT_BAND_T,
   );
-  const freeDays = fits.map((crane) => firstFreeDay(crane, start));
-  const freeAtStart = freeDays.filter((day) => day && day.getTime() === start.getTime()).length;
-  const later = freeDays
-    .filter((day): day is Date => day !== null && day.getTime() > start.getTime())
-    .sort((a, b) => a.getTime() - b.getTime())[0];
+  const starts = fits.map((crane) => firstFreeStart(crane, start, days));
+  const freeForPeriod = starts.filter((day) => day.getTime() === start.getTime()).length;
+  const later = starts.sort((a, b) => a.getTime() - b.getTime())[0];
   return {
     fit: fits.length,
-    freeAtStart,
-    nextFreeDate: freeAtStart === 0 && later ? toCalendarDateString(later) : null,
+    freeForPeriod,
+    nextFreeDate: freeForPeriod === 0 && later ? toCalendarDateString(later) : null,
   };
 }
 
@@ -1022,6 +1030,8 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
           craneType: recipient.rfq.craneType,
           capacityT: Number(recipient.rfq.capacityT),
           start: recipient.rfq.requiredStartDate,
+          durationValue: Number(recipient.rfq.durationValue),
+          durationUnit: recipient.rfq.durationUnit,
         }),
         lastActivity: lastVendorActivity(recipient.createdAt, rows),
         ...vendorWaitFacts(rows),
@@ -2116,8 +2126,9 @@ function assertInternal(actor: Actor): void {
  *
  * Only the latest version of a live quotation can be marked: a superseded or
  * withdrawn row has already been superseded in the vendor's own history, and a
- * closed RFQ already has an outcome. Re-marking is allowed, because the mark is
- * a working note, not a commitment — only the award is a commitment.
+ * closed RFQ already has an outcome. A rejection is final: the controller also
+ * closes the quote's negotiation, so a rejected quote cannot be marked again or
+ * awarded.
  *
  * The reason code is checked against the admin's master list **when that list is
  * non-empty**, so the codes are enforced once configured and the flow still works
@@ -2142,6 +2153,7 @@ export async function markQuotation(
       version: true,
       isLatest: true,
       status: true,
+      threadId: true,
       rfq: { select: { status: true, enquiryLineId: true } },
     },
   });
@@ -2157,6 +2169,9 @@ export async function markQuotation(
   }
   if (quotation.status === QuotationStatus.AWARDED) {
     throw AppError.conflict("This quotation has already been awarded and cannot be re-marked");
+  }
+  if (quotation.status === QuotationStatus.REJECTED) {
+    throw AppError.conflict("This quotation has already been rejected");
   }
   if (quotation.rfq.status === RfqStatus.AWARDED) {
     throw AppError.conflict("This RFQ has already been finalised");
@@ -2221,6 +2236,7 @@ export async function markQuotation(
   return {
     mark: {
       quotationId: quotation.id,
+      threadId: quotation.threadId,
       version: quotation.version,
       status: input.status,
       reasonCode: input.reasonCode,

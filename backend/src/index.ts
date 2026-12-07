@@ -20,10 +20,10 @@ import communicationRoutes from "./routes/communication.routes";
 import vendorQuotationRoutes from "./routes/vendorQuotation.routes";
 import threadRoutes from "./routes/thread.routes";
 import vendorDashboardRoutes from "./routes/vendorDashboard.routes";
+import vendorCraneQuotesRoutes from "./routes/vendorCraneQuotes.routes";
 import vendorAnalyticsRoutes from "./routes/vendorAnalytics.routes";
 import adminRoutes from "./routes/admin.routes";
 import dashboardRoutes from "./routes/dashboard.routes";
-import managementRoutes from "./routes/management.routes";
 import reportRoutes from "./routes/report.routes";
 import analyticsRoutes from "./routes/analytics.routes";
 import whatsappRoutes from "./routes/whatsapp.routes";
@@ -86,10 +86,10 @@ export function createApp() {
   app.use("/api/vendor/rfqs", vendorQuotationRoutes);
   app.use("/api/threads", threadRoutes);
   app.use("/api/vendor/dashboard", vendorDashboardRoutes);
+  app.use("/api/vendor/crane-quotes", vendorCraneQuotesRoutes);
   app.use("/api/vendor/analytics", vendorAnalyticsRoutes);
   app.use("/api/admin", adminRoutes);
   app.use("/api/dashboard", dashboardRoutes);
-  app.use("/api/management", managementRoutes);
   app.use("/api/reports", reportRoutes);
   app.use("/api/analytics", analyticsRoutes);
 

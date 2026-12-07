@@ -127,6 +127,13 @@ export const env = Object.freeze({
     user: required("SMTP_USER"),
     pass: required("SMTP_PASS"),
     from: str("MAIL_FROM", "SML Crane Portal <no-reply@sanghvimovers.com>"),
+    // Vendor-facing RFQ mail sets Reply-To to the mailbox the IMAP poller reads,
+    // so a vendor's emailed quote lands where it is captured.
+    replyTo:
+      process.env["MAIL_REPLY_TO"] || process.env["IMAP_USER"] || process.env["SMTP_USER"] || null,
+    // Off until the mailbox is confirmed to accept "name+tag@" (Exchange Online
+    // plus addressing). When on, each vendor's RFQ mail gets its own reply address.
+    replyPlusAddressing: bool("MAIL_REPLY_PLUS_ADDRESSING", false),
     internalNotifyEmail: str("INTERNAL_NOTIFY_EMAIL", required("SMTP_USER")),
   }),
 

@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -1078,7 +1079,6 @@ export function AnalyticsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const routeSearch = useSearch({ strict: false }) as Record<string, unknown>;
-  const [notice, setNotice] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [tables, setTables] = useState<Record<string, boolean>>({});
 
@@ -1254,7 +1254,6 @@ export function AnalyticsPage() {
   }
 
   function refresh() {
-    setNotice(null);
     setExportError(null);
     void queryClient.invalidateQueries({ queryKey: ["analytics"] });
   }
@@ -1262,10 +1261,9 @@ export function AnalyticsPage() {
   function exportCsv() {
     if (!summary) return;
     setExportError(null);
-    setNotice(null);
     try {
       downloadAnalyticsCsv({ summary, conversion, vendors, tat, lost, negotiation });
-      setNotice("CSV downloaded.");
+      toast.success("CSV downloaded.");
     } catch (cause) {
       setExportError(cause instanceof Error ? cause.message : "The CSV could not be prepared.");
     }
@@ -1398,11 +1396,6 @@ export function AnalyticsPage() {
         <div className="mt-4">
           <Alert title="The export could not be prepared.">{exportError}</Alert>
         </div>
-      ) : null}
-      {notice ? (
-        <p role="status" className="mt-3 text-[14px] 2xl:text-[15px] text-slate-600">
-          {notice}
-        </p>
       ) : null}
 
       {/* -------------------------------------------------------------- body */}

@@ -7,7 +7,6 @@ import { getSettings } from "../utils/settings";
 import { portalUrl } from "../utils/jwt";
 import { ROLE_LABELS } from "../utils/rbac";
 import { recordAudit } from "./audit.service";
-import { requestLoginOtp, requestPasswordReset } from "./auth.service";
 import { sendTemplate } from "./email.service";
 import type { Actor } from "./rfq.service";
 import { adminAlerts, type AlertItem } from "./alert.service";
@@ -29,16 +28,9 @@ import { adminAlerts, type AlertItem } from "./alert.service";
  * `candidate.service.candidatesForRfq`.
  */
 
-export type InternalRole = Extract<
-  UserRole,
-  "admin_user" | "sales_user" | "management_viewer"
->;
+export type InternalRole = Extract<UserRole, "admin_user" | "sales_user">;
 
-const INTERNAL_ROLES: readonly InternalRole[] = [
-  "admin_user",
-  "sales_user",
-  "management_viewer",
-];
+const INTERNAL_ROLES: readonly InternalRole[] = ["admin_user", "sales_user"];
 
 // --- B1: dashboard --------------------------------------------------------
 
@@ -321,12 +313,12 @@ export async function createInternalUser(
 
 export async function updateInternalUser(
   id: string,
-  input: { role?: InternalRole; isActive?: boolean },
+  input: { role?: InternalRole; isActive?: boolean; fullName?: string | null },
   actor: Actor,
 ): Promise<AdminUserRow> {
   const user = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, email: true, role: true, isActive: true },
+    select: { id: true, email: true, fullName: true, role: true, isActive: true },
   });
   if (!user || !INTERNAL_ROLES.includes(user.role as InternalRole)) {
     throw AppError.notFound("Internal user not found");
@@ -337,11 +329,29 @@ export async function updateInternalUser(
     throw AppError.badRequest("You cannot deactivate your own account");
   }
 
+  // The last active administrator can be neither demoted nor deactivated:
+  // nobody would be left to manage users, settings or vendor approvals.
+  const losesAdmin =
+    user.role === "admin_user" &&
+    user.isActive &&
+    ((input.role !== undefined && input.role !== "admin_user") || input.isActive === false);
+  if (losesAdmin) {
+    const otherAdmins = await prisma.user.count({
+      where: { role: "admin_user", isActive: true, id: { not: user.id } },
+    });
+    if (otherAdmins === 0) {
+      throw AppError.badRequest(
+        "This is the only active administrator. Make another user an administrator first.",
+      );
+    }
+  }
+
   const updated = await prisma.user.update({
     where: { id },
     data: {
       ...(input.role ? { role: input.role } : {}),
       ...(typeof input.isActive === "boolean" ? { isActive: input.isActive } : {}),
+      ...(input.fullName !== undefined ? { fullName: input.fullName?.trim() || null } : {}),
     },
     select: {
       id: true,
@@ -358,44 +368,12 @@ export async function updateInternalUser(
     entity: "User",
     entityId: updated.id,
     action: "USER_UPDATED",
-    oldValue: { role: user.role, isActive: user.isActive },
-    newValue: { role: updated.role, isActive: updated.isActive },
+    oldValue: { role: user.role, isActive: user.isActive, fullName: user.fullName },
+    newValue: { role: updated.role, isActive: updated.isActive, fullName: updated.fullName },
     actor: { id: actor.id, email: actor.email, role: actor.role, vendorId: actor.vendorId },
   });
 
   return updated;
-}
-
-/**
- * Force a fresh sign-in credential.
- *
- * The mechanism depends on the audience: an internal user signs in with a
- * one-time code, so a reset means issuing a new code and voiding the old ones;
- * a vendor signs in with a password, so a reset means the emailed reset link.
- */
-export async function resetUserCredentials(id: string, actor: Actor): Promise<void> {
-  const user = await prisma.user.findUnique({
-    where: { id },
-    select: { id: true, email: true, role: true, isActive: true },
-  });
-  if (!user) throw AppError.notFound("User not found");
-
-  if (user.role === "vendor_user") {
-    if (!user.isActive) throw AppError.badRequest("That vendor account is not active");
-    await requestPasswordReset(user.email);
-  } else if (INTERNAL_ROLES.includes(user.role as InternalRole)) {
-    if (!user.isActive) throw AppError.badRequest("That user account is not active");
-    await requestLoginOtp(user.email);
-  } else {
-    throw AppError.badRequest("This account cannot be reset from here");
-  }
-
-  await recordAudit({
-    entity: "User",
-    entityId: user.id,
-    action: "USER_CREDENTIALS_RESET",
-    actor: { id: actor.id, email: actor.email, role: actor.role, vendorId: actor.vendorId },
-  });
 }
 
 // --- B2: vendor suspension ------------------------------------------------

@@ -13,7 +13,7 @@ import { sendTemplate } from "./email.service";
  *
  * - vendor_user: email + password, first use via an emailed activation link
  *   where they choose a password.
- * - admin_user / sales_user / management_viewer: email, then a 6-digit
+ * - admin_user / sales_user: email, then a 6-digit
  *   one-time code sent by email. 10-minute expiry, single use, rate limited.
  *   These accounts never hold a password hash at all.
  *
@@ -309,7 +309,7 @@ export async function requestLoginOtp(email: string, ipAddress?: string): Promis
   const user = await prisma.user.findFirst({
     where: {
       email: normalised,
-      role: { in: ["admin_user", "sales_user", "management_viewer"] },
+      role: { in: ["admin_user", "sales_user"] },
       isActive: true,
     },
     select: { id: true, email: true, fullName: true, vendorId: true },
@@ -379,11 +379,7 @@ export async function signInWithSso(email: string): Promise<AuthResult> {
   if (!user || !user.isActive) {
     throw AppError.forbidden("That account cannot sign in with SSO");
   }
-  if (
-    user.role !== "admin_user" &&
-    user.role !== "sales_user" &&
-    user.role !== "management_viewer"
-  ) {
+  if (user.role !== "admin_user" && user.role !== "sales_user") {
     throw AppError.forbidden("That account cannot sign in with SSO");
   }
 
@@ -397,7 +393,7 @@ export async function verifyLoginOtp(email: string, code: string): Promise<AuthR
   const user = await prisma.user.findFirst({
     where: {
       email: normalised,
-      role: { in: ["admin_user", "sales_user", "management_viewer"] },
+      role: { in: ["admin_user", "sales_user"] },
       isActive: true,
     },
     select: {

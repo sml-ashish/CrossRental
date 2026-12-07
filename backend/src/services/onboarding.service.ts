@@ -87,6 +87,15 @@ const optionalChoice = <T extends readonly [string, ...string[]]>(values: T) =>
     .or(z.literal("").transform(() => undefined));
 
 /**
+ * An optional field with a format (GSTIN, MICR, a date…), where a blank means
+ * "not provided", the same as `optionalTrimmed`. The form posts "" for an
+ * empty box; without this, a vendor that is not GST registered could not get
+ * past a blank GSTIN.
+ */
+const blankOr = <T extends z.ZodType>(field: T) =>
+  z.literal("").transform(() => undefined).or(field.optional());
+
+/**
  * An email that may be left blank.
  *
  * A form posts "" for an untouched input, so "" has to mean "no email" rather
@@ -133,7 +142,7 @@ export const onboardingSchema = z.object({
   // consequences are enforced at submit, not here, so a draft can be parked
   // half-way through the block.
   gstRegistered: z.boolean(),
-  gstn: gstnField.optional(),
+  gstn: blankOr(gstnField),
   gstRegistrationType: optionalChoice(["REGULAR", "COMPOSITE", "SEZ", "EOU"]),
   gstr1FilingFrequency: optionalChoice(["MONTHLY", "QUARTERLY", "COMPOSITE"]),
   cin: optionalTrimmed(21),
@@ -144,21 +153,20 @@ export const onboardingSchema = z.object({
   msmeRegistered: z.boolean(),
   msmeCategory: optionalChoice(["MICRO", "SMALL", "MEDIUM"]),
   msmeRegNo: optionalTrimmed(50),
-  msmeExemptionDate: pastOrTodayField.optional(),
+  msmeExemptionDate: blankOr(pastOrTodayField),
 
   // TDS block
   tdsLowerDeduction: z.boolean(),
   tdsCertificateNo: optionalTrimmed(100),
   tdsSection: optionalTrimmed(20),
-  tdsRatePercent: z.number().int().min(0).max(100).optional(),
-  tdsValidFrom: pastOrTodayField.optional(),
-  tdsValidTo: pastOrTodayField.optional(),
+  tdsRatePercent: blankOr(z.coerce.number().int().min(0).max(100)),
+  tdsValidFrom: blankOr(pastOrTodayField),
+  tdsValidTo: blankOr(pastOrTodayField),
 
   operatingRegions: stateCodeList(1, "state"),
 
   // Contact persons. Brief 7.2 has a repeatable section; exactly one must be
-  // primary, and the primary contact's email becomes the login. receivesRfqs
-  // (brief 5.3) marks the contacts who get the RFQ emails.
+  // primary, and the primary contact's email becomes the login.
   contacts: z
     .array(
       z.object({
@@ -167,7 +175,6 @@ export const onboardingSchema = z.object({
         telephone: optionalTrimmed(50),
         email: optionalEmail,
         isPrimary: z.boolean().default(false),
-        receivesRfqs: z.boolean().default(false),
       }),
     )
     .min(1, "Add at least one contact person")
@@ -190,9 +197,9 @@ export const onboardingSchema = z.object({
   // Optional in the schema: the edit form is only ever given the mask, never
   // the clear value back, so a resubmission cannot be required to retype it.
   // Submit checks these against the stored values instead.
-  bankAccountNo: accountNoField.optional(),
-  bankIfsc: ifscField.optional(),
-  bankMicr: micrField.optional(),
+  bankAccountNo: blankOr(accountNoField),
+  bankIfsc: blankOr(ifscField),
+  bankMicr: blankOr(micrField),
   // Foreign-bank fields (brief 5.1): optional, only meaningful for accounts
   // outside India.
   bankIban: optionalTrimmed(34),
@@ -221,43 +228,50 @@ export type OnboardingInput = z.infer<typeof onboardingSchema>;
  * round trip. Draft saves deliberately skip these: parking a half-finished GST
  * block must not require having decided `gstRegistered` first.
  */
-export function onboardingSubmitProblems(input: OnboardingInput): string[] {
-  const problems: string[] = [];
+/** A problem tied to the form field it belongs to ("documents" for an upload). */
+export interface FieldIssue {
+  path: string;
+  message: string;
+}
+
+export function onboardingSubmitProblems(input: OnboardingInput): FieldIssue[] {
+  const problems: FieldIssue[] = [];
+  const add = (path: string, message: string) => problems.push({ path, message });
 
   // GST: registered means a GSTN and a registration type; unregistered means
   // neither (the GSTN column is stored as null, brief 5.1).
   if (input.gstRegistered) {
-    if (!input.gstn) problems.push("GSTIN is required for a GST-registered vendor");
-    if (!input.gstRegistrationType) problems.push("GST registration type is required for a GST-registered vendor");
+    if (!input.gstn) add("gstn", "GSTIN is required for a GST-registered vendor");
+    if (!input.gstRegistrationType) add("gstRegistrationType", "GST registration type is required for a GST-registered vendor");
   } else if (input.gstn || input.gstRegistrationType) {
-    problems.push("GSTIN and registration type only apply to a GST-registered vendor");
+    add("gstn", "GSTIN and registration type only apply to a GST-registered vendor");
   }
 
   // The PAN embedded in the GSTIN must match the PAN entered (brief 5.1).
   if (input.gstn && input.pan && gstinPanMismatch(input.gstn, input.pan)) {
-    problems.push("The PAN embedded in the GSTIN does not match the PAN you entered");
+    add("gstn", "The PAN embedded in the GSTIN does not match the PAN you entered");
   }
 
   // The PAN's 4th letter must match the nature of the company (brief 5.1).
   if (input.pan && panCompanyTypeMismatch(input.pan, input.natureOfCompany)) {
-    problems.push("The 4th letter of the PAN does not match the nature of the company (C for a company, F for a partnership, P for a proprietorship)");
+    add("pan", "The 4th letter of the PAN does not match the nature of the company (C for a company, F for a partnership, P for a proprietorship)");
   }
 
   // MSME: category and registration number are required when registered
   // (brief 5.1); the exemption date stays optional.
   if (input.msmeRegistered) {
-    if (!input.msmeCategory) problems.push("MSME category is required for an MSME-registered vendor");
-    if (!input.msmeRegNo) problems.push("MSME registration number is required for an MSME-registered vendor");
+    if (!input.msmeCategory) add("msmeCategory", "MSME category is required for an MSME-registered vendor");
+    if (!input.msmeRegNo) add("msmeRegNo", "MSME registration number is required for an MSME-registered vendor");
   }
 
   // TDS: certificate number, section, rate and the validity window are
   // required when a lower deduction is claimed (brief 5.1).
   if (input.tdsLowerDeduction) {
-    if (!input.tdsCertificateNo) problems.push("TDS certificate number is required for a lower-deduction claim");
-    if (!input.tdsSection) problems.push("TDS section is required for a lower-deduction claim");
-    if (input.tdsRatePercent === undefined) problems.push("TDS rate is required for a lower-deduction claim");
-    if (!input.tdsValidFrom) problems.push("TDS valid-from date is required for a lower-deduction claim");
-    if (!input.tdsValidTo) problems.push("TDS valid-to date is required for a lower-deduction claim");
+    if (!input.tdsCertificateNo) add("tdsCertificateNo", "TDS certificate number is required for a lower-deduction claim");
+    if (!input.tdsSection) add("tdsSection", "TDS section is required for a lower-deduction claim");
+    if (input.tdsRatePercent === undefined) add("tdsRatePercent", "TDS rate is required for a lower-deduction claim");
+    if (!input.tdsValidFrom) add("tdsValidFrom", "TDS valid-from date is required for a lower-deduction claim");
+    if (!input.tdsValidTo) add("tdsValidTo", "TDS valid-to date is required for a lower-deduction claim");
   }
 
   return problems;
@@ -566,7 +580,6 @@ function shapeDraft(vendor: VendorDraftRow) {
       telephone: c.telephone ?? "",
       email: c.email ?? "",
       isPrimary: c.isPrimary,
-      receivesRfqs: c.receivesRfqs,
     })),
     bankAccountHolderName: vendor.bankAccountHolderName ?? "",
     bankName: vendor.bankName ?? "",
@@ -651,7 +664,6 @@ type VendorDraftRow = {
     telephone: string | null;
     email: string | null;
     isPrimary: boolean;
-    receivesRfqs: boolean;
   }[];
   documents: { docType: string; fileName: string; uploadedAt: Date }[];
   decisions: { remarks: string | null; createdAt: Date }[];
@@ -721,7 +733,6 @@ async function loadVendorDraft(vendorId: string): Promise<VendorDraftRow | null>
           telephone: true,
           email: true,
           isPrimary: true,
-          receivesRfqs: true,
         },
         orderBy: { isPrimary: "desc" },
       },
@@ -852,6 +863,133 @@ function bankDataFrom(input: Partial<OnboardingInput>, previous?: { last4: strin
 }
 
 /**
+ * Everything beyond field shapes that stops a submit: the stored-or-typed bank
+ * numbers, the cross-field rules, PAN/GSTIN already in use and the required
+ * uploads. Shared by submit and the per-step check, so both say the same thing.
+ */
+async function submitIssues(
+  full: OnboardingInput,
+  vendorId: string | undefined,
+  previous: { last4: string | null; hasIfsc: boolean } | undefined,
+): Promise<FieldIssue[]> {
+  // Bank account number and IFSC are optional in the schema because the edit
+  // form never receives the clear values back — it only ever had the mask. So
+  // "required" here means "a value was typed, or one is already stored".
+  const problems: FieldIssue[] = [];
+  if (!full.bankAccountNo && !previous?.last4) problems.push({ path: "bankAccountNo", message: "Bank account number is required" });
+  if (!full.bankIfsc && !previous?.hasIfsc) problems.push({ path: "bankIfsc", message: "IFSC is required" });
+
+  // Cross-field and conditional rules from brief 5.1: GST consequences, the
+  // PAN inside the GSTIN, the PAN's company-type letter, and the MSME/TDS
+  // blocks. Hard blocks, unlike the advisory warnings below.
+  problems.push(...onboardingSubmitProblems(full));
+
+  // P0 A8: PAN and GSTN are unique across vendors. The columns are @unique, so
+  // a duplicate would be refused anyway — but as a raw 409 "value already in
+  // use". Naming the field here tells the vendor which number collided.
+  // A step check may not have a PAN yet: an empty OR would match every vendor.
+  const numbers = [...(full.pan ? [{ pan: full.pan }] : []), ...(full.gstn ? [{ gstn: full.gstn }] : [])];
+  const duplicate = numbers.length
+    ? await prisma.vendor.findFirst({
+        where: { ...(vendorId ? { NOT: { id: vendorId } } : {}), OR: numbers },
+        select: { pan: true, gstn: true },
+      })
+    : null;
+  if (duplicate) {
+    if (duplicate.pan === full.pan) {
+      problems.push({ path: "pan", message: "A vendor is already registered with this PAN" });
+    }
+    if (full.gstn && duplicate.gstn === full.gstn) {
+      problems.push({ path: "gstn", message: "A vendor is already registered with this GSTIN" });
+    }
+  }
+
+  // Brief 7.2 makes the cheque, PAN copy and signed declaration part of the
+  // registration — plus the GST certificate when the vendor is registered —
+  // so a submit without them is incomplete. Checked before anything is
+  // written: a vendor must not reach SUBMITTED — and therefore an admin's
+  // queue — with documents still outstanding.
+  const uploaded = new Set<string>(
+    vendorId
+      ? (await prisma.vendorDocument.findMany({ where: { vendorId }, select: { docType: true } })).map(
+          (d) => d.docType,
+        )
+      : [],
+  );
+  for (const docType of requiredDocumentsFor(full.gstRegistered)) {
+    if (!uploaded.has(docType)) {
+      problems.push({ path: "documents", message: `${REQUIRED_DOCUMENT_LABELS[docType] ?? docType} has not been uploaded` });
+    }
+  }
+
+  return problems;
+}
+
+/** The form's steps and the fields each one holds; mirrors the onboarding page. */
+export const ONBOARDING_STEP_FIELDS = {
+  company: ["name", "natureOfCompany", "addressLine1", "addressLine2", "city", "district", "stateCode", "pincode", "telephone", "fax", "email", "weeklyOffDays", "companySize"],
+  contacts: ["contacts"],
+  registration: ["pan", "tan", "gstRegistered", "gstn", "gstRegistrationType", "gstr1FilingFrequency", "cin", "govtRegistrationType", "govtRegistrationNo", "msmeRegistered", "msmeCategory", "msmeRegNo", "msmeExemptionDate", "tdsLowerDeduction", "tdsCertificateNo", "tdsSection", "tdsRatePercent", "tdsValidFrom", "tdsValidTo"],
+  regions: ["operatingRegions"],
+  bank: ["bankAccountHolderName", "bankName", "bankBranch", "bankAccountType", "bankAccountNo", "bankIfsc", "bankMicr", "bankIban", "bankSwift"],
+  documents: ["fleetSummary", "documents"],
+  declaration: ["communicationNotes", "codeOfConductAccepted", "declarationName", "declarationDesignation", "declarationDate"],
+} as const;
+
+export type OnboardingStep = keyof typeof ONBOARDING_STEP_FIELDS;
+
+/**
+ * Checks one step of the form with the same rules as submit, without saving,
+ * so "Next" can stop on the step that has the problem. Only problems in that
+ * step's fields are reported; later steps are checked when the vendor gets there.
+ */
+export async function checkOnboardingStep(params: {
+  token?: string;
+  vendorId?: string;
+  step: string;
+  input: unknown;
+}): Promise<{ ok: true }> {
+  if (!(params.step in ONBOARDING_STEP_FIELDS)) throw AppError.badRequest("Unknown form step");
+  const fields = new Set<string>(ONBOARDING_STEP_FIELDS[params.step as OnboardingStep]);
+  const inStep = (issue: FieldIssue) => fields.has(issue.path.split(".")[0] ?? issue.path);
+
+  let vendorId = params.vendorId;
+  if (params.token) vendorId = (await resolveInvitation(params.token)).vendorId ?? undefined;
+  const stored = vendorId
+    ? await prisma.vendor.findUnique({ where: { id: vendorId }, select: { bankAccountNoLast4: true, bankIfscEnc: true } })
+    : null;
+  const previous = stored ? { last4: stored.bankAccountNoLast4, hasIfsc: Boolean(stored.bankIfscEnc) } : undefined;
+
+  const full = onboardingSchema.safeParse(params.input);
+  const issues: FieldIssue[] = full.success
+    ? []
+    : full.error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }));
+
+  // The later steps are usually still blank, so the full parse fails. The
+  // cross-field rules then run on this step and the ones before it (already
+  // checked), with blanks read as "not answered yet".
+  const steps = Object.keys(ONBOARDING_STEP_FIELDS) as OnboardingStep[];
+  const upTo = new Set<string>(steps.slice(0, steps.indexOf(params.step as OnboardingStep) + 1).flatMap((s) => ONBOARDING_STEP_FIELDS[s]));
+  const raw = typeof params.input === "object" && params.input !== null ? (params.input as Record<string, unknown>) : {};
+  // Field by field, so one bad answer does not hide the rest.
+  const shape = onboardingSchema.shape as Record<string, z.ZodType>;
+  const sofar: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!upTo.has(key) || value === "" || !shape[key]) continue;
+    const parsed = shape[key].safeParse(value);
+    if (parsed.success) sofar[key] = parsed.data;
+  }
+  const answered = full.success ? full.data : (sofar as OnboardingInput);
+  issues.push(...(await submitIssues(answered, vendorId, previous)));
+
+  const problems = issues.filter(inStep);
+  if (problems.length > 0) {
+    throw new AppError(problems.map((p) => p.message).join(". "), 400, "VALIDATION_ERROR", problems);
+  }
+  return { ok: true };
+}
+
+/**
  * Validates and persists, creating the draft vendor row on first save.
  *
  * `mode: "draft"` accepts a partial form — only the field shapes are checked.
@@ -964,63 +1102,9 @@ export async function saveDraft(params: {
   if (!parsed.success) throw parsed.error;
   const full = parsed.data;
 
-  // Bank account number and IFSC are optional in the schema because the edit
-  // form never receives the clear values back — it only ever had the mask. So
-  // "required" here means "a value was typed, or one is already stored".
-  const problems: string[] = [];
-  if (!full.bankAccountNo && !previous?.last4) problems.push("Bank account number is required");
-  if (!full.bankIfsc && !previous?.hasIfsc) problems.push("IFSC is required");
-
-  // Cross-field and conditional rules from brief 5.1: GST consequences, the
-  // PAN inside the GSTIN, the PAN's company-type letter, and the MSME/TDS
-  // blocks. Hard blocks, unlike the advisory warnings below.
-  problems.push(...onboardingSubmitProblems(full));
-
-  // P0 A8: PAN and GSTN are unique across vendors. The columns are @unique, so
-  // a duplicate would be refused anyway — but as a raw 409 "value already in
-  // use". Naming the field here tells the vendor which number collided.
-  const duplicate = await prisma.vendor.findFirst({
-    where: {
-      NOT: { id: vendorId },
-      OR: [{ pan: full.pan }, ...(full.gstn ? [{ gstn: full.gstn }] : [])],
-    },
-    select: { pan: true, gstn: true },
-  });
-  if (duplicate) {
-    if (duplicate.pan === full.pan) {
-      problems.push("A vendor is already registered with this PAN");
-    }
-    if (full.gstn && duplicate.gstn === full.gstn) {
-      problems.push("A vendor is already registered with this GSTIN");
-    }
-  }
-
-  // Brief 7.2 makes the cheque, PAN copy and signed declaration part of the
-  // registration — plus the GST certificate when the vendor is registered —
-  // so a submit without them is incomplete. Checked before anything is
-  // written: a vendor must not reach SUBMITTED — and therefore an admin's
-  // queue — with documents still outstanding.
-  const uploaded = new Set<string>(
-    (
-      await prisma.vendorDocument.findMany({
-        where: { vendorId },
-        select: { docType: true },
-      })
-    ).map((d) => d.docType),
-  );
-  for (const docType of requiredDocumentsFor(full.gstRegistered)) {
-    if (!uploaded.has(docType)) {
-      problems.push(`${REQUIRED_DOCUMENT_LABELS[docType] ?? docType} has not been uploaded`);
-    }
-  }
-
+  const problems = await submitIssues(full, vendorId, previous);
   if (problems.length > 0) {
-    throw new AppError(
-      problems.join(". "),
-      400,
-      "VALIDATION_ERROR",
-      problems.map((message) => ({ path: "", message })),
-    );
+    throw new AppError(problems.map((p) => p.message).join(". "), 400, "VALIDATION_ERROR", problems);
   }
 
   await prisma.$transaction(async (tx) => {
@@ -1130,7 +1214,6 @@ async function replaceContacts(
         telephone: contact.telephone || null,
         email: contact.email?.toLowerCase() ?? null,
         isPrimary: contact.isPrimary,
-        receivesRfqs: contact.receivesRfqs,
       },
     });
   }
@@ -1198,7 +1281,7 @@ export async function assertSubmittable(vendorId: string): Promise<void> {
       declarationDate: true,
       fleetSummary: true,
       operatingRegions: { select: { stateCode: true } },
-      contacts: { select: { name: true, mobile: true, email: true, isPrimary: true, receivesRfqs: true } },
+      contacts: { select: { name: true, mobile: true, email: true, isPrimary: true } },
       documents: { select: { docType: true } },
     },
   });

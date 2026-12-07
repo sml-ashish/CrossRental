@@ -5,6 +5,7 @@ import { prisma } from "../lib/database";
 import { AuthedRequest } from "../middleware/auth";
 import { uploadedFile, validateUpload } from "../middleware/upload";
 import {
+  checkOnboardingStep,
   isEditableStatus,
   loadByToken,
   loadVendorDraft,
@@ -172,6 +173,19 @@ export const submitOnboarding = asyncHandler(async (req: Request, res: Response)
   });
 
   res.json(result);
+});
+
+/** "Next" on the form: checks one step with the submit rules, saves nothing. */
+export const checkOnboardingStepHandler = asyncHandler(async (req: Request, res: Response) => {
+  const scope = scopeOf(req);
+  res.json(
+    await checkOnboardingStep({
+      vendorId: scope.vendorId ?? undefined,
+      token: scope.token,
+      step: typeof req.params.step === "string" ? req.params.step : "",
+      input: req.body,
+    }),
+  );
 });
 
 // --- documents --------------------------------------------------------------

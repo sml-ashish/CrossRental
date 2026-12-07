@@ -3,6 +3,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader, Panel } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
+import { VendorPage } from "@/components/vendor/vendor-page";
 import { api } from "@/lib/api";
 
 interface ReferenceData {
@@ -38,7 +39,6 @@ export interface MyVendor {
     mobile: string | null;
     email: string | null;
     isPrimary: boolean;
-    receivesRfqs: boolean;
   }[];
   bankName: string | null;
   bankBranch: string | null;
@@ -58,6 +58,14 @@ export interface MyVendor {
  * no other vendor's data is reachable from here.
  */
 export function VendorProfilePage() {
+  return (
+    <VendorPage>
+      <VendorProfile />
+    </VendorPage>
+  );
+}
+
+function VendorProfile() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["vendors", "me"],
     queryFn: () => api<{ vendor: MyVendor }>("/vendors/me").then((r) => r.vendor),

@@ -176,7 +176,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "",
       "Greetings from Sanghvi Movers Ltd. We are interested in hiring a crane from your",
       "fleet. Please find the enquiry details below and share your best commercial quote",
-      "through the portal.",
+      "through the portal, or by replying to this email.",
       "",
       `RFQ number: {{rfqNumber}}
 Site: {{siteLocation}}, {{siteState}}
@@ -209,6 +209,33 @@ Insurance: {{insuranceTerms}}`,
       "",
       "1. Your available fleet details with make, model, capacity, YOM, type and current location.",
       "2. Contacts of other agencies or persons who have this equipment in their fleet.",
+      ...link("View enquiry and quote", "{{rfqUrl}}"),
+    ),
+  },
+  {
+    key: "rfq_quote_reminder",
+    subject: "[{{rfqNumber}}] Reminder — quote awaited",
+    bodyHtml: plain(
+      "Quote reminder",
+      "",
+      "Dear {{vendorName}},",
+      "",
+      "This is a reminder that SML is still waiting for your quote on {{rfqNumber}}",
+      "for the following crane(s):",
+      "",
+      "{{craneList}}",
+      "",
+      `Site: {{siteLocation}}, {{siteState}}
+Crane requirement: {{craneType}}, {{capacityT}} t, quantity {{quantity}}
+Tentative deployment: {{requiredStartDate}}
+Hiring duration: {{durationText}}`,
+      "",
+      "Please submit your quotation through the portal, or decline if the crane is not",
+      "available.",
+      "",
+      "In case of any queries, kindly connect with:",
+      "{{smlContactName}} — {{smlContactMobile}}",
+      "{{smlContactEmail}}",
       ...link("View enquiry and quote", "{{rfqUrl}}"),
     ),
   },

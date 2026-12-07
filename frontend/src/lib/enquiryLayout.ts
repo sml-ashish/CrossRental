@@ -16,5 +16,12 @@ export function enquiryPageClass(theme: Theme, extra?: string): string {
   );
 }
 
+/**
+ * The content width for every screen that is not a full-width list (detail,
+ * schedule, analytics, profile): centred at the same 1400px as enquiry detail,
+ * so moving between screens never changes where the content starts.
+ */
+export const PAGE_CONTENT_CLASS = "mx-auto w-full max-w-[1400px]";
+
 /** Same inset for the adjacent Find cranes / availability workspaces. */
 export const workspacePageClass = enquiryPageClass;

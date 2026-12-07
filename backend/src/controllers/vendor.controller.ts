@@ -99,7 +99,6 @@ export const getMyVendor = asyncHandler(async (req: Request, res: Response) => {
           telephone: true,
           email: true,
           isPrimary: true,
-          receivesRfqs: true,
         },
         orderBy: { isPrimary: "desc" },
       },

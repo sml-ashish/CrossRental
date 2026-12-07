@@ -156,6 +156,7 @@ const FRIENDLY_NAMES: Record<string, string> = {
   login_otp: "Sign-in code",
   fleet_update_reminder: "Fleet update reminder",
   rfq_invitation: "RFQ sent to vendor",
+  rfq_quote_reminder: "Quote reminder to vendor",
   quotation_receipt: "Quotation receipt (to vendor)",
   quotation_received: "Quotation received (to SML)",
   reservation_released: "Reservation released",

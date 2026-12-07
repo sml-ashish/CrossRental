@@ -5,6 +5,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { ApiError } from "@/lib/api";
 import { AuthProvider } from "@/lib/authProvider";
 import { ThemeProvider } from "@/lib/theme";
+import { AppToaster } from "@/components/app-toaster";
 import { router } from "./router";
 import "./styles/index.css";
 
@@ -41,6 +42,7 @@ createRoot(container).render(
           <RouterProvider router={router} />
         </AuthProvider>
       </QueryClientProvider>
+      <AppToaster />
     </ThemeProvider>
   </StrictMode>,
 );

@@ -14,17 +14,9 @@ import {
  * a real invitation.
  */
 
-const HEADER_FILL: ExcelJS.Fill = {
-  type: "pattern",
-  pattern: "solid",
-  fgColor: { argb: "FF0F172A" },
-};
-
+/** Plain bold headers: no fill, no colour, so the sheet reads like any spreadsheet. */
 function styleHeader(row: ExcelJS.Row): void {
-  row.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-  row.fill = HEADER_FILL;
-  row.alignment = { vertical: "middle" };
-  row.height = 22;
+  row.font = { bold: true };
 }
 
 export async function buildInviteTemplate(): Promise<Buffer> {
@@ -47,17 +39,13 @@ export async function buildInviteTemplate(): Promise<Buffer> {
   INVITE_SHEET_COLUMNS.forEach((column, index) => {
     const header = sheet.getRow(1).getCell(index + 1);
     header.note = `${column.required ? "Required" : "Optional"}. ${column.help}`;
-    if (column.required) {
-      header.font = { bold: true, color: { argb: "FFFFE4E6" }, size: 11 };
-    }
   });
 
-  const example = sheet.addRow({
+  sheet.addRow({
     name: "Example Cranes Pvt Ltd",
     email: "example.vendor@example.com",
     contactNumber: "9876543210",
   });
-  example.font = { italic: true, color: { argb: "FF64748B" } };
 
   // --- Instructions --------------------------------------------------------
   const instructions = workbook.addWorksheet("Instructions");
@@ -96,7 +84,7 @@ export async function buildInviteTemplate(): Promise<Buffer> {
     ],
     [
       "Example row",
-      "Delete the italic example row before uploading — it is not a real vendor.",
+      "Delete the example row before uploading — it is not a real vendor.",
     ],
   ];
   for (const [label, text] of notes) {

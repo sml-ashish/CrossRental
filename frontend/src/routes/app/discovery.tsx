@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { ChevronDown, MapPin, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, MapPin, SlidersHorizontal, X } from "lucide-react";
 import {
   discoveryFacets,
   formatDriveTime,
@@ -13,6 +13,7 @@ import {
   filterRecommended,
   searchDiscovery,
   toDisplayCrane,
+  DISTANCE_SORT_OPTIONS,
   type DiscoveryAvailability,
   type DiscoveryCrane,
   type DiscoveryFilters,
@@ -29,17 +30,20 @@ import { craneFill, craneStatusLabel } from "@/lib/craneStatus";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import {
   LinePanel,
-  ThemeToggle,
+  capacityText,
+  durationText,
   lineReference,
+  startText,
   useRaisableLines,
 } from "@/components/discovery/line-panel";
+import type { RaisableLine } from "@/lib/enquiries";
 import {
   RecommendationPanel,
   useLineRecommendations,
 } from "@/components/discovery/recommendation-panel";
 import { RouteCard, type RouteSummary } from "@/components/discovery/route-card";
 import { useAuth } from "@/lib/auth";
-import { Field, Select, TextInput } from "@/components/ui/form";
+import { Field, TextInput } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
 import { useDiscoveryTheme } from "@/lib/discoveryTheme";
 
@@ -321,8 +325,6 @@ export function DiscoveryPage() {
     setCheckedByLine((all) => ({ ...all, [lineId]: update(all[lineId] ?? NO_TICKS) }));
   };
   const [searchText, setSearchText] = useState("");
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [linePanelCollapsed, setLinePanelCollapsed] = useState(false);
   const [lineSheetOpen, setLineSheetOpen] = useState(false);
 
   // The phone/tablet sheet. Height is a percentage so it survives rotation and
@@ -352,7 +354,7 @@ export function DiscoveryPage() {
   /**
    * One layout at a time.
    *
-   * The desktop three-panel grid and the phone sheet both draw a Leaflet map.
+   * The desktop two-pane layout and the phone sheet both draw a Leaflet map.
    * Hiding one with CSS would still mount it, giving a second map with its own
    * tiles, markers and route fetch. The media query decides which branch mounts
    * at all.
@@ -779,7 +781,6 @@ export function DiscoveryPage() {
   }, [lineSheetOpen, selectedCraneId]);
 
   const readyNow = cranes.filter((crane) => crane.currentStatus === "AVAILABLE").length;
-  const moreCount = countMore(committed);
   const halfWindow = Boolean(filters.availableFrom) !== Boolean(filters.availableTo);
   const siteMissing = committed.siteLocation.trim() !== "" && data?.site === null;
 
@@ -909,99 +910,187 @@ export function DiscoveryPage() {
       onClearFilters={clearLineFilters}
       onClear={clearLine}
       onRetry={() => void recommendationQuery.refetch()}
+      showHeader={false}
     />
   );
 
-  /* Browse-only controls. Once a line is selected the server has already fixed
-     the crane type and restricted the list to AVAILABLE cranes, so neither the
-     type selector nor the status chips can change the recommendation. */
-  const filterBar = (showStatus: boolean, showType: boolean) => (
-    <>
-        <div className={cn("mt-3 grid gap-2", showType ? "grid-cols-2" : "grid-cols-1")}>
-          {showType ? (
-            <Select
-              id="discovery-type"
-              value={filters.craneType}
-              onChange={(value) => set("craneType", value)}
-              placeholder="Any crane type"
-              options={(facets.data?.craneTypes ?? []).map((type) => ({
-                value: type.code,
-                label: type.name,
-              }))}
-            />
-          ) : null}
-          <Select
-            id="discovery-capacity"
-            value={filters.capacityT}
-            onChange={(value) => set("capacityT", value)}
-            placeholder="Min capacity (t)"
-            options={capacityOptions(filters.capacityT)}
-          />
-        </div>
+  /* One row of dropdowns instead of selects, chips and a side drawer: every
+     filter is a button that says its current value, so the row reads as a
+     sentence and the list keeps the height. Once a line is selected the server
+     has already fixed the crane type and restricted the list to AVAILABLE
+     cranes, so Type and Status give way to the sort. */
+  const craneTypeOptions = (facets.data?.craneTypes ?? []).map((type) => ({
+    value: type.code,
+    label: type.name,
+  }));
+  const typeLabel = craneTypeOptions.find((type) => type.value === filters.craneType)?.label;
+  const statusOption = STATUS_OPTIONS.find((option) => option.value === filters.availability);
+  const sortOption = DISTANCE_SORT_OPTIONS.find((option) => option.value === distanceSort);
+  const liveMoreCount = countMore(filters);
+  const anyFilter = lineId
+    ? lineFilterCount || filters.location.trim() !== ""
+    : Boolean(
+        filters.craneType || filters.capacityT || filters.availability || liveMoreCount > 0,
+      );
+  const clearFilters = () => {
+    if (lineId) {
+      clearLineFilters();
+      set("location", "");
+    } else {
+      clearAll();
+    }
+  };
 
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {showStatus ? (
+  const filterRow = (
+    <div className="flex min-w-0 items-center gap-1.5">
+      {!lineId ? (
+        <Dropdown
+          label="Crane type"
+          buttonClassName={filterButtonClass(Boolean(filters.craneType))}
+          minWidth={240}
+          trigger={<FilterTriggerText text={typeLabel ?? "Type"} />}
+        >
+          {(close) => (
+            <OptionList
+              options={[{ value: "", label: "Any crane type" }, ...craneTypeOptions]}
+              value={filters.craneType}
+              onPick={(value) => {
+                set("craneType", value);
+                close();
+              }}
+            />
+          )}
+        </Dropdown>
+      ) : null}
+
+      <Dropdown
+        label="Minimum capacity"
+        buttonClassName={filterButtonClass(Boolean(filters.capacityT))}
+        minWidth={180}
+        trigger={
+          <FilterTriggerText text={filters.capacityT ? `≥ ${filters.capacityT} t` : "Capacity"} />
+        }
+      >
+        {(close) => (
+          <OptionList
+            options={[
+              { value: "", label: "Any capacity" },
+              ...capacityOptions(filters.capacityT).map((option) => ({
+                ...option,
+                label: `≥ ${option.label}`,
+              })),
+            ]}
+            value={filters.capacityT}
+            onPick={(value) => {
+              set("capacityT", value);
+              close();
+            }}
+          />
+        )}
+      </Dropdown>
+
+      {!lineId ? (
+        <Dropdown
+          label="Status"
+          buttonClassName={filterButtonClass(Boolean(filters.availability))}
+          minWidth={200}
+          trigger={
             <>
-              <Chip active={filters.availability === ""} onClick={() => set("availability", "")}>
-                All
-              </Chip>
-              <Chip
-                active={filters.availability === "AVAILABLE"}
-                onClick={() => set("availability", "AVAILABLE")}
-              >
-                Available
-              </Chip>
-              <Chip
-                active={filters.availability === "RESERVED"}
-                onClick={() => set("availability", "RESERVED")}
-              >
-                Reserved
-              </Chip>
-              <Chip
-                active={filters.availability === "UNDER_MAINTENANCE"}
-                onClick={() => set("availability", "UNDER_MAINTENANCE")}
-              >
-                Maintenance
-              </Chip>
+              {statusOption?.fill ? (
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: statusOption.fill }}
+                />
+              ) : null}
+              <FilterTriggerText text={filters.availability ? (statusOption?.label ?? "Status") : "Status"} />
             </>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setMoreOpen(true)}
-            className={cn(
-              "ml-auto flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[14px] font-medium transition-colors",
-              moreCount > 0
-                ? "border-accent-500/60 bg-accent-500/10 text-accent-400"
-                : "border-ink-700 text-neutral-400 hover:border-ink-700 hover:text-white",
-            )}
-            aria-haspopup="dialog"
-          >
-            <SlidersHorizontal className="size-3" aria-hidden />
-            More
-            {moreCount > 0 ? (
-              <span className="rounded-full bg-accent-500 px-1.5 text-[13px] font-semibold text-[#fff]">
-                {moreCount}
+          }
+        >
+          {(close) => (
+            <OptionList
+              options={STATUS_OPTIONS}
+              value={filters.availability}
+              onPick={(value) => {
+                set("availability", value as FilterState["availability"]);
+                close();
+              }}
+            />
+          )}
+        </Dropdown>
+      ) : (
+        <Dropdown
+          label="Sort"
+          buttonClassName={filterButtonClass(false)}
+          minWidth={200}
+          trigger={<FilterTriggerText text={sortOption?.label ?? "Sort"} />}
+        >
+          {(close) => (
+            <OptionList
+              options={DISTANCE_SORT_OPTIONS.map((option) => ({
+                value: option.value,
+                label: `${option.label}${option.suffix ? ` ${option.suffix}` : ""}`,
+                hint: option.hint,
+              }))}
+              value={distanceSort}
+              onPick={(value) => {
+                setDistanceSort(value as DistanceSort);
+                close();
+              }}
+            />
+          )}
+        </Dropdown>
+      )}
+
+      <Dropdown
+        label="More filters"
+        buttonClassName={filterButtonClass(liveMoreCount > 0)}
+        minWidth={320}
+        align="end"
+        trigger={
+          <>
+            <SlidersHorizontal className="size-3.5 shrink-0" aria-hidden />
+            <span>More</span>
+            {liveMoreCount > 0 ? (
+              <span className="rounded-full bg-accent-500 px-1.5 text-[12px] leading-[18px] font-semibold text-[#fff] tabular-nums">
+                {liveMoreCount}
               </span>
             ) : null}
-          </button>
-        </div>
-    </>
+          </>
+        }
+      >
+        {(close) => (
+          <MoreFilterFields
+            filters={filters}
+            set={set}
+            halfWindow={halfWindow}
+            locationHint={
+              lineId
+                ? "Only recommended cranes located here are listed."
+                : "Lists cranes in and near this place, nearest first."
+            }
+            onDone={close}
+          />
+        )}
+      </Dropdown>
+
+      {anyFilter ? (
+        <button
+          type="button"
+          onClick={clearFilters}
+          className="ml-auto shrink-0 rounded-md px-1.5 py-1 text-[13px] font-medium text-neutral-400 transition-colors hover:text-white"
+        >
+          Clear
+        </button>
+      ) : null}
+    </div>
   );
 
-  /* Browse mode: the filters and the crane list, unchanged by the line picker.
-     It is the whole of panel 2 when no line is selected. */
+  /* Browse mode: a one-line count above the crane list. */
   const browseRail = (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 px-4 pt-3">
-        <p className="text-[14px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-          Browse cranes
-        </p>
-
-        {filterBar(true, true)}
-      </div>
-
-      <div className="mt-2 flex shrink-0 items-center justify-between gap-2 border-y border-ink-800 px-4 py-2">
-        <p className="text-[15px] text-neutral-400" aria-live="polite">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-ink-800 px-4 py-2">
+        <p className="text-[14px] text-neutral-400" aria-live="polite">
           <span className="font-semibold text-white tabular-nums">
             {data?.totalMatched ?? 0}
           </span>{" "}
@@ -1064,14 +1153,7 @@ export function DiscoveryPage() {
     </div>
   );
 
-  /* Enquiry mode: the same filters above the line's recommendations. */
-  const enquiryRail = (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-b border-ink-800 px-4 pt-3 pb-3">{filterBar(false, false)}</div>
-      <div className="min-h-0 flex-1">{recommendationPanel}</div>
-    </div>
-  );
-  const leftRail = lineId ? enquiryRail : browseRail;
+  const leftRail = lineId ? recommendationPanel : browseRail;
 
   const craneCard = selectedCrane && !lineId ? (
     <RouteCard
@@ -1095,49 +1177,91 @@ export function DiscoveryPage() {
     />
   ) : null;
 
+  const map = (
+    <GoogleCraneMap
+      key={theme}
+      theme={theme}
+      className="h-full w-full"
+      cranes={cranes}
+      site={sitePoint}
+      siteLabel={lineId ? (recommendations?.site.shipToCity ?? null) : null}
+      selectedCraneId={highlightedCraneId}
+      route={mapRoute}
+      multiRoutes={multiRoutes}
+      hideStatusLegend={Boolean(lineId)}
+      onSelect={selectFromMap}
+    />
+  );
+
   return (
     <div className={cn("isolate -mx-4 -my-6 flex h-[calc(100dvh-var(--app-header-h))] flex-col overflow-hidden bg-ink-950 text-neutral-200 sm:-mx-8 sm:-my-8 lg:-mx-10", theme === "light" ? "theme-light" : "theme-dark")}>
+      <h1 className="sr-only">Find cranes</h1>
       <div className="shrink-0 px-4 pt-1">
         <PageBackButton className="text-slate-400 hover:text-white" />
       </div>
       {isDesktop ? (
-      <div className="flex min-h-0 flex-1 gap-4 p-4">
-        {/* 30 / 30 / 40: the enquiry lines and the cranes get three tenths each,
-            the map takes the other four. Collapsing the lines panel hands its
-            width to the cranes, so the map stays at 40%. */}
-        <div className="flex min-h-0 min-w-0 flex-[3] gap-4">
-        <aside
-          className={cn(
-            "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-ink-800 bg-ink-900 shadow-sm",
-            linePanelCollapsed ? "w-14 shrink-0" : "flex-1",
-          )}
-        >
-          <LinePanel
-            {...linePanelProps}
-            collapsed={linePanelCollapsed}
-            onToggleCollapsed={() => setLinePanelCollapsed((value) => !value)}
-          />
+      <div className="flex min-h-0 flex-1 gap-3 px-4 pt-1 pb-4">
+        {/* Two panes: the list at two fifths, the map at three. The enquiry is
+            a dropdown at the top of the list rather than a panel of its own, so
+            the map gets the width a third column used to take. */}
+        <aside className="flex min-h-0 w-[40%] min-w-[400px] shrink-0 flex-col overflow-hidden rounded-2xl border border-ink-800 bg-ink-900 shadow-sm">
+          <div className="shrink-0 space-y-2.5 border-b border-ink-800 p-3">
+            <div className="flex items-center gap-1.5">
+              <Dropdown
+                label="Enquiry line"
+                className="min-w-0 flex-1"
+                buttonClassName="flex w-full min-w-0 items-center gap-2.5 rounded-xl border border-ink-700 bg-ink-850 px-3 py-2 text-left transition-[border-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-neutral-500 active:scale-[0.99] aria-expanded:border-neutral-500"
+                matchWidth
+                minWidth={360}
+                height={560}
+                trigger={
+                  <>
+                    <MapPin className="size-4 shrink-0 text-accent-400" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] leading-tight font-semibold text-white">
+                        {selectedLine ? lineReference(selectedLine) : "Browse all cranes"}
+                      </span>
+                      <span
+                        className="mt-0.5 block truncate text-[13px] text-neutral-400"
+                        title={selectedLine ? lineFacts(selectedLine) : undefined}
+                      >
+                        {selectedLine
+                          ? lineFacts(selectedLine)
+                          : "Pick an enquiry line to see its best-fit cranes"}
+                      </span>
+                    </span>
+                    <ChevronDown className="size-4 shrink-0 text-neutral-500" aria-hidden />
+                  </>
+                }
+              >
+                {(close) => (
+                  <LinePanel
+                    {...linePanelProps}
+                    variant="picker"
+                    onToggleCollapsed={close}
+                    onPicked={close}
+                  />
+                )}
+              </Dropdown>
+              {lineId ? (
+                <button
+                  type="button"
+                  onClick={clearLine}
+                  aria-label="Clear enquiry line and browse all cranes"
+                  title="Browse all cranes"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg text-neutral-400 transition-[background-color,color,scale] duration-150 hover:bg-ink-850 hover:text-white active:scale-[0.97]"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              ) : null}
+            </div>
+            {filterRow}
+          </div>
+          <div className="min-h-0 flex-1">{leftRail}</div>
         </aside>
 
-        <aside className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-800 bg-ink-900 shadow-sm">
-          {leftRail}
-        </aside>
-        </div>
-
-        <main className="relative min-h-0 min-w-0 flex-[2] overflow-hidden rounded-2xl border border-ink-800">
-          <GoogleCraneMap
-            key={theme}
-            theme={theme}
-            className="h-full w-full"
-            cranes={cranes}
-            site={sitePoint}
-            siteLabel={lineId ? (recommendations?.site.shipToCity ?? null) : null}
-            selectedCraneId={highlightedCraneId}
-            route={mapRoute}
-            multiRoutes={multiRoutes}
-            hideStatusLegend={Boolean(lineId)}
-            onSelect={selectFromMap}
-          />
+        <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-ink-800">
+          {map}
           {craneCard ? (
             <div className="pointer-events-none absolute bottom-8 left-4 z-[900] w-[340px] max-w-[calc(100%-2rem)]">
               {craneCard}
@@ -1156,16 +1280,15 @@ export function DiscoveryPage() {
           >
             <MapPin className="size-3.5 shrink-0 text-accent-400" aria-hidden />
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-                Enquiry line
-              </span>
               <span className="block truncate text-[15px] font-medium text-neutral-100">
-                {selectedLine ? lineReference(selectedLine) : "Pick a line · or browse all cranes"}
+                {selectedLine ? lineReference(selectedLine) : "Browse all cranes"}
+              </span>
+              <span className="block truncate text-[13px] text-neutral-500">
+                {selectedLine ? lineFacts(selectedLine) : "Pick an enquiry line"}
               </span>
             </span>
             <ChevronDown className="size-4 shrink-0 text-neutral-500" aria-hidden />
           </button>
-          <ThemeToggle theme={theme} onToggle={toggleTheme} className="border border-ink-800" />
           {lineId ? (
             <button
               type="button"
@@ -1178,21 +1301,7 @@ export function DiscoveryPage() {
           ) : null}
         </div>
 
-        <main className="relative min-h-0 flex-1">
-          <GoogleCraneMap
-            key={theme}
-            theme={theme}
-            className="h-full w-full"
-            cranes={cranes}
-            site={sitePoint}
-            siteLabel={lineId ? (recommendations?.site.shipToCity ?? null) : null}
-            selectedCraneId={highlightedCraneId}
-            route={mapRoute}
-            multiRoutes={multiRoutes}
-            hideStatusLegend={Boolean(lineId)}
-            onSelect={selectFromMap}
-          />
-        </main>
+        <main className="relative min-h-0 flex-1">{map}</main>
 
         <div
           ref={sheetRef}
@@ -1218,6 +1327,8 @@ export function DiscoveryPage() {
             </div>
           ) : null}
 
+          <div className="shrink-0 border-b border-ink-800 px-3 pb-2">{filterRow}</div>
+
           <div className="min-h-0 flex-1 overflow-y-auto">
             {leftRail}
           </div>
@@ -1225,24 +1336,7 @@ export function DiscoveryPage() {
       </div>
       )}
 
-      {moreOpen ? (
-        <MoreFilters
-          craneTypes={(facets.data?.craneTypes ?? []).map((type) => ({
-            value: type.code,
-            label: type.name,
-          }))}
-          filters={filters}
-          set={set}
-          showStatus={!lineId}
-          showType={!lineId}
-          halfWindow={halfWindow}
-          activeCount={moreCount}
-          onClear={clearAll}
-          onClose={() => setMoreOpen(false)}
-        />
-      ) : null}
-
-      {/* The line picker as a sheet on screens without room for three panels. */}
+      {/* The line picker as a sheet on screens without room for the dropdown. */}
       {lineSheetOpen && !isDesktop ? (
         <div
           role="dialog"
@@ -1257,7 +1351,6 @@ export function DiscoveryPage() {
           >
             <LinePanel
               {...linePanelProps}
-              collapsed={false}
               onToggleCollapsed={() => setLineSheetOpen(false)}
               onPicked={() => setLineSheetOpen(false)}
             />
@@ -1270,29 +1363,321 @@ export function DiscoveryPage() {
 
 /* ------------------------------------------------------------------ pieces */
 
-function Chip({
-  active,
-  onClick,
+const STATUS_OPTIONS: Array<{ value: string; label: string; fill?: string }> = [
+  { value: "", label: "Any status" },
+  { value: "AVAILABLE", label: "Available", fill: craneFill("AVAILABLE") },
+  { value: "RESERVED", label: "Reserved", fill: craneFill("RESERVED") },
+  { value: "UNDER_MAINTENANCE", label: "Maintenance", fill: craneFill("UNDER_MAINTENANCE") },
+];
+
+/** `Crawler · 300 t · Pune · 12 Jan · 3 months` — the line's ask, on one line. */
+function lineFacts(line: RaisableLine): string {
+  return [
+    line.craneTypeName ?? line.craneTypeCode ?? "Crane type not set",
+    capacityText(line),
+    line.shipToCity,
+    startText(line),
+    durationText(line),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** A filter button: quiet when unset, tinted once it narrows the list. */
+function filterButtonClass(active: boolean): string {
+  return cn(
+    "flex h-8 min-w-0 shrink items-center gap-1.5 rounded-lg border px-2.5 text-[14px] font-medium",
+    "transition-[background-color,border-color,color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
+    active
+      ? "border-accent-500/50 bg-accent-500/10 text-accent-400"
+      : "border-ink-700 text-neutral-300 hover:bg-ink-850 hover:text-white aria-expanded:bg-ink-850 aria-expanded:text-white",
+  );
+}
+
+function FilterTriggerText({ text }: { text: string }) {
+  return (
+    <>
+      <span className="max-w-[9rem] truncate">{text}</span>
+      <ChevronDown className="size-3.5 shrink-0 opacity-60" aria-hidden />
+    </>
+  );
+}
+
+/**
+ * A button with a panel under it.
+ *
+ * The panel is `fixed` and placed from the button's rect, so neither the
+ * rounded list pane nor the phone sheet (both `overflow-hidden`) can clip it.
+ * It grows from the edge it is anchored to — a quick 150ms ease-out from 97% —
+ * and closes instantly: the person has already moved on. Escape closes it and
+ * returns focus to the button before the page's own Escape (clear the crane)
+ * can run.
+ */
+function Dropdown({
+  label,
+  trigger,
+  buttonClassName,
+  className,
+  align = "start",
+  minWidth = 220,
+  matchWidth = false,
+  height,
   children,
 }: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
+  label: string;
+  trigger: React.ReactNode;
+  buttonClassName: string;
+  className?: string;
+  align?: "start" | "end";
+  minWidth?: number;
+  matchWidth?: boolean;
+  /** A fixed panel height, for content that scrolls inside itself. */
+  height?: number;
+  children: (close: () => void) => React.ReactNode;
+}) {
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const panelId = useId();
+  const [box, setBox] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
+  const open = box !== null;
+
+  const close = useCallback((refocus = false) => {
+    setBox(null);
+    if (refocus) buttonRef.current?.focus();
+  }, []);
+
+  const toggle = () => {
+    if (open) {
+      close();
+      return;
+    }
+    const button = buttonRef.current;
+    if (!button) return;
+    const rect = button.getBoundingClientRect();
+    const width = Math.min(
+      Math.max(minWidth, matchWidth ? rect.width : 0),
+      window.innerWidth - 16,
+    );
+    const left = align === "end" ? rect.right - width : rect.left;
+    const top = rect.bottom + 6;
+    setBox({
+      top,
+      left: Math.max(8, Math.min(left, window.innerWidth - width - 8)),
+      width,
+      maxHeight: window.innerHeight - top - 12,
+    });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (panelRef.current?.contains(target) || buttonRef.current?.contains(target)) return;
+      close();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+    };
+    // Only a width change moves the button. A phone's on-screen keyboard
+    // changes the height, and must not shut the panel being typed into.
+    const openWidth = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth !== openWidth) close();
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [open, close]);
+
+  return (
+    <div className={cn("min-w-0", className)}>
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={toggle}
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        className={buttonClassName}
+      >
+        {trigger}
+      </button>
+      {box ? (
+        <div
+          ref={panelRef}
+          id={panelId}
+          role="dialog"
+          aria-label={label}
+          className="fixed z-[1000] flex flex-col overflow-hidden rounded-xl border border-ink-700 bg-ink-900 shadow-[0_16px_40px_rgba(0,0,0,0.28)] transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] starting:scale-[0.97] starting:opacity-0 motion-reduce:transition-none"
+          style={{
+            top: box.top,
+            left: box.left,
+            width: box.width,
+            maxHeight: box.maxHeight,
+            height: height ? Math.min(height, box.maxHeight) : undefined,
+            transformOrigin: align === "end" ? "top right" : "top left",
+          }}
+        >
+          {children(() => close(true))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Single choice: one row per option, a tick on the current one. */
+function OptionList({
+  options,
+  value,
+  onPick,
+}: {
+  options: ReadonlyArray<{ value: string; label: string; hint?: string; fill?: string }>;
+  value: string;
+  onPick: (value: string) => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "rounded-full px-3 py-1 text-[14px] font-medium transition-colors",
-        active
-          ? "bg-white text-ink-950"
-          : "border border-ink-700 text-neutral-400 hover:border-ink-700 hover:text-white",
-      )}
-    >
-      {children}
-    </button>
+    <ul className="min-h-0 overflow-y-auto p-1">
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <li key={option.value || "any"}>
+            <button
+              type="button"
+              onClick={() => onPick(option.value)}
+              aria-pressed={selected}
+              className={cn(
+                "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[14px] transition-colors",
+                selected ? "bg-ink-850 font-medium text-white" : "text-neutral-300 hover:bg-ink-850 hover:text-white",
+              )}
+            >
+              {option.fill ? (
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: option.fill }}
+                />
+              ) : null}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{option.label}</span>
+                {option.hint ? (
+                  <span className="mt-0.5 block text-[12px] font-normal text-neutral-500">{option.hint}</span>
+                ) : null}
+              </span>
+              {selected ? <Check className="size-3.5 shrink-0 text-accent-400" aria-hidden /> : null}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The less-used filters, in the "More" panel. Every field applies as typed. */
+function MoreFilterFields({
+  filters,
+  set,
+  halfWindow,
+  locationHint,
+  onDone,
+}: {
+  filters: FilterState;
+  set: <K extends keyof FilterState>(key: K, value: FilterState[K]) => void;
+  halfWindow: boolean;
+  locationHint: string;
+  onDone: () => void;
+}) {
+  return (
+    <>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <Field label="Crane location" htmlFor="more-crane-location" hint={locationHint}>
+          <TextInput
+            id="more-crane-location"
+            value={filters.location}
+            onChange={(value) => set("location", value)}
+            placeholder="e.g. Pune"
+          />
+        </Field>
+
+        <div>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Free from" htmlFor="more-from">
+              <TextInput
+                id="more-from"
+                type="date"
+                value={filters.availableFrom}
+                onChange={(value) => set("availableFrom", value)}
+              />
+            </Field>
+            <Field label="Free to" htmlFor="more-to">
+              <TextInput
+                id="more-to"
+                type="date"
+                value={filters.availableTo}
+                onChange={(value) => set("availableTo", value)}
+              />
+            </Field>
+          </div>
+          <p className="mt-1.5 text-[13px] text-neutral-500">
+            {halfWindow
+              ? "Set both dates — one date has no period to test a booking against."
+              : "A crane must be free for the whole window, not only on the first day."}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="YOM from" htmlFor="more-yom-from">
+            <TextInput
+              id="more-yom-from"
+              value={filters.yomFrom}
+              onChange={(value) => set("yomFrom", value)}
+              inputMode="numeric"
+              placeholder="2010"
+            />
+          </Field>
+          <Field label="YOM to" htmlFor="more-yom-to">
+            <TextInput
+              id="more-yom-to"
+              value={filters.yomTo}
+              onChange={(value) => set("yomTo", value)}
+              inputMode="numeric"
+              placeholder="2024"
+            />
+          </Field>
+        </div>
+
+        <Field label="Vendor name" htmlFor="more-vendor">
+          <TextInput
+            id="more-vendor"
+            value={filters.vendorName}
+            onChange={(value) => set("vendorName", value)}
+            placeholder="e.g. Sharma"
+          />
+        </Field>
+      </div>
+
+      <div className="shrink-0 border-t border-ink-800 p-3">
+        <button
+          type="button"
+          onClick={onDone}
+          className="w-full rounded-lg bg-accent-500 px-3 py-2 text-[14px] font-semibold text-[#fff] transition-[background-color,scale] duration-150 hover:bg-accent-600 active:scale-[0.97]"
+        >
+          Done
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -1390,231 +1775,5 @@ function SkeletonRows() {
         </li>
       ))}
     </ul>
-  );
-}
-
-/**
- * The floating crane card.
- *
- * Bottom-centre of the map so it never covers the pins it is describing, and
- * only as tall as it needs to be. The CTA opens the request window, which lists
- * the live RFQs and lines this crane can be offered against; "Open crane" inside
- * that window still reaches the crane's own screen.
- */
-function MoreFilters({
-  craneTypes,
-  filters,
-  set,
-  showStatus,
-  showType,
-  halfWindow,
-  activeCount,
-  onClear,
-  onClose,
-}: {
-  craneTypes: Array<{ value: string; label: string }>;
-  filters: FilterState;
-  set: <K extends keyof FilterState>(key: K, value: FilterState[K]) => void;
-  showStatus: boolean;
-  showType: boolean;
-  halfWindow: boolean;
-  activeCount: number;
-  onClear: () => void;
-  onClose: () => void;
-}) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-[1000] flex justify-end">
-      <button
-        type="button"
-        aria-label="Close more filters"
-        className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-[2px]"
-        onClick={onClose}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="More filters"
-        className="relative flex h-full w-[400px] flex-col border-l border-ink-800 bg-ink-900 shadow-2xl"
-      >
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-ink-800 px-5">
-          <h2 className="text-sm font-semibold text-white">More filters</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close more filters"
-            className="flex size-7 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-ink-850 hover:text-white"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
-        </div>
-
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
-          <fieldset className="space-y-3">
-            <legend className="text-[13px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-              {showType
-                ? showStatus
-                  ? "Crane type and status"
-                  : "Crane type and capacity"
-                : "Capacity"}
-            </legend>
-            <div className={cn("grid gap-2", showType ? "grid-cols-2" : "grid-cols-1")}>
-              {showType ? (
-                <Select
-                  id="more-type"
-                  value={filters.craneType}
-                  onChange={(value) => set("craneType", value)}
-                  placeholder="Any crane type"
-                  options={craneTypes}
-                />
-              ) : null}
-              <Select
-                id="more-capacity"
-                value={filters.capacityT}
-                onChange={(value) => set("capacityT", value)}
-                placeholder="Min capacity (t)"
-                options={capacityOptions(filters.capacityT)}
-              />
-            </div>
-            {showStatus ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Chip active={filters.availability === ""} onClick={() => set("availability", "")}>
-                  All
-                </Chip>
-                <Chip
-                  active={filters.availability === "AVAILABLE"}
-                  onClick={() => set("availability", "AVAILABLE")}
-                >
-                  Available
-                </Chip>
-                <Chip
-                  active={filters.availability === "RESERVED"}
-                  onClick={() => set("availability", "RESERVED")}
-                >
-                  Reserved
-                </Chip>
-                <Chip
-                  active={filters.availability === "UNDER_MAINTENANCE"}
-                  onClick={() => set("availability", "UNDER_MAINTENANCE")}
-                >
-                  Maintenance
-                </Chip>
-              </div>
-            ) : null}
-          </fieldset>
-
-          <fieldset className="space-y-3">
-            <legend className="text-[13px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-              Location
-            </legend>
-            <Field
-              label="Crane location"
-              htmlFor="more-crane-location"
-              hint="Lists cranes in and near this place, nearest first, e.g. Pune."
-            >
-              <TextInput
-                id="more-crane-location"
-                value={filters.location}
-                onChange={(value) => set("location", value)}
-                placeholder="e.g. Pune"
-              />
-            </Field>
-          </fieldset>
-
-          <fieldset className="space-y-3">
-            <legend className="text-[13px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-              Hire window
-            </legend>
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="Free from" htmlFor="more-from">
-                <TextInput
-                  id="more-from"
-                  type="date"
-                  value={filters.availableFrom}
-                  onChange={(value) => set("availableFrom", value)}
-                />
-              </Field>
-              <Field label="Free to" htmlFor="more-to">
-                <TextInput
-                  id="more-to"
-                  type="date"
-                  value={filters.availableTo}
-                  onChange={(value) => set("availableTo", value)}
-                />
-              </Field>
-            </div>
-            <p className="text-[14px] text-neutral-500">
-              {halfWindow
-                ? "Set both dates — one date has no period to test a booking against."
-                : "A crane must be free for the whole window, not only on the first day."}
-            </p>
-          </fieldset>
-
-          <fieldset className="space-y-3">
-            <legend className="text-[13px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-              Crane
-            </legend>
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="YOM from" htmlFor="more-yom-from">
-                <TextInput
-                  id="more-yom-from"
-                  value={filters.yomFrom}
-                  onChange={(value) => set("yomFrom", value)}
-                  inputMode="numeric"
-                  placeholder="2010"
-                />
-              </Field>
-              <Field label="YOM to" htmlFor="more-yom-to">
-                <TextInput
-                  id="more-yom-to"
-                  value={filters.yomTo}
-                  onChange={(value) => set("yomTo", value)}
-                  inputMode="numeric"
-                  placeholder="2024"
-                />
-              </Field>
-            </div>
-          </fieldset>
-
-          <fieldset className="space-y-3">
-            <legend className="text-[13px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-              Vendor
-            </legend>
-            <Field label="Vendor name" htmlFor="more-vendor">
-              <TextInput
-                id="more-vendor"
-                value={filters.vendorName}
-                onChange={(value) => set("vendorName", value)}
-                placeholder="e.g. Sharma"
-              />
-            </Field>
-          </fieldset>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2 border-t border-ink-800 p-4">
-          <button
-            type="button"
-            onClick={onClear}
-            className="flex-1 rounded-lg border border-ink-700 px-3 py-2 text-xs font-medium text-neutral-300 transition-colors hover:bg-ink-850 hover:text-white"
-          >
-            Clear all
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 rounded-lg bg-accent-500 px-3 py-2 text-xs font-semibold text-[#fff] transition-colors hover:bg-accent-600"
-          >
-            Done{activeCount > 0 ? ` · ${activeCount} applied` : ""}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }

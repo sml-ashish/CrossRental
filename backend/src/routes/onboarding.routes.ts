@@ -28,6 +28,7 @@ router.get("/reference-data", apiLimiter, onboarding.getReferenceData);
 router.get("/invitation/:token", apiLimiter, onboarding.getOnboarding);
 router.put("/invitation/:token", apiLimiter, onboarding.saveOnboardingDraft);
 router.post("/invitation/:token/submit", apiLimiter, onboarding.submitOnboarding);
+router.post("/invitation/:token/check/:step", apiLimiter, onboarding.checkOnboardingStepHandler);
 router.post(
   "/invitation/:token/documents/:docType",
   apiLimiter,
@@ -40,6 +41,7 @@ router.get("/invitation/:token/documents/:docType", apiLimiter, onboarding.downl
 router.get("/", apiLimiter, requireAuth, requireCapability("fleet:edit_own"), onboarding.getOnboarding);
 router.put("/", apiLimiter, requireAuth, requireCapability("fleet:edit_own"), onboarding.saveOnboardingDraft);
 router.post("/submit", apiLimiter, requireAuth, requireCapability("fleet:edit_own"), onboarding.submitOnboarding);
+router.post("/check/:step", apiLimiter, requireAuth, requireCapability("fleet:edit_own"), onboarding.checkOnboardingStepHandler);
 router.post(
   "/documents/:docType",
   apiLimiter,

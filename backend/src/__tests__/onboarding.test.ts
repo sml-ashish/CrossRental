@@ -92,7 +92,6 @@ function fullForm() {
         telephone: "",
         email: APPLICANT_CONTACT_EMAIL,
         isPrimary: true,
-        receivesRfqs: true,
       },
       {
         name: "Sam Dispatch",
@@ -100,7 +99,6 @@ function fullForm() {
         telephone: "",
         email: "",
         isPrimary: false,
-        receivesRfqs: false,
       },
     ],
     bankAccountHolderName: "Onboarding Test Cranes Pvt Ltd",
@@ -1133,7 +1131,7 @@ describe("M2 approval", () => {
       body: {
         sapVendorCode: "10004567",
         adminRemarks: "Verified against the cheque and PAN.",
-        officeUse: { facilityStatus: "ADEQUATE", manpowerStatus: "ADEQUATE" },
+        officeUse: { facilityStatus: "ADEQUATE" },
       },
     });
 
@@ -1303,7 +1301,6 @@ describe("M2 rejection and resubmission", () => {
         officeUse: {
           facilityStatus: "NEEDS_IMPROVEMENT",
           improvementRequirement: "Quarantine area must be fenced.",
-          improvementPeriod: "30 days",
         },
       },
     });
@@ -1347,14 +1344,12 @@ describe("M2 rejection and resubmission", () => {
         adminRemarks: true,
         facilityStatus: true,
         improvementRequirement: true,
-        improvementPeriod: true,
       },
     });
     expect(vendor.onboardingStatus).toBe("REJECTED");
     expect(vendor.adminRemarks).toContain("not legible");
     expect(vendor.facilityStatus).toBe("NEEDS_IMPROVEMENT");
     expect(vendor.improvementRequirement).toContain("fenced");
-    expect(vendor.improvementPeriod).toBe("30 days");
 
     expect(await testPrisma.user.count({ where: { vendorId } })).toBe(0);
     expect(

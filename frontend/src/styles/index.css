@@ -1189,24 +1189,3 @@
   }
 }
 
-/* RFQ requirement grid: the Sanghvi crane drives across the gap from one end
-   to the other at a steady speed, then comes round again. `left` runs from
-   just off the left edge (minus the crane's width) to just off the right. */
-@keyframes crane-drive {
-  from {
-    left: -200px;
-  }
-  to {
-    left: 100%;
-  }
-}
-.crane-drive {
-  animation: crane-drive 14s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .crane-drive {
-    animation: none;
-    left: auto;
-    right: 1.5rem;
-  }
-}

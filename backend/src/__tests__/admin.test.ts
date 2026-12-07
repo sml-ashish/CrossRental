@@ -226,37 +226,55 @@ describe("internal user management (P0 B2)", () => {
     expect(res.status).toBe(400);
   });
 
-  it("resets an internal user's credential by issuing a fresh code", async () => {
+  it("edits a staff member's name, and clears it when blank", async () => {
     const { token } = await adminToken();
     const created = await call(app, "POST", "/api/admin/users", {
       token,
-      body: { email: "reset@sml.test", role: "sales_user" },
+      body: { email: "named@sml.test", fullName: "Rmaesh Patel", role: "sales_user" },
     });
     const id = created.body.user.id as string;
 
-    const res = await call(app, "POST", `/api/admin/users/${id}/reset-credentials`, {
+    const renamed = await call(app, "PATCH", `/api/admin/users/${id}`, {
       token,
-      body: {},
+      body: { fullName: "  Ramesh Patel " },
     });
-    expect(res.status).toBe(200);
-    const otps = await appPrisma.loginOtp.count({ where: { userId: id, consumedAt: null } });
-    expect(otps).toBe(1);
+    expect(renamed.status, JSON.stringify(renamed.body)).toBe(200);
+    expect(renamed.body.user).toMatchObject({ fullName: "Ramesh Patel", role: "sales_user", isActive: true });
+
+    const cleared = await call(app, "PATCH", `/api/admin/users/${id}`, { token, body: { fullName: null } });
+    expect(cleared.body.user.fullName).toBeNull();
   });
 
-  it("resets a vendor user's credential by sending a reset link", async () => {
+  it("never leaves the portal without an active administrator", async () => {
     const { fixtures, token } = await adminToken();
-    const res = await call(
-      app,
-      "POST",
-      `/api/admin/users/${fixtures.vendorA.userId}/reset-credentials`,
-      { token, body: {} },
-    );
-    expect(res.status).toBe(200);
-    const user = await appPrisma.user.findUniqueOrThrow({
-      where: { id: fixtures.vendorA.userId },
-      select: { resetToken: true },
+    // The fixtures may hold other admins; only the signed-in one stays active.
+    await appPrisma.user.updateMany({
+      where: { role: "admin_user", id: { not: fixtures.adminId } },
+      data: { isActive: false },
     });
-    expect(user.resetToken).toBeTruthy();
+
+    const demoteSelf = await call(app, "PATCH", `/api/admin/users/${fixtures.adminId}`, {
+      token,
+      body: { role: "sales_user" },
+    });
+    expect(demoteSelf.status).toBe(400);
+    expect(JSON.stringify(demoteSelf.body)).toContain("only active administrator");
+
+    // With a second active admin, the demotion goes through.
+    const second = await call(app, "POST", "/api/admin/users", {
+      token,
+      body: { email: "second-admin@sml.test", role: "admin_user" },
+    });
+    expect(second.status).toBe(201);
+    const ok = await call(app, "PATCH", `/api/admin/users/${second.body.user.id}`, {
+      token,
+      body: { isActive: false },
+    });
+    expect(ok.status).toBe(200);
+    // ...and that leaves the first admin as the last one again.
+    expect(
+      (await call(app, "PATCH", `/api/admin/users/${fixtures.adminId}`, { token, body: { role: "sales_user" } })).status,
+    ).toBe(400);
   });
 
   it("audits user creation and updates", async () => {

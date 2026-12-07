@@ -516,3 +516,20 @@ export function formatRouteDistance(
   const drive = formatDriveTime(durationMin);
   return drive ? `${distance} · about ${drive}` : distance;
 }
+
+/** A crane's distance to the site for a list row, or why it has none. */
+export function listDistanceLabel(crane: RecommendationCrane): string {
+  const km = crane.distanceKm;
+  if (km === null || !Number.isFinite(km) || km <= 0) return "Distance unavailable";
+  return `${crane.distanceApproximate ? "≈" : ""}${formatKm(km)}`;
+}
+
+/** `Updated 12 Nov 2026 · 3 days ago` — when the vendor last confirmed the crane. */
+export function updatedLabel(crane: RecommendationCrane): string {
+  const date = new Date(crane.lastUpdatedAt);
+  if (Number.isNaN(date.getTime())) return "Last update unknown";
+  const day = date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  const days = crane.daysSinceUpdate;
+  const ago = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+  return `Updated ${day} · ${ago}${crane.stale ? " · stale" : ""}`;
+}

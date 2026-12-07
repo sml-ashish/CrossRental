@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,10 +44,6 @@ export function ApprovalQueuePage() {
   const [status, setStatus] = useState<string>("SUBMITTED");
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
-  const [notice, setNotice] = useState<{
-    text: string;
-    tone: "success" | "error";
-  } | null>(null);
 
   const queryClient = useQueryClient();
 
@@ -68,11 +65,8 @@ export function ApprovalQueuePage() {
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["vendors"] });
       void queryClient.invalidateQueries({ queryKey: ["onboarding"] });
-      setNotice(
-        result.sent
-          ? { text: "A fresh activation link has been emailed.", tone: "success" }
-          : { text: "The activation email did not send.", tone: "error" },
-      );
+      if (result.sent) toast.success("A fresh activation link has been emailed.");
+      else toast.error("The activation email did not send.");
     },
   });
 
@@ -191,14 +185,6 @@ export function ApprovalQueuePage() {
             </button>
           </form>
         </header>
-
-        {notice ? (
-          <div className="px-5 pt-3 sm:px-6">
-            <Alert tone={notice.tone} title="Activation">
-              {notice.text}
-            </Alert>
-          </div>
-        ) : null}
 
         <div className="min-h-0 flex-1 overflow-auto">
           {queue.isLoading ? (

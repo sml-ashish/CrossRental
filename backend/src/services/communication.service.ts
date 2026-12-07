@@ -61,6 +61,7 @@ const TEMPLATE_LABELS: Record<string, string> = {
   fleet_update_reminder: "Fleet update reminder",
   fleet_updated_on_behalf: "Fleet updated on your behalf",
   rfq_invitation: "RFQ invitation",
+  rfq_quote_reminder: "Quote reminder",
   quotation_receipt: "Quotation receipt",
   quotation_received: "Quotation received",
   thread_counter_to_vendor: "Revised offer sent to vendor",
@@ -76,6 +77,7 @@ const TEMPLATE_LABELS: Record<string, string> = {
 /** Which templates carry a business event, as opposed to a plain notice. */
 const BUSINESS_EVENTS: Record<string, string> = {
   rfq_invitation: "RFQ dispatched",
+  rfq_quote_reminder: "Quote reminder sent",
   quotation_receipt: "Quotation receipted",
   quotation_received: "Quotation received",
   thread_counter_to_vendor: "Revised offer sent",

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -28,15 +28,15 @@ import {
 } from "recharts";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Table, TBody, TD, TH, THead, TR, TableEmpty } from "@/components/ui/data-table";
+import { Table, TBody, TD, TH, TableEmpty } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Select } from "@/components/ui/form";
-import { PageHeader, Panel } from "@/components/ui/page-header";
+import { PageBackButton } from "@/components/ui/page-back-button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Segmented, SearchInput } from "@/components/ui/toolbar";
+import { SearchInput } from "@/components/ui/toolbar";
 import { cn } from "@/lib/cn";
 import { formatMetric, formatRange, type KpiFormat } from "@/lib/reportView";
 import { chartColors, useTheme, type Theme } from "@/lib/theme";
+import { VendorPage } from "@/components/vendor/vendor-page";
 import {
   VENDOR_ANALYTICS_PERIODS,
   VENDOR_OUTCOMES,
@@ -93,13 +93,90 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Please try again.";
 }
 
+/** A section card in the fleet / enquiry style: 16px title, quiet description, 20px inset. */
+function Panel({
+  title,
+  description,
+  actions,
+  children,
+  bodyClassName = "p-5",
+  className,
+}: {
+  title?: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  bodyClassName?: string;
+  className?: string;
+}) {
+  return (
+    <section className={cn("enq-card overflow-hidden", className)}>
+      {title || actions ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-800 px-5 py-4">
+          <div className="min-w-0">
+            {title ? <h2 className="text-[16px] font-semibold text-white 2xl:text-[17px]">{title}</h2> : null}
+            {description ? (
+              <p className="mt-0.5 text-[14px] text-slate-500 2xl:text-[15px]">{description}</p>
+            ) : null}
+          </div>
+          {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+        </div>
+      ) : null}
+      <div className={bodyClassName}>{children}</div>
+    </section>
+  );
+}
+
+/** The segmented switch used on the enquiry list and fleet schedule. */
+function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly { value: T; label: string }[];
+  label: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-ink-800 bg-ink-950 p-0.5"
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            "shrink-0 rounded-md px-2.5 py-1 text-[14px] whitespace-nowrap transition-colors duration-150",
+            value === option.value
+              ? "bg-ink-900 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.08)] ring-1 ring-ink-800"
+              : "text-slate-600 hover:text-white",
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const ROW_LINK = "font-semibold text-white hover:underline";
+const LINK = "font-medium text-accent-400 transition-colors hover:text-accent-500";
+// History table cells: the fleet list's rhythm, outer columns on the 20px inset.
+const CELL = "py-4 first:pl-5 last:pr-5 2xl:py-[18px]";
+
 function InfoTip({ label, text }: { label: string; text: string }) {
   return (
     <span className="group relative inline-flex shrink-0">
       <button
         type="button"
         aria-label={`What "${label}" means: ${text}`}
-        className="inline-flex size-4 items-center justify-center rounded-full text-slate-500 transition-colors hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+        className="inline-flex size-4 items-center justify-center rounded-full text-slate-500 transition-colors hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
       >
         <Info className="size-3" aria-hidden />
       </button>
@@ -178,20 +255,18 @@ function KpiCard({
   return (
     <div
       className={cn(
-        "card flex min-w-0 flex-col p-4",
+        "enq-card flex min-w-0 flex-col px-4 py-3.5",
         hero ? "sm:col-span-2 lg:col-span-6" : "lg:col-span-2",
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-slate-500">
-          {label}
-        </p>
+        <p className="text-[13px] text-slate-500 2xl:text-[14px]">{label}</p>
         <InfoTip label={label} text={definition} />
       </div>
       <p
         className={cn(
-          "mt-2 font-semibold tracking-tight text-slate-900 tabular-nums",
-          hero ? "text-4xl" : "text-2xl",
+          "mt-2 leading-none font-semibold tracking-tight text-white tabular-nums",
+          hero ? "text-[32px]" : "text-[24px]",
         )}
       >
         {formatMetric(metric.value, format)}
@@ -229,7 +304,7 @@ function LoadError({
       <button
         type="button"
         onClick={onRetry}
-        className="mt-2 inline-flex items-center gap-1 font-medium text-brand-500 hover:text-brand-400"
+        className="mt-2 inline-flex items-center gap-1 font-medium text-accent-400 hover:text-accent-500"
       >
         <RefreshCw className="size-3.5" aria-hidden />
         Retry
@@ -371,7 +446,7 @@ function OutcomePanel({ summary }: { summary: VendorAnalyticsSummary }) {
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-2xl font-semibold text-slate-900 tabular-nums">
+              <span className="text-[24px] font-semibold text-white tabular-nums">
                 {formatNumber(total)}
               </span>
               <span className="text-[13px] text-slate-500">RFQs</span>
@@ -379,7 +454,7 @@ function OutcomePanel({ summary }: { summary: VendorAnalyticsSummary }) {
           </div>
           <ul className="space-y-2">
             {summary.outcomes.map((row) => (
-              <li key={row.key} className="flex items-center justify-between gap-3 text-sm">
+              <li key={row.key} className="flex items-center justify-between gap-3 text-[15px]">
                 <span className="flex min-w-0 items-center gap-2 text-slate-600">
                   <span
                     className="size-2.5 shrink-0 rounded-full"
@@ -388,7 +463,7 @@ function OutcomePanel({ summary }: { summary: VendorAnalyticsSummary }) {
                   />
                   {row.label}
                 </span>
-                <span className="font-medium text-slate-900 tabular-nums">
+                <span className="font-semibold text-white tabular-nums">
                   {formatNumber(row.count)}
                 </span>
               </li>
@@ -488,13 +563,13 @@ function NegotiationPanel({ summary }: { summary: VendorAnalyticsSummary }) {
     >
       <dl className="grid gap-4 sm:grid-cols-3">
         <div>
-          <dt className="text-[13px] font-medium uppercase tracking-[0.08em] text-slate-500">
+          <dt className="enq-label">
             Quotes countered
           </dt>
-          <dd className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
+          <dd className="mt-1.5 text-[24px] leading-none font-semibold text-white tabular-nums">
             {formatNumber(negotiation.counteredThreads)}
           </dd>
-          <p className="mt-0.5 text-[13px] text-slate-500">
+          <p className="mt-1.5 text-[13px] text-slate-500 2xl:text-[14px]">
             of {formatNumber(negotiation.quotedThreads)} quoted
             {negotiation.counterRate !== null
               ? ` · ${formatPercent(negotiation.counterRate)}`
@@ -502,22 +577,22 @@ function NegotiationPanel({ summary }: { summary: VendorAnalyticsSummary }) {
           </p>
         </div>
         <div>
-          <dt className="text-[13px] font-medium uppercase tracking-[0.08em] text-slate-500">
+          <dt className="enq-label">
             Average price drop
           </dt>
-          <dd className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
+          <dd className="mt-1.5 text-[24px] leading-none font-semibold text-white tabular-nums">
             {formatPercent(negotiation.avgReductionPct)}
           </dd>
-          <p className="mt-0.5 text-[13px] text-slate-500">Across countered quotes</p>
+          <p className="mt-1.5 text-[13px] text-slate-500 2xl:text-[14px]">Across countered quotes</p>
         </div>
         <div>
-          <dt className="text-[13px] font-medium uppercase tracking-[0.08em] text-slate-500">
+          <dt className="enq-label">
             Counters accepted
           </dt>
-          <dd className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
+          <dd className="mt-1.5 text-[24px] leading-none font-semibold text-white tabular-nums">
             {formatNumber(negotiation.acceptedCounters)}
           </dd>
-          <p className="mt-0.5 text-[13px] text-slate-500">
+          <p className="mt-1.5 text-[13px] text-slate-500 2xl:text-[14px]">
             {negotiation.counterAcceptanceRate !== null
               ? `${formatPercent(negotiation.counterAcceptanceRate)} of counters`
               : "No counters to accept"}
@@ -550,7 +625,7 @@ function AttentionRow({ item }: { item: VendorAttentionItem }) {
           to="/app/rfqs/$rfqId"
           params={{ rfqId: item.rfqId }}
           search={{ thread: item.threadId }}
-          className="font-medium text-slate-900 hover:text-brand-500"
+          className={ROW_LINK}
         >
           {item.rfqNumber}
         </Link>
@@ -579,7 +654,7 @@ function AttentionRow({ item }: { item: VendorAttentionItem }) {
         params={{ rfqId: item.rfqId }}
         search={{ thread: item.threadId }}
         aria-label={`Open ${item.rfqNumber}`}
-        className="text-slate-500 transition-colors hover:text-brand-500"
+        className="text-slate-500 transition-colors hover:text-accent-400"
       >
         <ArrowRight className="size-4" aria-hidden />
       </Link>
@@ -608,14 +683,18 @@ function SortHeader({
     <TH
       align={align}
       ariaSort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
+      className="tracking-[0.06em] first:pl-5 last:pr-5 2xl:text-[14px]"
     >
       <button
         type="button"
         onClick={() => onSort(column)}
-        className="inline-flex items-center gap-1 text-inherit hover:text-slate-800"
+        className={cn(
+          "inline-flex items-center gap-1 uppercase transition-colors hover:text-white",
+          active && "text-white",
+        )}
       >
         {label}
-        <Icon className={cn("size-3.5", !active && "opacity-50")} aria-hidden />
+        <Icon className={cn("size-3", !active && "opacity-60")} aria-hidden />
       </button>
     </TH>
   );
@@ -654,7 +733,7 @@ function HistoryTable({
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink-800 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-800 px-5 py-3">
         <SearchInput
           value={search}
           onChange={onSearch}
@@ -667,9 +746,9 @@ function HistoryTable({
         </p>
       </div>
 
-      <Table>
-        <THead>
-          <TR>
+      <Table className="text-[15px] 2xl:text-[16px]">
+        <thead>
+          <tr className="bg-ink-950">
             <SortHeader
               label="RFQ"
               column="rfqNumber"
@@ -715,8 +794,8 @@ function HistoryTable({
               onSort={onSort}
               align="right"
             />
-          </TR>
-        </THead>
+          </tr>
+        </thead>
         <TBody>
           {loading ? (
             <TableEmpty>
@@ -725,11 +804,11 @@ function HistoryTable({
           ) : error ? (
             <TableEmpty>
               <div className="py-2 text-center">
-                <p className="text-sm text-slate-600">The RFQ history could not be loaded.</p>
+                <p className="text-[15px] text-slate-600">The RFQ history could not be loaded.</p>
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-brand-500 hover:text-brand-400"
+                  className={cn(LINK, "mt-2 inline-flex items-center gap-1 text-[14px]")}
                 >
                   <RefreshCw className="size-3.5" aria-hidden />
                   Retry
@@ -746,43 +825,43 @@ function HistoryTable({
             </TableEmpty>
           ) : (
             rows.map((row) => (
-              <TR key={row.rfqId}>
-                <TD>
+              <tr key={row.rfqId} className="fiori-row">
+                <TD className={CELL}>
                   <Link
                     to="/app/rfqs/$rfqId"
                     params={{ rfqId: row.rfqId }}
-                    className="font-medium text-slate-900 hover:text-brand-500"
+                    className={ROW_LINK}
                   >
                     {row.rfqNumber}
                   </Link>
-                  <p className="text-[13px] text-slate-500">
+                  <p className="text-[13px] text-slate-500 2xl:text-[14px]">
                     {row.craneTypeName} · {row.siteLocation}
                   </p>
                 </TD>
-                <TD className="whitespace-nowrap text-slate-600">
+                <TD className={cn(CELL, "whitespace-nowrap text-slate-600")}>
                   {formatDay(row.invitedAt.slice(0, 10))}
                 </TD>
-                <TD align="right" className="tabular-nums">
+                <TD align="right" className={cn(CELL, "tabular-nums")}>
                   {formatMoney(row.quotedValue)}
                 </TD>
-                <TD align="right" className="tabular-nums">
+                <TD align="right" className={cn(CELL, "tabular-nums")}>
                   {formatMoney(row.awardedValue)}
                 </TD>
-                <TD>
+                <TD className={CELL}>
                   <Badge tone={outcomeTone(row.outcome)}>
                     {row.outcome === "MISSED" ? "No response" : row.outcome.toLowerCase()}
                   </Badge>
                 </TD>
-                <TD align="right" className="tabular-nums text-slate-600">
+                <TD align="right" className={cn(CELL, "tabular-nums text-slate-600")}>
                   {formatDuration(row.tatHours)}
                 </TD>
-              </TR>
+              </tr>
             ))
           )}
         </TBody>
       </Table>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-800 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-800 px-5 py-3">
         <p className="text-[13px] text-slate-500">
           {total === 0 ? "No RFQs" : `Showing ${formatNumber(first)}–${formatNumber(last)} of ${formatNumber(total)}`}
         </p>
@@ -815,7 +894,7 @@ function HistoryTable({
 function SummarySkeleton() {
   return (
     <div aria-hidden>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
         <Skeleton className="h-[124px] sm:col-span-2 lg:col-span-6" />
         <Skeleton className="h-[124px] lg:col-span-2" />
         <Skeleton className="h-[124px] lg:col-span-2" />
@@ -1023,7 +1102,7 @@ export function VendorAnalyticsPage() {
   }
 
   const headerMeta = (
-    <span className="text-[13px] text-slate-500">
+    <span className="text-[14px] text-slate-500 tabular-nums">
       {formatRange(range.from, range.to)}
       {summary
         ? ` · ${formatNumber(summary.counts.invited)} received · ${formatNumber(summary.counts.quoted)} quoted · ${formatNumber(summary.counts.awarded)} awarded`
@@ -1073,110 +1152,79 @@ export function VendorAnalyticsPage() {
     : [];
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-4 pb-16 pt-6 sm:px-8">
-      <PageHeader
-        title="Analytics"
-        titleClassName="text-[28px] leading-8"
-        description="How your RFQs, quotes and awards are performing."
-        meta={headerMeta}
-        actions={
-          <button
-            type="button"
-            onClick={refresh}
-            className="btn-secondary px-3"
-            aria-label="Refresh analytics"
-            disabled={summaryQuery.isFetching}
-          >
-            <RefreshCw
-              className={cn("size-4", summaryQuery.isFetching && "animate-spin")}
-              aria-hidden
-            />
-          </button>
-        }
-      />
+    <VendorPage>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <PageBackButton className="mb-1 text-slate-500 hover:text-white" />
+          <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
+            Analytics
+          </h1>
+          <p className="mt-1 text-[15px] text-slate-500">How your RFQs, quotes and awards are performing.</p>
+        </div>
+        <button
+          type="button"
+          onClick={refresh}
+          className="btn-secondary !h-9 !px-3 !py-0 !text-[14px] transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
+          aria-label="Refresh analytics"
+          disabled={summaryQuery.isFetching}
+        >
+          <RefreshCw className={cn("size-4", summaryQuery.isFetching && "animate-spin")} aria-hidden />
+          Refresh
+        </button>
+      </div>
 
+      {/* One toolbar, as on My fleet: the period, the outcome, then what it covers. */}
       <section
-        className="sticky top-[var(--app-header-h)] z-20 -mx-4 mt-4 border-y border-ink-800 bg-slate-50 px-4 py-3 sm:-mx-8 sm:px-8"
+        className="enq-card mb-4 flex flex-wrap items-center gap-2 px-4 py-3"
         aria-label="Analytics filters"
       >
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-          <div className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium uppercase tracking-[0.08em] text-slate-500">
-              Period
-            </span>
-            <Segmented
-              value={state.period}
-              onChange={setPeriod}
-              label="Date range"
-              options={DATE_PRESETS}
+        <Segmented value={state.period} onChange={setPeriod} label="Date range" options={DATE_PRESETS} />
+        <select
+          value={state.outcome}
+          onChange={(event) => setOutcome(event.target.value)}
+          aria-label="Outcome"
+          className="field-input h-9 w-auto py-0 text-[14px]"
+        >
+          <option value="">All outcomes</option>
+          {VENDOR_OUTCOMES.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        {state.period === "custom" ? (
+          <div className="flex items-center gap-1.5">
+            <input
+              type="date"
+              value={range.from ?? ""}
+              onChange={(event) => setCustomDate("from", event.target.value)}
+              aria-label="From"
+              className="field-input h-9 w-auto py-0 text-[14px]"
+            />
+            <span className="text-[14px] text-slate-500">to</span>
+            <input
+              type="date"
+              value={range.to ?? ""}
+              onChange={(event) => setCustomDate("to", event.target.value)}
+              aria-label="To"
+              className="field-input h-9 w-auto py-0 text-[14px]"
             />
           </div>
-
-          <div className="flex w-[180px] flex-col gap-1">
-            <label
-              htmlFor="vendor-analytics-outcome"
-              className="text-[13px] font-medium uppercase tracking-[0.08em] text-slate-500"
-            >
-              Outcome
-            </label>
-            <Select
-              id="vendor-analytics-outcome"
-              value={state.outcome}
-              onChange={setOutcome}
-              options={VENDOR_OUTCOMES}
-              placeholder="All outcomes"
-            />
-          </div>
-
-          {state.period === "custom" ? (
-            <>
-              <div className="flex w-[150px] flex-col gap-1">
-                <label
-                  htmlFor="vendor-analytics-from"
-                  className="text-[13px] font-medium uppercase tracking-[0.08em] text-slate-500"
-                >
-                  From
-                </label>
-                <input
-                  id="vendor-analytics-from"
-                  type="date"
-                  value={range.from ?? ""}
-                  onChange={(event) => setCustomDate("from", event.target.value)}
-                  className="field-input"
-                />
-              </div>
-              <div className="flex w-[150px] flex-col gap-1">
-                <label
-                  htmlFor="vendor-analytics-to"
-                  className="text-[13px] font-medium uppercase tracking-[0.08em] text-slate-500"
-                >
-                  To
-                </label>
-                <input
-                  id="vendor-analytics-to"
-                  type="date"
-                  value={range.to ?? ""}
-                  onChange={(event) => setCustomDate("to", event.target.value)}
-                  className="field-input"
-                />
-              </div>
-            </>
-          ) : null}
-
-          {state.outcome || state.period !== "30d" ? (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="text-[13px] font-medium text-brand-500 transition-colors hover:text-brand-400"
-            >
-              Reset filters
-            </button>
-          ) : null}
-        </div>
+        ) : null}
+        {state.outcome || state.period !== "30d" ? (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="rounded-md px-2 py-1 text-[14px] font-medium text-accent-400 transition-colors hover:text-white"
+          >
+            Reset filters
+          </button>
+        ) : null}
+        <div className="ml-auto">{headerMeta}</div>
       </section>
 
       {summaryQuery.isError ? (
-        <div className="mt-4">
+        <div>
           <LoadError
             title="Your analytics could not be loaded."
             error={summaryQuery.error}
@@ -1186,7 +1234,7 @@ export function VendorAnalyticsPage() {
       ) : summaryQuery.isLoading || !summary ? (
         <SummarySkeleton />
       ) : summary.counts.invited === 0 ? (
-        <Panel className="mt-4">
+        <Panel>
           <EmptyState
             title="No RFQs in this period"
             description="Try a wider date range. Analytics appear here once SML sends you an RFQ."
@@ -1196,7 +1244,7 @@ export function VendorAnalyticsPage() {
       ) : (
         <>
           <section
-            className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-12"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12"
             aria-label="Key metrics"
           >
             {kpis.map((kpi) => (
@@ -1238,7 +1286,7 @@ export function VendorAnalyticsPage() {
         actions={
           <Link
             to="/app/rfqs"
-            className="text-[13px] font-medium text-brand-500 hover:text-brand-400"
+            className="text-[13px] font-medium text-accent-400 hover:text-accent-500"
           >
             Open my RFQs
           </Link>
@@ -1275,7 +1323,7 @@ export function VendorAnalyticsPage() {
         actions={
           <button
             type="button"
-            className="btn-secondary px-3 py-1.5 text-[13px]"
+            className="btn-secondary !px-3 !py-1.5 !text-[14px]"
             onClick={() => void exportHistory()}
             disabled={exporting || !historyQuery.data?.rows.length}
           >
@@ -1285,7 +1333,7 @@ export function VendorAnalyticsPage() {
         }
       >
         {exportError ? (
-          <div className="border-b border-ink-800 px-4 py-3">
+          <div className="border-b border-ink-800 px-5 py-3">
             <Alert title="The history could not be exported.">{exportError}</Alert>
           </div>
         ) : null}
@@ -1303,6 +1351,6 @@ export function VendorAnalyticsPage() {
           onRetry={refresh}
         />
       </Panel>
-    </div>
+    </VendorPage>
   );
 }

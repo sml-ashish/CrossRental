@@ -95,6 +95,8 @@ export interface ThreadSummary {
   lastActivityAt: string;
   distanceToSiteKm: number | null;
   allowedActions: ThreadAction[];
+  /** Why SML's Accept & award would be refused right now, or null. */
+  awardBlocker: string | null;
 }
 
 export interface ThreadRfqSummary {

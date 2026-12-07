@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, XCircle } from "lucide-react";
@@ -91,7 +92,6 @@ export function ReplyEditor({
   const [remarks, setRemarks] = useState(reply.parsedRemarks ?? "");
   const [acceptsTerms, setAcceptsTerms] = useState(reply.parsedAcceptsTerms ?? false);
   const [note, setNote] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
 
   function patch(): ReplyPatch {
     return {
@@ -113,7 +113,7 @@ export function ReplyEditor({
   const save = useMutation({
     mutationFn: () => updateReply(reply.id, patch(), scopedRfqId),
     onSuccess: () => {
-      setMessage("Saved. The parsed fields are ready for conversion.");
+      toast.success("Saved. The parsed fields are ready for conversion.");
       onChanged();
       void queryClient.invalidateQueries({ queryKey });
     },
@@ -122,7 +122,7 @@ export function ReplyEditor({
   const convert = useMutation({
     mutationFn: () => convertReply(reply.id, patch(), scopedRfqId),
     onSuccess: (result) => {
-      setMessage(`Converted to quotation ${result.quotationId.slice(0, 8)}.`);
+      toast.success(`Converted to quotation ${result.quotationId.slice(0, 8)}.`);
       onChanged();
       void queryClient.invalidateQueries({ queryKey });
     },
@@ -131,7 +131,7 @@ export function ReplyEditor({
   const dismiss = useMutation({
     mutationFn: (reason: string | null) => dismissReply(reply.id, reason, scopedRfqId),
     onSuccess: () => {
-      setMessage("Dismissed. It stays in the history with your note.");
+      toast.success("Dismissed. It stays in the history with your note.");
       onChanged();
       void queryClient.invalidateQueries({ queryKey });
     },
@@ -320,7 +320,6 @@ export function ReplyEditor({
       ) : null}
 
       {error ? <Alert tone="error">{(error as Error).message}</Alert> : null}
-      {message ? <Alert tone="success">{message}</Alert> : null}
 
       {!readOnly ? (
         <div className="flex flex-wrap items-center gap-2 border-t border-ink-800 pt-4">

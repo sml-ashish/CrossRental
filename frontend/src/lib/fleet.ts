@@ -53,7 +53,7 @@ export interface Crane {
   typeOfCrane: { code: string; name: string } | null;
   capacityT: number;
   currentStatus: CraneStatus;
-  /** Deployed to the booked enquiry's site; only possible while RESERVED. */
+  /** Deployed to the booked RFQ's site; only possible while RESERVED. */
   isDeployed: boolean;
   currentLocation: string;
   stateCode: string;
@@ -93,7 +93,7 @@ export interface Crane {
 }
 
 /**
- * A deployed crane's location is the booked enquiry's site, not a yard address
+ * A deployed crane's location is the booked RFQ's site, not a yard address
  * the vendor can move by hand. Turn the flag off in the status editor first.
  */
 export function isSystemLocked(crane: Crane): boolean {
@@ -245,6 +245,24 @@ export function listCranes(filters: ListCranesFilters = {}): Promise<{ cranes: C
   }
   const query = params.toString();
   return api(`/cranes${query ? `?${query}` : ""}`);
+}
+
+/** A booking or block that holds the crane from today on. */
+export interface UpcomingReservation {
+  id: string;
+  type: "BOOKED" | "BLOCKED";
+  state: "ongoing" | "upcoming";
+  startDate: string;
+  endDate: string;
+  rfq: { id: string; rfqNumber: string; siteLocation: string; siteStateName: string | null } | null;
+  /** Only for SML users; vendors never see the enquiry. */
+  enquiry: { id: string; enquiryNo: string; lineNo: number } | null;
+  rentalRate: number | null;
+  rateBasis: "PER_DAY" | "PER_MONTH" | null;
+}
+
+export function getUpcomingReservations(craneId: string): Promise<{ reservations: UpcomingReservation[] }> {
+  return api(`/cranes/${craneId}/reservations/upcoming`);
 }
 
 export function getCrane(craneId: string): Promise<{ crane: Crane }> {
@@ -399,19 +417,18 @@ export interface BulkImportResult {
  * The screen shows this as a preview so a broken file is caught before it
  * half-imports.
  */
-export function previewBulkCranes(vendorId: string, file: File): Promise<BulkImportResult> {
-  return apiUpload(
-    `/cranes/bulk?vendorId=${encodeURIComponent(vendorId)}&dryRun=true`,
-    file,
-    { method: "POST", fields: { vendorId } },
-  );
+export function previewBulkCranes(vendorId: string | undefined, file: File): Promise<BulkImportResult> {
+  return apiUpload(`/cranes/bulk?dryRun=true`, file, {
+    method: "POST",
+    fields: vendorId ? { vendorId } : {},
+  });
 }
 
-/** Writes the valid rows and mails the vendor one summary notification. */
-export function importBulkCranes(vendorId: string, file: File): Promise<BulkImportResult> {
+/** Writes the valid rows. A vendor leaves `vendorId` out: it uploads to its own fleet. */
+export function importBulkCranes(vendorId: string | undefined, file: File): Promise<BulkImportResult> {
   return apiUpload(`/cranes/bulk?dryRun=false`, file, {
     method: "POST",
-    fields: { vendorId },
+    fields: vendorId ? { vendorId } : {},
   });
 }
 

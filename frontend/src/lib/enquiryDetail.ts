@@ -682,7 +682,7 @@ export function mapActivity(
           break;
         }
         case "remind":
-          text = `Follow-up recorded for ${number ?? "the RFQ"}`;
+          text = `Quote reminder sent for ${number ?? "the RFQ"}`;
           break;
         case "cancel":
           text = `${number ?? "RFQ"} cancelled`;

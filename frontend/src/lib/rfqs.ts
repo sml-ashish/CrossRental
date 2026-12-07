@@ -149,6 +149,8 @@ export interface RfqRecipient {
   candidateSnapshot: unknown;
   /** Crane IDs this vendor was actually sent on this RFQ, from the server snapshot. */
   taggedCraneIds: string[];
+  /** When this vendor was last reminded to quote; null if never. */
+  lastRemindedAt: string | null;
 }
 
 /** One quote thread on the detail screen; the server owns its status and counts. */
@@ -157,6 +159,7 @@ export interface RfqThread {
   vendorId: string;
   vendorName: string;
   craneId: string;
+  craneSerial: string;
   craneLabel: string;
   status: ThreadStatus;
   closedReason: string | null;
@@ -548,6 +551,24 @@ export function listApprovedVendors(search = ""): Promise<{ vendors: ApprovedVen
 export interface SendResult {
   /** Vendors whose selected channels all accepted the message on this attempt. */
   sent: number;
+}
+
+/** A vendor can be reminded once per this many hours on one RFQ (the server enforces it). */
+export const REMINDER_COOLDOWN_HOURS = 24;
+
+/** When the vendor can next be reminded, or null when it can be reminded now. */
+export function nextReminderAt(lastRemindedAt: string | null, now = Date.now()): Date | null {
+  if (!lastRemindedAt) return null;
+  const next = new Date(lastRemindedAt).getTime() + REMINDER_COOLDOWN_HOURS * 3_600_000;
+  return next > now ? new Date(next) : null;
+}
+
+/** Email one vendor a reminder about the cranes it has not quoted on this RFQ. */
+export function remindVendor(
+  rfqId: string,
+  vendorId: string,
+): Promise<{ result: { sent: boolean; craneIds: string[]; remindedAt: string } }> {
+  return api(`/rfqs/${rfqId}/vendors/${vendorId}/remind`, { method: "POST" });
 }
 
 export function sendRfq(

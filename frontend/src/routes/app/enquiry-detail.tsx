@@ -92,7 +92,7 @@ function discoverySearch(enquiry: EnquiryDetail, line: EnquiryLine) {
     line: line.id,
     siteLocation: enquiry.shipToCity,
     ...(line.craneTypeCode ? { craneType: line.craneTypeCode } : {}),
-    ...(line.capacityT !== null ? { capacityT: line.capacityT } : {}),
+    // Capacity is left unset: Find cranes opens on every capacity of this type.
     ...(window ? { availableFrom: window.from, availableTo: window.to } : {}),
   };
 }

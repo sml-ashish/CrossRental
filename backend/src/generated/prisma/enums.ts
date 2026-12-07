@@ -12,8 +12,7 @@
 export const UserRole = {
   vendor_user: 'vendor_user',
   admin_user: 'admin_user',
-  sales_user: 'sales_user',
-  management_viewer: 'management_viewer'
+  sales_user: 'sales_user'
 } as const
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole]
@@ -83,14 +82,6 @@ export const FacilityStatus = {
 } as const
 
 export type FacilityStatus = (typeof FacilityStatus)[keyof typeof FacilityStatus]
-
-
-export const ManpowerStatus = {
-  ADEQUATE: 'ADEQUATE',
-  NOT_ADEQUATE: 'NOT_ADEQUATE'
-} as const
-
-export type ManpowerStatus = (typeof ManpowerStatus)[keyof typeof ManpowerStatus]
 
 
 export const DocumentType = {

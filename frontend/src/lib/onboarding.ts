@@ -25,7 +25,6 @@ export interface OnboardingContact {
   telephone: string;
   email: string;
   isPrimary: boolean;
-  receivesRfqs: boolean;
 }
 
 /** The editable form. Every field is optional until submit. */
@@ -193,7 +192,7 @@ export function initialForm(
   merged.gstRegistered = merged.gstRegistered === true;
   merged.msmeRegistered = merged.msmeRegistered === true;
   merged.tdsLowerDeduction = merged.tdsLowerDeduction === true;
-  merged.contacts = (merged.contacts ?? []).map((c) => ({ ...c, receivesRfqs: c.receivesRfqs === true }));
+  merged.contacts = merged.contacts ?? [];
 
   if (prefill) {
     if (!merged.name && prefill.companyName) merged.name = prefill.companyName;
@@ -206,7 +205,6 @@ export function initialForm(
           telephone: "",
           email: prefill.email ?? "",
           isPrimary: true,
-          receivesRfqs: false,
         },
       ];
     } else if (prefill.contactNumber && merged.contacts[0] && !merged.contacts[0].mobile) {
@@ -283,6 +281,17 @@ export function submitForm(token: string | null, form: OnboardingForm) {
         anonymous: true,
       })
     : api<SaveResult>("/onboarding/submit", { method: "POST", body: form });
+}
+
+/** "Next" on the form: the server checks one step with the submit rules and saves nothing. */
+export function checkStep(token: string | null, form: OnboardingForm, step: string) {
+  return token
+    ? api<{ ok: true }>(`/onboarding/invitation/${encodeURIComponent(token)}/check/${step}`, {
+        method: "POST",
+        body: form,
+        anonymous: true,
+      })
+    : api<{ ok: true }>(`/onboarding/check/${step}`, { method: "POST", body: form });
 }
 
 export function uploadDocument(token: string | null, docType: DocType, file: File) {
@@ -408,9 +417,7 @@ export interface VendorDetail {
   suspendedAt: string | null;
   suspendReason: string | null;
   facilityStatus: string | null;
-  manpowerStatus: string | null;
   improvementRequirement: string | null;
-  improvementPeriod: string | null;
   totalFleetSize: number;
   createdAt: string;
   updatedAt: string;
@@ -453,9 +460,7 @@ export function approveVendor(
     adminRemarks?: string;
     officeUse?: {
       facilityStatus?: string;
-      manpowerStatus?: string;
       improvementRequirement?: string;
-      improvementPeriod?: string;
     };
   },
 ) {

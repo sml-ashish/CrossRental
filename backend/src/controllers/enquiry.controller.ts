@@ -6,7 +6,7 @@ import * as enquiries from "../services/enquiry.service";
 import * as bulkEnquiries from "../services/bulkEnquiry.service";
 import { enquiryHistory } from "../services/history.service";
 import { uploadedFile, validateSpreadsheet, XLSX_MIME } from "../middleware/upload";
-import type { Actor } from "../services/rfq.service";
+import { lineRfqCoverage, type Actor } from "../services/rfq.service";
 
 /**
  * HTTP shaping for enquiry intake and the sourcing workspace (P1).
@@ -186,6 +186,11 @@ export const createRfq = asyncHandler(async (req: Request, res: Response) => {
 /** One line item, for the editor and the comparison screen. */
 export const line = asyncHandler(async (req: Request, res: Response) => {
   res.json(await enquiries.getLine(param(req, "lineId"), actorOf(req)));
+});
+
+/** What the line's RFQ already covers, so Find cranes adds to it instead of raising another. */
+export const rfqCoverage = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ coverage: await lineRfqCoverage(param(req, "lineId"), actorOf(req)) });
 });
 
 /** The line's comparable quotations, ranked (P3, BPD 6.15). */

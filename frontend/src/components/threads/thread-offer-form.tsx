@@ -402,25 +402,35 @@ export function ThreadActionButtons({
   const ordered = [...actions].sort(
     (a, b) => Number(CLOSE_ACTIONS.has(a)) - Number(CLOSE_ACTIONS.has(b)),
   );
+  // SML's Accept & award runs the award: when that would be refused, the
+  // button is disabled and the reason shown instead of failing after the click.
+  const blocked = actor !== "VENDOR" ? thread.awardBlocker : null;
   return (
-    <div className={cn("flex flex-wrap gap-2", className)}>
-      {ordered.map((action) => (
-        <button
-          key={action}
-          type="button"
-          className={cn(
-            "min-h-9 px-3.5 py-1.5 text-[14px] 2xl:text-[15px] font-medium transition-colors",
-            action === "accept" || action === "send_quote" || action === "update_offer"
-              ? "btn-primary btn-gradient"
-              : CLOSE_ACTIONS.has(action)
-                ? "btn-secondary text-red-600"
-                : "btn-secondary",
-          )}
-          onClick={() => onPick(action)}
-        >
-          {action === "accept" && actor === "VENDOR" ? "Accept" : ACTION_LABELS[action]}
-        </button>
-      ))}
+    <div className={className}>
+      <div className="flex flex-wrap gap-2">
+        {ordered.map((action) => (
+          <button
+            key={action}
+            type="button"
+            disabled={action === "accept" && blocked !== null}
+            title={action === "accept" && blocked ? blocked : undefined}
+            className={cn(
+              "min-h-9 px-3.5 py-1.5 text-[14px] 2xl:text-[15px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+              action === "accept" || action === "send_quote" || action === "update_offer"
+                ? "btn-primary btn-gradient"
+                : CLOSE_ACTIONS.has(action)
+                  ? "btn-secondary text-red-600"
+                  : "btn-secondary",
+            )}
+            onClick={() => onPick(action)}
+          >
+            {action === "accept" && actor === "VENDOR" ? "Accept" : ACTION_LABELS[action]}
+          </button>
+        ))}
+      </div>
+      {blocked && actions.includes("accept") ? (
+        <p className="mt-2 text-[14px] text-amber-700">Cannot award: {blocked}</p>
+      ) : null}
     </div>
   );
 }

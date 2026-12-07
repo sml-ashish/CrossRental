@@ -28,9 +28,7 @@ import { assertSubmittable } from "./onboarding.service";
 
 export interface OfficeUseReview {
   facilityStatus?: "ADEQUATE" | "NOT_ADEQUATE" | "NEEDS_IMPROVEMENT" | null;
-  manpowerStatus?: "ADEQUATE" | "NOT_ADEQUATE" | null;
   improvementRequirement?: string | null;
-  improvementPeriod?: string | null;
   // Office-use master-list picks (phase D3), from admin-editable lists.
   vendorOrigin?: string | null;
   vendorType?: string | null;
@@ -43,9 +41,7 @@ export interface OfficeUseReview {
 function officeUseFields(office: OfficeUseReview) {
   return {
     facilityStatus: office.facilityStatus ?? null,
-    manpowerStatus: office.manpowerStatus ?? null,
     improvementRequirement: office.improvementRequirement?.trim() || null,
-    improvementPeriod: office.improvementPeriod?.trim() || null,
     vendorOrigin: office.vendorOrigin?.trim() || null,
     vendorType: office.vendorType?.trim() || null,
     purchaseOrg: office.purchaseOrg?.trim() || null,

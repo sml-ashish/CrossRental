@@ -30,17 +30,9 @@ export interface EnquiryTemplateInput {
 
 const DURATION_UNITS = ["Days", "Months"];
 
-const HEADER_FILL: ExcelJS.Fill = {
-  type: "pattern",
-  pattern: "solid",
-  fgColor: { argb: "FF0F172A" },
-};
-
+/** Plain bold headers: no fill, no colour, so the sheet reads like any spreadsheet. */
 function styleHeader(row: ExcelJS.Row): void {
-  row.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-  row.fill = HEADER_FILL;
-  row.alignment = { vertical: "middle" };
-  row.height = 22;
+  row.font = { bold: true };
 }
 
 function listRange(column: string, count: number): string {
@@ -76,14 +68,11 @@ export async function buildEnquiryTemplate(
   ENQUIRY_SHEET_COLUMNS.forEach((column, index) => {
     const header = sheet.getRow(1).getCell(index + 1);
     header.note = `${column.required ? "Required" : "Optional"}. ${column.help}`;
-    if (column.required) {
-      header.font = { bold: true, color: { argb: "FFFFE4E6" }, size: 11 };
-    }
   });
 
   const firstType = input.craneTypes[0]?.name ?? "Crawler Crane";
   const firstState = input.states[0]?.name ?? "Gujarat";
-  const example = sheet.addRow({
+  sheet.addRow({
     enquiryRef: "EXAMPLE-1",
     enquiryDate: "2026-10-01",
     shipToCity: "Ambattur",
@@ -113,7 +102,6 @@ export async function buildEnquiryTemplate(
     additionalManpowerScope: "",
     rowScope: "Client scope",
   });
-  example.font = { italic: true, color: { argb: "FF64748B" } };
 
   // --- dropdowns -----------------------------------------------------------
   const lastRow = MAX_ENQUIRY_ROWS + 1;
@@ -144,9 +132,9 @@ export async function buildEnquiryTemplate(
     {
       key: "durationUnit",
       range: listRange("C", DURATION_UNITS.length),
-      allowBlank: true,
+      allowBlank: false,
       title: "Duration unit",
-      error: "Days or Months. Required when a Duration is given.",
+      error: "Days or Months.",
     },
   ];
 

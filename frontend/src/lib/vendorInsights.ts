@@ -30,7 +30,6 @@ export interface VendorInsightContact {
   telephone: string | null;
   email: string | null;
   isPrimary: boolean;
-  receivesRfqs: boolean;
 }
 
 export interface VendorInsights {

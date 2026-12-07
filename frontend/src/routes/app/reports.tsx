@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import {
   useEffect,
   useMemo,
@@ -20,7 +21,6 @@ import {
   Printer,
   RefreshCw,
   Search,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
 import {
@@ -44,9 +44,10 @@ import { TBody, TD, TH, TR } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/form";
 import { Menu } from "@/components/ui/menu";
-import { PageHeader, Panel } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/page-header";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
+import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { listEnquiries } from "@/lib/enquiries";
 import { chartColors, useTheme } from "@/lib/theme";
 import {
@@ -171,30 +172,6 @@ function InfoTip({ label, text }: { label: string; text: string }) {
   );
 }
 
-function DeltaLine({ delta }: { delta: KpiDelta }) {
-  if (delta.direction === "flat") {
-    return <span className="text-slate-500">No change</span>;
-  }
-  const arrow = delta.direction === "up" ? "▲" : "▼";
-  const tone =
-    delta.verdict === "better"
-      ? "text-emerald-600"
-      : delta.verdict === "worse"
-        ? "text-red-600"
-        : "text-slate-500";
-  return (
-    <span className={cn("inline-flex flex-wrap items-center gap-1", tone)}>
-      <span className="sr-only">Change against the previous period: </span>
-      <span className="font-medium tabular-nums">
-        <span aria-hidden>{arrow}</span> {delta.amount}
-      </span>
-      {delta.verdict !== "neutral" ? (
-        <span className="text-slate-500">{delta.verdict}</span>
-      ) : null}
-    </span>
-  );
-}
-
 function KpiTile({
   spec,
   report,
@@ -208,25 +185,47 @@ function KpiTile({
   const hint = value === null ? null : (spec.hint?.(report) ?? null);
   const delta = kpiDelta(spec, report, previous);
   return (
-    <div className="card relative flex h-full flex-col px-4 py-3.5">
+    <div className="enq-card relative flex h-full flex-col px-4 py-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[15px] font-medium leading-5 text-slate-600">{spec.label}</p>
+        <p className="text-[13px] font-medium tracking-[0.06em] text-slate-500 uppercase">
+          {spec.label}
+        </p>
         <InfoTip label={spec.label} text={spec.definition} />
       </div>
-      <p className="mt-1 text-[26px] font-semibold leading-none tracking-tight tabular-nums text-slate-900">
-        {formatMetric(value, spec.format)}
-      </p>
-      <p className="mt-1.5 min-h-[16px] text-[14px] leading-4 text-slate-500">
-        {value === null ? "No data in this period" : hint}
-      </p>
-      <div className="mt-auto pt-2 text-[14px] leading-4">
-        {delta ? (
-          <DeltaLine delta={delta} />
-        ) : (
-          <span className="text-slate-500">No comparison</span>
-        )}
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+        <p className="text-[30px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">
+          {formatMetric(value, spec.format)}
+        </p>
+        {delta ? <DeltaPill delta={delta} /> : null}
       </div>
+      <p className="mt-2 text-[14px] leading-5 text-slate-500">
+        {value === null ? "No data in this period" : (hint ?? (delta ? null : "No comparison"))}
+      </p>
     </div>
+  );
+}
+
+/** The change against the previous period, coloured by whether it is good news. */
+function DeltaPill({ delta }: { delta: KpiDelta }) {
+  if (delta.direction === "flat") {
+    return (
+      <span className="rounded-md bg-ink-850 px-1.5 py-0.5 text-[13px] font-medium text-slate-500">
+        No change
+      </span>
+    );
+  }
+  const tone =
+    delta.verdict === "better"
+      ? "bg-emerald-500/15 text-emerald-600"
+      : delta.verdict === "worse"
+        ? "bg-red-500/10 text-red-600"
+        : "bg-ink-850 text-slate-500";
+  return (
+    <span className={cn("rounded-md px-1.5 py-0.5 text-[13px] font-semibold tabular-nums", tone)}>
+      <span className="sr-only">Change against the previous period: </span>
+      <span aria-hidden>{delta.direction === "up" ? "▲" : "▼"}</span> {delta.amount}
+      {delta.verdict !== "neutral" ? <span className="sr-only"> ({delta.verdict})</span> : null}
+    </span>
   );
 }
 
@@ -285,7 +284,7 @@ function MiniPie({
 }) {
   if (points.length === 0) {
     return (
-      <section className="card px-4 py-3.5 print:break-inside-avoid">
+      <section className="enq-card px-4 py-3.5 print:break-inside-avoid">
         <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
         <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>
         <ChartEmpty title="No data for this period" />
@@ -294,7 +293,7 @@ function MiniPie({
   }
   const total = points.reduce((s, p) => s + p.value, 0);
   return (
-    <section className="card px-4 py-3.5 print:break-inside-avoid">
+    <section className="enq-card px-4 py-3.5 print:break-inside-avoid">
       <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
       <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>
       <div className="mt-2 h-[220px]" role="img" aria-label={title}>
@@ -361,7 +360,7 @@ function VerticalBarPanel({
   const total = points.reduce((s, p) => s + p.value, 0);
   const empty = points.length === 0 || total === 0;
   return (
-    <section className="card px-4 py-3.5 print:break-inside-avoid">
+    <section className="enq-card px-4 py-3.5 print:break-inside-avoid">
       <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
       <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>
       {empty ? (
@@ -420,7 +419,15 @@ function VerticalBarPanel({
   );
 }
 
-function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod }) {
+function ReportChart({
+  report,
+  range,
+  insights,
+}: {
+  report: Report;
+  range: ResolvedPeriod;
+  insights: string[];
+}) {
   const colors = chartColors(useTheme().theme);
   const view = report.view;
 
@@ -486,9 +493,10 @@ function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod 
 
   return (
     <div className="mt-4 space-y-4">
-      {/* Primary chart */}
+      {/* Primary chart, with the written read-out beside it. */}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
       <section
-        className="card px-4 py-3.5 print:break-inside-avoid"
+        className="enq-card px-4 py-3.5 print:break-inside-avoid"
         aria-labelledby="report-chart-title"
       >
         <div>
@@ -609,6 +617,33 @@ function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod 
         )}
       </section>
 
+      <section
+        className="enq-card flex flex-col px-4 py-3.5 print:break-inside-avoid"
+        aria-labelledby="report-insights-title"
+      >
+        <h2 id="report-insights-title" className="text-base font-semibold text-slate-900">
+          What the numbers say
+        </h2>
+        {insights.length > 0 ? (
+          <ul className="mt-3 space-y-3">
+            {insights.map((sentence, index) => (
+              <li
+                key={`${index}-${sentence}`}
+                className="flex gap-2.5 text-[15px] leading-6 text-slate-700"
+              >
+                <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-accent-500" aria-hidden />
+                <span>{sentence}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-[15px] text-slate-500">
+            Nothing stands out in this period. Widen the period to compare more data.
+          </p>
+        )}
+      </section>
+      </div>
+
       {/* Analytics row: conversion + lost opportunity pies + vendor performance */}
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <MiniPie
@@ -633,7 +668,7 @@ function ReportChart({ report, range }: { report: Report; range: ResolvedPeriod 
             emptyTitle="No awarded quotations yet"
           />
         ) : (
-          <section className="card px-4 py-3.5 print:break-inside-avoid">
+          <section className="enq-card px-4 py-3.5 print:break-inside-avoid">
             <h3 className="text-sm font-semibold text-slate-900">RFQ response TAT</h3>
             <p className="mt-0.5 text-[13px] text-slate-500">
               Average time from RFQ send to vendor quotation
@@ -825,7 +860,7 @@ function DetailTable({
 
   return (
     <Panel
-      className="mt-4"
+      className="enq-card mt-4"
       title={<span className="text-base font-semibold">{ROW_LABELS[report.view]}</span>}
       description={countDescription}
       bodyClassName=""
@@ -1042,14 +1077,14 @@ function DetailTable({
 function ReportSkeleton() {
   return (
     <div className="mt-4 space-y-4" aria-busy="true" aria-label="Loading report">
-      <div className="card h-24 animate-pulse" />
+      <div className="enq-card h-24 animate-pulse" />
       <div className="grid grid-cols-2 gap-3 min-[1000px]:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
-          <div key={index} className="card h-[124px] animate-pulse" />
+          <div key={index} className="enq-card h-[124px] animate-pulse" />
         ))}
       </div>
-      <div className="card h-[320px] animate-pulse" />
-      <div className="card h-[220px] animate-pulse" />
+      <div className="enq-card h-[320px] animate-pulse" />
+      <div className="enq-card h-[220px] animate-pulse" />
     </div>
   );
 }
@@ -1060,6 +1095,7 @@ function ReportSkeleton() {
 
 export function ReportsPage() {
   const { user } = useAuth();
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const routeSearch = useSearch({ strict: false }) as Record<string, unknown>;
@@ -1077,8 +1113,6 @@ export function ReportsPage() {
   const [sort, setSort] = useState<SortState | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
   // Back/forward or a pasted link can change the view under the local table UI.
@@ -1248,17 +1282,15 @@ export function ReportsPage() {
   }
 
   function refresh() {
-    setNotice(null);
     void queryClient.invalidateQueries({ queryKey: ["report"] });
   }
 
   async function copyLink() {
-    setNotice(null);
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setNotice("Link copied to the clipboard.");
+      toast.success("Link copied to the clipboard.");
     } catch {
-      setNotice("Could not copy the link. Copy it from the address bar.");
+      toast.error("Could not copy the link. Copy it from the address bar.");
     }
   }
 
@@ -1290,9 +1322,8 @@ export function ReportsPage() {
     mutationFn: () => downloadReportCsv(reportFilters),
     onMutate: () => {
       setExportError(null);
-      setNotice(null);
     },
-    onSuccess: () => setNotice("CSV downloaded."),
+    onSuccess: () => toast.success("CSV downloaded."),
     onError: (error) =>
       setExportError(
         error instanceof Error ? error.message : "The report could not be downloaded.",
@@ -1351,15 +1382,6 @@ export function ReportsPage() {
     return values.map((value) => ({ value, label: formatCell("region", value) }));
   }, [report?.options.regions, state.region]);
 
-  const filterSummary = [
-    formatRange(range.from, range.to),
-    activeCategory
-      ? (categoryOptions.find((option) => option.value === activeCategory)?.label ??
-        activeCategory)
-      : "All categories",
-    state.region ? formatCell("region", state.region) : "All regions",
-  ].join(" · ");
-
   const comparisonText = previous
     ? comparison
       ? `Compared with ${formatRange(previous.from, previous.to)}`
@@ -1387,188 +1409,180 @@ export function ReportsPage() {
   ];
 
   return (
-    <div className="print-sheet mx-auto w-full max-w-[1400px] px-4 pb-16 pt-6 sm:px-8">
-      <PageHeader
-        title="Reports"
-        titleClassName="text-[28px] leading-8"
-        description={DESCRIPTIONS[state.view]}
-        meta={
-          ownerScoped ? <Badge tone="neutral">Your enquiries only</Badge> : undefined
-        }
-        actions={
-          <div className="flex items-center gap-2 print:hidden">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => exportMutation.mutate()}
-              disabled={exportMutation.isPending}
-              aria-busy={exportMutation.isPending}
-            >
-              {exportMutation.isPending ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden />
-              ) : (
-                <Download className="size-4" aria-hidden />
-              )}
-              {exportMutation.isPending ? "Preparing download…" : "Export CSV"}
-            </button>
-            <Menu label="More report actions" items={menuItems} />
-          </div>
-        }
-      />
+    <div className={enquiryPageClass(theme, "print-sheet pb-16 font-[450]")}>
+      <div className="mx-auto w-full max-w-[1480px]">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-slate-900 2xl:text-[32px]">
+            Reports
+          </h1>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-[15px] text-slate-500">
+            {DESCRIPTIONS[state.view]}
+            {ownerScoped ? <Badge tone="neutral">Your enquiries only</Badge> : null}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 print:hidden">
+          <button
+            type="button"
+            className="btn-secondary !py-1.5 !text-[15px]"
+            onClick={() => exportMutation.mutate()}
+            disabled={exportMutation.isPending}
+            aria-busy={exportMutation.isPending}
+          >
+            {exportMutation.isPending ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <Download className="size-4" aria-hidden />
+            )}
+            {exportMutation.isPending ? "Preparing download…" : "Export CSV"}
+          </button>
+          <Menu label="More report actions" items={menuItems} />
+        </div>
+      </div>
 
       {exportError ? (
         <div className="mt-4 print:hidden">
           <Alert title="The CSV could not be prepared.">{exportError}</Alert>
         </div>
       ) : null}
-      {notice ? (
-        <p role="status" className="mt-2 text-[14px] text-slate-500 print:hidden">
-          {notice}
-        </p>
-      ) : null}
 
-      <section className="card mt-4 px-4 py-3 print:hidden" aria-label="Report filters">
-        <div className="flex items-center justify-between gap-3 min-[1000px]:hidden">
-          <p className="min-w-0 text-[14px] leading-4 text-slate-500">{filterSummary}</p>
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((open) => !open)}
-            aria-expanded={filtersOpen}
-            aria-controls="report-filter-fields"
-            className="btn-secondary shrink-0 px-3 py-1.5 text-[15px]"
-          >
-            <SlidersHorizontal className="size-3.5" aria-hidden />
-            Filters
-          </button>
+      {/* One toolbar: which report, over what period, narrowed how. */}
+      <section
+        className="enq-card mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 print:hidden"
+        aria-label="Report view and filters"
+      >
+        <div
+          role="tablist"
+          aria-label="Report view"
+          className="flex rounded-lg bg-ink-850 p-0.5"
+          onKeyDown={onTabKeyDown}
+        >
+          {VIEWS.map((view) => {
+            const active = view === state.view;
+            return (
+              <button
+                key={view}
+                id={`report-tab-${view}`}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-controls="report-tabpanel"
+                tabIndex={active ? 0 : -1}
+                onClick={() => setView(view)}
+                className={cn(
+                  "rounded-md px-3 py-1.5 text-[14px] font-medium transition-colors",
+                  active
+                    ? "bg-ink-900 text-slate-900 shadow-sm ring-1 ring-ink-800"
+                    : "text-slate-500 hover:text-slate-800",
+                )}
+              >
+                {REPORT_VIEW_LABELS[view]}
+              </button>
+            );
+          })}
         </div>
 
-        <div
-          id="report-filter-fields"
-          className={cn(
-            "mt-3 flex flex-wrap items-end gap-x-4 gap-y-3",
-            !filtersOpen && "hidden min-[1000px]:flex",
-          )}
+        <span className="hidden h-6 w-px bg-ink-800 sm:block" aria-hidden />
+
+        <select
+          id="report-period"
+          value={state.period}
+          onChange={(event) => setPeriod(event.target.value as PeriodPreset)}
+          aria-label="Period"
+          className="field-input h-9 w-auto py-0 text-[14px]"
         >
-          <div className="min-w-[150px]">
-            <label htmlFor="report-period" className="field-label text-[15px]">
-              Period
-            </label>
-            <select
-              id="report-period"
-              value={state.period}
-              onChange={(event) => setPeriod(event.target.value as PeriodPreset)}
-              className="field-input py-2"
-            >
-              {PERIOD_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {PERIOD_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
 
-          {state.period === "custom" ? (
-            <>
-              <div className="min-w-[150px]">
-                <label htmlFor="report-from" className="field-label text-[15px]">
-                  From
-                </label>
-                <input
-                  id="report-from"
-                  type="date"
-                  value={range.from ?? ""}
-                  onChange={(event) => setCustomDate("from", event.target.value)}
-                  className="field-input py-2"
-                />
-              </div>
-              <div className="min-w-[150px]">
-                <label htmlFor="report-to" className="field-label text-[15px]">
-                  To
-                </label>
-                <input
-                  id="report-to"
-                  type="date"
-                  value={range.to ?? ""}
-                  onChange={(event) => setCustomDate("to", event.target.value)}
-                  className="field-input py-2"
-                />
-              </div>
-            </>
-          ) : null}
+        {state.period === "custom" ? (
+          <span className="flex items-center gap-1.5">
+            <input
+              id="report-from"
+              type="date"
+              value={range.from ?? ""}
+              onChange={(event) => setCustomDate("from", event.target.value)}
+              aria-label="From"
+              className="field-input h-9 w-auto py-0 text-[14px]"
+            />
+            <span className="text-slate-500">–</span>
+            <input
+              id="report-to"
+              type="date"
+              value={range.to ?? ""}
+              onChange={(event) => setCustomDate("to", event.target.value)}
+              aria-label="To"
+              className="field-input h-9 w-auto py-0 text-[14px]"
+            />
+          </span>
+        ) : null}
 
-          <div className="min-w-[170px]">
-            <label htmlFor="report-category" className="field-label text-[15px]">
-              Crane category
-            </label>
+        {state.view !== "enquiry" ? (
+          <div className="w-[190px]">
             <Select
               id="report-category"
               value={activeCategory}
               onChange={setCategory}
               options={categoryOptions}
               placeholder="All categories"
-              disabled={state.view === "enquiry"}
               ariaLabel="Crane category"
             />
           </div>
+        ) : null}
 
-          <div className="min-w-[150px]">
-            <label htmlFor="report-region" className="field-label text-[15px]">
-              Region
-            </label>
+        {regionSupported ? (
+          <div className="w-[170px]">
             <Select
               id="report-region"
               value={state.region}
               onChange={setRegion}
               options={regionOptions}
               placeholder="All regions"
-              disabled={!regionSupported}
               ariaLabel="Region"
             />
           </div>
+        ) : null}
 
-          <div className="ml-auto flex items-center gap-2 pb-0.5">
-            <span className="text-[14px] text-slate-500">
-              {report
-                ? `Generated ${formatTimestamp(report.generatedAt)}`
-                : reportQuery.isError
-                  ? "Report unavailable"
-                  : "Loading report…"}
-            </span>
-            <button
-              type="button"
-              onClick={refresh}
-              disabled={reportQuery.isFetching}
-              aria-label="Refresh report"
-              className="inline-flex size-8 items-center justify-center rounded-lg border border-ink-800 bg-ink-850 text-slate-400 transition-colors hover:text-slate-900 disabled:opacity-50"
-            >
-              <RefreshCw
-                className={cn("size-4", reportQuery.isFetching && "animate-spin")}
-                aria-hidden
-              />
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-slate-500">
-          <span className="font-medium text-slate-600">{formatRange(range.from, range.to)}</span>
-          <span aria-hidden>·</span>
-          <span>{comparisonText}</span>
-          {state.region && regionSupported ? (
-            <span className="text-amber-600">
-              Region filters the table only; summary figures and the CSV cover all regions.
-            </span>
-          ) : null}
-          {!regionSupported ? (
-            <span>Region applies to the Enquiries view only.</span>
-          ) : state.view === "enquiry" ? (
-            <span>Crane category applies to the other three views.</span>
-          ) : null}
+        <div className="ml-auto flex items-center gap-2">
+          <span className="text-[13px] text-slate-500">
+            {report
+              ? `Generated ${formatTimestamp(report.generatedAt)}`
+              : reportQuery.isError
+                ? "Report unavailable"
+                : "Loading report…"}
+          </span>
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={reportQuery.isFetching}
+            aria-label="Refresh report"
+            className="inline-flex size-8 items-center justify-center rounded-lg border border-ink-800 bg-ink-850 text-slate-400 transition-colors hover:text-slate-900 disabled:opacity-50"
+          >
+            <RefreshCw
+              className={cn("size-4", reportQuery.isFetching && "animate-spin")}
+              aria-hidden
+            />
+          </button>
         </div>
       </section>
 
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[14px] text-slate-500">
+        <span className="font-medium text-slate-600">{formatRange(range.from, range.to)}</span>
+        <span aria-hidden>·</span>
+        <span>{comparisonText}</span>
+        {state.region && regionSupported ? (
+          <span className="text-amber-600">
+            Region filters the table only; summary figures and the CSV cover all regions.
+          </span>
+        ) : null}
+      </p>
+
       {reportQuery.isError && !report ? (
         <Panel
-          className="mt-4"
+          className="enq-card mt-4"
           title="Report unavailable"
           bodyClassName="p-4"
         >
@@ -1586,67 +1600,6 @@ export function ReportsPage() {
         <ReportSkeleton />
       ) : (
         <>
-          {insights.length > 0 ? (
-            <section
-              className="card mt-4 px-4 py-3.5 print:break-inside-avoid"
-              aria-labelledby="report-insights-title"
-            >
-              <h2
-                id="report-insights-title"
-                className="text-base font-semibold text-slate-900"
-              >
-                What the numbers say
-              </h2>
-              <ul className="mt-2 space-y-1.5">
-                {insights.map((sentence, index) => (
-                  <li
-                    key={`${index}-${sentence}`}
-                    className="flex gap-2 text-sm leading-5 text-slate-700"
-                  >
-                    <span
-                      className="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent-500"
-                      aria-hidden
-                    />
-                    <span>{sentence}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          <div className="mt-5 border-b border-ink-800 print:hidden">
-            <div
-              role="tablist"
-              aria-label="Report view"
-              className="flex flex-wrap gap-1"
-              onKeyDown={onTabKeyDown}
-            >
-              {VIEWS.map((view) => {
-                const active = view === state.view;
-                return (
-                  <button
-                    key={view}
-                    id={`report-tab-${view}`}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    aria-controls="report-tabpanel"
-                    tabIndex={active ? 0 : -1}
-                    onClick={() => setView(view)}
-                    className={cn(
-                      "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-                      active
-                        ? "border-accent-500 text-slate-900"
-                        : "border-transparent text-slate-500 hover:text-slate-800",
-                    )}
-                  >
-                    {REPORT_VIEW_LABELS[view]}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <div
             id="report-tabpanel"
             role="tabpanel"
@@ -1669,7 +1622,7 @@ export function ReportsPage() {
               ))}
             </div>
 
-            <ReportChart report={report} range={range} />
+            <ReportChart report={report} range={range} insights={insights} />
 
             <DetailTable
               report={report}
@@ -1700,6 +1653,7 @@ export function ReportsPage() {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

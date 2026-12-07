@@ -126,6 +126,7 @@ function linePayload(overrides: Record<string, unknown> = {}) {
     requiredStartDate: inDays(30).toISOString(),
     durationValue: 4,
     durationUnit: "MONTHS",
+    workingDaysPerMonth: 26,
     // The five template rows added after the first field-list draft.
     additionalManpowerScope: "Two riggers per shift",
     intraSiteMovementScope: "Between bays 1 and 4",

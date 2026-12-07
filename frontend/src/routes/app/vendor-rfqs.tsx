@@ -180,24 +180,29 @@ function shortDate(calendarDate: string): string {
   });
 }
 
-/** How many of the vendor's cranes fit, and whether any is free on the start date. */
+/**
+ * How many of the vendor's Available cranes fit (same type, within 50 t of the
+ * RFQ's capacity), and whether any is free for the whole hire period.
+ */
 function MatchingCranesCell({ row }: { row: VendorInboxRow }) {
-  const { fit, freeAtStart, nextFreeDate } = row.matchingCranes;
+  const { fit, freeForPeriod, nextFreeDate } = row.matchingCranes;
   if (fit === 0) {
     return (
       <>
         <p className="text-slate-500">None in your fleet</p>
-        <p className={SUB}>No {row.capacityT} t+ crane of this type</p>
+        <p className={SUB}>
+          No available {Math.max(0, row.capacityT - 50)}–{row.capacityT + 50} t crane of this type
+        </p>
       </>
     );
   }
-  const dot = freeAtStart > 0 ? "bg-emerald-500" : "bg-amber-500";
+  const dot = freeForPeriod > 0 ? "bg-emerald-500" : "bg-amber-500";
   const caption =
-    freeAtStart > 0
-      ? `${freeAtStart} free on start date`
+    freeForPeriod > 0
+      ? `${freeForPeriod} free for the hire period`
       : nextFreeDate
-        ? `Next free ${shortDate(nextFreeDate)}`
-        : "None free on start date";
+        ? `Free for this long from ${shortDate(nextFreeDate)}`
+        : "None free for the hire period";
   return (
     <>
       <p className="flex items-center gap-1.5 text-slate-700 tabular-nums">

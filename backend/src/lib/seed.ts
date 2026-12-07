@@ -102,20 +102,7 @@ async function seedInternalUsers() {
     update: { role: "sales_user" },
   });
 
-  const management = await prisma.user.upsert({
-    where: { email: "management@sanghvimovers.com" },
-    create: {
-      email: "management@sanghvimovers.com",
-      fullName: "Management Viewer",
-      role: "management_viewer",
-      isActive: true,
-    },
-    update: { role: "management_viewer" },
-  });
-
-  console.log(
-    `  internal users: ${admin.email}, ${sales.email}, ${management.email} (OTP sign-in)`,
-  );
+  console.log(`  internal users: ${admin.email}, ${sales.email} (OTP sign-in)`);
   // The hash is deliberately unused for these accounts: internal users never
   // authenticate with a password. It exists only so a future "switch to
   // password" migration has something to fall back to.

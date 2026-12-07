@@ -97,6 +97,11 @@ router.get(
 // --- actions that change state and/or send mail ---
 router.post("/:rfqId/send", requireCapability("rfq:dispatch"), rfq.send);
 router.post("/:rfqId/cancel", requireCapability("rfq:cancel"), rfq.cancel);
+router.post(
+  "/:rfqId/vendors/:vendorId/remind",
+  requireCapability("rfq:remind"),
+  rfq.remindVendor,
+);
 
 /**
  * Award (brief 6.7, M7; P3 makes it the CR path from comparison).

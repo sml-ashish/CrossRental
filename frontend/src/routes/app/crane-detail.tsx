@@ -15,6 +15,8 @@ import { Alert } from "@/components/ui/alert";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
 import type { CraneReservation } from "@/lib/craneProfile";
+import { CraneFulfilledSection, CraneQuotesSection } from "@/components/fleet/crane-decision";
+import { CraneReservationsSection } from "@/components/fleet/crane-reservations";
 
 /**
  * Crane detail (P4, BPD 6.11), internal only.
@@ -119,7 +121,7 @@ export function CraneDetailPage() {
                 />
                 {craneStatusLabel(crane.currentStatus)}
               </span>
-              {crane.isDeployed ? <MetaChip>Deployed to enquiry site</MetaChip> : null}
+              {crane.isDeployed ? <MetaChip>Deployed to RFQ site</MetaChip> : null}
               {!crane.isActive ? <MetaChip tone="neutral">Deactivated</MetaChip> : null}
               {crane.approvalStatus === "PENDING" ? (
                 <MetaChip tone="amber">Awaiting approval</MetaChip>
@@ -306,6 +308,10 @@ export function CraneDetailPage() {
             </div>
           </section>
         </div>
+
+        <CraneQuotesSection craneId={craneId} />
+        <CraneReservationsSection craneId={craneId} index="04" />
+        <CraneFulfilledSection craneId={craneId} />
       </div>
     </div>
   );
@@ -314,7 +320,7 @@ export function CraneDetailPage() {
 function ReservationRow({ reservation }: { reservation: CraneReservation }) {
   return (
     <li className="px-5 py-3">
-      <p className="font-mono text-[13px] tracking-tight text-slate-300">
+      <p className="font-mono text-[14px] tracking-tight text-slate-700">
         {formatDate(reservation.startDate)} → {formatDate(reservation.endDate)}
       </p>
     </li>

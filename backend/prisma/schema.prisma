@@ -26,8 +26,6 @@ enum UserRole {
   vendor_user
   admin_user
   sales_user
-  // P5: read-only management viewer. Aggregated dashboards and reports only.
-  management_viewer
 }
 
 enum OnboardingStatus {
@@ -72,16 +70,11 @@ enum BankAccountType {
 }
 
 // Office-use review block. Facilities get three states (the paper form's
-// "Adequate / Not Adequate / need to be improved"), manpower only two.
+// "Adequate / Not Adequate / need to be improved").
 enum FacilityStatus {
   ADEQUATE
   NOT_ADEQUATE
   NEEDS_IMPROVEMENT
-}
-
-enum ManpowerStatus {
-  ADEQUATE
-  NOT_ADEQUATE
 }
 
 enum DocumentType {
@@ -434,9 +427,7 @@ model Vendor {
 
   // Office-use review, admin only.
   facilityStatus         FacilityStatus?
-  manpowerStatus         ManpowerStatus?
   improvementRequirement String?
-  improvementPeriod      String?
 
   // Office-use master-list values captured during admin review (phase D3). The
   // admissible values live in admin-editable master lists (seeded empty, open
@@ -484,9 +475,6 @@ model VendorContact {
   // is what we want for contacts with no email.
   email        String? @unique
   isPrimary    Boolean @default(false)
-  // Brief 5.3: RFQ emails go to contacts with this flag, falling back to the
-  // primary contact when nobody on file has it set.
-  receivesRfqs Boolean @default(false)
 
   vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
 

@@ -44,7 +44,8 @@ export interface VendorInboxRow {
   quotationCount: number;
   latestQuotationTotal: number | null;
   /** The vendor's own live cranes that fit this RFQ's type and capacity. */
-  matchingCranes: { fit: number; freeAtStart: number; nextFreeDate: string | null };
+  /** The vendor's Available cranes of this type within ±50 t, and how many are free for the whole hire. */
+  matchingCranes: { fit: number; freeForPeriod: number; nextFreeDate: string | null };
   /** The newest thing that happened on this RFQ, worded for the vendor. */
   lastActivity: { at: string; text: string; by: "vendor" | "sml" | "system" };
   /** The oldest crane quote waiting on the vendor; null when nothing is. */

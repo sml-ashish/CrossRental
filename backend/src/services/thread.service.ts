@@ -30,8 +30,11 @@ import {
   type SubmitOfferInput,
 } from "../validation/threadFields";
 import { Raw, sendTemplate, type TemplateVars } from "./email.service";
+import { replyAddressFor } from "./replyAddress.service";
 import { recordAudit } from "./audit.service";
+import { awardBlocker } from "./awardCheck.service";
 import { taggedCraneIdsOf } from "./rfq-snapshot";
+import { findOverlappingReservation, reservationWindowForRfq } from "./reservations.service";
 import {
   assertCraneQuotable,
   computeWarnings,
@@ -229,7 +232,24 @@ function threadSummary(thread: ThreadRow, actor: ActorInput) {
     lastActivityAt: (latest?.submittedAt ?? thread.updatedAt).toISOString(),
     distanceToSiteKm: decimal(latest?.distanceToSiteKm),
     allowedActions: allowedActions(thread, actor),
+    /** Why SML's Accept & award would be refused right now; set by `withAwardBlocker`. */
+    awardBlocker: null as string | null,
   };
+}
+
+/**
+ * SML's Accept & award runs the award, so it is checked against the same rules
+ * up front and the page can disable the button with the reason. A vendor's
+ * Accept does not award anything, so it is left alone.
+ */
+async function withAwardBlocker<T extends ReturnType<typeof threadSummary>>(
+  summary: T,
+  thread: ThreadRow,
+  actor: ActorInput,
+): Promise<T> {
+  const latest = thread.quotations[0];
+  if (!isSml(actor) || !latest || !summary.allowedActions.includes("accept")) return summary;
+  return { ...summary, awardBlocker: (await awardBlocker(latest.id))?.message ?? null };
 }
 
 async function assertReadable(thread: ThreadRow, actor: ActorInput): Promise<void> {
@@ -376,7 +396,11 @@ async function notify(
     ...vars,
   };
   for (const address of addresses) {
-    await sendTemplate({ to: address, template, entity: "quote_thread", entityId: thread.id, vars: base })
+    // Only a counter invites an answer; a revised price emailed back is captured
+    // like any quote. Award/close mail keeps the default sender reply address.
+    const replyTo =
+      template === "thread_counter_to_vendor" ? replyAddressFor(thread.rfqId, thread.vendorId) : undefined;
+    await sendTemplate({ to: address, template, entity: "quote_thread", entityId: thread.id, vars: base, replyTo })
       .then(() => undefined)
       .catch((error: unknown) => console.error(`[thread] ${template} email failed`, error));
   }
@@ -555,7 +579,9 @@ export async function listThreads(rfqId: string, actor: ActorInput): Promise<{
     select: THREAD_SELECT,
     orderBy: [{ crane: { typeOfCraneCode: "asc" } }, { createdAt: "asc" }],
   });
-  const summaries = threads.map((thread) => threadSummary(thread, actor));
+  const summaries = await Promise.all(
+    threads.map((thread) => withAwardBlocker(threadSummary(thread, actor), thread, actor)),
+  );
   return {
     threads: summaries,
     quotedCount: summaries.filter((thread) => thread.quoted).length,
@@ -581,7 +607,7 @@ export async function getThread(id: string, actor: ActorInput): Promise<{
   const thread = await loadThread(id, actor);
   return {
     thread: {
-      ...threadSummary(thread, actor),
+      ...(await withAwardBlocker(threadSummary(thread, actor), thread, actor)),
       offers: thread.quotations.map((offer) => offerView(offer, thread)),
       rfq: {
         rfqNumber: thread.rfq.rfqNumber,
@@ -777,6 +803,40 @@ export async function prepareAccept(
  * back to SML. It never books a crane: only `prepareAccept` + `awardQuotation`
  * may do that, and those are SML-only.
  */
+function day(date: Date): string {
+  return date.toLocaleDateString("en-IN", { timeZone: "UTC" });
+}
+
+/**
+ * Why this crane cannot be offered for this RFQ's dates, or null.
+ *
+ * Only an award reserves a crane, so accepted counters on other RFQs do not
+ * block this one: until SML awards, the vendor may hold several overlapping
+ * acceptances. What does block it is a real reservation (an award's booking or
+ * the vendor's own block) over the same days, which the award would refuse anyway.
+ */
+export async function acceptanceClash(thread: {
+  id: string;
+  craneId: string;
+  rfq: { requiredStartDate: Date; startDateTbc: boolean; durationValue: Prisma.Decimal | number; durationUnit: string };
+}): Promise<string | null> {
+  const window = reservationWindowForRfq({
+    requiredStartDate: thread.rfq.requiredStartDate,
+    startDateTbc: thread.rfq.startDateTbc,
+    durationValue: Number(thread.rfq.durationValue),
+    durationUnit: thread.rfq.durationUnit as Parameters<typeof reservationWindowForRfq>[0]["durationUnit"],
+  });
+  // A TBC start has no dates to clash on; SML checks again at award.
+  if (!window) return null;
+
+  const booking = await findOverlappingReservation(thread.craneId, window.start, window.end);
+  if (booking) {
+    const what = booking.type === "BLOCKED" ? "blocked" : "booked";
+    return `This crane is ${what} from ${day(booking.startDate)} to ${day(booking.endDate)}, which overlaps this RFQ's dates. It cannot be offered here.`;
+  }
+  return null;
+}
+
 export async function acceptCounter(
   threadId: string,
   actor: ActorInput,
@@ -799,6 +859,8 @@ export async function acceptCounter(
   if (latest.offeredBy !== OfferParty.SML) {
     fail("Only an SML counter can be accepted.", "NOT_ALLOWED");
   }
+  const clash = await acceptanceClash(thread);
+  if (clash) fail(clash, "CRANE_UNAVAILABLE");
 
   const version = thread.version + 1;
   await prisma.$transaction(async (tx) => {
@@ -922,6 +984,47 @@ export async function rejectThread(
   });
 }
 
+/**
+ * A quote rejected from the crane page ends its negotiation the same way the
+ * thread's own Reject does: the thread closes as rejected by SML and the
+ * vendor is told. The quotation itself was already marked by `markQuotation`.
+ * A thread that is no longer live is left as it is.
+ */
+export async function closeThreadForRejectedQuote(
+  threadId: string,
+  actor: ActorInput,
+  reason: string | null,
+): Promise<void> {
+  const thread = await prisma.quoteThread.findUnique({ where: { id: threadId }, select: THREAD_SELECT });
+  if (!thread || TERMINAL.includes(thread.status)) return;
+
+  const version = thread.version + 1;
+  const updated = await prisma.quoteThread.updateMany({
+    where: { id: thread.id, version: thread.version },
+    data: {
+      status: ThreadStatus.CLOSED,
+      closedReason: ThreadClosedReason.REJECTED_BY_SML,
+      closedAt: new Date(),
+      version,
+    },
+  });
+  if (updated.count !== 1) stale();
+
+  await recordAudit({
+    entity: "quote_thread",
+    entityId: thread.id,
+    action: "reject",
+    oldValue: { status: thread.status, version: thread.version },
+    newValue: { status: ThreadStatus.CLOSED, closedReason: ThreadClosedReason.REJECTED_BY_SML, version, reason },
+    craneId: thread.craneId,
+    actor: asActor(actor),
+  });
+
+  await notify(thread, await emailsForVendor(thread.vendorId, thread.rfqId), "thread_rejected", {
+    reasonBlock: reason ? new Raw(reason) : "",
+  });
+}
+
 /** Award bookkeeping: the winning thread is AWARDED; a final award closes the rest. */
 export async function closeThreadsForAward(
   rfqId: string,
@@ -955,6 +1058,104 @@ export async function closeThreadsForAward(
       data: { status: ThreadStatus.AWARDED, closedReason: null, closedAt: null },
     });
   });
+}
+
+/**
+ * A crane booked for some dates cannot be offered for overlapping dates
+ * elsewhere: its other live quotes on RFQs whose hire window overlaps the
+ * booking are rejected, with the booking named as the reason in the audit
+ * trail and on the quotation. A TBC start has no dates, so it is left alone.
+ *
+ * `notify` emails the vendor the same "not taken forward" mail a manual reject
+ * sends. Returns the threads it closed.
+ */
+export async function rejectThreadsOverlappingBooking(input: {
+  craneId: string;
+  bookedRfqId: string;
+  bookedRfqNumber: string;
+  start: Date;
+  end: Date;
+  actor: ActorInput | null;
+  notify: boolean;
+}): Promise<string[]> {
+  const threads = await prisma.quoteThread.findMany({
+    where: {
+      craneId: input.craneId,
+      rfqId: { not: input.bookedRfqId },
+      status: {
+        in: [ThreadStatus.WAITING_FOR_VENDOR, ThreadStatus.WAITING_FOR_SML, ThreadStatus.VENDOR_ACCEPTED],
+      },
+    },
+    select: THREAD_SELECT,
+  });
+
+  const reason =
+    `Crane ${threads[0]?.crane.serialRegistrationNo ?? ""} was booked on ${input.bookedRfqNumber} ` +
+    `from ${day(input.start)} to ${day(input.end)}, which overlaps this RFQ's dates.`;
+
+  const closed: string[] = [];
+  for (const thread of threads) {
+    const window = reservationWindowForRfq({
+      requiredStartDate: thread.rfq.requiredStartDate,
+      startDateTbc: thread.rfq.startDateTbc,
+      durationValue: Number(thread.rfq.durationValue),
+      durationUnit: thread.rfq.durationUnit as Parameters<typeof reservationWindowForRfq>[0]["durationUnit"],
+    });
+    if (!window || window.start > input.end || window.end < input.start) continue;
+
+    const version = thread.version + 1;
+    const latest = thread.quotations[0];
+    const done = await prisma.$transaction(async (tx) => {
+      const updated = await tx.quoteThread.updateMany({
+        where: { id: thread.id, version: thread.version },
+        data: {
+          status: ThreadStatus.CLOSED,
+          closedReason: ThreadClosedReason.REJECTED_BY_SML,
+          closedAt: new Date(),
+          version,
+        },
+      });
+      // Changed under us (an offer just landed): leave it for SML to handle.
+      if (updated.count !== 1) return false;
+      if (latest) {
+        await tx.quotation.update({
+          where: { id: latest.id },
+          data: {
+            status: QuotationStatus.REJECTED,
+            statusReasonText: reason,
+            statusChangedAt: new Date(),
+            statusChangedById: input.actor?.id ?? null,
+          },
+        });
+      }
+      return true;
+    });
+    if (!done) continue;
+    closed.push(thread.id);
+
+    await recordAudit({
+      entity: "quote_thread",
+      entityId: thread.id,
+      action: "reject",
+      oldValue: { status: thread.status, version: thread.version },
+      newValue: {
+        status: ThreadStatus.CLOSED,
+        closedReason: ThreadClosedReason.REJECTED_BY_SML,
+        version,
+        reason,
+        bookedRfqId: input.bookedRfqId,
+      },
+      craneId: thread.craneId,
+      actor: input.actor ? asActor(input.actor) : undefined,
+    });
+
+    if (input.notify) {
+      await notify(thread, await emailsForVendor(thread.vendorId, thread.rfqId), "thread_rejected", {
+        reasonBlock: reason,
+      });
+    }
+  }
+  return closed;
 }
 
 /**

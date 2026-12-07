@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, ChevronDown, RefreshCw } from "lucide-react";
-import { PageHeader } from "@/components/ui/page-header";
-import { Field, Select, TextInput } from "@/components/ui/form";
+import { ArrowRight, ChevronDown, RefreshCw } from "lucide-react";
+import { PageBackButton } from "@/components/ui/page-back-button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { VendorPage } from "@/components/vendor/vendor-page";
 import {
   addDays,
   bookingLine,
@@ -28,8 +28,9 @@ import {
 import {
   getVendorBookingCalendar,
   type CalendarCrane,
+  DAY_STATE_LABELS,
   DAY_STATE_TONES,
-  type CalendarDayState,
+  DAY_STATES,
   type CalendarView,
 } from "@/lib/calendar";
 import { cn } from "@/lib/cn";
@@ -40,10 +41,31 @@ import { cn } from "@/lib/cn";
  * time, free for part of it, not available. Each row carries a plain sentence
  * and a thin strip, so the answer never depends on colour alone.
  *
+ * Laid out like My fleet: count tiles that double as filters, then one ruled
+ * card with its toolbar, a column header and the rows.
+ *
  * Read-only and vendor-scoped by the endpoint: there is no customer, site,
  * budget or other vendor in the response, and nothing here writes a booking.
  * A day reads as one of the five crane statuses; SML's award makes it Reserved.
  */
+
+type GroupKey = "whole" | "part" | "none";
+type GroupFilter = "all" | GroupKey;
+
+const GROUP_TITLES: Record<GroupKey, string> = {
+  whole: "Free for the whole period",
+  part: "Free for part of the period",
+  none: "Not available",
+};
+
+// The fleet list's header and row rhythm, on a three-column grid.
+const ROW_GRID =
+  "grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1.1fr)_minmax(240px,1.6fr)_minmax(0,1fr)] md:items-center md:gap-6";
+const TH =
+  "text-[13px] font-medium tracking-[0.06em] whitespace-nowrap text-slate-500 uppercase 2xl:text-[14px]";
+const ROW_LINK =
+  "inline-flex items-center gap-1 rounded-sm text-[14px] font-medium text-accent-400 transition-colors hover:text-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 2xl:text-[15px]";
+const CHEVRON = "shrink-0 text-slate-500 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
 
 function mergeCalendars(calendars: CalendarView[]): CalendarView {
   const byId = new Map<string, CalendarCrane>();
@@ -67,36 +89,19 @@ function mergeCalendars(calendars: CalendarView[]): CalendarView {
   };
 }
 
-function stateOn(crane: CalendarCrane, day: string): CalendarDayState {
-  return crane.days.find((entry) => entry.date === day)?.state ?? "AVAILABLE";
-}
-
-function summarySentence(cranes: CalendarCrane[], from: string, to: string): string {
-  if (cranes.length === 0) return "No cranes to schedule yet.";
-
+/** Share of crane-days in the period that are reserved, 0–100. */
+function reservedPercent(cranes: CalendarCrane[], from: string, to: string): number {
   const days = daysBetween(from, to);
-  const today = todayKey();
-  const reference = days.includes(today) ? today : from;
-
+  const total = cranes.length * days.length;
+  if (total === 0) return 0;
+  const inRange = new Set(days);
   let reserved = 0;
-  let available = 0;
-  let busyDays = 0;
-
   for (const crane of cranes) {
-    const state = stateOn(crane, reference);
-    if (state === "RESERVED") reserved += 1;
-    else if (state === "AVAILABLE") available += 1;
-
-    for (const day of days) {
-      if (stateOn(crane, day) === "RESERVED") busyDays += 1;
+    for (const day of crane.days) {
+      if (day.state === "RESERVED" && inRange.has(day.date)) reserved += 1;
     }
   }
-
-  const totalDays = cranes.length * days.length;
-  const percent = totalDays === 0 ? 0 : Math.round((busyDays / totalDays) * 100);
-  const label = reference === today ? "today" : `on ${formatDay(reference)}`;
-
-  return `${reserved} reserved · ${available} available ${label}. Your cranes are reserved ${percent}% of this period.`;
+  return Math.round((reserved / total) * 100);
 }
 
 export function VendorBookingCalendarPage() {
@@ -104,6 +109,7 @@ export function VendorBookingCalendarPage() {
   const [range, setRange] = useState(() => defaultRange(today));
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showNotAvailable, setShowNotAvailable] = useState(false);
+  const [groupFilter, setGroupFilter] = useState<GroupFilter>("all");
   const [typeCode, setTypeCode] = useState("");
   const [minCapacity, setMinCapacity] = useState("");
 
@@ -132,34 +138,29 @@ export function VendorBookingCalendarPage() {
     () =>
       cranes
         .filter((crane) =>
-          matchesFilters(crane, {
-            type: typeCode,
-            min: minCapacity,
-            state: "",
-            q: "",
-          }),
+          matchesFilters(crane, { type: typeCode, min: minCapacity, state: "", q: "" }),
         )
-        .map((crane) => ({
-          crane,
-          availability: classifyRange(crane, range.from, range.to),
-        })),
+        .map((crane) => ({ crane, availability: classifyRange(crane, range.from, range.to) })),
     [cranes, range.from, range.to, typeCode, minCapacity],
   );
   const groups = useMemo(() => groupByAvailability(classified), [classified]);
-  const freeCount = groups.whole.length + groups.part.length;
-  const summary = useMemo(
-    () => summarySentence(cranes, range.from, range.to),
+  const percent = useMemo(
+    () => reservedPercent(cranes, range.from, range.to),
     [cranes, range.from, range.to],
   );
 
   const presets = useMemo(() => presetsFor(today), [today]);
-  const rangeProse = `${formatDay(range.from)} to ${formatDay(range.to)}`;
-  const activeFilters = typeCode !== "" || minCapacity !== "";
+  const hasFilters = typeCode !== "" || minCapacity !== "" || groupFilter !== "all";
+
+  const collapse = () => setExpandedId(null);
+  const toggleRow = (craneId: string) =>
+    setExpandedId((current) => (current === craneId ? null : craneId));
 
   const clearFilters = () => {
     setTypeCode("");
     setMinCapacity("");
-    setExpandedId(null);
+    setGroupFilter("all");
+    collapse();
   };
 
   const changeFrom = (value: string) => {
@@ -171,69 +172,97 @@ export function VendorBookingCalendarPage() {
           ? addDays(value, Math.max(0, diffDays(previous.from, previous.to)))
           : previous.to,
     }));
-    setExpandedId(null);
+    collapse();
   };
 
   const changeTo = (value: string) => {
     if (!isDay(value)) return;
-    setRange((previous) => ({
-      from: value < previous.from ? value : previous.from,
-      to: value,
-    }));
-    setExpandedId(null);
+    setRange((previous) => ({ from: value < previous.from ? value : previous.from, to: value }));
+    collapse();
   };
 
+  // Each count is also the filter for it, as on My fleet.
+  const tiles: Array<{ key: GroupFilter; label: string; count: number }> = [
+    { key: "all", label: "All cranes", count: classified.length },
+    { key: "whole", label: "Free whole period", count: groups.whole.length },
+    { key: "part", label: "Partly free", count: groups.part.length },
+    { key: "none", label: "Not available", count: groups.none.length },
+  ];
+
+  const visibleGroups = (["whole", "part", "none"] as const).filter(
+    (key) => groupFilter === "all" || groupFilter === key,
+  );
+
   return (
-    <div className="mx-auto w-full max-w-[1120px] px-6 pb-8">
-      <PageHeader
-        title="Fleet schedule"
-        description="When each of your cranes is on hire, booked or unavailable. SML books a crane when a quotation is awarded, so this view is read-only."
-      />
+    <VendorPage>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <PageBackButton className="mb-1 text-slate-500 hover:text-white" />
+          <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
+            Fleet schedule
+          </h1>
+          <p className="mt-1 max-w-3xl text-[15px] text-slate-500">
+            When each of your cranes is on hire, booked or unavailable. SML books a crane when a
+            quotation is awarded, so this view is read-only.
+          </p>
+        </div>
+        <Link to="/app/fleet" className={ROW_LINK}>
+          My fleet
+          <ArrowRight className="size-3.5" aria-hidden />
+        </Link>
+      </div>
 
-      {!calendar.isError ? (
-        <p className="mt-4 text-[16px] text-slate-700">
-          {calendar.isPending ? "Loading your schedule…" : summary}
-        </p>
-      ) : null}
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {tiles.map((tile) => (
+          <button
+            key={tile.key}
+            type="button"
+            aria-pressed={groupFilter === tile.key}
+            onClick={() => {
+              setGroupFilter(tile.key);
+              if (tile.key === "none") setShowNotAvailable(true);
+              collapse();
+            }}
+            className={cn(
+              "enq-card flex flex-col items-start gap-1 px-3.5 py-3 text-left transition-[border-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98]",
+              groupFilter === tile.key && "!border-accent-500/60",
+            )}
+          >
+            <span className="text-[13px] text-slate-500">{tile.label}</span>
+            <span className="text-[22px] leading-none font-semibold text-white tabular-nums">
+              {calendar.isPending ? "–" : tile.count}
+            </span>
+          </button>
+        ))}
+      </div>
 
-      <section className="card mt-4 p-4" aria-labelledby="vendor-dates-heading">
-        <h2
-          id="vendor-dates-heading"
-          className="text-sm font-semibold text-slate-900"
-        >
-          Choose the dates
-        </h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          See what each of your cranes is doing across the period. Narrow the
-          list by type or capacity if you need to.
-        </p>
-
-        <div className="mt-3 flex flex-wrap items-end gap-3">
-          <Field label="From" htmlFor="vendor-calendar-from">
-            <TextInput
-              id="vendor-calendar-from"
+      <section className="enq-card overflow-hidden" aria-label="Your cranes by availability">
+        {/* Toolbar: the period first, then the narrowing filters. */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-ink-800 px-4 py-3">
+          <div className="flex items-center gap-1.5">
+            <input
               type="date"
               value={range.from}
-              onChange={changeFrom}
+              onChange={(event) => changeFrom(event.target.value)}
+              aria-label="From"
+              className="field-input h-9 w-auto py-0 text-[14px]"
             />
-          </Field>
-          <Field label="To" htmlFor="vendor-calendar-to">
-            <TextInput
-              id="vendor-calendar-to"
+            <span className="text-[14px] text-slate-500">to</span>
+            <input
               type="date"
               value={range.to}
-              onChange={changeTo}
+              onChange={(event) => changeTo(event.target.value)}
+              aria-label="To"
+              className="field-input h-9 w-auto py-0 text-[14px]"
             />
-          </Field>
-
+          </div>
           <div
-            className="flex flex-wrap items-center gap-1.5 pb-1"
+            className="flex items-center gap-0.5 rounded-lg border border-ink-800 bg-ink-950 p-0.5"
             role="group"
             aria-label="Quick date ranges"
           >
             {presets.map((preset) => {
-              const selected =
-                range.from === preset.from && range.to === preset.to;
+              const selected = range.from === preset.from && range.to === preset.to;
               return (
                 <button
                   key={preset.key}
@@ -241,13 +270,13 @@ export function VendorBookingCalendarPage() {
                   aria-pressed={selected}
                   onClick={() => {
                     setRange({ from: preset.from, to: preset.to });
-                    setExpandedId(null);
+                    collapse();
                   }}
                   className={cn(
-                    "rounded-full border px-2.5 py-1.5 text-[14px] font-medium transition-colors duration-150",
+                    "rounded-md px-2.5 py-1 text-[14px] whitespace-nowrap transition-colors duration-150",
                     selected
-                      ? "border-brand-300 bg-brand-50 text-brand-700"
-                      : "border-ink-800 text-slate-600 hover:bg-ink-850 hover:text-slate-900",
+                      ? "bg-ink-900 font-medium text-white shadow-[0_1px_2px_rgba(16,24,40,0.08)] ring-1 ring-ink-800"
+                      : "text-slate-600 hover:text-white",
                   )}
                 >
                   {preset.label}
@@ -255,174 +284,134 @@ export function VendorBookingCalendarPage() {
               );
             })}
           </div>
-        </div>
-
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Crane type" htmlFor="vendor-calendar-type">
-            <Select
-              id="vendor-calendar-type"
-              value={typeCode}
-              onChange={(value) => {
-                setTypeCode(value);
-                setExpandedId(null);
-              }}
-              placeholder="Any type"
-              options={types}
-            />
-          </Field>
-
-          <Field label="Min capacity (t)" htmlFor="vendor-calendar-min">
-            <TextInput
-              id="vendor-calendar-min"
-              type="number"
-              value={minCapacity}
-              onChange={(value) => {
-                setMinCapacity(value.replace(/[^0-9]/g, ""));
-                setExpandedId(null);
-              }}
-              placeholder="Any"
-              inputMode="numeric"
-            />
-          </Field>
-
-          {activeFilters ? (
-            <div className="flex items-end pb-1">
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="text-xs font-medium text-brand-700 underline-offset-2 hover:underline"
-              >
-                Clear filters
-              </button>
-            </div>
+          <select
+            value={typeCode}
+            onChange={(event) => {
+              setTypeCode(event.target.value);
+              collapse();
+            }}
+            aria-label="Crane type"
+            className="field-input h-9 w-auto py-0 text-[14px]"
+          >
+            <option value="">All crane types</option>
+            {types.map((type) => (
+              <option key={type.value} value={type.value}>
+                {type.label}
+              </option>
+            ))}
+          </select>
+          <input
+            type="number"
+            inputMode="numeric"
+            value={minCapacity}
+            onChange={(event) => {
+              setMinCapacity(event.target.value.replace(/[^0-9]/g, ""));
+              collapse();
+            }}
+            placeholder="Min capacity (t)"
+            aria-label="Minimum capacity in tonnes"
+            className="field-input h-9 w-40 py-0 text-[14px]"
+          />
+          {hasFilters ? (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="rounded-md px-2 py-1 text-[14px] font-medium text-accent-400 transition-colors hover:text-white"
+            >
+              Clear filters
+            </button>
+          ) : null}
+          {!calendar.isPending && !calendar.isError && cranes.length > 0 ? (
+            <p className="ml-auto text-[14px] text-slate-500 tabular-nums" aria-live="polite">
+              Reserved <span className="font-semibold text-white">{percent}%</span> of this period
+            </p>
           ) : null}
         </div>
-      </section>
 
-      <div className="mt-4">
         {calendar.isPending ? (
           <LoadingRows />
         ) : calendar.isError ? (
-          <div className="card p-6">
-            <p className="text-[16px] text-slate-700">
-              The schedule could not be read for these dates. Nothing has changed;
-              try again.
+          <div className="mx-auto max-w-md px-6 py-16 text-center">
+            <p className="text-[15px] text-slate-700">
+              The schedule could not be read for these dates. Nothing has changed; try again.
             </p>
             <button
               type="button"
               onClick={() => void calendar.refetch()}
-              className="btn-secondary mt-3 px-3 py-1.5 text-xs"
+              className="btn-secondary mt-4 !py-1.5 !text-[14px]"
             >
               <RefreshCw className="size-3.5" aria-hidden /> Retry
             </button>
           </div>
         ) : cranes.length === 0 ? (
-          <div className="card px-6 py-10 text-center">
-            <p className="text-[16px] text-slate-700">
-              You haven't added any cranes yet.
-            </p>
-            <Link
-              to="/app/fleet"
-              className="mt-3 inline-block text-[15px] text-brand-700 underline-offset-4 hover:underline"
-            >
+          <div className="mx-auto max-w-sm px-6 py-16 text-center">
+            <p className="text-[15px] text-slate-700">You haven't added any cranes yet.</p>
+            <Link to="/app/fleet" className={cn(ROW_LINK, "mt-3")}>
               Go to My fleet
             </Link>
           </div>
+        ) : classified.length === 0 ? (
+          <div className="mx-auto max-w-sm px-6 py-16 text-center">
+            <p className="text-[15px] text-slate-700">No cranes match these filters.</p>
+            <button type="button" onClick={clearFilters} className={cn(ROW_LINK, "mt-3")}>
+              Clear filters
+            </button>
+          </div>
         ) : (
-          <section
-            className="overflow-hidden rounded-lg border border-ink-800 bg-ink-900"
-            aria-label="Your cranes by availability"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink-800 px-4 py-2.5">
-              <p className="text-[15px] text-slate-600" aria-live="polite">
-                <span className="font-semibold text-slate-900">{freeCount}</span>{" "}
-                {freeCount === 1 ? "crane" : "cranes"} free for all or part of{" "}
-                <span className="font-medium text-slate-800">{rangeProse}</span>
-              </p>
-              <p className="text-[14px] text-slate-500 tabular-nums">
-                {groups.whole.length} free the whole time · {groups.part.length}{" "}
-                partly free
-              </p>
+          <>
+            <div className={cn(ROW_GRID, "hidden bg-ink-950 px-5 py-2.5 md:grid")}>
+              <span className={cn(TH, "pl-6")}>Crane</span>
+              <span className={TH}>
+                {formatDay(range.from)} – {formatDay(range.to)}
+              </span>
+              <span className={TH}>Availability</span>
             </div>
-
-            {classified.length === 0 ? (
-              <div className="px-4 py-10 text-center">
-                <p className="text-[16px] text-slate-700">
-                  No cranes match these filters.
-                </p>
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="btn-secondary mt-3 px-3 py-1.5 text-xs"
-                >
-                  Clear filters
-                </button>
-              </div>
-            ) : (
-              <>
-                <GroupSection
-                  title="Available for your whole period"
-                  count={groups.whole.length}
-                  rows={groups.whole}
-                  open
-                  from={range.from}
-                  to={range.to}
-                  expandedId={expandedId}
-                  onToggle={(craneId) =>
-                    setExpandedId((current) =>
-                      current === craneId ? null : craneId,
-                    )
-                  }
-                />
-                <GroupSection
-                  title="Available for part of your period"
-                  count={groups.part.length}
-                  rows={groups.part}
-                  open
-                  from={range.from}
-                  to={range.to}
-                  expandedId={expandedId}
-                  onToggle={(craneId) =>
-                    setExpandedId((current) =>
-                      current === craneId ? null : craneId,
-                    )
-                  }
-                />
-                <GroupSection
-                  title="Not available"
-                  count={groups.none.length}
-                  rows={groups.none}
-                  open={showNotAvailable}
-                  onOpenChange={setShowNotAvailable}
-                  from={range.from}
-                  to={range.to}
-                  expandedId={expandedId}
-                  onToggle={(craneId) =>
-                    setExpandedId((current) =>
-                      current === craneId ? null : craneId,
-                    )
-                  }
-                />
-              </>
-            )}
-          </section>
+            {visibleGroups.map((key) => (
+              <GroupSection
+                key={key}
+                title={GROUP_TITLES[key]}
+                rows={groups[key]}
+                open={key !== "none" || showNotAvailable || groupFilter === "none"}
+                onOpenChange={key === "none" && groupFilter !== "none" ? setShowNotAvailable : undefined}
+                from={range.from}
+                to={range.to}
+                expandedId={expandedId}
+                onToggle={toggleRow}
+              />
+            ))}
+            <Legend />
+          </>
         )}
-      </div>
+      </section>
+    </VendorPage>
+  );
+}
+
+function Legend() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-ink-800 px-5 py-3 text-[13px] text-slate-500 2xl:text-[14px]">
+      {DAY_STATES.map((state) => (
+        <span key={state} className="inline-flex items-center gap-1.5">
+          <span className={cn("size-2 rounded-full", DAY_STATE_TONES[state])} aria-hidden />
+          {DAY_STATE_LABELS[state]}
+        </span>
+      ))}
+      <span className="inline-flex items-center gap-1.5">
+        <span className="h-3 w-px bg-accent-500" aria-hidden />
+        Today
+      </span>
     </div>
   );
 }
 
 function LoadingRows() {
   return (
-    <div className="card space-y-3 p-4" role="status" aria-label="Loading your schedule">
+    <div className="divide-y divide-ink-800" role="status" aria-label="Loading your schedule">
       {[0, 1, 2, 3, 4].map((row) => (
-        <div
-          key={row}
-          className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1.2fr)_minmax(220px,1.5fr)_minmax(0,1fr)] md:items-center"
-        >
-          <div className="space-y-1.5">
+        <div key={row} className={cn(ROW_GRID, "px-5 py-4")}>
+          <div className="space-y-1.5 md:pl-6">
             <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-3 w-32" />
+            <Skeleton className="h-3 w-28" />
           </div>
           <Skeleton className="h-2.5 w-full rounded-full" />
           <Skeleton className="h-4 w-44" />
@@ -434,7 +423,6 @@ function LoadingRows() {
 
 function GroupSection({
   title,
-  count,
   rows,
   open,
   onOpenChange,
@@ -444,7 +432,6 @@ function GroupSection({
   onToggle,
 }: {
   title: string;
-  count: number;
   rows: ClassifiedCrane[];
   open: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -453,48 +440,38 @@ function GroupSection({
   expandedId: string | null;
   onToggle: (craneId: string) => void;
 }) {
-  const collapsible = Boolean(onOpenChange);
-  const headerContent = (
+  const label = (
     <>
-      {collapsible ? (
-        <ChevronDown
-          className={cn(
-            "size-4 shrink-0 text-slate-500 transition-transform",
-            !open && "-rotate-90 motion-reduce:transition-none",
-          )}
-          aria-hidden
-        />
-      ) : (
-        <span className="size-4 shrink-0" aria-hidden />
-      )}
-      <span className="text-[15px] font-semibold text-slate-800">{title}</span>
-      <span className="text-[15px] text-slate-500 tabular-nums">· {count}</span>
-      {!open && collapsible && count > 0 ? (
-        <span className="ml-auto text-[14px] font-medium text-brand-700">Show</span>
-      ) : null}
+      <span className="enq-label">{title}</span>
+      <span className="text-[13px] text-slate-500 tabular-nums 2xl:text-[14px]">{rows.length}</span>
     </>
   );
 
   return (
-    <section aria-label={`${title}, ${count}`} className="border-t border-ink-800">
-      {collapsible ? (
+    <section aria-label={`${title}, ${rows.length}`} className="border-t border-ink-800">
+      {onOpenChange ? (
         <button
           type="button"
-          onClick={() => onOpenChange?.(!open)}
+          onClick={() => onOpenChange(!open)}
           aria-expanded={open}
-          className="flex w-full items-center gap-2 px-4 py-2.5 text-left transition-colors hover:bg-ink-850"
+          className="flex w-full items-center gap-2 bg-ink-950/60 px-5 py-2 text-left transition-colors hover:bg-ink-850"
         >
-          {headerContent}
+          <ChevronDown className={cn(CHEVRON, "size-4", !open && "-rotate-90")} aria-hidden />
+          {label}
+          {!open && rows.length > 0 ? (
+            <span className="ml-auto text-[13px] font-medium text-accent-400">Show</span>
+          ) : null}
         </button>
       ) : (
-        <div className="flex w-full items-center gap-2 px-4 py-2.5 text-left">
-          {headerContent}
-        </div>
+        <div className="flex items-center gap-2 bg-ink-950/60 px-5 py-2 pl-11">{label}</div>
       )}
 
+      {open && rows.length === 0 ? (
+        <p className="border-t border-ink-800 px-5 py-4 pl-11 text-[14px] text-slate-500">None in this period.</p>
+      ) : null}
       {open
         ? rows.map((row) => (
-            <VendorCraneRow
+            <CraneRow
               key={row.crane.craneId}
               row={row}
               from={from}
@@ -508,7 +485,7 @@ function GroupSection({
   );
 }
 
-function VendorCraneRow({
+function CraneRow({
   row,
   from,
   to,
@@ -523,28 +500,20 @@ function VendorCraneRow({
 }) {
   const { crane, availability } = row;
   const panelId = `vendor-availability-panel-${crane.craneId}`;
-  const bookings = useMemo(
-    () => bookingsWithin(crane, from, to),
-    [crane, from, to],
-  );
+  const bookings = useMemo(() => bookingsWithin(crane, from, to), [crane, from, to]);
   const totalDays = Math.max(1, diffDays(from, to) + 1);
-  const today = todayKey();
-  const todayOffset = diffDays(from, today);
+  const todayOffset = diffDays(from, todayKey());
   const showToday = todayOffset >= 0 && todayOffset < totalDays;
 
   return (
-    <article
-      className={cn(
-        "border-t border-ink-800",
-        expanded && "bg-ink-850/60",
-      )}
-    >
+    <article className="border-t border-ink-800">
       <div
         role="button"
         tabIndex={0}
         aria-expanded={expanded}
         aria-controls={panelId}
         aria-label={`${crane.craneLabel}, ${crane.capacityT} tonnes, ${crane.craneTypeName}. ${availability.sentence}.`}
+        data-selected={expanded}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("a,button")) return;
           onToggle(crane.craneId);
@@ -555,29 +524,22 @@ function VendorCraneRow({
             onToggle(crane.craneId);
           }
         }}
-        className={cn(
-          "grid cursor-pointer grid-cols-1 gap-2 px-4 py-3 outline-offset-[-2px] transition-colors hover:bg-ink-850/70",
-          "md:grid-cols-[minmax(0,1.2fr)_minmax(220px,1.5fr)_minmax(0,1fr)] md:items-center md:gap-4",
-          expanded && "border-l-2 border-brand-500",
-        )}
+        className={cn(ROW_GRID, "fiori-row cursor-pointer px-5 py-4 2xl:py-[18px]")}
       >
-        <div className="order-1 min-w-0">
-          <p className="flex items-center gap-1.5 text-[17px] leading-tight font-semibold text-slate-900">
-            <ChevronDown
-              className={cn(
-                "size-3.5 shrink-0 text-slate-500 transition-transform",
-                !expanded && "-rotate-90 motion-reduce:transition-none",
-              )}
-              aria-hidden
-            />
-            <span className="truncate">{crane.craneLabel}</span>
-          </p>
-          <p className="mt-1 truncate text-[15px] text-slate-600 tabular-nums">
-            {crane.capacityT} t · {crane.craneTypeName.replace(/\s+Crane$/i, "")}
-          </p>
+        <div className="flex min-w-0 items-start gap-2">
+          <ChevronDown
+            className={cn(CHEVRON, "mt-1 size-4", !expanded && "-rotate-90")}
+            aria-hidden
+          />
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold text-white 2xl:text-[16px]">{crane.craneLabel}</p>
+            <p className="truncate text-[14px] text-slate-500 tabular-nums 2xl:text-[15px]">
+              {crane.capacityT} t · {crane.craneTypeName.replace(/\s+Crane$/i, "")}
+            </p>
+          </div>
         </div>
 
-        <div className="order-3 min-w-0 md:order-2">
+        <div className="order-3 min-w-0 md:order-none">
           <CraneStrip
             availability={availability}
             from={from}
@@ -587,23 +549,21 @@ function VendorCraneRow({
           />
         </div>
 
-        <div className="order-2 min-w-0 md:order-3">
-          <p className="text-sm text-slate-800">{availability.sentence}</p>
+        <div className="min-w-0 pl-6 md:pl-0">
+          <p className="text-[15px] text-slate-700 2xl:text-[16px]">{availability.sentence}</p>
           {availability.kind === "part" && availability.blocker ? (
-            <p className="mt-0.5 text-[15px] text-slate-500">{availability.blocker}</p>
+            <p className="text-[13px] text-slate-500 2xl:text-[14px]">{availability.blocker}</p>
           ) : null}
         </div>
       </div>
 
       {expanded ? (
-        <div id={panelId} className="border-t border-ink-800 px-4 py-3 md:pl-11">
-          <p className="text-[14px] font-medium text-slate-500">In this period</p>
+        <div id={panelId} className="border-t border-ink-800 bg-ink-950/40 px-5 py-4 pl-11">
+          <p className="enq-label">In this period</p>
           {bookings.length === 0 ? (
-            <p className="mt-1.5 text-[15px] text-slate-500">
-              Available the whole period.
-            </p>
+            <p className="mt-1.5 text-[15px] text-slate-500">Available the whole period.</p>
           ) : (
-            <ul className="mt-1.5 space-y-1">
+            <ul className="mt-2 space-y-1">
               {bookings.map((segment) => (
                 <BookingLineRow
                   key={`${segment.start}-${segment.state}-${segment.reservationId ?? "none"}`}
@@ -612,17 +572,14 @@ function VendorCraneRow({
               ))}
             </ul>
           )}
-
-          <div className="mt-3">
-            <Link
-              to="/app/fleet/$craneId/edit"
-              params={{ craneId: crane.craneId }}
-              className="btn-secondary px-3 py-1.5 text-xs"
-            >
-              <ArrowUpRight className="size-3.5" aria-hidden />
-              Open crane
-            </Link>
-          </div>
+          <Link
+            to="/app/fleet/$craneId"
+            params={{ craneId: crane.craneId }}
+            className={cn(ROW_LINK, "mt-3")}
+          >
+            Open crane
+            <ArrowRight className="size-3.5" aria-hidden />
+          </Link>
         </div>
       ) : null}
     </article>
@@ -631,11 +588,8 @@ function VendorCraneRow({
 
 function BookingLineRow({ segment }: { segment: DaySegment }) {
   return (
-    <li className="flex items-baseline gap-2 text-[15px] text-slate-700">
-      <span
-        className={cn("mt-1 size-1.5 shrink-0 rounded-full", DAY_STATE_TONES[segment.state])}
-        aria-hidden
-      />
+    <li className="flex items-center gap-2 text-[15px] text-slate-700">
+      <span className={cn("size-2 shrink-0 rounded-full", DAY_STATE_TONES[segment.state])} aria-hidden />
       <span>{bookingLine(segment)}</span>
     </li>
   );
@@ -669,37 +623,26 @@ function CraneStrip({
         ];
 
   return (
-    <div>
-      <div
-        className="relative flex h-2.5 gap-px overflow-hidden rounded-full bg-ink-800"
-        role="img"
-        aria-label={`${availability.sentence}. From ${formatDayFull(from)} to ${formatDayFull(to)}.${todayPosition !== null ? " Today is inside this period." : ""}`}
-      >
-        {segments.map((segment) => (
-          <span
-            key={`${segment.start}-${segment.state}-${segment.reservationId ?? "none"}`}
-            title={bookingLine(segment)}
-            className={cn("h-full", DAY_STATE_TONES[segment.state])}
-            style={{ flexGrow: segment.days, flexBasis: 0 }}
-          />
-        ))}
-        {todayPosition !== null ? (
-          <span
-            className="absolute inset-y-0 z-10 w-px bg-brand-500"
-            style={{ left: `${((todayPosition + 0.5) / totalDays) * 100}%` }}
-            aria-hidden
-          />
-        ) : null}
-      </div>
-      <div className="mt-1 flex items-baseline justify-between gap-2 text-[14px] text-slate-500 tabular-nums">
-        <span>{formatDay(from)}</span>
-        {todayPosition !== null ? (
-          <span className="text-brand-700">Today</span>
-        ) : null}
-        <span>{formatDay(to)}</span>
-      </div>
+    <div
+      className="relative flex h-2.5 gap-px overflow-hidden rounded-full bg-ink-800"
+      role="img"
+      aria-label={`${availability.sentence}. From ${formatDayFull(from)} to ${formatDayFull(to)}.${todayPosition !== null ? " Today is inside this period." : ""}`}
+    >
+      {segments.map((segment) => (
+        <span
+          key={`${segment.start}-${segment.state}-${segment.reservationId ?? "none"}`}
+          title={bookingLine(segment)}
+          className={cn("h-full", DAY_STATE_TONES[segment.state])}
+          style={{ flexGrow: segment.days, flexBasis: 0 }}
+        />
+      ))}
+      {todayPosition !== null ? (
+        <span
+          className="absolute inset-y-0 z-10 w-0.5 bg-accent-500"
+          style={{ left: `${((todayPosition + 0.5) / totalDays) * 100}%` }}
+          aria-hidden
+        />
+      ) : null}
     </div>
   );
 }
-
-

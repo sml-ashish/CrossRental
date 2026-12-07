@@ -6,7 +6,6 @@ import {
   MapPin,
   Moon,
   PanelLeftClose,
-  PanelLeftOpen,
   Search,
   Sun,
   X,
@@ -154,7 +153,12 @@ export interface LinePanelProps {
   error: Error | null;
   greeting: string;
   displayName: string;
-  collapsed: boolean;
+  /**
+   * `panel` carries its own title, theme switch and close button (the phone
+   * sheet). `picker` is only the search and the list, for the dropdown that
+   * already sits under the screen's own header.
+   */
+  variant?: "panel" | "picker";
   onToggleCollapsed: () => void;
   theme: DiscoveryTheme;
   onToggleTheme: () => void;
@@ -172,7 +176,7 @@ export function LinePanel({
   error,
   greeting,
   displayName,
-  collapsed,
+  variant = "panel",
   onToggleCollapsed,
   theme,
   onToggleTheme,
@@ -205,39 +209,10 @@ export function LinePanel({
     return [...byEnquiry.values()];
   }, [matches]);
 
-  if (collapsed) {
-    return (
-      <div className="flex h-full flex-col items-center gap-2 py-3">
-        <button
-          type="button"
-          onClick={onToggleCollapsed}
-          aria-label="Show enquiry lines"
-          title="Show enquiry lines"
-          className="flex size-8 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-ink-850 hover:text-white"
-        >
-          <PanelLeftOpen className="size-4" aria-hidden />
-        </button>
-        <div className="my-1 h-px w-6 bg-ink-800" aria-hidden />
-        <button
-          type="button"
-          onClick={onToggleCollapsed}
-          aria-label="Search enquiry lines"
-          title="Search enquiry lines"
-          className="flex size-8 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-ink-850 hover:text-white"
-        >
-          <Search className="size-4" aria-hidden />
-        </button>
-        <span className="mt-1 text-[13px] font-semibold text-neutral-500 tabular-nums">
-          {lines?.length ?? 0}
-        </span>
-        <ThemeToggle theme={theme} onToggle={onToggleTheme} className="mt-auto" />
-      </div>
-    );
-  }
-
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0 border-b border-ink-800 px-4 pt-3 pb-2.5">
+        {variant === "panel" ? (
         <div className="flex items-center justify-between gap-2">
           <h1
             className="min-w-0 truncate text-[18px] leading-tight font-semibold tracking-tight text-white"
@@ -258,8 +233,9 @@ export function LinePanel({
             </button>
           </div>
         </div>
+        ) : null}
 
-        <div className="relative mt-2">
+        <div className={cn("relative", variant === "panel" && "mt-2")}>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-neutral-500"
             aria-hidden
@@ -408,6 +384,7 @@ function LineRow({
           >
             {lineReference(line)}
           </span>
+          <MatchBadge count={line.matchCount} />
         </span>
 
         <span className="mt-1 block truncate text-[14px] text-neutral-400">
@@ -428,5 +405,31 @@ function LineRow({
         </span>
       </button>
     </div>
+  );
+}
+
+
+/**
+ * How many cranes fit, before the line is opened. Read from the last saved
+ * evaluation, so a line nobody has opened yet says so instead of guessing.
+ */
+function MatchBadge({ count }: { count: number | null | undefined }) {
+  if (count === null || count === undefined) {
+    return (
+      <span className="shrink-0 text-[12px] text-neutral-500" title="Open the line to run the match">
+        Not checked
+      </span>
+    );
+  }
+  return (
+    <span
+      className={cn(
+        "shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums",
+        count > 0 ? "bg-emerald-500/15 text-emerald-600" : "bg-red-500/10 text-red-600",
+      )}
+      title="Cranes in the last saved match for this line"
+    >
+      {count > 0 ? `${count} fit` : "None fit"}
+    </span>
   );
 }

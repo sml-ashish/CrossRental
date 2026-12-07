@@ -35,6 +35,7 @@ import { useAuth } from "@/lib/auth";
 import { VendorRfqDetailPage } from "@/routes/app/vendor-rfq-detail";
 import { dayMonth } from "./rfq-detail/datetime";
 import { VendorPickerSection, type SendOutcome } from "./rfq-detail/vendor-picker";
+import { InvitedVendorsSection } from "./rfq-detail/invited-vendors";
 import { ThreadComparisonSection } from "@/components/threads/thread-comparison";
 
 /**
@@ -246,6 +247,9 @@ function InternalRfqDetailPage() {
   // that hold it today covers an older `/auth/me` without the list.
   const canDispatch = user?.capabilities
     ? user.capabilities.includes("rfq:dispatch")
+    : user?.role === "sales_user" || user?.role === "admin_user";
+  const canRemind = user?.capabilities
+    ? user.capabilities.includes("rfq:remind")
     : user?.role === "sales_user" || user?.role === "admin_user";
 
   // The same query the picker reads, owned here so the Vendors tab can say how
@@ -603,6 +607,15 @@ function InternalRfqDetailPage() {
                   ) : null}
                 </div>
 
+                {rfq.recipients.length > 0 && !addingVendors ? (
+                  <div className="border-b border-ink-800">
+                    <InvitedVendorsSection
+                      rfq={rfq}
+                      canRemind={canRemind && (isOpen || isDraft)}
+                    />
+                  </div>
+                ) : null}
+
                 {showPicker ? (
                   <WorkspaceSection
                     index="02"
@@ -816,6 +829,7 @@ function templateLabel(template: string | null): string | null {
   if (!template) return null;
   const known: Record<string, string> = {
     rfq_invitation: "RFQ invitation",
+    rfq_quote_reminder: "Quote reminder",
     quotation_receipt: "Quotation receipt to the vendor",
     quotation_received: "New quotation alert to SML",
     thread_counter_to_vendor: "Counter-offer to the vendor",
@@ -1143,6 +1157,14 @@ function describeAudit(
       return { title: `${vendor} opened the RFQ`, tone: "neutral" };
     case "remind": {
       const ids = Array.isArray(value.vendorIds) ? (value.vendorIds as string[]) : [];
+      const cranes = Array.isArray(value.craneIds) ? value.craneIds.length : 0;
+      if (typeof value.sent === "boolean") {
+        return {
+          title: value.sent ? `Quote reminder sent to ${vendor}` : `Quote reminder to ${vendor} not delivered`,
+          detail: cranes > 0 ? `${plural(cranes, "crane")} awaiting a quote` : undefined,
+          tone: value.sent ? "neutral" : "warn",
+        };
+      }
       return {
         title: `${vendor} was contacted`,
         detail: ids.length > 0 ? ids.map((id) => names[id] ?? "A vendor").join(", ") : undefined,

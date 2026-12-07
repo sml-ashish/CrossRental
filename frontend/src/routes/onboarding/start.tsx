@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileCheck2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileCheck2, Upload } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import {
   DOCUMENT_LABELS,
@@ -8,6 +8,7 @@ import {
   loadInvite,
   REQUIRED_DOC_TYPES,
   type OnboardingDocument,
+  checkStep,
   saveForm,
   submitForm,
   uploadDocument,
@@ -17,8 +18,10 @@ import {
 } from "@/lib/onboarding";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { Checkbox, Field, Section, Select, TextArea, TextInput } from "@/components/ui/form";
+import { Checkbox, Field, Select, TextArea, TextInput } from "@/components/ui/form";
+import { FormMeta, FormSection, FormTabs, type FormStep } from "@/components/ui/form-sheet";
 import { cn } from "@/lib/cn";
+import { useTheme } from "@/lib/theme";
 
 /**
  * The vendor registration form (brief 7.2), reached from the emailed link with
@@ -69,6 +72,77 @@ const GST_REGISTRATION_OPTIONS = [
 
 type FormErrors = Record<string, string>;
 
+/** The ten sections, grouped into seven steps, with the fields each one holds. */
+const STEPS = [
+  {
+    id: "company",
+    label: "Company",
+    fields: ["name", "natureOfCompany", "addressLine1", "addressLine2", "city", "district", "stateCode", "pincode", "telephone", "fax", "email", "weeklyOffDays", "companySize"],
+  },
+  { id: "contacts", label: "Contacts", fields: ["contacts"] },
+  {
+    id: "registration",
+    label: "Registration",
+    fields: ["pan", "tan", "gstRegistered", "gstn", "gstRegistrationType", "gstr1FilingFrequency", "cin", "govtRegistrationType", "govtRegistrationNo", "msmeRegistered", "msmeCategory", "msmeRegNo", "msmeExemptionDate", "tdsLowerDeduction", "tdsCertificateNo", "tdsSection", "tdsRatePercent", "tdsValidFrom", "tdsValidTo"],
+  },
+  { id: "regions", label: "Regions", fields: ["operatingRegions"] },
+  {
+    id: "bank",
+    label: "Bank",
+    fields: ["bankAccountHolderName", "bankName", "bankBranch", "bankAccountType", "bankAccountNo", "bankIfsc", "bankMicr", "bankIban", "bankSwift"],
+  },
+  { id: "documents", label: "Fleet & documents", fields: ["fleetSummary", "documents"] },
+  {
+    id: "declaration",
+    label: "Declaration",
+    fields: ["communicationNotes", "codeOfConductAccepted", "declarationName", "declarationDesignation", "declarationDate"],
+  },
+] as const;
+
+/** Which steps hold a field the server refused. Paths like "contacts.0.email" count for their first part. */
+function stepsWithErrors(errors: FormErrors): Set<number> {
+  const found = new Set<number>();
+  for (const path of Object.keys(errors)) {
+    const root = path.split(/[.[]/)[0] ?? path;
+    const index = STEPS.findIndex((s) => (s.fields as readonly string[]).includes(root));
+    if (index >= 0) found.add(index);
+  }
+  return found;
+}
+
+/**
+ * A step's required fields are filled, for the tick on its tab. A guide only:
+ * the server still checks everything on submit.
+ */
+function stepDone(id: (typeof STEPS)[number]["id"], form: OnboardingForm, missing: string[]): boolean {
+  const filled = (...values: string[]) => values.every((value) => value.trim() !== "");
+  switch (id) {
+    case "company":
+      return (
+        filled(form.name, form.natureOfCompany, form.addressLine1, form.city, form.district, form.stateCode, form.telephone, form.email) &&
+        form.pincode.length === 6
+      );
+    case "contacts":
+      return form.contacts.some((c) => c.isPrimary && filled(c.name, c.mobile, c.email));
+    case "registration":
+      return (
+        filled(form.pan) &&
+        (!form.gstRegistered || filled(form.gstn, form.gstRegistrationType)) &&
+        (!form.msmeRegistered || filled(form.msmeCategory, form.msmeRegNo)) &&
+        (!form.tdsLowerDeduction ||
+          filled(form.tdsCertificateNo, form.tdsSection, form.tdsRatePercent, form.tdsValidFrom, form.tdsValidTo))
+      );
+    case "regions":
+      return form.operatingRegions.length > 0;
+    case "bank":
+      return filled(form.bankAccountHolderName, form.bankName, form.bankBranch, form.bankAccountType);
+    case "documents":
+      return filled(form.fleetSummary) && missing.length === 0;
+    case "declaration":
+      return form.codeOfConductAccepted && filled(form.declarationName, form.declarationDesignation, form.declarationDate);
+  }
+}
+
 /** Flattens the backend's field errors into something a form can render. */
 function errorsFrom(error: unknown): FormErrors {
   if (!(error instanceof ApiError)) return {};
@@ -91,7 +165,8 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
   const [warnings, setWarnings] = useState<string[]>([]);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  const sectionRef = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState(0);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const invite = useQuery({
     queryKey: ["onboarding", "invite", token],
@@ -134,8 +209,25 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
       void queryClient.invalidateQueries({ queryKey: ["onboarding", "invite", token] });
     },
     onError: (error) => {
+      const errors = errorsFrom(error);
+      setFieldErrors(errors);
+      // Open the first step with something to fix, so the message is next to the field.
+      const first = [...stepsWithErrors(errors)].sort((a, b) => a - b)[0];
+      if (first !== undefined) setStep(first);
+      cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    },
+  });
+
+  // "Next" checks the step being left; moving on only happens when it is clean.
+  const checkMutation = useMutation({
+    mutationFn: (from: number) => {
+      if (!form) throw new Error("form not ready");
+      return checkStep(token ?? null, form, STEPS[from]!.id);
+    },
+    onSuccess: () => setFieldErrors({}),
+    onError: (error) => {
       setFieldErrors(errorsFrom(error));
-      sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     },
   });
 
@@ -222,10 +314,10 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
   if (submitted && state.status === "SUBMITTED") {
     return (
       <Shell>
-        <div className="card p-8 text-center">
+        <div className="py-4 text-center">
           <FileCheck2 className="mx-auto size-10 text-emerald-600" aria-hidden />
-          <h1 className="mt-3 text-lg font-semibold text-slate-900">Registration submitted</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+          <h1 className="enq-serif mt-3 text-[26px] font-semibold text-white">Registration submitted</h1>
+          <p className="mx-auto mt-2 max-w-md text-[15px] text-slate-500">
             Thank you. Your registration is with the SML team for review. You will receive an email
             when it has been approved, and it will contain a link to set up your portal login.
           </p>
@@ -246,105 +338,130 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
   }
 
   const readOnly = !state.canEdit;
+  const last = STEPS.length - 1;
+  const errorSteps = stepsWithErrors(fieldErrors);
+  const steps: FormStep[] = STEPS.map((s, index) => ({
+    id: s.id,
+    label: s.label,
+    done: stepDone(s.id, form, missing),
+    hint: errorSteps.has(index) ? "Check" : undefined,
+  }));
+
+  function moveTo(index: number) {
+    checkMutation.reset();
+    // Moving on keeps the work: save what changed since the last save.
+    if (!readOnly && touched.size > 0 && !saveMutation.isPending) saveMutation.mutate();
+    setStep(index);
+    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // Going back is always free; going forward first checks the current step.
+  const goTo = (index: number) => {
+    if (index > step && !readOnly) checkMutation.mutate(step, { onSuccess: () => moveTo(index) });
+    else moveTo(index);
+  };
 
   return (
-    <Shell>
-      <header className="mb-6">
-        <div className="flex items-center gap-3">
-          <div
-            className="flex size-9 items-center justify-center rounded-lg bg-gradient-to-b from-brand-300 via-brand-500 to-brand-600 text-sm font-bold text-white"
-            aria-hidden
-          >
-            SML
-          </div>
+    <Page>
+      <div ref={cardRef} className="enq-form mx-auto w-full max-w-[1120px] scroll-mt-6">
+        <div className="enq-card">
+          <header className="rounded-t-[15px] border-b border-ink-800 bg-ink-900 px-5 pt-5 pb-4 sm:px-6">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="grid size-8 place-items-center rounded-lg bg-gradient-to-b from-brand-300 via-brand-500 to-brand-600 text-[12px] font-bold text-white"
+                aria-hidden
+              >
+                SML
+              </span>
+              <span className="text-[14px] font-medium text-slate-500">Sanghvi Movers Limited</span>
+            </div>
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="enq-serif text-[28px] leading-tight font-semibold text-white 2xl:text-[30px]">
+                  Vendor registration
+                </h1>
+                <p className="mt-1.5 max-w-2xl text-[15px] text-slate-500 2xl:text-[16px]">
+                  Seven short steps. Your draft is saved each time you move to another step, so you can
+                  finish later from the same link.
+                </p>
+              </div>
+              <FormMeta>{savedAt ? `Draft saved at ${savedAt.toLocaleTimeString()}` : "Not saved yet"}</FormMeta>
+            </div>
+          </header>
+
+          <FormTabs steps={steps} active={step} onChange={goTo} />
+
+          {state.rejectionRemarks ? (
+            <Notice>
+              <Alert title="Your registration was not approved">
+                <p className="whitespace-pre-wrap">{state.rejectionRemarks}</p>
+                <p className="mt-2">
+                  Please correct the details below and submit again. Your previous entries have been kept.
+                </p>
+              </Alert>
+            </Notice>
+          ) : null}
+
+          {readOnly ? (
+            <Notice>
+              <Alert tone="info" title="This registration is under review">
+                It cannot be changed while it is being reviewed. You will hear from us by email.
+              </Alert>
+            </Notice>
+          ) : null}
+
+          {saveMutation.isError && saveMutation.error instanceof ApiError ? (
+            <Notice>
+              <Alert title="The draft could not be saved">{(saveMutation.error as Error).message}</Alert>
+            </Notice>
+          ) : null}
+
+          {checkMutation.isError ? (
+            <Notice>
+              <Alert title={`Fix ${STEPS[step]!.label.toLowerCase()} before moving on`}>
+                {Object.values(fieldErrors).length > 0 ? (
+                  <ul className="list-disc space-y-0.5 pl-4">
+                    {[...new Set(Object.values(fieldErrors))].map((message) => (
+                      <li key={message}>{message}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>{(checkMutation.error as Error).message}</p>
+                )}
+              </Alert>
+            </Notice>
+          ) : null}
+
+          {submitMutation.isError ? (
+            <Notice>
+              <Alert title="The registration is not complete yet">
+                <p>{(submitMutation.error as Error).message}</p>
+                {Object.values(fieldErrors).length > 0 ? (
+                  <ul className="mt-2 list-disc space-y-0.5 pl-4">
+                    {Object.values(fieldErrors).map((message) => (
+                      <li key={message}>{message}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </Alert>
+            </Notice>
+          ) : null}
+
+          {warnings.length > 0 ? (
+            <Notice>
+              <Alert tone="info" title="Worth checking">
+                <ul className="list-disc space-y-1 pl-4">
+                  {warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              </Alert>
+            </Notice>
+          ) : null}
+
           <div>
-            <h1 className="text-lg font-semibold text-slate-900">Vendor registration</h1>
-            <p className="text-xs text-slate-500">Sanghvi Movers Limited — crossrentel</p>
-          </div>
-        </div>
-      </header>
-
-      {state.rejectionRemarks ? (
-        <div className="mb-5">
-          <Alert title="Your registration was not approved">
-            <p className="whitespace-pre-wrap">{state.rejectionRemarks}</p>
-            <p className="mt-2">
-              Please correct the details below and submit again. Your previous entries have been kept.
-            </p>
-          </Alert>
-        </div>
-      ) : null}
-
-      {readOnly ? (
-        <div className="mb-5">
-          <Alert tone="info" title="This registration is under review">
-            It cannot be changed while it is being reviewed. You will hear from us by email.
-          </Alert>
-        </div>
-      ) : null}
-
-      <div className="mb-5 sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-ink-850/95 px-4 py-3 backdrop-blur">
-        <p className="text-xs text-slate-500">
-          {savedAt ? `Draft saved at ${savedAt.toLocaleTimeString()}` : "Not saved yet"}
-        </p>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="btn-secondary px-3 py-2 text-sm"
-            disabled={readOnly || saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
-          >
-            {saveMutation.isPending ? <Spinner /> : null}
-            Save draft
-          </button>
-          <button
-            type="button"
-            className="btn-primary px-3 py-2 text-sm"
-            disabled={readOnly || submitMutation.isPending}
-            onClick={() => submitMutation.mutate()}
-          >
-            {submitMutation.isPending ? <Spinner /> : null}
-            Submit registration
-          </button>
-        </div>
-      </div>
-
-      {saveMutation.isError && saveMutation.error instanceof ApiError ? (
-        <div className="mb-5">
-          <Alert title="The draft could not be saved">
-            {(saveMutation.error as Error).message}
-          </Alert>
-        </div>
-      ) : null}
-
-      {submitMutation.isError ? (
-        <div className="mb-5">
-          <Alert title="The registration is not complete yet">
-            <p>{(submitMutation.error as Error).message}</p>
-            {Object.values(fieldErrors).length > 0 ? (
-              <ul className="mt-2 list-disc space-y-0.5 pl-4">
-                {Object.values(fieldErrors).map((message) => (
-                  <li key={message}>{message}</li>
-                ))}
-              </ul>
-            ) : null}
-          </Alert>
-        </div>
-      ) : null}
-
-      {warnings.length > 0 ? (
-        <div className="mb-5">
-          <Alert tone="info" title="Worth checking">
-            <ul className="list-disc space-y-1 pl-4">
-              {warnings.map((warning) => (
-                <li key={warning}>{warning}</li>
-              ))}
-            </ul>
-          </Alert>
-        </div>
-      ) : null}
-
-      <div ref={sectionRef} className="space-y-4">
+        {step === 0 ? (
+          <>
         <Section
           title="Company details"
           description="Exactly as it appears on your registration documents."
@@ -392,6 +509,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                 disabled={readOnly}
               />
             </Field>
+            <StateSelect value={form.stateCode} onChange={(v) => set("stateCode", v)} disabled={readOnly} error={fieldErrors["stateCode"]} />
             <Field label="City" htmlFor="city" required error={fieldErrors["city"]}>
               <TextInput
                 id="city"
@@ -410,7 +528,6 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                 invalid={Boolean(fieldErrors["district"])}
               />
             </Field>
-            <StateSelect value={form.stateCode} onChange={(v) => set("stateCode", v)} disabled={readOnly} error={fieldErrors["stateCode"]} />
             <Field label="Pincode" htmlFor="pincode" required error={fieldErrors["pincode"]}>
               <TextInput
                 id="pincode"
@@ -467,13 +584,16 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             </Field>
           </div>
         </Section>
-
+          </>
+        ) : null}
+        {step === 1 ? (
+          <>
         <Section
           title="Contact persons"
           description="The contact marked primary will be the portal login, so their email is required."
         >
           {form.contacts.map((contact, index) => (
-            <div key={index} className="rounded-lg border border-slate-200 p-3">
+            <div key={index} className="rounded-xl border border-ink-800 bg-ink-900 p-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Name" htmlFor={`contact-name-${index}`} required>
                   <TextInput
@@ -524,20 +644,6 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                   onChange={(checked) => makePrimary(setContacts, index, checked)}
                   label="Primary contact"
                 />
-                <Checkbox
-                  id={`contact-rfqs-${index}`}
-                  checked={contact.receivesRfqs}
-                  disabled={readOnly}
-                  onChange={(checked) => setContacts((cs) => cs.map((c, i) => (i === index ? { ...c, receivesRfqs: checked } : c)))}
-                  label={
-                    <span className="whitespace-nowrap">
-                      Receives RFQ emails
-                      <span className="block text-xs font-normal text-slate-500">
-                        Falls back to the primary contact if nobody is ticked.
-                      </span>
-                    </span>
-                  }
-                />
                 {form.contacts.length > 1 ? (
                   <button
                     type="button"
@@ -553,7 +659,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
           ))}
           <button
             type="button"
-            className="btn-secondary px-3 py-2 text-sm"
+            className="btn-secondary !py-2 !text-[14px]"
             disabled={readOnly}
             onClick={() => addContact(setContacts)}
           >
@@ -563,7 +669,10 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             <p className="text-xs font-medium text-red-600">{fieldErrors["contacts"]}</p>
           ) : null}
         </Section>
-
+          </>
+        ) : null}
+        {step === 2 ? (
+          <>
         <Section
           title="Registration"
           description="Enter the identifiers exactly as they appear on your certificates."
@@ -591,9 +700,10 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
           </div>
           <Field label="Is the company GST-registered?" htmlFor="gstRegistered" required>
             <div className="flex gap-6 pt-1">
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex items-center gap-2 text-[15px] text-slate-700">
                 <input
                   type="radio"
+                  className="size-4 accent-accent-500"
                   name="gstRegistered"
                   checked={form.gstRegistered === true}
                   disabled={readOnly}
@@ -601,9 +711,10 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                 />
                 Yes
               </label>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex items-center gap-2 text-[15px] text-slate-700">
                 <input
                   type="radio"
+                  className="size-4 accent-accent-500"
                   name="gstRegistered"
                   checked={form.gstRegistered === false}
                   disabled={readOnly}
@@ -683,9 +794,10 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
           <div>
             <Field label="Is the company registered as an MSME?" htmlFor="msmeRegistered" required>
               <div className="flex gap-6 pt-1">
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-[15px] text-slate-700">
                   <input
                     type="radio"
+                  className="size-4 accent-accent-500"
                     name="msmeRegistered"
                     checked={form.msmeRegistered === true}
                     disabled={readOnly}
@@ -693,9 +805,10 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                   />
                   Yes
                 </label>
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-[15px] text-slate-700">
                   <input
                     type="radio"
+                  className="size-4 accent-accent-500"
                     name="msmeRegistered"
                     checked={form.msmeRegistered === false}
                     disabled={readOnly}
@@ -813,9 +926,15 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             ) : null}
           </div>
         </Section>
-
+          </>
+        ) : null}
+        {step === 3 ? (
+          <>
         <OperatingRegionsSection form={form} set={set} disabled={readOnly} />
-
+          </>
+        ) : null}
+        {step === 4 ? (
+          <>
         <Section title="Bank details" description="For payment. Stored encrypted at rest.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
@@ -929,7 +1048,10 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             </Field>
           </div>
         </Section>
-
+          </>
+        ) : null}
+        {step === 5 ? (
+          <>
         <Section
           title="Fleet summary"
           description="A short description of the cranes you can supply. You will add the detail later."
@@ -965,24 +1087,24 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
               return (
                 <li
                   key={docType}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 px-3.5 py-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-900 px-4 py-3.5"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-800">
+                    <p className="text-[15px] font-medium text-white">
                       {DOCUMENT_LABELS[docType]}
                     </p>
                     {uploaded ? (
-                      <p className="truncate text-xs text-emerald-700">
+                      <p className="truncate text-[13px] text-emerald-600">
                         {uploaded.fileName} · uploaded{" "}
                         {new Date(uploaded.uploadedAt).toLocaleDateString()}
                       </p>
                     ) : (
-                      <p className="text-xs text-slate-500">PDF, JPG or PNG. Not yet uploaded.</p>
+                      <p className="text-[13px] text-slate-500">PDF, JPG or PNG. Not yet uploaded.</p>
                     )}
                   </div>
                   <label
                     className={cn(
-                      "btn-secondary cursor-pointer px-3 py-1.5 text-xs",
+                      "btn-secondary cursor-pointer !py-1.5 !text-[14px]",
                       readOnly && "pointer-events-none opacity-50",
                     )}
                   >
@@ -1010,7 +1132,10 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             </p>
           ) : null}
         </Section>
-
+          </>
+        ) : null}
+        {step === 6 ? (
+          <>
         <Section
           title="Communication preferences"
           description="The portal communicates by email today. Note here how you would like to be reached otherwise."
@@ -1086,28 +1211,54 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             </Field>
           </div>
         </Section>
+          </>
+        ) : null}
+          </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-3 pb-8">
-          <button
-            type="button"
-            className="btn-secondary px-4 py-2.5 text-sm"
-            disabled={readOnly || saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
-          >
-            Save draft
-          </button>
-          <button
-            type="button"
-            className="btn-primary px-4 py-2.5 text-sm"
-            disabled={readOnly || submitMutation.isPending}
-            onClick={() => submitMutation.mutate()}
-          >
-            {submitMutation.isPending ? <Spinner /> : null}
-            Submit registration
-          </button>
+          <footer className="enq-form-footer rounded-b-[15px]">
+            <button
+              type="button"
+              className="btn-secondary !py-2"
+              disabled={readOnly || saveMutation.isPending}
+              onClick={() => saveMutation.mutate()}
+            >
+              {saveMutation.isPending ? <Spinner /> : null}
+              Save draft
+            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {step > 0 ? (
+                <button type="button" className="btn-secondary !py-2" onClick={() => goTo(step - 1)}>
+                  <ArrowLeft className="size-4" aria-hidden />
+                  Back
+                </button>
+              ) : null}
+              {step < last ? (
+                <button
+                  type="button"
+                  className="btn-primary btn-gradient !py-2"
+                  disabled={checkMutation.isPending}
+                  onClick={() => goTo(step + 1)}
+                >
+                  {checkMutation.isPending ? <Spinner /> : null}
+                  Next: {STEPS[step + 1]!.label}
+                  <ArrowRight className="size-4" aria-hidden />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary btn-gradient !py-2"
+                  disabled={readOnly || submitMutation.isPending}
+                  onClick={() => submitMutation.mutate()}
+                >
+                  {submitMutation.isPending ? <Spinner /> : null}
+                  Submit registration
+                </button>
+              )}
+            </div>
+          </footer>
         </div>
       </div>
-    </Shell>
+    </Page>
   );
 }
 
@@ -1209,10 +1360,10 @@ function OperatingRegionsSection({
                     )
                   }
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                    "rounded-full border px-3.5 py-1.5 text-[14px] font-medium transition-colors",
                     selected
-                      ? "border-brand-500 bg-brand-50 text-brand-700"
-                      : "border-slate-200 bg-ink-850 text-slate-600 hover:border-slate-300",
+                      ? "border-accent-500 bg-accent-500/10 text-accent-400"
+                      : "border-ink-800 bg-ink-900 text-slate-500 hover:border-ink-700 hover:text-white",
                     disabled && "pointer-events-none opacity-60",
                   )}
                 >
@@ -1222,11 +1373,11 @@ function OperatingRegionsSection({
             })}
           </div>
           {form.operatingRegions.length > 0 ? (
-            <p className="text-xs text-slate-500">
+            <p className="text-[13px] text-slate-500">
               Selected: {form.operatingRegions.join(", ")}
             </p>
           ) : (
-            <p className="text-xs text-slate-500">At least one region is required.</p>
+            <p className="text-[13px] text-slate-500">At least one region is required.</p>
           )}
         </>
       )}
@@ -1265,7 +1416,7 @@ function removeContact(setContacts: ContactsUpdater, index: number) {
 function addContact(setContacts: ContactsUpdater) {
   setContacts((contacts) => [
     ...contacts,
-    { name: "", mobile: "", telephone: "", email: "", isPrimary: false, receivesRfqs: false },
+    { name: "", mobile: "", telephone: "", email: "", isPrimary: false },
   ]);
 }
 
@@ -1291,10 +1442,53 @@ function readTokenFromLocation(): string | null {
   return token.length >= 20 ? token : null;
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+/**
+ * The page behind the form. The registration link is opened signed out, outside
+ * the app layout, so this sets the enquiry screens' theme tokens itself rather
+ * than using their page wrapper (which offsets the app's own padding).
+ */
+function Page({ children }: { children: React.ReactNode }) {
+  const { theme } = useTheme();
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-3xl px-4 py-8">{children}</div>
+    <div
+      className={cn(
+        "enq enq-fiori min-h-dvh bg-ink-950 px-4 py-6 text-neutral-200 sm:px-8 sm:py-10",
+        theme === "light" ? "theme-light" : "theme-dark",
+      )}
+    >
+      {children}
     </div>
   );
+}
+
+/** Loading, error and done states: one plain card. */
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <Page>
+      <div className="enq-card mx-auto w-full max-w-[720px] p-6">{children}</div>
+    </Page>
+  );
+}
+
+/** One section of a step, in the enquiry form's ruled style. */
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <FormSection title={title}>
+      {description ? <p className="-mt-2 mb-4 text-[14px] text-slate-500">{description}</p> : null}
+      <div className="space-y-4">{children}</div>
+    </FormSection>
+  );
+}
+
+/** An alert between the tabs and the fields, ruled like a section. */
+function Notice({ children }: { children: React.ReactNode }) {
+  return <div className="border-b border-ink-800 px-5 py-3 sm:px-6">{children}</div>;
 }

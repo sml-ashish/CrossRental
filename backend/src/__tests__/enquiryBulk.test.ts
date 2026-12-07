@@ -31,7 +31,7 @@ import { XLSX_MIME } from "../middleware/upload";
  * - a header that drifts inside a group is reported, not silently applied;
  * - dates typed day-first (`01/10/2026`) are read as 1 October, not 10 January;
  * - the dry run writes nothing;
- * - vendors and management viewers cannot upload.
+ * - vendors cannot upload.
  *
  * Every value is fabricated.
  */
@@ -82,12 +82,14 @@ function enquiryRow(
   overrides: Record<string, string | number | null> = {},
 ): Record<string, string | number | null> {
   return {
-    customerName: "Example Customer Ltd",
-    customerAddress: "1 Example Industrial Estate, Vadodara",
-    siteLocation: "Vadodara",
+    shipToCity: "Vadodara",
     siteStateCode: "State GJ",
     craneTypeCode: "Crawler Crane",
     capacityT: 100,
+    requiredStartDate: "2026-11-01",
+    durationValue: 1,
+    durationUnit: "Months",
+    workingDaysPerMonth: 26,
     ...overrides,
   };
 }
@@ -125,7 +127,7 @@ async function enquiryCount(): Promise<number> {
 describe("bulk enquiry upload", () => {
   it("previews a sheet without writing anything", async () => {
     const before = await enquiryCount();
-    const file = await workbook([enquiryRow(), enquiryRow({ siteLocation: "Surat" })]);
+    const file = await workbook([enquiryRow(), enquiryRow({ shipToCity: "Surat" })]);
 
     const res = await upload(file, { token: ctx.salesToken, dryRun: true });
 
@@ -162,15 +164,13 @@ describe("bulk enquiry upload", () => {
 
     const saved = await appPrisma.enquiry.findMany({
       select: {
-        customerName: true,
+        shipToCity: true,
         siteStateCode: true,
         lines: { select: { applicationDescription: true } },
       },
     });
     expect(saved).toHaveLength(2);
-    expect(saved.every((enquiry) => enquiry.customerName === "Example Customer Ltd")).toBe(
-      true,
-    );
+    expect(saved.every((enquiry) => enquiry.shipToCity === "Vadodara")).toBe(true);
     expect(saved.every((enquiry) => enquiry.lines.length === 1)).toBe(true);
   });
 
@@ -207,7 +207,7 @@ describe("bulk enquiry upload", () => {
     const file = await workbook([
       enquiryRow(),
       enquiryRow({ siteStateCode: "Atlantis" }),
-      enquiryRow({ siteLocation: "Rajkot" }),
+      enquiryRow({ shipToCity: "Rajkot" }),
     ]);
 
     const res = await upload(file, { token: ctx.salesToken, dryRun: false });
@@ -236,8 +236,8 @@ describe("bulk enquiry upload", () => {
 
   it("reports a header that drifts inside a group and keeps the first row's", async () => {
     const file = await workbook([
-      enquiryRow({ enquiryRef: "SP-7", customerName: "First Customer" }),
-      enquiryRow({ enquiryRef: "SP-7", customerName: "Different Customer" }),
+      enquiryRow({ enquiryRef: "SP-7", shipToCity: "Vadodara" }),
+      enquiryRow({ enquiryRef: "SP-7", shipToCity: "Surat" }),
     ]);
 
     const res = await upload(file, { token: ctx.salesToken, dryRun: false });
@@ -249,9 +249,42 @@ describe("bulk enquiry upload", () => {
     expect(drifted.warnings.join(" ")).toMatch(/differs from the first row/i);
 
     const saved = await appPrisma.enquiry.findFirstOrThrow({
-      select: { customerName: true },
+      select: { shipToCity: true },
     });
-    expect(saved.customerName).toBe("First Customer");
+    expect(saved.shipToCity).toBe("Vadodara");
+  });
+
+  it("fails a row without the schedule, naming what is missing", async () => {
+    const file = await workbook([
+      enquiryRow(),
+      enquiryRow({ requiredStartDate: null }),
+      enquiryRow({ workingDaysPerMonth: null }),
+    ]);
+
+    const res = await upload(file, { token: ctx.salesToken, dryRun: true });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.summary).toMatchObject({ total: 3, valid: 1 });
+    expect(res.body.rows[1].message).toMatch(/required start date/i);
+    expect(res.body.rows[2].message).toMatch(/working days per month/i);
+  });
+
+  it("refuses an enquiry line without the schedule from the form too", async () => {
+    const res = await call(app, "POST", "/api/enquiries", {
+      token: ctx.salesToken,
+      body: {
+        shipToCity: "Vadodara",
+        siteStateCode: "GJ",
+        lines: [{ craneTypeCode: "CRAWLER", capacityT: 100, requiredStartDate: null, durationValue: "" }],
+      },
+    });
+
+    expect(res.status).toBe(400);
+    const paths = (res.body.details as Array<{ path: string }>).map((issue) => issue.path).join(" ");
+    for (const field of ["requiredStartDate", "durationValue", "durationUnit", "workingDaysPerMonth"]) {
+      expect(paths).toContain(field);
+    }
+    expect(await enquiryCount()).toBe(0);
   });
 
   it("reads a day-first date as the day the CR team wrote", async () => {
@@ -270,11 +303,9 @@ describe("bulk enquiry upload", () => {
     const first = await call(app, "POST", "/api/enquiries", {
       token: ctx.salesToken,
       body: {
-        customerName: "Example Customer Ltd",
-        customerAddress: "1 Example Industrial Estate, Vadodara",
-        siteLocation: "Vadodara",
+        shipToCity: "Vadodara",
         siteStateCode: "GJ",
-        lines: [{ craneTypeCode: "CRAWLER", capacityT: 100 }],
+        lines: [{ craneTypeCode: "CRAWLER", capacityT: 100, requiredStartDate: "2026-11-01", durationValue: 1, durationUnit: "MONTHS", workingDaysPerMonth: 26 }],
       },
     });
     expect(first.status, JSON.stringify(first.body)).toBe(201);
@@ -293,7 +324,7 @@ describe("bulk enquiry upload", () => {
 
   it("refuses more than 250 rows up front", async () => {
     const rows = Array.from({ length: 251 }, (_, index) =>
-      enquiryRow({ siteLocation: `Site ${index}` }),
+      enquiryRow({ shipToCity: `Site ${index}` }),
     );
 
     const res = await upload(await workbook(rows), {
@@ -315,29 +346,11 @@ describe("bulk enquiry upload", () => {
     expect(res.body.summary.imported).toBe(1);
   });
 
-  it("refuses a vendor and a management viewer", async () => {
-    // The token's role claim is not what the server trusts: `requireAuth` loads
-    // the user row, so a real management_viewer row is needed here.
-    const management = await appPrisma.user.create({
-      data: { email: "management@isolation.test", role: "management_viewer" },
-      select: { id: true, email: true },
-    });
-    const managementToken = await internalToken(
-      management.id,
-      management.email,
-      "management_viewer",
-    );
-
+  it("refuses a vendor", async () => {
     const file = await workbook([enquiryRow()]);
 
     const vendor = await upload(file, { token: ctx.vendorToken, dryRun: false });
     expect(vendor.status).toBe(403);
-
-    const viewer = await upload(file, {
-      token: managementToken,
-      dryRun: false,
-    });
-    expect(viewer.status).toBe(403);
 
     expect(await enquiryCount()).toBe(0);
   });
@@ -359,11 +372,9 @@ describe("bulk add lines to an existing enquiry", () => {
     const res = await call(app, "POST", "/api/enquiries", {
       token: ctx.salesToken,
       body: {
-        customerName: "Example Customer Ltd",
-        customerAddress: "1 Example Industrial Estate, Vadodara",
-        siteLocation: "Vadodara",
+        shipToCity: "Vadodara",
         siteStateCode: "GJ",
-        lines: [{ craneTypeCode: "CRAWLER", capacityT: 100 }],
+        lines: [{ craneTypeCode: "CRAWLER", capacityT: 100, requiredStartDate: "2026-11-01", durationValue: 1, durationUnit: "MONTHS", workingDaysPerMonth: 26 }],
       },
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
@@ -451,15 +462,13 @@ describe("bulk add lines to an existing enquiry", () => {
   it("ignores the header columns, because the enquiry already has them", async () => {
     const { id } = await seedEnquiry();
 
-    // Blank customer and a nonsense state would fail on the create path. Here
+    // A blank city and a nonsense state would fail on the create path. Here
     // they are not read at all, so the row still appends.
     const res = await uploadLines(
       id,
       await workbook([
         enquiryRow({
-          customerName: "",
-          customerAddress: "",
-          siteLocation: "",
+          shipToCity: "",
           siteStateCode: "Atlantis",
           capacityT: 150,
         }),
@@ -472,10 +481,10 @@ describe("bulk add lines to an existing enquiry", () => {
 
     const enquiry = await appPrisma.enquiry.findUniqueOrThrow({
       where: { id },
-      select: { customerName: true, siteStateCode: true, lines: { select: { lineNo: true } } },
+      select: { shipToCity: true, siteStateCode: true, lines: { select: { lineNo: true } } },
     });
     // The enquiry's own header is untouched, and no second enquiry appeared.
-    expect(enquiry.customerName).toBe("Example Customer Ltd");
+    expect(enquiry.shipToCity).toBe("Vadodara");
     expect(enquiry.siteStateCode).toBe("GJ");
     expect(enquiry.lines).toHaveLength(2);
     expect(await enquiryCount()).toBe(1);
@@ -551,18 +560,8 @@ describe("bulk add lines to an existing enquiry", () => {
     expect(res.status).toBe(404);
   });
 
-  it("refuses a vendor and a management viewer", async () => {
+  it("refuses a vendor", async () => {
     const { id } = await seedEnquiry();
-
-    const management = await appPrisma.user.create({
-      data: { email: "management-lines@isolation.test", role: "management_viewer" },
-      select: { id: true, email: true },
-    });
-    const managementToken = await internalToken(
-      management.id,
-      management.email,
-      "management_viewer",
-    );
 
     const file = await workbook([enquiryRow({ capacityT: 150 })]);
 
@@ -571,12 +570,6 @@ describe("bulk add lines to an existing enquiry", () => {
       dryRun: false,
     });
     expect(vendor.status).toBe(403);
-
-    const viewer = await uploadLines(id, file, {
-      token: managementToken,
-      dryRun: false,
-    });
-    expect(viewer.status).toBe(403);
 
     const lines = await appPrisma.enquiryLineItem.findMany({
       where: { enquiryId: id },

@@ -95,9 +95,7 @@ export type VendorMinAggregateOutputType = {
   suspendedById: string | null
   suspendReason: string | null
   facilityStatus: $Enums.FacilityStatus | null
-  manpowerStatus: $Enums.ManpowerStatus | null
   improvementRequirement: string | null
-  improvementPeriod: string | null
   vendorOrigin: string | null
   vendorType: string | null
   purchaseOrg: string | null
@@ -169,9 +167,7 @@ export type VendorMaxAggregateOutputType = {
   suspendedById: string | null
   suspendReason: string | null
   facilityStatus: $Enums.FacilityStatus | null
-  manpowerStatus: $Enums.ManpowerStatus | null
   improvementRequirement: string | null
-  improvementPeriod: string | null
   vendorOrigin: string | null
   vendorType: string | null
   purchaseOrg: string | null
@@ -243,9 +239,7 @@ export type VendorCountAggregateOutputType = {
   suspendedById: number
   suspendReason: number
   facilityStatus: number
-  manpowerStatus: number
   improvementRequirement: number
-  improvementPeriod: number
   vendorOrigin: number
   vendorType: number
   purchaseOrg: number
@@ -329,9 +323,7 @@ export type VendorMinAggregateInputType = {
   suspendedById?: true
   suspendReason?: true
   facilityStatus?: true
-  manpowerStatus?: true
   improvementRequirement?: true
-  improvementPeriod?: true
   vendorOrigin?: true
   vendorType?: true
   purchaseOrg?: true
@@ -403,9 +395,7 @@ export type VendorMaxAggregateInputType = {
   suspendedById?: true
   suspendReason?: true
   facilityStatus?: true
-  manpowerStatus?: true
   improvementRequirement?: true
-  improvementPeriod?: true
   vendorOrigin?: true
   vendorType?: true
   purchaseOrg?: true
@@ -477,9 +467,7 @@ export type VendorCountAggregateInputType = {
   suspendedById?: true
   suspendReason?: true
   facilityStatus?: true
-  manpowerStatus?: true
   improvementRequirement?: true
-  improvementPeriod?: true
   vendorOrigin?: true
   vendorType?: true
   purchaseOrg?: true
@@ -638,9 +626,7 @@ export type VendorGroupByOutputType = {
   suspendedById: string | null
   suspendReason: string | null
   facilityStatus: $Enums.FacilityStatus | null
-  manpowerStatus: $Enums.ManpowerStatus | null
   improvementRequirement: string | null
-  improvementPeriod: string | null
   vendorOrigin: string | null
   vendorType: string | null
   purchaseOrg: string | null
@@ -735,9 +721,7 @@ export type VendorWhereInput = {
   suspendedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   suspendReason?: Prisma.StringNullableFilter<"Vendor"> | string | null
   facilityStatus?: Prisma.EnumFacilityStatusNullableFilter<"Vendor"> | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.EnumManpowerStatusNullableFilter<"Vendor"> | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  improvementPeriod?: Prisma.StringNullableFilter<"Vendor"> | string | null
   vendorOrigin?: Prisma.StringNullableFilter<"Vendor"> | string | null
   vendorType?: Prisma.StringNullableFilter<"Vendor"> | string | null
   purchaseOrg?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -823,9 +807,7 @@ export type VendorOrderByWithRelationInput = {
   suspendedById?: Prisma.SortOrderInput | Prisma.SortOrder
   suspendReason?: Prisma.SortOrderInput | Prisma.SortOrder
   facilityStatus?: Prisma.SortOrderInput | Prisma.SortOrder
-  manpowerStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   improvementRequirement?: Prisma.SortOrderInput | Prisma.SortOrder
-  improvementPeriod?: Prisma.SortOrderInput | Prisma.SortOrder
   vendorOrigin?: Prisma.SortOrderInput | Prisma.SortOrder
   vendorType?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseOrg?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -914,9 +896,7 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   suspendedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   suspendReason?: Prisma.StringNullableFilter<"Vendor"> | string | null
   facilityStatus?: Prisma.EnumFacilityStatusNullableFilter<"Vendor"> | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.EnumManpowerStatusNullableFilter<"Vendor"> | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  improvementPeriod?: Prisma.StringNullableFilter<"Vendor"> | string | null
   vendorOrigin?: Prisma.StringNullableFilter<"Vendor"> | string | null
   vendorType?: Prisma.StringNullableFilter<"Vendor"> | string | null
   purchaseOrg?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -1002,9 +982,7 @@ export type VendorOrderByWithAggregationInput = {
   suspendedById?: Prisma.SortOrderInput | Prisma.SortOrder
   suspendReason?: Prisma.SortOrderInput | Prisma.SortOrder
   facilityStatus?: Prisma.SortOrderInput | Prisma.SortOrder
-  manpowerStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   improvementRequirement?: Prisma.SortOrderInput | Prisma.SortOrder
-  improvementPeriod?: Prisma.SortOrderInput | Prisma.SortOrder
   vendorOrigin?: Prisma.SortOrderInput | Prisma.SortOrder
   vendorType?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseOrg?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -1084,9 +1062,7 @@ export type VendorScalarWhereWithAggregatesInput = {
   suspendedById?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   suspendReason?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   facilityStatus?: Prisma.EnumFacilityStatusNullableWithAggregatesFilter<"Vendor"> | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.EnumManpowerStatusNullableWithAggregatesFilter<"Vendor"> | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  improvementPeriod?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   vendorOrigin?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   vendorType?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   purchaseOrg?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
@@ -1155,9 +1131,7 @@ export type VendorCreateInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -1243,9 +1217,7 @@ export type VendorUncheckedCreateInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -1325,9 +1297,7 @@ export type VendorUpdateInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1413,9 +1383,7 @@ export type VendorUncheckedUpdateInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1498,9 +1466,7 @@ export type VendorCreateManyInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -1569,9 +1535,7 @@ export type VendorUpdateManyMutationInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1643,9 +1607,7 @@ export type VendorUncheckedUpdateManyInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1732,9 +1694,7 @@ export type VendorCountOrderByAggregateInput = {
   suspendedById?: Prisma.SortOrder
   suspendReason?: Prisma.SortOrder
   facilityStatus?: Prisma.SortOrder
-  manpowerStatus?: Prisma.SortOrder
   improvementRequirement?: Prisma.SortOrder
-  improvementPeriod?: Prisma.SortOrder
   vendorOrigin?: Prisma.SortOrder
   vendorType?: Prisma.SortOrder
   purchaseOrg?: Prisma.SortOrder
@@ -1811,9 +1771,7 @@ export type VendorMaxOrderByAggregateInput = {
   suspendedById?: Prisma.SortOrder
   suspendReason?: Prisma.SortOrder
   facilityStatus?: Prisma.SortOrder
-  manpowerStatus?: Prisma.SortOrder
   improvementRequirement?: Prisma.SortOrder
-  improvementPeriod?: Prisma.SortOrder
   vendorOrigin?: Prisma.SortOrder
   vendorType?: Prisma.SortOrder
   purchaseOrg?: Prisma.SortOrder
@@ -1885,9 +1843,7 @@ export type VendorMinOrderByAggregateInput = {
   suspendedById?: Prisma.SortOrder
   suspendReason?: Prisma.SortOrder
   facilityStatus?: Prisma.SortOrder
-  manpowerStatus?: Prisma.SortOrder
   improvementRequirement?: Prisma.SortOrder
-  improvementPeriod?: Prisma.SortOrder
   vendorOrigin?: Prisma.SortOrder
   vendorType?: Prisma.SortOrder
   purchaseOrg?: Prisma.SortOrder
@@ -2008,10 +1964,6 @@ export type EnumOnboardingStatusFieldUpdateOperationsInput = {
 
 export type NullableEnumFacilityStatusFieldUpdateOperationsInput = {
   set?: $Enums.FacilityStatus | null
-}
-
-export type NullableEnumManpowerStatusFieldUpdateOperationsInput = {
-  set?: $Enums.ManpowerStatus | null
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -2304,9 +2256,7 @@ export type VendorCreateWithoutAddressStateInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -2390,9 +2340,7 @@ export type VendorUncheckedCreateWithoutAddressStateInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -2504,9 +2452,7 @@ export type VendorScalarWhereInput = {
   suspendedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   suspendReason?: Prisma.StringNullableFilter<"Vendor"> | string | null
   facilityStatus?: Prisma.EnumFacilityStatusNullableFilter<"Vendor"> | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.EnumManpowerStatusNullableFilter<"Vendor"> | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  improvementPeriod?: Prisma.StringNullableFilter<"Vendor"> | string | null
   vendorOrigin?: Prisma.StringNullableFilter<"Vendor"> | string | null
   vendorType?: Prisma.StringNullableFilter<"Vendor"> | string | null
   purchaseOrg?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -2575,9 +2521,7 @@ export type VendorCreateWithoutOperatingRegionsInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -2662,9 +2606,7 @@ export type VendorUncheckedCreateWithoutOperatingRegionsInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -2759,9 +2701,7 @@ export type VendorUpdateWithoutOperatingRegionsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2846,9 +2786,7 @@ export type VendorUncheckedUpdateWithoutOperatingRegionsInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2927,9 +2865,7 @@ export type VendorCreateWithoutContactsInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3014,9 +2950,7 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3111,9 +3045,7 @@ export type VendorUpdateWithoutContactsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3198,9 +3130,7 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3279,9 +3209,7 @@ export type VendorCreateWithoutDocumentsInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3366,9 +3294,7 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3463,9 +3389,7 @@ export type VendorUpdateWithoutDocumentsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3550,9 +3474,7 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3631,9 +3553,7 @@ export type VendorCreateWithoutInvitationsInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3718,9 +3638,7 @@ export type VendorUncheckedCreateWithoutInvitationsInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3815,9 +3733,7 @@ export type VendorUpdateWithoutInvitationsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3902,9 +3818,7 @@ export type VendorUncheckedUpdateWithoutInvitationsInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3983,9 +3897,7 @@ export type VendorCreateWithoutDecisionsInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4070,9 +3982,7 @@ export type VendorUncheckedCreateWithoutDecisionsInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4167,9 +4077,7 @@ export type VendorUpdateWithoutDecisionsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4254,9 +4162,7 @@ export type VendorUncheckedUpdateWithoutDecisionsInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4335,9 +4241,7 @@ export type VendorCreateWithoutUsersInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4422,9 +4326,7 @@ export type VendorUncheckedCreateWithoutUsersInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4508,9 +4410,7 @@ export type VendorCreateWithoutApprovedByInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4594,9 +4494,7 @@ export type VendorUncheckedCreateWithoutApprovedByInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4686,9 +4584,7 @@ export type VendorCreateWithoutSuspendedByInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4772,9 +4668,7 @@ export type VendorUncheckedCreateWithoutSuspendedByInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4875,9 +4769,7 @@ export type VendorUpdateWithoutUsersInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4962,9 +4854,7 @@ export type VendorUncheckedUpdateWithoutUsersInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5075,9 +4965,7 @@ export type VendorCreateWithoutCranesInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5162,9 +5050,7 @@ export type VendorUncheckedCreateWithoutCranesInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5259,9 +5145,7 @@ export type VendorUpdateWithoutCranesInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5346,9 +5230,7 @@ export type VendorUncheckedUpdateWithoutCranesInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5427,9 +5309,7 @@ export type VendorCreateWithoutRfqRecipientsInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5514,9 +5394,7 @@ export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5611,9 +5489,7 @@ export type VendorUpdateWithoutRfqRecipientsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5698,9 +5574,7 @@ export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5779,9 +5653,7 @@ export type VendorCreateWithoutQuotationsInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5866,9 +5738,7 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5963,9 +5833,7 @@ export type VendorUpdateWithoutQuotationsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6050,9 +5918,7 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6131,9 +5997,7 @@ export type VendorCreateWithoutThreadsInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -6218,9 +6082,7 @@ export type VendorUncheckedCreateWithoutThreadsInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -6315,9 +6177,7 @@ export type VendorUpdateWithoutThreadsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6402,9 +6262,7 @@ export type VendorUncheckedUpdateWithoutThreadsInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6483,9 +6341,7 @@ export type VendorCreateWithoutInboundRepliesInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -6570,9 +6426,7 @@ export type VendorUncheckedCreateWithoutInboundRepliesInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -6667,9 +6521,7 @@ export type VendorUpdateWithoutInboundRepliesInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6754,9 +6606,7 @@ export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6837,9 +6687,7 @@ export type VendorCreateManyAddressStateInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -6908,9 +6756,7 @@ export type VendorUpdateWithoutAddressStateInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6994,9 +6840,7 @@ export type VendorUncheckedUpdateWithoutAddressStateInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7078,9 +6922,7 @@ export type VendorUncheckedUpdateManyWithoutAddressStateInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7151,9 +6993,7 @@ export type VendorCreateManyApprovedByInput = {
   suspendedById?: string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -7224,9 +7064,7 @@ export type VendorCreateManySuspendedByInput = {
   suspendedAt?: Date | string | null
   suspendReason?: string | null
   facilityStatus?: $Enums.FacilityStatus | null
-  manpowerStatus?: $Enums.ManpowerStatus | null
   improvementRequirement?: string | null
-  improvementPeriod?: string | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -7295,9 +7133,7 @@ export type VendorUpdateWithoutApprovedByInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7381,9 +7217,7 @@ export type VendorUncheckedUpdateWithoutApprovedByInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7465,9 +7299,7 @@ export type VendorUncheckedUpdateManyWithoutApprovedByInput = {
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7536,9 +7368,7 @@ export type VendorUpdateWithoutSuspendedByInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7622,9 +7452,7 @@ export type VendorUncheckedUpdateWithoutSuspendedByInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7706,9 +7534,7 @@ export type VendorUncheckedUpdateManyWithoutSuspendedByInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  manpowerStatus?: Prisma.NullableEnumManpowerStatusFieldUpdateOperationsInput | $Enums.ManpowerStatus | null
   improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  improvementPeriod?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7901,9 +7727,7 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   suspendedById?: boolean
   suspendReason?: boolean
   facilityStatus?: boolean
-  manpowerStatus?: boolean
   improvementRequirement?: boolean
-  improvementPeriod?: boolean
   vendorOrigin?: boolean
   vendorType?: boolean
   purchaseOrg?: boolean
@@ -7990,9 +7814,7 @@ export type VendorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   suspendedById?: boolean
   suspendReason?: boolean
   facilityStatus?: boolean
-  manpowerStatus?: boolean
   improvementRequirement?: boolean
-  improvementPeriod?: boolean
   vendorOrigin?: boolean
   vendorType?: boolean
   purchaseOrg?: boolean
@@ -8067,9 +7889,7 @@ export type VendorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   suspendedById?: boolean
   suspendReason?: boolean
   facilityStatus?: boolean
-  manpowerStatus?: boolean
   improvementRequirement?: boolean
-  improvementPeriod?: boolean
   vendorOrigin?: boolean
   vendorType?: boolean
   purchaseOrg?: boolean
@@ -8144,9 +7964,7 @@ export type VendorSelectScalar = {
   suspendedById?: boolean
   suspendReason?: boolean
   facilityStatus?: boolean
-  manpowerStatus?: boolean
   improvementRequirement?: boolean
-  improvementPeriod?: boolean
   vendorOrigin?: boolean
   vendorType?: boolean
   purchaseOrg?: boolean
@@ -8159,7 +7977,7 @@ export type VendorSelectScalar = {
   updatedBy?: boolean
 }
 
-export type VendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sapVendorCode" | "name" | "natureOfCompany" | "addressLine1" | "addressLine2" | "city" | "district" | "stateCode" | "pincode" | "telephone" | "fax" | "email" | "weeklyOffDays" | "companySize" | "pan" | "tan" | "gstRegistered" | "gstRegistrationType" | "gstn" | "gstr1FilingFrequency" | "cin" | "govtRegistrationType" | "govtRegistrationNo" | "msmeRegistered" | "msmeCategory" | "msmeRegNo" | "msmeExemptionDate" | "tdsLowerDeduction" | "tdsCertificateNo" | "tdsSection" | "tdsRatePercent" | "tdsValidFrom" | "tdsValidTo" | "bankAccountHolderName" | "bankName" | "bankBranch" | "bankAccountType" | "bankAccountNoEnc" | "bankAccountNoLast4" | "bankIfscEnc" | "bankMicr" | "bankIban" | "bankSwift" | "codeOfConductAccepted" | "declarationName" | "declarationDesignation" | "declarationDate" | "fleetSummary" | "communicationNotes" | "onboardingStatus" | "approvedById" | "approvedAt" | "adminRemarks" | "suspendedAt" | "suspendedById" | "suspendReason" | "facilityStatus" | "manpowerStatus" | "improvementRequirement" | "improvementPeriod" | "vendorOrigin" | "vendorType" | "purchaseOrg" | "paymentTerm" | "withholdingTaxType" | "legalForm" | "totalFleetSize" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["vendor"]>
+export type VendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sapVendorCode" | "name" | "natureOfCompany" | "addressLine1" | "addressLine2" | "city" | "district" | "stateCode" | "pincode" | "telephone" | "fax" | "email" | "weeklyOffDays" | "companySize" | "pan" | "tan" | "gstRegistered" | "gstRegistrationType" | "gstn" | "gstr1FilingFrequency" | "cin" | "govtRegistrationType" | "govtRegistrationNo" | "msmeRegistered" | "msmeCategory" | "msmeRegNo" | "msmeExemptionDate" | "tdsLowerDeduction" | "tdsCertificateNo" | "tdsSection" | "tdsRatePercent" | "tdsValidFrom" | "tdsValidTo" | "bankAccountHolderName" | "bankName" | "bankBranch" | "bankAccountType" | "bankAccountNoEnc" | "bankAccountNoLast4" | "bankIfscEnc" | "bankMicr" | "bankIban" | "bankSwift" | "codeOfConductAccepted" | "declarationName" | "declarationDesignation" | "declarationDate" | "fleetSummary" | "communicationNotes" | "onboardingStatus" | "approvedById" | "approvedAt" | "adminRemarks" | "suspendedAt" | "suspendedById" | "suspendReason" | "facilityStatus" | "improvementRequirement" | "vendorOrigin" | "vendorType" | "purchaseOrg" | "paymentTerm" | "withholdingTaxType" | "legalForm" | "totalFleetSize" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["vendor"]>
 export type VendorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   addressState?: boolean | Prisma.Vendor$addressStateArgs<ExtArgs>
   approvedBy?: boolean | Prisma.Vendor$approvedByArgs<ExtArgs>
@@ -8265,9 +8083,7 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     suspendedById: string | null
     suspendReason: string | null
     facilityStatus: $Enums.FacilityStatus | null
-    manpowerStatus: $Enums.ManpowerStatus | null
     improvementRequirement: string | null
-    improvementPeriod: string | null
     vendorOrigin: string | null
     vendorType: string | null
     purchaseOrg: string | null
@@ -8773,9 +8589,7 @@ export interface VendorFieldRefs {
   readonly suspendedById: Prisma.FieldRef<"Vendor", 'String'>
   readonly suspendReason: Prisma.FieldRef<"Vendor", 'String'>
   readonly facilityStatus: Prisma.FieldRef<"Vendor", 'FacilityStatus'>
-  readonly manpowerStatus: Prisma.FieldRef<"Vendor", 'ManpowerStatus'>
   readonly improvementRequirement: Prisma.FieldRef<"Vendor", 'String'>
-  readonly improvementPeriod: Prisma.FieldRef<"Vendor", 'String'>
   readonly vendorOrigin: Prisma.FieldRef<"Vendor", 'String'>
   readonly vendorType: Prisma.FieldRef<"Vendor", 'String'>
   readonly purchaseOrg: Prisma.FieldRef<"Vendor", 'String'>

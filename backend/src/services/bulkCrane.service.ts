@@ -68,11 +68,11 @@ export interface BulkImportResult {
   rows: BulkRowResult[];
 }
 
+/** A vendor uploads to its own fleet; SML sales and admin to any vendor's. */
 function assertCanImport(actor: Actor): void {
-  if (actor.role === "vendor_user" || !can(actor.role, "fleet:edit_all")) {
-    throw AppError.forbidden(
-      "Only SML sales and admin users can upload a vendor's cranes",
-    );
+  const capability = actor.role === "vendor_user" ? "fleet:edit_own" : "fleet:edit_all";
+  if (!can(actor.role, capability)) {
+    throw AppError.forbidden("You do not have permission to upload cranes");
   }
 }
 
@@ -135,8 +135,9 @@ export async function importCranes(input: {
   const { actor, buffer, dryRun } = input;
   assertCanImport(actor);
 
+  // A vendor always uploads to its own fleet; SML must say whose fleet it is.
   const vendorId = (input.vendorId ?? "").trim();
-  if (!vendorId) {
+  if (!vendorId && actor.role !== "vendor_user") {
     throw AppError.badRequest("Choose the vendor whose fleet you are uploading");
   }
   // Reuses the single-crane path's rule: the vendor must exist and be Approved.
@@ -350,7 +351,7 @@ export async function importCranes(input: {
         role: actor.role,
         vendorId: actor.vendorId,
       } as AuthedRequest["user"],
-      onBehalfOfVendor: true,
+      onBehalfOfVendor: target.onBehalf,
     });
   }
 

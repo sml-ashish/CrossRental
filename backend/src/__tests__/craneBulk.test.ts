@@ -19,7 +19,8 @@ import { SHEET_COLUMNS } from "../lib/craneSheet";
 import { XLSX_MIME } from "../middleware/upload";
 
 /**
- * Bulk crane upload (sales and admin, `.xlsx`, one vendor per file).
+ * Bulk crane upload (`.xlsx`, one vendor per file): sales and admin for a
+ * chosen vendor, a vendor for its own fleet.
  *
  * What matters here, and why:
  *
@@ -327,13 +328,38 @@ describe("bulk crane upload", () => {
     expect(res.body.error).toMatch(/not a valid \.xlsx/i);
   });
 
-  it("keeps a vendor out of the bulk path entirely", async () => {
+  it("lets a vendor upload to its own fleet, and only its own", async () => {
+    const rows = [craneRow(), craneRow()];
+    // Pointing the upload at another vendor is ignored: a vendor writes to itself.
+    const res = await upload(await workbook(rows), {
+      token: ctx.vendorToken,
+      vendorId: ctx.b.vendorId,
+      dryRun: false,
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body.summary).toMatchObject({ total: 2, imported: 2, failed: 0 });
+
+    const saved = await appPrisma.crane.findMany({
+      where: { serialRegistrationNo: { in: rows.map((row) => String(row.serialRegistrationNo)) } },
+      select: { vendorId: true },
+    });
+    expect(saved).toHaveLength(2);
+    expect(saved.every((crane) => crane.vendorId === ctx.a.vendorId)).toBe(true);
+
+    const audit = await appPrisma.auditLog.findFirst({
+      where: { entity: "vendor", entityId: ctx.a.vendorId, action: "crane_bulk_import" },
+      select: { onBehalfOfVendor: true },
+    });
+    expect(audit?.onBehalfOfVendor).toBe(false);
+  });
+
+  it("does not ask a vendor to choose a vendor", async () => {
     const res = await upload(await workbook([craneRow()]), {
       token: ctx.vendorToken,
-      vendorId: ctx.a.vendorId,
+      vendorId: "",
       dryRun: true,
     });
-    expect(res.status).toBe(403);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
   });
 
   it("requires a vendor to be chosen", async () => {
@@ -405,10 +431,10 @@ describe("bulk upload template", () => {
     expect(book.getWorksheet("Instructions")).toBeDefined();
   });
 
-  it("is not available to a vendor user", async () => {
+  it("is available to a vendor user too", async () => {
     const res = await callRaw(app, "/api/cranes/bulk/template", {
       token: ctx.vendorToken,
     });
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(200);
   });
 });

@@ -1,10 +1,12 @@
 import { ImapFlow } from "imapflow";
-import { simpleParser, type ParsedMail } from "mailparser";
+import { simpleParser, type AddressObject, type ParsedMail } from "mailparser";
+import { PDFParse } from "pdf-parse";
 import { env } from "../config/env";
 import { getImapAccessToken, oauthConfigured } from "../lib/imapAuth";
 import { storage } from "../lib/storage";
 import { MessageChannel } from "../generated/prisma/client";
 import { ingestInboundMessage, type InboundAttachmentRef } from "./inbound.service";
+import { tokenFromAddresses } from "./replyAddress.service";
 
 /**
  * P6 IMAP polling for the shared vendor-reply mailbox.
@@ -37,6 +39,46 @@ function htmlToText(html: string): string {
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+/** Every address the message was delivered to, where a plus-address token can sit. */
+function recipientAddresses(parsed: ParsedMail): string[] {
+  const objects = [parsed.to, parsed.cc]
+    .flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []))
+    .filter((value): value is AddressObject => Boolean(value));
+  const listed = objects.flatMap((object) => object.value.map((entry) => entry.address ?? ""));
+  const headers = ["delivered-to", "x-original-to", "envelope-to"].flatMap((name) => {
+    const value = parsed.headers.get(name);
+    return typeof value === "string" ? [value] : [];
+  });
+  return [...listed, ...headers].filter(Boolean);
+}
+
+/** Cap on text read from attachments, so a 200-page catalogue cannot flood the parser. */
+const MAX_ATTACHMENT_TEXT = 20_000;
+
+/**
+ * The text layer of PDF attachments, read on this server (nothing leaves it).
+ * A scanned PDF has no text layer and yields nothing; that reply simply waits
+ * for review as before.
+ */
+async function pdfText(parsed: ParsedMail): Promise<string | null> {
+  const parts: string[] = [];
+  for (const attachment of parsed.attachments ?? []) {
+    if (attachment.contentType !== "application/pdf" || !Buffer.isBuffer(attachment.content)) continue;
+    const parser = new PDFParse({ data: attachment.content });
+    try {
+      const result = await parser.getText();
+      const text = result.text.trim();
+      if (text) parts.push(text);
+    } catch (error) {
+      console.warn(`[imap] could not read text from ${attachment.filename ?? "a PDF attachment"}`, error);
+    } finally {
+      await parser.destroy().catch(() => undefined);
+    }
+  }
+  const joined = parts.join("\n\n").slice(0, MAX_ATTACHMENT_TEXT);
+  return joined || null;
 }
 
 async function storeAttachments(parsed: ParsedMail): Promise<InboundAttachmentRef[]> {
@@ -140,6 +182,7 @@ export async function pollInboundMailbox(): Promise<{ processed: number; failed:
           "[no message body]";
 
         const attachments = await storeAttachments(parsed);
+        const attachmentText = await pdfText(parsed);
 
         await ingestInboundMessage({
           channel: MessageChannel.EMAIL,
@@ -150,6 +193,8 @@ export async function pollInboundMailbox(): Promise<{ processed: number; failed:
           receivedAt: parsed.date ?? new Date(),
           providerMessageId: parsed.messageId ?? "",
           attachments,
+          replyToken: tokenFromAddresses(recipientAddresses(parsed)),
+          attachmentText,
         });
 
         await client.messageFlagsAdd(message.uid, ["\\Seen"], { uid: true });

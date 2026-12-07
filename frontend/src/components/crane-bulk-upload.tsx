@@ -14,7 +14,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/data-table";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
- * Bulk crane upload for one vendor (sales and admin).
+ * Bulk crane upload: SML for the vendor it names, or a vendor for its own
+ * fleet (no `vendorId`).
  *
  * The flow is deliberately two-step: pick the file, **check** it, then import.
  * The check is the same server-side parse and validation the import runs, with
@@ -108,9 +109,11 @@ export function BulkCraneUpload({
   vendorId,
   vendorName,
 }: {
-  vendorId: string;
-  vendorName: string;
+  /** Left out on the vendor's own fleet page. */
+  vendorId?: string;
+  vendorName?: string;
 }) {
+  const own = vendorId === undefined;
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<BulkImportResult | null>(null);
@@ -129,7 +132,7 @@ export function BulkCraneUpload({
     onSuccess: (data) => {
       setResult(data);
       void queryClient.invalidateQueries({
-        queryKey: ["fleet", "list", "vendor", vendorId],
+        queryKey: own ? ["fleet"] : ["fleet", "list", "vendor", vendorId],
       });
     },
   });
@@ -199,7 +202,7 @@ export function BulkCraneUpload({
                   Bulk upload cranes
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Every crane in the file is added to {vendorName}. Up to 250 rows per upload.
+                  Every crane in the file is added to {own ? "your fleet" : vendorName}. Up to 250 rows per upload.
                 </p>
               </div>
               <button
@@ -293,8 +296,8 @@ export function BulkCraneUpload({
                       result.summary.imported === 1 ? "" : "s"
                     } added`}
                   >
-                    The vendor has been sent one summary email. Rows that failed can be fixed
-                    and uploaded again; cranes already on the fleet are skipped.
+                    {own ? "" : "The vendor has been sent one summary email. "}Rows that failed can be
+                    fixed and uploaded again; cranes already on the fleet are skipped.
                   </Alert>
                   <Summary result={result} />
                   <ReportTable rows={result.rows} />

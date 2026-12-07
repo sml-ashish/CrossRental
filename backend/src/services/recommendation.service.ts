@@ -546,6 +546,44 @@ export async function getLatestRecommendation(
   return row ? withEquipmentNumbers(fromSnapshot(row, num(line?.capacityT))) : null;
 }
 
+/**
+ * How many cranes each line's latest stored snapshot recommends — the same
+ * best-fit shortlist the workspace opens on. A line never evaluated is left
+ * out (the caller shows it as not checked); nothing is evaluated here, so a
+ * list of lines stays one cheap read.
+ */
+export async function latestMatchCounts(
+  lines: ReadonlyArray<{ id: string; capacityT: number | null }>,
+): Promise<Map<string, number>> {
+  if (lines.length === 0) return new Map();
+  const rows = await prisma.recommendationSnapshot.findMany({
+    where: { enquiryLineId: { in: lines.map((line) => line.id) } },
+    orderBy: [{ enquiryLineId: "asc" }, { createdAt: "desc" }],
+    distinct: ["enquiryLineId"],
+    select: { enquiryLineId: true, vendorSet: true },
+  });
+  const requiredById = new Map(lines.map((line) => [line.id, line.capacityT]));
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const vendorSet = row.vendorSet as {
+      groups?: RecommendedGroup[];
+      unverified?: RecommendedCrane[];
+    };
+    const bestFit = applyBestFitRule(
+      vendorSet.groups ?? [],
+      vendorSet.unverified ?? [],
+      requiredById.get(row.enquiryLineId) ?? null,
+    );
+    const shortlist = limitRecommendation(bestFit.groups, bestFit.unverified);
+    counts.set(
+      row.enquiryLineId,
+      shortlist.groups.reduce((total, group) => total + group.cranes.length, 0) +
+        shortlist.unverified.length,
+    );
+  }
+  return counts;
+}
+
 export async function listSnapshots(lineId: string): Promise<SnapshotSummary[]> {
   const rows = await prisma.recommendationSnapshot.findMany({
     where: { enquiryLineId: lineId },

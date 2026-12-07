@@ -19,6 +19,7 @@ import {
   mergeLineFieldSelection,
 } from "../lib/rfq-line-fields";
 import { sendTemplate } from "./email.service";
+import { emailReplyBlock, replyAddressFor } from "./replyAddress.service";
 import {
   isWhatsAppConfigured,
   normaliseWhatsAppNumber,
@@ -886,6 +887,221 @@ async function loadRfq(rfqId: string): Promise<RfqRow> {
   return row as unknown as RfqRow;
 }
 
+/**
+ * How far one crane has got on the line's RFQ. `asked` is still waiting for the
+ * vendor's quote (the only state a reminder is for); `closed` ended without a
+ * quote (declined, or the thread was closed).
+ */
+export type LineCraneRfqState = "asked" | "quoted" | "awarded" | "closed";
+
+export interface LineRfqCoverage {
+  /** The line's live (not cancelled) RFQ; null when none has been raised. */
+  rfq: { id: string; rfqNumber: string; status: RfqStatus } | null;
+  /** Vendors already on that RFQ, with the cranes each was asked to quote. */
+  recipients: Array<{ vendorId: string; taggedCraneIds: string[]; lastRemindedAt: string | null }>;
+  /** Every crane already asked on that RFQ, and how far it has got. */
+  cranes: Array<{
+    craneId: string;
+    vendorId: string;
+    serialRegistrationNo: string;
+    state: LineCraneRfqState;
+  }>;
+}
+
+/**
+ * What a line's RFQ already covers, for Find cranes (one RFQ per line).
+ *
+ * Find cranes adds cranes to the line's existing RFQ instead of raising a
+ * second one, so it needs to know which vendors are already on it and which
+ * cranes were already asked: those are skipped rather than asked twice. A crane
+ * counts as asked when it is tagged on its vendor's request or has a quote
+ * thread; quoted once an offer exists on that thread; awarded once the thread is.
+ */
+export async function lineRfqCoverage(lineId: string, actor: Actor): Promise<LineRfqCoverage> {
+  assertInternal(actor);
+  const rfq = await prisma.rfq.findFirst({
+    where: { enquiryLineId: lineId, status: { not: RfqStatus.CANCELLED } },
+    select: {
+      id: true,
+      rfqNumber: true,
+      status: true,
+      recipients: { select: { vendorId: true, candidateSnapshot: true } },
+      threads: {
+        select: {
+          craneId: true,
+          vendorId: true,
+          status: true,
+          _count: { select: { quotations: true } },
+        },
+      },
+    },
+  });
+  if (!rfq) return { rfq: null, recipients: [], cranes: [] };
+
+  const reminded = await lastRemindersFor(rfq.id);
+  const recipients = rfq.recipients.map((recipient) => ({
+    vendorId: recipient.vendorId,
+    taggedCraneIds: taggedCraneIdsOf(recipient.candidateSnapshot),
+    lastRemindedAt: reminded.get(recipient.vendorId)?.toISOString() ?? null,
+  }));
+
+  const cranes = new Map<string, Omit<LineRfqCoverage["cranes"][number], "serialRegistrationNo">>();
+  for (const recipient of recipients) {
+    for (const craneId of recipient.taggedCraneIds) {
+      cranes.set(craneId, { craneId, vendorId: recipient.vendorId, state: "asked" });
+    }
+  }
+  for (const thread of rfq.threads) {
+    const state: LineCraneRfqState =
+      thread.status === ThreadStatus.AWARDED
+        ? "awarded"
+        : thread._count.quotations > 0
+          ? "quoted"
+          : thread.status === ThreadStatus.CLOSED
+            ? "closed"
+            : "asked";
+    cranes.set(thread.craneId, { craneId: thread.craneId, vendorId: thread.vendorId, state });
+  }
+
+  // Serials so the screen can say which crane a vendor was already asked for.
+  const serials = new Map(
+    (
+      await prisma.crane.findMany({
+        where: { id: { in: [...cranes.keys()] } },
+        select: { id: true, serialRegistrationNo: true },
+      })
+    ).map((crane) => [crane.id, crane.serialRegistrationNo]),
+  );
+
+  return {
+    rfq: { id: rfq.id, rfqNumber: rfq.rfqNumber, status: rfq.status },
+    recipients,
+    cranes: [...cranes.values()].map((crane) => ({
+      ...crane,
+      serialRegistrationNo: serials.get(crane.craneId) ?? "Unknown crane",
+    })),
+  };
+}
+
+/** A vendor can be reminded once per this many hours on one RFQ. */
+export const REMINDER_COOLDOWN_HOURS = 24;
+
+/** When each vendor on an RFQ was last reminded successfully (from the audit trail). */
+async function lastRemindersFor(rfqId: string): Promise<Map<string, Date>> {
+  const rows = await prisma.auditLog.findMany({
+    where: { entity: "rfq", entityId: rfqId, action: "remind" },
+    select: { newValue: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+  });
+  const last = new Map<string, Date>();
+  for (const row of rows) {
+    const value = row.newValue as { vendorId?: unknown; sent?: unknown } | null;
+    if (typeof value?.vendorId !== "string" || value.sent !== true) continue;
+    if (!last.has(value.vendorId)) last.set(value.vendorId, row.createdAt);
+  }
+  return last;
+}
+
+/**
+ * Remind one vendor on an RFQ about the cranes it has not quoted yet.
+ *
+ * Only for a Draft or Open RFQ, only for a vendor already on it, and only about
+ * cranes still waiting for that vendor (no offer, thread not closed or
+ * awarded). One reminder per vendor per `REMINDER_COOLDOWN_HOURS`, so the
+ * button cannot be used to spam a vendor. Recorded in the RFQ's history as
+ * `remind`; a reminder no address accepted does not start the cooldown.
+ */
+export async function remindVendor(
+  rfqId: string,
+  vendorId: string,
+  actor: Actor,
+): Promise<{ sent: boolean; craneIds: string[]; remindedAt: string }> {
+  assertInternal(actor);
+  const rfq = await loadRfq(rfqId);
+  if (rfq.status !== RfqStatus.DRAFT && rfq.status !== RfqStatus.OPEN) {
+    throw AppError.conflict(
+      `${rfq.rfqNumber} is ${rfq.status.toLowerCase()}; reminders only go out on a Draft or Open RFQ`,
+    );
+  }
+
+  const recipient = await prisma.rfqVendorRecipient.findUnique({
+    where: { rfqId_vendorId: { rfqId, vendorId } },
+    select: { vendorId: true },
+  });
+  if (!recipient) throw AppError.notFound("That vendor is not on this RFQ");
+
+  const waiting = await prisma.quoteThread.findMany({
+    where: {
+      rfqId,
+      vendorId,
+      status: { notIn: [ThreadStatus.AWARDED, ThreadStatus.CLOSED] },
+      quotations: { none: {} },
+    },
+    select: {
+      craneId: true,
+      crane: {
+        select: { serialRegistrationNo: true, capacityT: true, make: true, model: true },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  if (waiting.length === 0) {
+    throw AppError.conflict("This vendor has quoted or closed every crane it was asked for, so there is nothing to remind it about");
+  }
+
+  const last = (await lastRemindersFor(rfqId)).get(vendorId);
+  if (last && Date.now() - last.getTime() < REMINDER_COOLDOWN_HOURS * 3_600_000) {
+    const next = new Date(last.getTime() + REMINDER_COOLDOWN_HOURS * 3_600_000);
+    throw AppError.conflict(
+      `This vendor was already reminded on ${formatDateTime(last)}. You can remind it again after ${formatDateTime(next)}.`,
+    );
+  }
+
+  const [target] = await resolveRecipients([vendorId], [MessageChannel.EMAIL]);
+  const full = await loadRfqForMail(rfqId);
+  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
+  const craneList = waiting
+    .map(({ crane }) => {
+      const makeModel = [crane.make, crane.model].filter(Boolean).join(" ");
+      return `- ${crane.serialRegistrationNo} (${Number(crane.capacityT)} t${makeModel ? `, ${makeModel}` : ""})`;
+    })
+    .join("\n");
+  const vars = {
+    ...invitationVars(full, rfqId, portalBase),
+    vendorName: target!.vendorName,
+    craneList,
+  };
+
+  let sent = false;
+  for (const address of target!.emails) {
+    try {
+      const attempt = await sendTemplate({
+        to: address,
+        template: "rfq_quote_reminder",
+        entity: "rfq",
+        entityId: rfqId,
+        vars,
+        replyTo: replyAddressFor(rfqId, vendorId),
+        appendText: emailReplyBlock(),
+      });
+      if (attempt.sent) sent = true;
+    } catch {
+      // Logged by the mailer; the next address is still tried.
+    }
+  }
+
+  const craneIds = waiting.map((thread) => thread.craneId);
+  await recordAudit({
+    entity: "rfq",
+    entityId: rfqId,
+    action: "remind",
+    newValue: { vendorId, vendorIds: [vendorId], craneIds, sent },
+    actor: auditActor(actor),
+  });
+
+  return { sent, craneIds, remindedAt: new Date().toISOString() };
+}
+
 /** Full detail for the tracking screen: recipients and their quote threads. */
 export async function getRfqDetail(rfqId: string, actor: Actor) {
   assertInternal(actor);
@@ -926,6 +1142,7 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
       vendor: { select: { name: true } },
       crane: {
         select: {
+          serialRegistrationNo: true,
           typeOfCraneCode: true,
           capacityT: true,
           currentLocation: true,
@@ -935,6 +1152,7 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
     },
     orderBy: [{ vendor: { name: "asc" } }, { createdAt: "asc" }],
   });
+  const reminded = await lastRemindersFor(rfqId);
 
   return {
     ...toRfqView(rfq),
@@ -948,12 +1166,14 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
       firstViewedAt: recipient.firstViewedAt,
       candidateSnapshot: recipient.candidateSnapshot,
       taggedCraneIds: taggedCraneIdsOf(recipient.candidateSnapshot),
+      lastRemindedAt: reminded.get(recipient.vendorId)?.toISOString() ?? null,
     })),
     threads: threads.map((thread) => ({
       threadId: thread.id,
       vendorId: thread.vendorId,
       vendorName: thread.vendor.name,
       craneId: thread.craneId,
+      craneSerial: thread.crane.serialRegistrationNo,
       craneLabel: `${thread.crane.typeOfCraneCode} · ${Number(thread.crane.capacityT)} t · ${thread.crane.currentLocation}`,
       status: thread.status,
       closedReason: thread.closedReason,
@@ -1123,7 +1343,7 @@ async function resolveRecipients(
         select: { email: true },
       },
       contacts: {
-        select: { email: true, mobile: true, isPrimary: true, receivesRfqs: true },
+        select: { mobile: true, isPrimary: true },
       },
     },
   });
@@ -1147,32 +1367,18 @@ async function resolveRecipients(
       return [];
     }
 
-    // Brief 5.3 (open item 3 aside): RFQ emails go to the contacts the vendor
-    // ticked "receives RFQ emails" for. Only when nobody on file is ticked
-    // does the old rule apply — the active portal users, whose email is the
+    // RFQ emails go to the vendor's active portal users, whose email is the
     // primary contact's in practice.
-    const rfqContacts = vendor.contacts.filter(
-      (c) => c.receivesRfqs && c.email && c.email.length > 0,
-    );
-    const emails = rfqContacts.map((c) => c.email as string);
-    if (emails.length === 0) {
-      emails.push(...vendor.users.map((u) => u.email));
-    }
+    const emails = vendor.users.map((u) => u.email);
     if (channels.includes(MessageChannel.EMAIL) && emails.length === 0) {
       refused.push(`${vendor.name ?? "A vendor"} has no active user to email`);
       return [];
     }
 
-    // P6 WhatsApp: the same RFQ contacts' mobiles, then the primary contact,
-    // then the vendor's switchboard number. Sent numbers are normalised at send
-    // time and stored on the recipient row so a reply can be matched back.
-    const whatsappContacts = vendor.contacts.filter(
-      (c) => c.receivesRfqs && c.mobile && c.mobile.trim().length > 0,
-    );
-    const phoneSource =
-      whatsappContacts.length > 0
-        ? whatsappContacts
-        : vendor.contacts.filter((c) => c.isPrimary && c.mobile);
+    // P6 WhatsApp: the primary contact's mobile, then the vendor's switchboard
+    // number. Sent numbers are normalised at send time and stored on the
+    // recipient row so a reply can be matched back.
+    const phoneSource = vendor.contacts.filter((c) => c.isPrimary && c.mobile);
     const phones = [
       ...new Set(
         phoneSource
@@ -1229,6 +1435,19 @@ const MONTHS = [
  */
 function formatDate(date: Date): string {
   return `${String(date.getDate()).padStart(2, "0")} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+/** "07 Dec, 14:30 IST": the reminder cooldown is told in India time, whatever the server's zone. */
+function formatDateTime(date: Date): string {
+  const text = new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Kolkata",
+  }).format(date);
+  return `${text} IST`;
 }
 
 /** "5 days" / "2 months" — the template's `durationText`. */
@@ -1362,6 +1581,8 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
             entity: "rfq",
             entityId: rfqId,
             vars,
+            replyTo: replyAddressFor(rfqId, recipient.vendorId),
+            appendText: emailReplyBlock(),
           });
           if (!attempt.sent) reached = false;
         } catch {

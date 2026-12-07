@@ -406,7 +406,7 @@ function toLinePayload(form: EnquiryLineForm) {
     craneConfiguration: blankToNull(form.craneConfiguration),
     requiredStartDate: calendarDate(form.requiredStartDate),
     durationValue: numberOrNull(form.durationValue),
-    durationUnit: form.durationValue.trim() === "" ? null : form.durationUnit,
+    durationUnit: form.durationUnit,
     workingDaysPerMonth: numberOrNull(form.workingDaysPerMonth),
     otCharges: blankToNull(form.otCharges),
     breakdownTerms: blankToNull(form.breakdownTerms),
@@ -495,6 +495,11 @@ export interface RaisableLine {
   trailStatus: EnquiryLineTrailStatus;
   /** How many RFQs this line already carries, so a re-tender is visible. */
   rfqCount: number;
+  /**
+   * Cranes in the line's latest stored recommendation (Find cranes scope only).
+   * Null when the line has never been evaluated.
+   */
+  matchCount: number | null;
 }
 
 export type RaisableLineScope = "raise" | "discovery";
@@ -588,6 +593,25 @@ export const ENQUIRY_LOST_ACTION = {
   confirm: "Mark as lost",
   keep: "Keep enquiry",
 } as const;
+
+/** `asked` = awaiting the vendor's quote; `closed` = ended without a quote. */
+export type LineCraneRfqState = "asked" | "quoted" | "awarded" | "closed";
+
+/** What the line's live RFQ already covers (one RFQ per line). */
+export interface LineRfqCoverage {
+  rfq: { id: string; rfqNumber: string; status: "DRAFT" | "OPEN" | "AWARDED" | "CANCELLED" } | null;
+  recipients: Array<{ vendorId: string; taggedCraneIds: string[]; lastRemindedAt: string | null }>;
+  cranes: Array<{
+    craneId: string;
+    vendorId: string;
+    serialRegistrationNo: string;
+    state: LineCraneRfqState;
+  }>;
+}
+
+export function getLineRfqCoverage(lineId: string): Promise<{ coverage: LineRfqCoverage }> {
+  return api(`/enquiries/lines/${lineId}/rfq-coverage`);
+}
 
 /**
  * Raise an RFQ from a line. `includeFields` is the sales user's field picker;

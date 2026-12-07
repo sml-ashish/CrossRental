@@ -52,7 +52,7 @@ export interface AdminDashboardItem {
 
 export type InternalRole = Extract<
   UserRole,
-  "admin_user" | "sales_user" | "management_viewer"
+  "admin_user" | "sales_user"
 >;
 
 export interface AdminUser {
@@ -101,20 +101,13 @@ export async function createAdminUser(input: {
 
 export async function updateAdminUser(
   id: string,
-  input: { role?: InternalRole; isActive?: boolean },
+  input: { role?: InternalRole; isActive?: boolean; fullName?: string | null },
 ): Promise<AdminUser> {
   const res = await api<{ user: AdminUser }>(`/admin/users/${id}`, {
     method: "PATCH",
     body: input,
   });
   return res.user;
-}
-
-export async function resetUserCredentials(id: string): Promise<void> {
-  await api<{ ok: true }>(`/admin/users/${id}/reset-credentials`, {
-    method: "POST",
-    body: {},
-  });
 }
 
 export interface SuspendedVendor {
