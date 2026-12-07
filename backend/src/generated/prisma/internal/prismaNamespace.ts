@@ -385,7 +385,6 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   State: 'State',
-  StateVendorRegion: 'StateVendorRegion',
   CraneType: 'CraneType',
   Vendor: 'Vendor',
   VendorContact: 'VendorContact',
@@ -429,7 +428,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "state" | "stateVendorRegion" | "craneType" | "vendor" | "vendorContact" | "vendorDocument" | "vendorInvitation" | "vendorDecision" | "user" | "loginOtp" | "crane" | "rfq" | "rfqAttachment" | "reservation" | "rfqVendorRecipient" | "quotation" | "quotationAttachment" | "quoteThread" | "enquiry" | "enquiryLineItem" | "enquirySequence" | "auditLog" | "emailLog" | "inboundReply" | "distanceCache" | "appSetting" | "rfqSequence" | "emailTemplate" | "recommendationSnapshot" | "mobilisationRate"
+    modelProps: "state" | "craneType" | "vendor" | "vendorContact" | "vendorDocument" | "vendorInvitation" | "vendorDecision" | "user" | "loginOtp" | "crane" | "rfq" | "rfqAttachment" | "reservation" | "rfqVendorRecipient" | "quotation" | "quotationAttachment" | "quoteThread" | "enquiry" | "enquiryLineItem" | "enquirySequence" | "auditLog" | "emailLog" | "inboundReply" | "distanceCache" | "appSetting" | "rfqSequence" | "emailTemplate" | "recommendationSnapshot" | "mobilisationRate"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -504,80 +503,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.StateCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.StateCountAggregateOutputType> | number
-        }
-      }
-    }
-    StateVendorRegion: {
-      payload: Prisma.$StateVendorRegionPayload<ExtArgs>
-      fields: Prisma.StateVendorRegionFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.StateVendorRegionFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.StateVendorRegionFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload>
-        }
-        findFirst: {
-          args: Prisma.StateVendorRegionFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.StateVendorRegionFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload>
-        }
-        findMany: {
-          args: Prisma.StateVendorRegionFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload>[]
-        }
-        create: {
-          args: Prisma.StateVendorRegionCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload>
-        }
-        createMany: {
-          args: Prisma.StateVendorRegionCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.StateVendorRegionCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload>[]
-        }
-        delete: {
-          args: Prisma.StateVendorRegionDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload>
-        }
-        update: {
-          args: Prisma.StateVendorRegionUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload>
-        }
-        deleteMany: {
-          args: Prisma.StateVendorRegionDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.StateVendorRegionUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.StateVendorRegionUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload>[]
-        }
-        upsert: {
-          args: Prisma.StateVendorRegionUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StateVendorRegionPayload>
-        }
-        aggregate: {
-          args: Prisma.StateVendorRegionAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateStateVendorRegion>
-        }
-        groupBy: {
-          args: Prisma.StateVendorRegionGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.StateVendorRegionGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.StateVendorRegionCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.StateVendorRegionCountAggregateOutputType> | number
         }
       }
     }
@@ -2702,14 +2627,6 @@ export const StateScalarFieldEnum = {
 export type StateScalarFieldEnum = (typeof StateScalarFieldEnum)[keyof typeof StateScalarFieldEnum]
 
 
-export const StateVendorRegionScalarFieldEnum = {
-  vendorId: 'vendorId',
-  stateCode: 'stateCode'
-} as const
-
-export type StateVendorRegionScalarFieldEnum = (typeof StateVendorRegionScalarFieldEnum)[keyof typeof StateVendorRegionScalarFieldEnum]
-
-
 export const CraneTypeScalarFieldEnum = {
   code: 'code',
   name: 'name',
@@ -2724,17 +2641,15 @@ export const VendorScalarFieldEnum = {
   sapVendorCode: 'sapVendorCode',
   name: 'name',
   natureOfCompany: 'natureOfCompany',
-  addressLine1: 'addressLine1',
-  addressLine2: 'addressLine2',
+  houseNumber: 'houseNumber',
+  street: 'street',
   city: 'city',
   district: 'district',
   stateCode: 'stateCode',
   pincode: 'pincode',
+  country: 'country',
   telephone: 'telephone',
-  fax: 'fax',
   email: 'email',
-  weeklyOffDays: 'weeklyOffDays',
-  companySize: 'companySize',
   pan: 'pan',
   tan: 'tan',
   gstRegistered: 'gstRegistered',
@@ -2742,18 +2657,15 @@ export const VendorScalarFieldEnum = {
   gstn: 'gstn',
   gstr1FilingFrequency: 'gstr1FilingFrequency',
   cin: 'cin',
-  govtRegistrationType: 'govtRegistrationType',
-  govtRegistrationNo: 'govtRegistrationNo',
   msmeRegistered: 'msmeRegistered',
-  msmeCategory: 'msmeCategory',
   msmeRegNo: 'msmeRegNo',
   msmeExemptionDate: 'msmeExemptionDate',
   tdsLowerDeduction: 'tdsLowerDeduction',
   tdsCertificateNo: 'tdsCertificateNo',
-  tdsSection: 'tdsSection',
   tdsRatePercent: 'tdsRatePercent',
   tdsValidFrom: 'tdsValidFrom',
   tdsValidTo: 'tdsValidTo',
+  tdsExemptionAmount: 'tdsExemptionAmount',
   bankAccountHolderName: 'bankAccountHolderName',
   bankName: 'bankName',
   bankBranch: 'bankBranch',
@@ -2768,8 +2680,6 @@ export const VendorScalarFieldEnum = {
   declarationName: 'declarationName',
   declarationDesignation: 'declarationDesignation',
   declarationDate: 'declarationDate',
-  fleetSummary: 'fleetSummary',
-  communicationNotes: 'communicationNotes',
   onboardingStatus: 'onboardingStatus',
   approvedById: 'approvedById',
   approvedAt: 'approvedAt',
@@ -2777,8 +2687,8 @@ export const VendorScalarFieldEnum = {
   suspendedAt: 'suspendedAt',
   suspendedById: 'suspendedById',
   suspendReason: 'suspendReason',
-  facilityStatus: 'facilityStatus',
-  improvementRequirement: 'improvementRequirement',
+  gstr1CheckedOnPortal: 'gstr1CheckedOnPortal',
+  lowerTdsCheckedOnPortal: 'lowerTdsCheckedOnPortal',
   vendorOrigin: 'vendorOrigin',
   vendorType: 'vendorType',
   purchaseOrg: 'purchaseOrg',
@@ -3466,20 +3376,6 @@ export type ListEnumGstFilingFrequencyFieldRefInput<$PrismaModel> = FieldRefInpu
 
 
 /**
- * Reference to a field of type 'MsmeCategory'
- */
-export type EnumMsmeCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MsmeCategory'>
-    
-
-
-/**
- * Reference to a field of type 'MsmeCategory[]'
- */
-export type ListEnumMsmeCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MsmeCategory[]'>
-    
-
-
-/**
  * Reference to a field of type 'DateTime'
  */
 export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
@@ -3490,6 +3386,20 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal'
+ */
+export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal[]'
+ */
+export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
     
 
 
@@ -3518,20 +3428,6 @@ export type EnumOnboardingStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
  * Reference to a field of type 'OnboardingStatus[]'
  */
 export type ListEnumOnboardingStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OnboardingStatus[]'>
-    
-
-
-/**
- * Reference to a field of type 'FacilityStatus'
- */
-export type EnumFacilityStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FacilityStatus'>
-    
-
-
-/**
- * Reference to a field of type 'FacilityStatus[]'
- */
-export type ListEnumFacilityStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FacilityStatus[]'>
     
 
 
@@ -3588,20 +3484,6 @@ export type EnumOtpPurposeFieldRefInput<$PrismaModel> = FieldRefInputType<$Prism
  * Reference to a field of type 'OtpPurpose[]'
  */
 export type ListEnumOtpPurposeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OtpPurpose[]'>
-    
-
-
-/**
- * Reference to a field of type 'Decimal'
- */
-export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
-    
-
-
-/**
- * Reference to a field of type 'Decimal[]'
- */
-export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
     
 
 
@@ -4065,7 +3947,6 @@ export type PrismaClientOptions = ({
 }
 export type GlobalOmitConfig = {
   state?: Prisma.StateOmit
-  stateVendorRegion?: Prisma.StateVendorRegionOmit
   craneType?: Prisma.CraneTypeOmit
   vendor?: Prisma.VendorOmit
   vendorContact?: Prisma.VendorContactOmit

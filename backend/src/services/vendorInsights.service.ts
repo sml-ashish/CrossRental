@@ -27,13 +27,10 @@ export interface VendorInsights {
     district: string | null;
     stateCode: string | null;
     stateName: string | null;
-    companySize: string | null;
     totalFleetSize: number;
     onboardingStatus: string;
     approvedAt: string | null;
     suspendedAt: string | null;
-    communicationNotes: string | null;
-    operatingRegions: string[];
   };
   contacts: Array<{
     id: string;
@@ -71,13 +68,10 @@ export async function vendorInsights(actor: Actor, vendorId: string): Promise<Ve
       district: true,
       stateCode: true,
       addressState: { select: { name: true } },
-      companySize: true,
       totalFleetSize: true,
       onboardingStatus: true,
       approvedAt: true,
       suspendedAt: true,
-      communicationNotes: true,
-      operatingRegions: { select: { stateCode: true } },
       contacts: {
         select: {
           id: true,
@@ -122,13 +116,10 @@ export async function vendorInsights(actor: Actor, vendorId: string): Promise<Ve
       district: vendor.district,
       stateCode: vendor.stateCode,
       stateName: vendor.addressState?.name ?? null,
-      companySize: vendor.companySize,
       totalFleetSize: vendor.totalFleetSize,
       onboardingStatus: vendor.onboardingStatus,
       approvedAt: vendor.approvedAt ? vendor.approvedAt.toISOString() : null,
       suspendedAt: vendor.suspendedAt ? vendor.suspendedAt.toISOString() : null,
-      communicationNotes: vendor.communicationNotes,
-      operatingRegions: vendor.operatingRegions.map((region) => region.stateCode),
     },
     contacts: vendor.contacts,
     categories: [...categoryMap.entries()]

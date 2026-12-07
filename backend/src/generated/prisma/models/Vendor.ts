@@ -27,12 +27,14 @@ export type AggregateVendor = {
 }
 
 export type VendorAvgAggregateOutputType = {
-  tdsRatePercent: number | null
+  tdsRatePercent: runtime.Decimal | null
+  tdsExemptionAmount: runtime.Decimal | null
   totalFleetSize: number | null
 }
 
 export type VendorSumAggregateOutputType = {
-  tdsRatePercent: number | null
+  tdsRatePercent: runtime.Decimal | null
+  tdsExemptionAmount: runtime.Decimal | null
   totalFleetSize: number | null
 }
 
@@ -41,17 +43,15 @@ export type VendorMinAggregateOutputType = {
   sapVendorCode: string | null
   name: string | null
   natureOfCompany: $Enums.NatureOfCompany | null
-  addressLine1: string | null
-  addressLine2: string | null
+  houseNumber: string | null
+  street: string | null
   city: string | null
   district: string | null
   stateCode: string | null
   pincode: string | null
+  country: string | null
   telephone: string | null
-  fax: string | null
   email: string | null
-  weeklyOffDays: string | null
-  companySize: string | null
   pan: string | null
   tan: string | null
   gstRegistered: boolean | null
@@ -59,18 +59,15 @@ export type VendorMinAggregateOutputType = {
   gstn: string | null
   gstr1FilingFrequency: $Enums.GstFilingFrequency | null
   cin: string | null
-  govtRegistrationType: string | null
-  govtRegistrationNo: string | null
   msmeRegistered: boolean | null
-  msmeCategory: $Enums.MsmeCategory | null
   msmeRegNo: string | null
   msmeExemptionDate: Date | null
   tdsLowerDeduction: boolean | null
   tdsCertificateNo: string | null
-  tdsSection: string | null
-  tdsRatePercent: number | null
+  tdsRatePercent: runtime.Decimal | null
   tdsValidFrom: Date | null
   tdsValidTo: Date | null
+  tdsExemptionAmount: runtime.Decimal | null
   bankAccountHolderName: string | null
   bankName: string | null
   bankBranch: string | null
@@ -85,8 +82,6 @@ export type VendorMinAggregateOutputType = {
   declarationName: string | null
   declarationDesignation: string | null
   declarationDate: Date | null
-  fleetSummary: string | null
-  communicationNotes: string | null
   onboardingStatus: $Enums.OnboardingStatus | null
   approvedById: string | null
   approvedAt: Date | null
@@ -94,8 +89,8 @@ export type VendorMinAggregateOutputType = {
   suspendedAt: Date | null
   suspendedById: string | null
   suspendReason: string | null
-  facilityStatus: $Enums.FacilityStatus | null
-  improvementRequirement: string | null
+  gstr1CheckedOnPortal: boolean | null
+  lowerTdsCheckedOnPortal: boolean | null
   vendorOrigin: string | null
   vendorType: string | null
   purchaseOrg: string | null
@@ -113,17 +108,15 @@ export type VendorMaxAggregateOutputType = {
   sapVendorCode: string | null
   name: string | null
   natureOfCompany: $Enums.NatureOfCompany | null
-  addressLine1: string | null
-  addressLine2: string | null
+  houseNumber: string | null
+  street: string | null
   city: string | null
   district: string | null
   stateCode: string | null
   pincode: string | null
+  country: string | null
   telephone: string | null
-  fax: string | null
   email: string | null
-  weeklyOffDays: string | null
-  companySize: string | null
   pan: string | null
   tan: string | null
   gstRegistered: boolean | null
@@ -131,18 +124,15 @@ export type VendorMaxAggregateOutputType = {
   gstn: string | null
   gstr1FilingFrequency: $Enums.GstFilingFrequency | null
   cin: string | null
-  govtRegistrationType: string | null
-  govtRegistrationNo: string | null
   msmeRegistered: boolean | null
-  msmeCategory: $Enums.MsmeCategory | null
   msmeRegNo: string | null
   msmeExemptionDate: Date | null
   tdsLowerDeduction: boolean | null
   tdsCertificateNo: string | null
-  tdsSection: string | null
-  tdsRatePercent: number | null
+  tdsRatePercent: runtime.Decimal | null
   tdsValidFrom: Date | null
   tdsValidTo: Date | null
+  tdsExemptionAmount: runtime.Decimal | null
   bankAccountHolderName: string | null
   bankName: string | null
   bankBranch: string | null
@@ -157,8 +147,6 @@ export type VendorMaxAggregateOutputType = {
   declarationName: string | null
   declarationDesignation: string | null
   declarationDate: Date | null
-  fleetSummary: string | null
-  communicationNotes: string | null
   onboardingStatus: $Enums.OnboardingStatus | null
   approvedById: string | null
   approvedAt: Date | null
@@ -166,8 +154,8 @@ export type VendorMaxAggregateOutputType = {
   suspendedAt: Date | null
   suspendedById: string | null
   suspendReason: string | null
-  facilityStatus: $Enums.FacilityStatus | null
-  improvementRequirement: string | null
+  gstr1CheckedOnPortal: boolean | null
+  lowerTdsCheckedOnPortal: boolean | null
   vendorOrigin: string | null
   vendorType: string | null
   purchaseOrg: string | null
@@ -185,17 +173,15 @@ export type VendorCountAggregateOutputType = {
   sapVendorCode: number
   name: number
   natureOfCompany: number
-  addressLine1: number
-  addressLine2: number
+  houseNumber: number
+  street: number
   city: number
   district: number
   stateCode: number
   pincode: number
+  country: number
   telephone: number
-  fax: number
   email: number
-  weeklyOffDays: number
-  companySize: number
   pan: number
   tan: number
   gstRegistered: number
@@ -203,18 +189,15 @@ export type VendorCountAggregateOutputType = {
   gstn: number
   gstr1FilingFrequency: number
   cin: number
-  govtRegistrationType: number
-  govtRegistrationNo: number
   msmeRegistered: number
-  msmeCategory: number
   msmeRegNo: number
   msmeExemptionDate: number
   tdsLowerDeduction: number
   tdsCertificateNo: number
-  tdsSection: number
   tdsRatePercent: number
   tdsValidFrom: number
   tdsValidTo: number
+  tdsExemptionAmount: number
   bankAccountHolderName: number
   bankName: number
   bankBranch: number
@@ -229,8 +212,6 @@ export type VendorCountAggregateOutputType = {
   declarationName: number
   declarationDesignation: number
   declarationDate: number
-  fleetSummary: number
-  communicationNotes: number
   onboardingStatus: number
   approvedById: number
   approvedAt: number
@@ -238,8 +219,8 @@ export type VendorCountAggregateOutputType = {
   suspendedAt: number
   suspendedById: number
   suspendReason: number
-  facilityStatus: number
-  improvementRequirement: number
+  gstr1CheckedOnPortal: number
+  lowerTdsCheckedOnPortal: number
   vendorOrigin: number
   vendorType: number
   purchaseOrg: number
@@ -256,11 +237,13 @@ export type VendorCountAggregateOutputType = {
 
 export type VendorAvgAggregateInputType = {
   tdsRatePercent?: true
+  tdsExemptionAmount?: true
   totalFleetSize?: true
 }
 
 export type VendorSumAggregateInputType = {
   tdsRatePercent?: true
+  tdsExemptionAmount?: true
   totalFleetSize?: true
 }
 
@@ -269,17 +252,15 @@ export type VendorMinAggregateInputType = {
   sapVendorCode?: true
   name?: true
   natureOfCompany?: true
-  addressLine1?: true
-  addressLine2?: true
+  houseNumber?: true
+  street?: true
   city?: true
   district?: true
   stateCode?: true
   pincode?: true
+  country?: true
   telephone?: true
-  fax?: true
   email?: true
-  weeklyOffDays?: true
-  companySize?: true
   pan?: true
   tan?: true
   gstRegistered?: true
@@ -287,18 +268,15 @@ export type VendorMinAggregateInputType = {
   gstn?: true
   gstr1FilingFrequency?: true
   cin?: true
-  govtRegistrationType?: true
-  govtRegistrationNo?: true
   msmeRegistered?: true
-  msmeCategory?: true
   msmeRegNo?: true
   msmeExemptionDate?: true
   tdsLowerDeduction?: true
   tdsCertificateNo?: true
-  tdsSection?: true
   tdsRatePercent?: true
   tdsValidFrom?: true
   tdsValidTo?: true
+  tdsExemptionAmount?: true
   bankAccountHolderName?: true
   bankName?: true
   bankBranch?: true
@@ -313,8 +291,6 @@ export type VendorMinAggregateInputType = {
   declarationName?: true
   declarationDesignation?: true
   declarationDate?: true
-  fleetSummary?: true
-  communicationNotes?: true
   onboardingStatus?: true
   approvedById?: true
   approvedAt?: true
@@ -322,8 +298,8 @@ export type VendorMinAggregateInputType = {
   suspendedAt?: true
   suspendedById?: true
   suspendReason?: true
-  facilityStatus?: true
-  improvementRequirement?: true
+  gstr1CheckedOnPortal?: true
+  lowerTdsCheckedOnPortal?: true
   vendorOrigin?: true
   vendorType?: true
   purchaseOrg?: true
@@ -341,17 +317,15 @@ export type VendorMaxAggregateInputType = {
   sapVendorCode?: true
   name?: true
   natureOfCompany?: true
-  addressLine1?: true
-  addressLine2?: true
+  houseNumber?: true
+  street?: true
   city?: true
   district?: true
   stateCode?: true
   pincode?: true
+  country?: true
   telephone?: true
-  fax?: true
   email?: true
-  weeklyOffDays?: true
-  companySize?: true
   pan?: true
   tan?: true
   gstRegistered?: true
@@ -359,18 +333,15 @@ export type VendorMaxAggregateInputType = {
   gstn?: true
   gstr1FilingFrequency?: true
   cin?: true
-  govtRegistrationType?: true
-  govtRegistrationNo?: true
   msmeRegistered?: true
-  msmeCategory?: true
   msmeRegNo?: true
   msmeExemptionDate?: true
   tdsLowerDeduction?: true
   tdsCertificateNo?: true
-  tdsSection?: true
   tdsRatePercent?: true
   tdsValidFrom?: true
   tdsValidTo?: true
+  tdsExemptionAmount?: true
   bankAccountHolderName?: true
   bankName?: true
   bankBranch?: true
@@ -385,8 +356,6 @@ export type VendorMaxAggregateInputType = {
   declarationName?: true
   declarationDesignation?: true
   declarationDate?: true
-  fleetSummary?: true
-  communicationNotes?: true
   onboardingStatus?: true
   approvedById?: true
   approvedAt?: true
@@ -394,8 +363,8 @@ export type VendorMaxAggregateInputType = {
   suspendedAt?: true
   suspendedById?: true
   suspendReason?: true
-  facilityStatus?: true
-  improvementRequirement?: true
+  gstr1CheckedOnPortal?: true
+  lowerTdsCheckedOnPortal?: true
   vendorOrigin?: true
   vendorType?: true
   purchaseOrg?: true
@@ -413,17 +382,15 @@ export type VendorCountAggregateInputType = {
   sapVendorCode?: true
   name?: true
   natureOfCompany?: true
-  addressLine1?: true
-  addressLine2?: true
+  houseNumber?: true
+  street?: true
   city?: true
   district?: true
   stateCode?: true
   pincode?: true
+  country?: true
   telephone?: true
-  fax?: true
   email?: true
-  weeklyOffDays?: true
-  companySize?: true
   pan?: true
   tan?: true
   gstRegistered?: true
@@ -431,18 +398,15 @@ export type VendorCountAggregateInputType = {
   gstn?: true
   gstr1FilingFrequency?: true
   cin?: true
-  govtRegistrationType?: true
-  govtRegistrationNo?: true
   msmeRegistered?: true
-  msmeCategory?: true
   msmeRegNo?: true
   msmeExemptionDate?: true
   tdsLowerDeduction?: true
   tdsCertificateNo?: true
-  tdsSection?: true
   tdsRatePercent?: true
   tdsValidFrom?: true
   tdsValidTo?: true
+  tdsExemptionAmount?: true
   bankAccountHolderName?: true
   bankName?: true
   bankBranch?: true
@@ -457,8 +421,6 @@ export type VendorCountAggregateInputType = {
   declarationName?: true
   declarationDesignation?: true
   declarationDate?: true
-  fleetSummary?: true
-  communicationNotes?: true
   onboardingStatus?: true
   approvedById?: true
   approvedAt?: true
@@ -466,8 +428,8 @@ export type VendorCountAggregateInputType = {
   suspendedAt?: true
   suspendedById?: true
   suspendReason?: true
-  facilityStatus?: true
-  improvementRequirement?: true
+  gstr1CheckedOnPortal?: true
+  lowerTdsCheckedOnPortal?: true
   vendorOrigin?: true
   vendorType?: true
   purchaseOrg?: true
@@ -572,17 +534,15 @@ export type VendorGroupByOutputType = {
   sapVendorCode: string | null
   name: string | null
   natureOfCompany: $Enums.NatureOfCompany | null
-  addressLine1: string | null
-  addressLine2: string | null
+  houseNumber: string | null
+  street: string | null
   city: string | null
   district: string | null
   stateCode: string | null
   pincode: string | null
+  country: string | null
   telephone: string | null
-  fax: string | null
   email: string | null
-  weeklyOffDays: string | null
-  companySize: string | null
   pan: string | null
   tan: string | null
   gstRegistered: boolean | null
@@ -590,18 +550,15 @@ export type VendorGroupByOutputType = {
   gstn: string | null
   gstr1FilingFrequency: $Enums.GstFilingFrequency | null
   cin: string | null
-  govtRegistrationType: string | null
-  govtRegistrationNo: string | null
   msmeRegistered: boolean | null
-  msmeCategory: $Enums.MsmeCategory | null
   msmeRegNo: string | null
   msmeExemptionDate: Date | null
   tdsLowerDeduction: boolean | null
   tdsCertificateNo: string | null
-  tdsSection: string | null
-  tdsRatePercent: number | null
+  tdsRatePercent: runtime.Decimal | null
   tdsValidFrom: Date | null
   tdsValidTo: Date | null
+  tdsExemptionAmount: runtime.Decimal | null
   bankAccountHolderName: string | null
   bankName: string | null
   bankBranch: string | null
@@ -616,8 +573,6 @@ export type VendorGroupByOutputType = {
   declarationName: string | null
   declarationDesignation: string | null
   declarationDate: Date | null
-  fleetSummary: string | null
-  communicationNotes: string | null
   onboardingStatus: $Enums.OnboardingStatus
   approvedById: string | null
   approvedAt: Date | null
@@ -625,8 +580,8 @@ export type VendorGroupByOutputType = {
   suspendedAt: Date | null
   suspendedById: string | null
   suspendReason: string | null
-  facilityStatus: $Enums.FacilityStatus | null
-  improvementRequirement: string | null
+  gstr1CheckedOnPortal: boolean | null
+  lowerTdsCheckedOnPortal: boolean | null
   vendorOrigin: string | null
   vendorType: string | null
   purchaseOrg: string | null
@@ -667,17 +622,15 @@ export type VendorWhereInput = {
   sapVendorCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
   name?: Prisma.StringNullableFilter<"Vendor"> | string | null
   natureOfCompany?: Prisma.EnumNatureOfCompanyNullableFilter<"Vendor"> | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  addressLine2?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  houseNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  street?: Prisma.StringNullableFilter<"Vendor"> | string | null
   city?: Prisma.StringNullableFilter<"Vendor"> | string | null
   district?: Prisma.StringNullableFilter<"Vendor"> | string | null
   stateCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
   pincode?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  country?: Prisma.StringNullableFilter<"Vendor"> | string | null
   telephone?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  fax?: Prisma.StringNullableFilter<"Vendor"> | string | null
   email?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  weeklyOffDays?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  companySize?: Prisma.StringNullableFilter<"Vendor"> | string | null
   pan?: Prisma.StringNullableFilter<"Vendor"> | string | null
   tan?: Prisma.StringNullableFilter<"Vendor"> | string | null
   gstRegistered?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
@@ -685,18 +638,15 @@ export type VendorWhereInput = {
   gstn?: Prisma.StringNullableFilter<"Vendor"> | string | null
   gstr1FilingFrequency?: Prisma.EnumGstFilingFrequencyNullableFilter<"Vendor"> | $Enums.GstFilingFrequency | null
   cin?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  govtRegistrationType?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  govtRegistrationNo?: Prisma.StringNullableFilter<"Vendor"> | string | null
   msmeRegistered?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
-  msmeCategory?: Prisma.EnumMsmeCategoryNullableFilter<"Vendor"> | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.StringNullableFilter<"Vendor"> | string | null
   msmeExemptionDate?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
   tdsLowerDeduction?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
   tdsCertificateNo?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  tdsSection?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  tdsRatePercent?: Prisma.IntNullableFilter<"Vendor"> | number | null
+  tdsRatePercent?: Prisma.DecimalNullableFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
   tdsValidTo?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
+  tdsExemptionAmount?: Prisma.DecimalNullableFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   bankName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   bankBranch?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -711,8 +661,6 @@ export type VendorWhereInput = {
   declarationName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDesignation?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDate?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
-  fleetSummary?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  communicationNotes?: Prisma.StringNullableFilter<"Vendor"> | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFilter<"Vendor"> | $Enums.OnboardingStatus
   approvedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
@@ -720,8 +668,8 @@ export type VendorWhereInput = {
   suspendedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
   suspendedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   suspendReason?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  facilityStatus?: Prisma.EnumFacilityStatusNullableFilter<"Vendor"> | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  gstr1CheckedOnPortal?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
   vendorOrigin?: Prisma.StringNullableFilter<"Vendor"> | string | null
   vendorType?: Prisma.StringNullableFilter<"Vendor"> | string | null
   purchaseOrg?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -735,7 +683,6 @@ export type VendorWhereInput = {
   addressState?: Prisma.XOR<Prisma.StateNullableScalarRelationFilter, Prisma.StateWhereInput> | null
   approvedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   suspendedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
-  operatingRegions?: Prisma.StateVendorRegionListRelationFilter
   contacts?: Prisma.VendorContactListRelationFilter
   documents?: Prisma.VendorDocumentListRelationFilter
   decisions?: Prisma.VendorDecisionListRelationFilter
@@ -753,17 +700,15 @@ export type VendorOrderByWithRelationInput = {
   sapVendorCode?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   natureOfCompany?: Prisma.SortOrderInput | Prisma.SortOrder
-  addressLine1?: Prisma.SortOrderInput | Prisma.SortOrder
-  addressLine2?: Prisma.SortOrderInput | Prisma.SortOrder
+  houseNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  street?: Prisma.SortOrderInput | Prisma.SortOrder
   city?: Prisma.SortOrderInput | Prisma.SortOrder
   district?: Prisma.SortOrderInput | Prisma.SortOrder
   stateCode?: Prisma.SortOrderInput | Prisma.SortOrder
   pincode?: Prisma.SortOrderInput | Prisma.SortOrder
+  country?: Prisma.SortOrderInput | Prisma.SortOrder
   telephone?: Prisma.SortOrderInput | Prisma.SortOrder
-  fax?: Prisma.SortOrderInput | Prisma.SortOrder
   email?: Prisma.SortOrderInput | Prisma.SortOrder
-  weeklyOffDays?: Prisma.SortOrderInput | Prisma.SortOrder
-  companySize?: Prisma.SortOrderInput | Prisma.SortOrder
   pan?: Prisma.SortOrderInput | Prisma.SortOrder
   tan?: Prisma.SortOrderInput | Prisma.SortOrder
   gstRegistered?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -771,18 +716,15 @@ export type VendorOrderByWithRelationInput = {
   gstn?: Prisma.SortOrderInput | Prisma.SortOrder
   gstr1FilingFrequency?: Prisma.SortOrderInput | Prisma.SortOrder
   cin?: Prisma.SortOrderInput | Prisma.SortOrder
-  govtRegistrationType?: Prisma.SortOrderInput | Prisma.SortOrder
-  govtRegistrationNo?: Prisma.SortOrderInput | Prisma.SortOrder
   msmeRegistered?: Prisma.SortOrderInput | Prisma.SortOrder
-  msmeCategory?: Prisma.SortOrderInput | Prisma.SortOrder
   msmeRegNo?: Prisma.SortOrderInput | Prisma.SortOrder
   msmeExemptionDate?: Prisma.SortOrderInput | Prisma.SortOrder
   tdsLowerDeduction?: Prisma.SortOrderInput | Prisma.SortOrder
   tdsCertificateNo?: Prisma.SortOrderInput | Prisma.SortOrder
-  tdsSection?: Prisma.SortOrderInput | Prisma.SortOrder
   tdsRatePercent?: Prisma.SortOrderInput | Prisma.SortOrder
   tdsValidFrom?: Prisma.SortOrderInput | Prisma.SortOrder
   tdsValidTo?: Prisma.SortOrderInput | Prisma.SortOrder
+  tdsExemptionAmount?: Prisma.SortOrderInput | Prisma.SortOrder
   bankAccountHolderName?: Prisma.SortOrderInput | Prisma.SortOrder
   bankName?: Prisma.SortOrderInput | Prisma.SortOrder
   bankBranch?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -797,8 +739,6 @@ export type VendorOrderByWithRelationInput = {
   declarationName?: Prisma.SortOrderInput | Prisma.SortOrder
   declarationDesignation?: Prisma.SortOrderInput | Prisma.SortOrder
   declarationDate?: Prisma.SortOrderInput | Prisma.SortOrder
-  fleetSummary?: Prisma.SortOrderInput | Prisma.SortOrder
-  communicationNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   onboardingStatus?: Prisma.SortOrder
   approvedById?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -806,8 +746,8 @@ export type VendorOrderByWithRelationInput = {
   suspendedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   suspendedById?: Prisma.SortOrderInput | Prisma.SortOrder
   suspendReason?: Prisma.SortOrderInput | Prisma.SortOrder
-  facilityStatus?: Prisma.SortOrderInput | Prisma.SortOrder
-  improvementRequirement?: Prisma.SortOrderInput | Prisma.SortOrder
+  gstr1CheckedOnPortal?: Prisma.SortOrderInput | Prisma.SortOrder
+  lowerTdsCheckedOnPortal?: Prisma.SortOrderInput | Prisma.SortOrder
   vendorOrigin?: Prisma.SortOrderInput | Prisma.SortOrder
   vendorType?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseOrg?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -821,7 +761,6 @@ export type VendorOrderByWithRelationInput = {
   addressState?: Prisma.StateOrderByWithRelationInput
   approvedBy?: Prisma.UserOrderByWithRelationInput
   suspendedBy?: Prisma.UserOrderByWithRelationInput
-  operatingRegions?: Prisma.StateVendorRegionOrderByRelationAggregateInput
   contacts?: Prisma.VendorContactOrderByRelationAggregateInput
   documents?: Prisma.VendorDocumentOrderByRelationAggregateInput
   decisions?: Prisma.VendorDecisionOrderByRelationAggregateInput
@@ -844,34 +783,29 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.VendorWhereInput | Prisma.VendorWhereInput[]
   name?: Prisma.StringNullableFilter<"Vendor"> | string | null
   natureOfCompany?: Prisma.EnumNatureOfCompanyNullableFilter<"Vendor"> | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  addressLine2?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  houseNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  street?: Prisma.StringNullableFilter<"Vendor"> | string | null
   city?: Prisma.StringNullableFilter<"Vendor"> | string | null
   district?: Prisma.StringNullableFilter<"Vendor"> | string | null
   stateCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
   pincode?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  country?: Prisma.StringNullableFilter<"Vendor"> | string | null
   telephone?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  fax?: Prisma.StringNullableFilter<"Vendor"> | string | null
   email?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  weeklyOffDays?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  companySize?: Prisma.StringNullableFilter<"Vendor"> | string | null
   tan?: Prisma.StringNullableFilter<"Vendor"> | string | null
   gstRegistered?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
   gstRegistrationType?: Prisma.EnumGstRegistrationTypeNullableFilter<"Vendor"> | $Enums.GstRegistrationType | null
   gstr1FilingFrequency?: Prisma.EnumGstFilingFrequencyNullableFilter<"Vendor"> | $Enums.GstFilingFrequency | null
   cin?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  govtRegistrationType?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  govtRegistrationNo?: Prisma.StringNullableFilter<"Vendor"> | string | null
   msmeRegistered?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
-  msmeCategory?: Prisma.EnumMsmeCategoryNullableFilter<"Vendor"> | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.StringNullableFilter<"Vendor"> | string | null
   msmeExemptionDate?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
   tdsLowerDeduction?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
   tdsCertificateNo?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  tdsSection?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  tdsRatePercent?: Prisma.IntNullableFilter<"Vendor"> | number | null
+  tdsRatePercent?: Prisma.DecimalNullableFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
   tdsValidTo?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
+  tdsExemptionAmount?: Prisma.DecimalNullableFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   bankName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   bankBranch?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -886,8 +820,6 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   declarationName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDesignation?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDate?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
-  fleetSummary?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  communicationNotes?: Prisma.StringNullableFilter<"Vendor"> | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFilter<"Vendor"> | $Enums.OnboardingStatus
   approvedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
@@ -895,8 +827,8 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   suspendedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
   suspendedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   suspendReason?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  facilityStatus?: Prisma.EnumFacilityStatusNullableFilter<"Vendor"> | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  gstr1CheckedOnPortal?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
   vendorOrigin?: Prisma.StringNullableFilter<"Vendor"> | string | null
   vendorType?: Prisma.StringNullableFilter<"Vendor"> | string | null
   purchaseOrg?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -910,7 +842,6 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   addressState?: Prisma.XOR<Prisma.StateNullableScalarRelationFilter, Prisma.StateWhereInput> | null
   approvedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   suspendedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
-  operatingRegions?: Prisma.StateVendorRegionListRelationFilter
   contacts?: Prisma.VendorContactListRelationFilter
   documents?: Prisma.VendorDocumentListRelationFilter
   decisions?: Prisma.VendorDecisionListRelationFilter
@@ -928,17 +859,15 @@ export type VendorOrderByWithAggregationInput = {
   sapVendorCode?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   natureOfCompany?: Prisma.SortOrderInput | Prisma.SortOrder
-  addressLine1?: Prisma.SortOrderInput | Prisma.SortOrder
-  addressLine2?: Prisma.SortOrderInput | Prisma.SortOrder
+  houseNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  street?: Prisma.SortOrderInput | Prisma.SortOrder
   city?: Prisma.SortOrderInput | Prisma.SortOrder
   district?: Prisma.SortOrderInput | Prisma.SortOrder
   stateCode?: Prisma.SortOrderInput | Prisma.SortOrder
   pincode?: Prisma.SortOrderInput | Prisma.SortOrder
+  country?: Prisma.SortOrderInput | Prisma.SortOrder
   telephone?: Prisma.SortOrderInput | Prisma.SortOrder
-  fax?: Prisma.SortOrderInput | Prisma.SortOrder
   email?: Prisma.SortOrderInput | Prisma.SortOrder
-  weeklyOffDays?: Prisma.SortOrderInput | Prisma.SortOrder
-  companySize?: Prisma.SortOrderInput | Prisma.SortOrder
   pan?: Prisma.SortOrderInput | Prisma.SortOrder
   tan?: Prisma.SortOrderInput | Prisma.SortOrder
   gstRegistered?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -946,18 +875,15 @@ export type VendorOrderByWithAggregationInput = {
   gstn?: Prisma.SortOrderInput | Prisma.SortOrder
   gstr1FilingFrequency?: Prisma.SortOrderInput | Prisma.SortOrder
   cin?: Prisma.SortOrderInput | Prisma.SortOrder
-  govtRegistrationType?: Prisma.SortOrderInput | Prisma.SortOrder
-  govtRegistrationNo?: Prisma.SortOrderInput | Prisma.SortOrder
   msmeRegistered?: Prisma.SortOrderInput | Prisma.SortOrder
-  msmeCategory?: Prisma.SortOrderInput | Prisma.SortOrder
   msmeRegNo?: Prisma.SortOrderInput | Prisma.SortOrder
   msmeExemptionDate?: Prisma.SortOrderInput | Prisma.SortOrder
   tdsLowerDeduction?: Prisma.SortOrderInput | Prisma.SortOrder
   tdsCertificateNo?: Prisma.SortOrderInput | Prisma.SortOrder
-  tdsSection?: Prisma.SortOrderInput | Prisma.SortOrder
   tdsRatePercent?: Prisma.SortOrderInput | Prisma.SortOrder
   tdsValidFrom?: Prisma.SortOrderInput | Prisma.SortOrder
   tdsValidTo?: Prisma.SortOrderInput | Prisma.SortOrder
+  tdsExemptionAmount?: Prisma.SortOrderInput | Prisma.SortOrder
   bankAccountHolderName?: Prisma.SortOrderInput | Prisma.SortOrder
   bankName?: Prisma.SortOrderInput | Prisma.SortOrder
   bankBranch?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -972,8 +898,6 @@ export type VendorOrderByWithAggregationInput = {
   declarationName?: Prisma.SortOrderInput | Prisma.SortOrder
   declarationDesignation?: Prisma.SortOrderInput | Prisma.SortOrder
   declarationDate?: Prisma.SortOrderInput | Prisma.SortOrder
-  fleetSummary?: Prisma.SortOrderInput | Prisma.SortOrder
-  communicationNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   onboardingStatus?: Prisma.SortOrder
   approvedById?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -981,8 +905,8 @@ export type VendorOrderByWithAggregationInput = {
   suspendedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   suspendedById?: Prisma.SortOrderInput | Prisma.SortOrder
   suspendReason?: Prisma.SortOrderInput | Prisma.SortOrder
-  facilityStatus?: Prisma.SortOrderInput | Prisma.SortOrder
-  improvementRequirement?: Prisma.SortOrderInput | Prisma.SortOrder
+  gstr1CheckedOnPortal?: Prisma.SortOrderInput | Prisma.SortOrder
+  lowerTdsCheckedOnPortal?: Prisma.SortOrderInput | Prisma.SortOrder
   vendorOrigin?: Prisma.SortOrderInput | Prisma.SortOrder
   vendorType?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseOrg?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -1008,17 +932,15 @@ export type VendorScalarWhereWithAggregatesInput = {
   sapVendorCode?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   name?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   natureOfCompany?: Prisma.EnumNatureOfCompanyNullableWithAggregatesFilter<"Vendor"> | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  addressLine2?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  houseNumber?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  street?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   city?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   district?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   stateCode?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   pincode?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  country?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   telephone?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  fax?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   email?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  weeklyOffDays?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  companySize?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   pan?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   tan?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   gstRegistered?: Prisma.BoolNullableWithAggregatesFilter<"Vendor"> | boolean | null
@@ -1026,18 +948,15 @@ export type VendorScalarWhereWithAggregatesInput = {
   gstn?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   gstr1FilingFrequency?: Prisma.EnumGstFilingFrequencyNullableWithAggregatesFilter<"Vendor"> | $Enums.GstFilingFrequency | null
   cin?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  govtRegistrationType?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  govtRegistrationNo?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   msmeRegistered?: Prisma.BoolNullableWithAggregatesFilter<"Vendor"> | boolean | null
-  msmeCategory?: Prisma.EnumMsmeCategoryNullableWithAggregatesFilter<"Vendor"> | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   msmeExemptionDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Vendor"> | Date | string | null
   tdsLowerDeduction?: Prisma.BoolNullableWithAggregatesFilter<"Vendor"> | boolean | null
   tdsCertificateNo?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  tdsSection?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  tdsRatePercent?: Prisma.IntNullableWithAggregatesFilter<"Vendor"> | number | null
+  tdsRatePercent?: Prisma.DecimalNullableWithAggregatesFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.DateTimeNullableWithAggregatesFilter<"Vendor"> | Date | string | null
   tdsValidTo?: Prisma.DateTimeNullableWithAggregatesFilter<"Vendor"> | Date | string | null
+  tdsExemptionAmount?: Prisma.DecimalNullableWithAggregatesFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   bankName?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   bankBranch?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
@@ -1052,8 +971,6 @@ export type VendorScalarWhereWithAggregatesInput = {
   declarationName?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   declarationDesignation?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   declarationDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Vendor"> | Date | string | null
-  fleetSummary?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  communicationNotes?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusWithAggregatesFilter<"Vendor"> | $Enums.OnboardingStatus
   approvedById?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   approvedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Vendor"> | Date | string | null
@@ -1061,8 +978,8 @@ export type VendorScalarWhereWithAggregatesInput = {
   suspendedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Vendor"> | Date | string | null
   suspendedById?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   suspendReason?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
-  facilityStatus?: Prisma.EnumFacilityStatusNullableWithAggregatesFilter<"Vendor"> | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  gstr1CheckedOnPortal?: Prisma.BoolNullableWithAggregatesFilter<"Vendor"> | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.BoolNullableWithAggregatesFilter<"Vendor"> | boolean | null
   vendorOrigin?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   vendorType?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   purchaseOrg?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
@@ -1080,16 +997,14 @@ export type VendorCreateInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -1097,18 +1012,15 @@ export type VendorCreateInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -1123,15 +1035,13 @@ export type VendorCreateInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -1145,7 +1055,6 @@ export type VendorCreateInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -1163,17 +1072,15 @@ export type VendorUncheckedCreateInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -1181,18 +1088,15 @@ export type VendorUncheckedCreateInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -1207,8 +1111,6 @@ export type VendorUncheckedCreateInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -1216,8 +1118,8 @@ export type VendorUncheckedCreateInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -1228,7 +1130,6 @@ export type VendorUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -1246,16 +1147,14 @@ export type VendorUpdateInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -1263,18 +1162,15 @@ export type VendorUpdateInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1289,15 +1185,13 @@ export type VendorUpdateInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1311,7 +1205,6 @@ export type VendorUpdateInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -1329,17 +1222,15 @@ export type VendorUncheckedUpdateInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -1347,18 +1238,15 @@ export type VendorUncheckedUpdateInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1373,8 +1261,6 @@ export type VendorUncheckedUpdateInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1382,8 +1268,8 @@ export type VendorUncheckedUpdateInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1394,7 +1280,6 @@ export type VendorUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -1412,17 +1297,15 @@ export type VendorCreateManyInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -1430,18 +1313,15 @@ export type VendorCreateManyInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -1456,8 +1336,6 @@ export type VendorCreateManyInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -1465,8 +1343,8 @@ export type VendorCreateManyInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -1484,16 +1362,14 @@ export type VendorUpdateManyMutationInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -1501,18 +1377,15 @@ export type VendorUpdateManyMutationInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1527,15 +1400,13 @@ export type VendorUpdateManyMutationInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1553,17 +1424,15 @@ export type VendorUncheckedUpdateManyInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -1571,18 +1440,15 @@ export type VendorUncheckedUpdateManyInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1597,8 +1463,6 @@ export type VendorUncheckedUpdateManyInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1606,8 +1470,8 @@ export type VendorUncheckedUpdateManyInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1630,27 +1494,20 @@ export type VendorOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
-export type VendorScalarRelationFilter = {
-  is?: Prisma.VendorWhereInput
-  isNot?: Prisma.VendorWhereInput
-}
-
 export type VendorCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   sapVendorCode?: Prisma.SortOrder
   name?: Prisma.SortOrder
   natureOfCompany?: Prisma.SortOrder
-  addressLine1?: Prisma.SortOrder
-  addressLine2?: Prisma.SortOrder
+  houseNumber?: Prisma.SortOrder
+  street?: Prisma.SortOrder
   city?: Prisma.SortOrder
   district?: Prisma.SortOrder
   stateCode?: Prisma.SortOrder
   pincode?: Prisma.SortOrder
+  country?: Prisma.SortOrder
   telephone?: Prisma.SortOrder
-  fax?: Prisma.SortOrder
   email?: Prisma.SortOrder
-  weeklyOffDays?: Prisma.SortOrder
-  companySize?: Prisma.SortOrder
   pan?: Prisma.SortOrder
   tan?: Prisma.SortOrder
   gstRegistered?: Prisma.SortOrder
@@ -1658,18 +1515,15 @@ export type VendorCountOrderByAggregateInput = {
   gstn?: Prisma.SortOrder
   gstr1FilingFrequency?: Prisma.SortOrder
   cin?: Prisma.SortOrder
-  govtRegistrationType?: Prisma.SortOrder
-  govtRegistrationNo?: Prisma.SortOrder
   msmeRegistered?: Prisma.SortOrder
-  msmeCategory?: Prisma.SortOrder
   msmeRegNo?: Prisma.SortOrder
   msmeExemptionDate?: Prisma.SortOrder
   tdsLowerDeduction?: Prisma.SortOrder
   tdsCertificateNo?: Prisma.SortOrder
-  tdsSection?: Prisma.SortOrder
   tdsRatePercent?: Prisma.SortOrder
   tdsValidFrom?: Prisma.SortOrder
   tdsValidTo?: Prisma.SortOrder
+  tdsExemptionAmount?: Prisma.SortOrder
   bankAccountHolderName?: Prisma.SortOrder
   bankName?: Prisma.SortOrder
   bankBranch?: Prisma.SortOrder
@@ -1684,8 +1538,6 @@ export type VendorCountOrderByAggregateInput = {
   declarationName?: Prisma.SortOrder
   declarationDesignation?: Prisma.SortOrder
   declarationDate?: Prisma.SortOrder
-  fleetSummary?: Prisma.SortOrder
-  communicationNotes?: Prisma.SortOrder
   onboardingStatus?: Prisma.SortOrder
   approvedById?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
@@ -1693,8 +1545,8 @@ export type VendorCountOrderByAggregateInput = {
   suspendedAt?: Prisma.SortOrder
   suspendedById?: Prisma.SortOrder
   suspendReason?: Prisma.SortOrder
-  facilityStatus?: Prisma.SortOrder
-  improvementRequirement?: Prisma.SortOrder
+  gstr1CheckedOnPortal?: Prisma.SortOrder
+  lowerTdsCheckedOnPortal?: Prisma.SortOrder
   vendorOrigin?: Prisma.SortOrder
   vendorType?: Prisma.SortOrder
   purchaseOrg?: Prisma.SortOrder
@@ -1709,6 +1561,7 @@ export type VendorCountOrderByAggregateInput = {
 
 export type VendorAvgOrderByAggregateInput = {
   tdsRatePercent?: Prisma.SortOrder
+  tdsExemptionAmount?: Prisma.SortOrder
   totalFleetSize?: Prisma.SortOrder
 }
 
@@ -1717,17 +1570,15 @@ export type VendorMaxOrderByAggregateInput = {
   sapVendorCode?: Prisma.SortOrder
   name?: Prisma.SortOrder
   natureOfCompany?: Prisma.SortOrder
-  addressLine1?: Prisma.SortOrder
-  addressLine2?: Prisma.SortOrder
+  houseNumber?: Prisma.SortOrder
+  street?: Prisma.SortOrder
   city?: Prisma.SortOrder
   district?: Prisma.SortOrder
   stateCode?: Prisma.SortOrder
   pincode?: Prisma.SortOrder
+  country?: Prisma.SortOrder
   telephone?: Prisma.SortOrder
-  fax?: Prisma.SortOrder
   email?: Prisma.SortOrder
-  weeklyOffDays?: Prisma.SortOrder
-  companySize?: Prisma.SortOrder
   pan?: Prisma.SortOrder
   tan?: Prisma.SortOrder
   gstRegistered?: Prisma.SortOrder
@@ -1735,18 +1586,15 @@ export type VendorMaxOrderByAggregateInput = {
   gstn?: Prisma.SortOrder
   gstr1FilingFrequency?: Prisma.SortOrder
   cin?: Prisma.SortOrder
-  govtRegistrationType?: Prisma.SortOrder
-  govtRegistrationNo?: Prisma.SortOrder
   msmeRegistered?: Prisma.SortOrder
-  msmeCategory?: Prisma.SortOrder
   msmeRegNo?: Prisma.SortOrder
   msmeExemptionDate?: Prisma.SortOrder
   tdsLowerDeduction?: Prisma.SortOrder
   tdsCertificateNo?: Prisma.SortOrder
-  tdsSection?: Prisma.SortOrder
   tdsRatePercent?: Prisma.SortOrder
   tdsValidFrom?: Prisma.SortOrder
   tdsValidTo?: Prisma.SortOrder
+  tdsExemptionAmount?: Prisma.SortOrder
   bankAccountHolderName?: Prisma.SortOrder
   bankName?: Prisma.SortOrder
   bankBranch?: Prisma.SortOrder
@@ -1761,8 +1609,6 @@ export type VendorMaxOrderByAggregateInput = {
   declarationName?: Prisma.SortOrder
   declarationDesignation?: Prisma.SortOrder
   declarationDate?: Prisma.SortOrder
-  fleetSummary?: Prisma.SortOrder
-  communicationNotes?: Prisma.SortOrder
   onboardingStatus?: Prisma.SortOrder
   approvedById?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
@@ -1770,8 +1616,8 @@ export type VendorMaxOrderByAggregateInput = {
   suspendedAt?: Prisma.SortOrder
   suspendedById?: Prisma.SortOrder
   suspendReason?: Prisma.SortOrder
-  facilityStatus?: Prisma.SortOrder
-  improvementRequirement?: Prisma.SortOrder
+  gstr1CheckedOnPortal?: Prisma.SortOrder
+  lowerTdsCheckedOnPortal?: Prisma.SortOrder
   vendorOrigin?: Prisma.SortOrder
   vendorType?: Prisma.SortOrder
   purchaseOrg?: Prisma.SortOrder
@@ -1789,17 +1635,15 @@ export type VendorMinOrderByAggregateInput = {
   sapVendorCode?: Prisma.SortOrder
   name?: Prisma.SortOrder
   natureOfCompany?: Prisma.SortOrder
-  addressLine1?: Prisma.SortOrder
-  addressLine2?: Prisma.SortOrder
+  houseNumber?: Prisma.SortOrder
+  street?: Prisma.SortOrder
   city?: Prisma.SortOrder
   district?: Prisma.SortOrder
   stateCode?: Prisma.SortOrder
   pincode?: Prisma.SortOrder
+  country?: Prisma.SortOrder
   telephone?: Prisma.SortOrder
-  fax?: Prisma.SortOrder
   email?: Prisma.SortOrder
-  weeklyOffDays?: Prisma.SortOrder
-  companySize?: Prisma.SortOrder
   pan?: Prisma.SortOrder
   tan?: Prisma.SortOrder
   gstRegistered?: Prisma.SortOrder
@@ -1807,18 +1651,15 @@ export type VendorMinOrderByAggregateInput = {
   gstn?: Prisma.SortOrder
   gstr1FilingFrequency?: Prisma.SortOrder
   cin?: Prisma.SortOrder
-  govtRegistrationType?: Prisma.SortOrder
-  govtRegistrationNo?: Prisma.SortOrder
   msmeRegistered?: Prisma.SortOrder
-  msmeCategory?: Prisma.SortOrder
   msmeRegNo?: Prisma.SortOrder
   msmeExemptionDate?: Prisma.SortOrder
   tdsLowerDeduction?: Prisma.SortOrder
   tdsCertificateNo?: Prisma.SortOrder
-  tdsSection?: Prisma.SortOrder
   tdsRatePercent?: Prisma.SortOrder
   tdsValidFrom?: Prisma.SortOrder
   tdsValidTo?: Prisma.SortOrder
+  tdsExemptionAmount?: Prisma.SortOrder
   bankAccountHolderName?: Prisma.SortOrder
   bankName?: Prisma.SortOrder
   bankBranch?: Prisma.SortOrder
@@ -1833,8 +1674,6 @@ export type VendorMinOrderByAggregateInput = {
   declarationName?: Prisma.SortOrder
   declarationDesignation?: Prisma.SortOrder
   declarationDate?: Prisma.SortOrder
-  fleetSummary?: Prisma.SortOrder
-  communicationNotes?: Prisma.SortOrder
   onboardingStatus?: Prisma.SortOrder
   approvedById?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
@@ -1842,8 +1681,8 @@ export type VendorMinOrderByAggregateInput = {
   suspendedAt?: Prisma.SortOrder
   suspendedById?: Prisma.SortOrder
   suspendReason?: Prisma.SortOrder
-  facilityStatus?: Prisma.SortOrder
-  improvementRequirement?: Prisma.SortOrder
+  gstr1CheckedOnPortal?: Prisma.SortOrder
+  lowerTdsCheckedOnPortal?: Prisma.SortOrder
   vendorOrigin?: Prisma.SortOrder
   vendorType?: Prisma.SortOrder
   purchaseOrg?: Prisma.SortOrder
@@ -1858,7 +1697,13 @@ export type VendorMinOrderByAggregateInput = {
 
 export type VendorSumOrderByAggregateInput = {
   tdsRatePercent?: Prisma.SortOrder
+  tdsExemptionAmount?: Prisma.SortOrder
   totalFleetSize?: Prisma.SortOrder
+}
+
+export type VendorScalarRelationFilter = {
+  is?: Prisma.VendorWhereInput
+  isNot?: Prisma.VendorWhereInput
 }
 
 export type VendorNullableScalarRelationFilter = {
@@ -1908,20 +1753,6 @@ export type VendorUncheckedUpdateManyWithoutAddressStateNestedInput = {
   deleteMany?: Prisma.VendorScalarWhereInput | Prisma.VendorScalarWhereInput[]
 }
 
-export type VendorCreateNestedOneWithoutOperatingRegionsInput = {
-  create?: Prisma.XOR<Prisma.VendorCreateWithoutOperatingRegionsInput, Prisma.VendorUncheckedCreateWithoutOperatingRegionsInput>
-  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutOperatingRegionsInput
-  connect?: Prisma.VendorWhereUniqueInput
-}
-
-export type VendorUpdateOneRequiredWithoutOperatingRegionsNestedInput = {
-  create?: Prisma.XOR<Prisma.VendorCreateWithoutOperatingRegionsInput, Prisma.VendorUncheckedCreateWithoutOperatingRegionsInput>
-  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutOperatingRegionsInput
-  upsert?: Prisma.VendorUpsertWithoutOperatingRegionsInput
-  connect?: Prisma.VendorWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutOperatingRegionsInput, Prisma.VendorUpdateWithoutOperatingRegionsInput>, Prisma.VendorUncheckedUpdateWithoutOperatingRegionsInput>
-}
-
 export type NullableEnumNatureOfCompanyFieldUpdateOperationsInput = {
   set?: $Enums.NatureOfCompany | null
 }
@@ -1938,20 +1769,16 @@ export type NullableEnumGstFilingFrequencyFieldUpdateOperationsInput = {
   set?: $Enums.GstFilingFrequency | null
 }
 
-export type NullableEnumMsmeCategoryFieldUpdateOperationsInput = {
-  set?: $Enums.MsmeCategory | null
-}
-
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
 }
 
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
+export type NullableDecimalFieldUpdateOperationsInput = {
+  set?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
 export type NullableEnumBankAccountTypeFieldUpdateOperationsInput = {
@@ -1960,10 +1787,6 @@ export type NullableEnumBankAccountTypeFieldUpdateOperationsInput = {
 
 export type EnumOnboardingStatusFieldUpdateOperationsInput = {
   set?: $Enums.OnboardingStatus
-}
-
-export type NullableEnumFacilityStatusFieldUpdateOperationsInput = {
-  set?: $Enums.FacilityStatus | null
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -2205,16 +2028,14 @@ export type VendorCreateWithoutAddressStateInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -2222,18 +2043,15 @@ export type VendorCreateWithoutAddressStateInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -2248,15 +2066,13 @@ export type VendorCreateWithoutAddressStateInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -2269,7 +2085,6 @@ export type VendorCreateWithoutAddressStateInput = {
   updatedBy?: string | null
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -2287,16 +2102,14 @@ export type VendorUncheckedCreateWithoutAddressStateInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -2304,18 +2117,15 @@ export type VendorUncheckedCreateWithoutAddressStateInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -2330,8 +2140,6 @@ export type VendorUncheckedCreateWithoutAddressStateInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -2339,8 +2147,8 @@ export type VendorUncheckedCreateWithoutAddressStateInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -2351,7 +2159,6 @@ export type VendorUncheckedCreateWithoutAddressStateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -2398,17 +2205,15 @@ export type VendorScalarWhereInput = {
   sapVendorCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
   name?: Prisma.StringNullableFilter<"Vendor"> | string | null
   natureOfCompany?: Prisma.EnumNatureOfCompanyNullableFilter<"Vendor"> | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  addressLine2?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  houseNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  street?: Prisma.StringNullableFilter<"Vendor"> | string | null
   city?: Prisma.StringNullableFilter<"Vendor"> | string | null
   district?: Prisma.StringNullableFilter<"Vendor"> | string | null
   stateCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
   pincode?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  country?: Prisma.StringNullableFilter<"Vendor"> | string | null
   telephone?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  fax?: Prisma.StringNullableFilter<"Vendor"> | string | null
   email?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  weeklyOffDays?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  companySize?: Prisma.StringNullableFilter<"Vendor"> | string | null
   pan?: Prisma.StringNullableFilter<"Vendor"> | string | null
   tan?: Prisma.StringNullableFilter<"Vendor"> | string | null
   gstRegistered?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
@@ -2416,18 +2221,15 @@ export type VendorScalarWhereInput = {
   gstn?: Prisma.StringNullableFilter<"Vendor"> | string | null
   gstr1FilingFrequency?: Prisma.EnumGstFilingFrequencyNullableFilter<"Vendor"> | $Enums.GstFilingFrequency | null
   cin?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  govtRegistrationType?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  govtRegistrationNo?: Prisma.StringNullableFilter<"Vendor"> | string | null
   msmeRegistered?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
-  msmeCategory?: Prisma.EnumMsmeCategoryNullableFilter<"Vendor"> | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.StringNullableFilter<"Vendor"> | string | null
   msmeExemptionDate?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
   tdsLowerDeduction?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
   tdsCertificateNo?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  tdsSection?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  tdsRatePercent?: Prisma.IntNullableFilter<"Vendor"> | number | null
+  tdsRatePercent?: Prisma.DecimalNullableFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
   tdsValidTo?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
+  tdsExemptionAmount?: Prisma.DecimalNullableFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   bankName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   bankBranch?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -2442,8 +2244,6 @@ export type VendorScalarWhereInput = {
   declarationName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDesignation?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDate?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
-  fleetSummary?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  communicationNotes?: Prisma.StringNullableFilter<"Vendor"> | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFilter<"Vendor"> | $Enums.OnboardingStatus
   approvedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
@@ -2451,8 +2251,8 @@ export type VendorScalarWhereInput = {
   suspendedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
   suspendedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   suspendReason?: Prisma.StringNullableFilter<"Vendor"> | string | null
-  facilityStatus?: Prisma.EnumFacilityStatusNullableFilter<"Vendor"> | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  gstr1CheckedOnPortal?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.BoolNullableFilter<"Vendor"> | boolean | null
   vendorOrigin?: Prisma.StringNullableFilter<"Vendor"> | string | null
   vendorType?: Prisma.StringNullableFilter<"Vendor"> | string | null
   purchaseOrg?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -2465,365 +2265,19 @@ export type VendorScalarWhereInput = {
   updatedBy?: Prisma.StringNullableFilter<"Vendor"> | string | null
 }
 
-export type VendorCreateWithoutOperatingRegionsInput = {
-  id?: string
-  sapVendorCode?: string | null
-  name?: string | null
-  natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
-  city?: string | null
-  district?: string | null
-  pincode?: string | null
-  telephone?: string | null
-  fax?: string | null
-  email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
-  pan?: string | null
-  tan?: string | null
-  gstRegistered?: boolean | null
-  gstRegistrationType?: $Enums.GstRegistrationType | null
-  gstn?: string | null
-  gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
-  cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
-  msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
-  msmeRegNo?: string | null
-  msmeExemptionDate?: Date | string | null
-  tdsLowerDeduction?: boolean | null
-  tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
-  tdsValidFrom?: Date | string | null
-  tdsValidTo?: Date | string | null
-  bankAccountHolderName?: string | null
-  bankName?: string | null
-  bankBranch?: string | null
-  bankAccountType?: $Enums.BankAccountType | null
-  bankAccountNoEnc?: string | null
-  bankAccountNoLast4?: string | null
-  bankIfscEnc?: string | null
-  bankMicr?: string | null
-  bankIban?: string | null
-  bankSwift?: string | null
-  codeOfConductAccepted?: boolean | null
-  declarationName?: string | null
-  declarationDesignation?: string | null
-  declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
-  onboardingStatus?: $Enums.OnboardingStatus
-  approvedAt?: Date | string | null
-  adminRemarks?: string | null
-  suspendedAt?: Date | string | null
-  suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
-  vendorOrigin?: string | null
-  vendorType?: string | null
-  purchaseOrg?: string | null
-  paymentTerm?: string | null
-  withholdingTaxType?: string | null
-  legalForm?: string | null
-  totalFleetSize?: number
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  updatedBy?: string | null
-  addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
-  approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
-  suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
-  documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
-  decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
-  users?: Prisma.UserCreateNestedManyWithoutVendorInput
-  invitations?: Prisma.VendorInvitationCreateNestedManyWithoutVendorInput
-  cranes?: Prisma.CraneCreateNestedManyWithoutVendorInput
-  rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
-  quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
-  inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
-  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
-}
-
-export type VendorUncheckedCreateWithoutOperatingRegionsInput = {
-  id?: string
-  sapVendorCode?: string | null
-  name?: string | null
-  natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
-  city?: string | null
-  district?: string | null
-  stateCode?: string | null
-  pincode?: string | null
-  telephone?: string | null
-  fax?: string | null
-  email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
-  pan?: string | null
-  tan?: string | null
-  gstRegistered?: boolean | null
-  gstRegistrationType?: $Enums.GstRegistrationType | null
-  gstn?: string | null
-  gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
-  cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
-  msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
-  msmeRegNo?: string | null
-  msmeExemptionDate?: Date | string | null
-  tdsLowerDeduction?: boolean | null
-  tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
-  tdsValidFrom?: Date | string | null
-  tdsValidTo?: Date | string | null
-  bankAccountHolderName?: string | null
-  bankName?: string | null
-  bankBranch?: string | null
-  bankAccountType?: $Enums.BankAccountType | null
-  bankAccountNoEnc?: string | null
-  bankAccountNoLast4?: string | null
-  bankIfscEnc?: string | null
-  bankMicr?: string | null
-  bankIban?: string | null
-  bankSwift?: string | null
-  codeOfConductAccepted?: boolean | null
-  declarationName?: string | null
-  declarationDesignation?: string | null
-  declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
-  onboardingStatus?: $Enums.OnboardingStatus
-  approvedById?: string | null
-  approvedAt?: Date | string | null
-  adminRemarks?: string | null
-  suspendedAt?: Date | string | null
-  suspendedById?: string | null
-  suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
-  vendorOrigin?: string | null
-  vendorType?: string | null
-  purchaseOrg?: string | null
-  paymentTerm?: string | null
-  withholdingTaxType?: string | null
-  legalForm?: string | null
-  totalFleetSize?: number
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  updatedBy?: string | null
-  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
-  documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
-  decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
-  users?: Prisma.UserUncheckedCreateNestedManyWithoutVendorInput
-  invitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutVendorInput
-  cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutVendorInput
-  rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
-  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
-  inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
-  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
-}
-
-export type VendorCreateOrConnectWithoutOperatingRegionsInput = {
-  where: Prisma.VendorWhereUniqueInput
-  create: Prisma.XOR<Prisma.VendorCreateWithoutOperatingRegionsInput, Prisma.VendorUncheckedCreateWithoutOperatingRegionsInput>
-}
-
-export type VendorUpsertWithoutOperatingRegionsInput = {
-  update: Prisma.XOR<Prisma.VendorUpdateWithoutOperatingRegionsInput, Prisma.VendorUncheckedUpdateWithoutOperatingRegionsInput>
-  create: Prisma.XOR<Prisma.VendorCreateWithoutOperatingRegionsInput, Prisma.VendorUncheckedCreateWithoutOperatingRegionsInput>
-  where?: Prisma.VendorWhereInput
-}
-
-export type VendorUpdateToOneWithWhereWithoutOperatingRegionsInput = {
-  where?: Prisma.VendorWhereInput
-  data: Prisma.XOR<Prisma.VendorUpdateWithoutOperatingRegionsInput, Prisma.VendorUncheckedUpdateWithoutOperatingRegionsInput>
-}
-
-export type VendorUpdateWithoutOperatingRegionsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  gstRegistrationType?: Prisma.NullableEnumGstRegistrationTypeFieldUpdateOperationsInput | $Enums.GstRegistrationType | null
-  gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
-  cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
-  msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankAccountType?: Prisma.NullableEnumBankAccountTypeFieldUpdateOperationsInput | $Enums.BankAccountType | null
-  bankAccountNoEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankAccountNoLast4?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankIfscEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankMicr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankIban?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankSwift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  codeOfConductAccepted?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
-  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  paymentTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  withholdingTaxType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  legalForm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totalFleetSize?: Prisma.IntFieldUpdateOperationsInput | number
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
-  approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
-  suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
-  documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
-  decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
-  users?: Prisma.UserUpdateManyWithoutVendorNestedInput
-  invitations?: Prisma.VendorInvitationUpdateManyWithoutVendorNestedInput
-  cranes?: Prisma.CraneUpdateManyWithoutVendorNestedInput
-  rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
-  quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
-  inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
-  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
-}
-
-export type VendorUncheckedUpdateWithoutOperatingRegionsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  gstRegistrationType?: Prisma.NullableEnumGstRegistrationTypeFieldUpdateOperationsInput | $Enums.GstRegistrationType | null
-  gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
-  cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
-  msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankAccountType?: Prisma.NullableEnumBankAccountTypeFieldUpdateOperationsInput | $Enums.BankAccountType | null
-  bankAccountNoEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankAccountNoLast4?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankIfscEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankMicr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankIban?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankSwift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  codeOfConductAccepted?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
-  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  paymentTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  withholdingTaxType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  legalForm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  totalFleetSize?: Prisma.IntFieldUpdateOperationsInput | number
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
-  documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
-  decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
-  users?: Prisma.UserUncheckedUpdateManyWithoutVendorNestedInput
-  invitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutVendorNestedInput
-  cranes?: Prisma.CraneUncheckedUpdateManyWithoutVendorNestedInput
-  rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
-  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
-  inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
-  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
-}
-
 export type VendorCreateWithoutContactsInput = {
   id?: string
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -2831,18 +2285,15 @@ export type VendorCreateWithoutContactsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -2857,15 +2308,13 @@ export type VendorCreateWithoutContactsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -2879,7 +2328,6 @@ export type VendorCreateWithoutContactsInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
   users?: Prisma.UserCreateNestedManyWithoutVendorInput
@@ -2896,17 +2344,15 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -2914,18 +2360,15 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -2940,8 +2383,6 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -2949,8 +2390,8 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -2961,7 +2402,6 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutVendorInput
@@ -2994,16 +2434,14 @@ export type VendorUpdateWithoutContactsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -3011,18 +2449,15 @@ export type VendorUpdateWithoutContactsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3037,15 +2472,13 @@ export type VendorUpdateWithoutContactsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3059,7 +2492,6 @@ export type VendorUpdateWithoutContactsInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
   users?: Prisma.UserUpdateManyWithoutVendorNestedInput
@@ -3076,17 +2508,15 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -3094,18 +2524,15 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3120,8 +2547,6 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3129,8 +2554,8 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3141,7 +2566,6 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutVendorNestedInput
@@ -3158,16 +2582,14 @@ export type VendorCreateWithoutDocumentsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -3175,18 +2597,15 @@ export type VendorCreateWithoutDocumentsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -3201,15 +2620,13 @@ export type VendorCreateWithoutDocumentsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3223,7 +2640,6 @@ export type VendorCreateWithoutDocumentsInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
   users?: Prisma.UserCreateNestedManyWithoutVendorInput
@@ -3240,17 +2656,15 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -3258,18 +2672,15 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -3284,8 +2695,6 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -3293,8 +2702,8 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3305,7 +2714,6 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutVendorInput
@@ -3338,16 +2746,14 @@ export type VendorUpdateWithoutDocumentsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -3355,18 +2761,15 @@ export type VendorUpdateWithoutDocumentsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3381,15 +2784,13 @@ export type VendorUpdateWithoutDocumentsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3403,7 +2804,6 @@ export type VendorUpdateWithoutDocumentsInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
   users?: Prisma.UserUpdateManyWithoutVendorNestedInput
@@ -3420,17 +2820,15 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -3438,18 +2836,15 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3464,8 +2859,6 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3473,8 +2866,8 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3485,7 +2878,6 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutVendorNestedInput
@@ -3502,16 +2894,14 @@ export type VendorCreateWithoutInvitationsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -3519,18 +2909,15 @@ export type VendorCreateWithoutInvitationsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -3545,15 +2932,13 @@ export type VendorCreateWithoutInvitationsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3567,7 +2952,6 @@ export type VendorCreateWithoutInvitationsInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -3584,17 +2968,15 @@ export type VendorUncheckedCreateWithoutInvitationsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -3602,18 +2984,15 @@ export type VendorUncheckedCreateWithoutInvitationsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -3628,8 +3007,6 @@ export type VendorUncheckedCreateWithoutInvitationsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -3637,8 +3014,8 @@ export type VendorUncheckedCreateWithoutInvitationsInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3649,7 +3026,6 @@ export type VendorUncheckedCreateWithoutInvitationsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -3682,16 +3058,14 @@ export type VendorUpdateWithoutInvitationsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -3699,18 +3073,15 @@ export type VendorUpdateWithoutInvitationsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3725,15 +3096,13 @@ export type VendorUpdateWithoutInvitationsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3747,7 +3116,6 @@ export type VendorUpdateWithoutInvitationsInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -3764,17 +3132,15 @@ export type VendorUncheckedUpdateWithoutInvitationsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -3782,18 +3148,15 @@ export type VendorUncheckedUpdateWithoutInvitationsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3808,8 +3171,6 @@ export type VendorUncheckedUpdateWithoutInvitationsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3817,8 +3178,8 @@ export type VendorUncheckedUpdateWithoutInvitationsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3829,7 +3190,6 @@ export type VendorUncheckedUpdateWithoutInvitationsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -3846,16 +3206,14 @@ export type VendorCreateWithoutDecisionsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -3863,18 +3221,15 @@ export type VendorCreateWithoutDecisionsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -3889,15 +3244,13 @@ export type VendorCreateWithoutDecisionsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3911,7 +3264,6 @@ export type VendorCreateWithoutDecisionsInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   users?: Prisma.UserCreateNestedManyWithoutVendorInput
@@ -3928,17 +3280,15 @@ export type VendorUncheckedCreateWithoutDecisionsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -3946,18 +3296,15 @@ export type VendorUncheckedCreateWithoutDecisionsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -3972,8 +3319,6 @@ export type VendorUncheckedCreateWithoutDecisionsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -3981,8 +3326,8 @@ export type VendorUncheckedCreateWithoutDecisionsInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -3993,7 +3338,6 @@ export type VendorUncheckedCreateWithoutDecisionsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   users?: Prisma.UserUncheckedCreateNestedManyWithoutVendorInput
@@ -4026,16 +3370,14 @@ export type VendorUpdateWithoutDecisionsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -4043,18 +3385,15 @@ export type VendorUpdateWithoutDecisionsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4069,15 +3408,13 @@ export type VendorUpdateWithoutDecisionsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4091,7 +3428,6 @@ export type VendorUpdateWithoutDecisionsInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   users?: Prisma.UserUpdateManyWithoutVendorNestedInput
@@ -4108,17 +3444,15 @@ export type VendorUncheckedUpdateWithoutDecisionsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -4126,18 +3460,15 @@ export type VendorUncheckedUpdateWithoutDecisionsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4152,8 +3483,6 @@ export type VendorUncheckedUpdateWithoutDecisionsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4161,8 +3490,8 @@ export type VendorUncheckedUpdateWithoutDecisionsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4173,7 +3502,6 @@ export type VendorUncheckedUpdateWithoutDecisionsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   users?: Prisma.UserUncheckedUpdateManyWithoutVendorNestedInput
@@ -4190,16 +3518,14 @@ export type VendorCreateWithoutUsersInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -4207,18 +3533,15 @@ export type VendorCreateWithoutUsersInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -4233,15 +3556,13 @@ export type VendorCreateWithoutUsersInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4255,7 +3576,6 @@ export type VendorCreateWithoutUsersInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -4272,17 +3592,15 @@ export type VendorUncheckedCreateWithoutUsersInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -4290,18 +3608,15 @@ export type VendorUncheckedCreateWithoutUsersInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -4316,8 +3631,6 @@ export type VendorUncheckedCreateWithoutUsersInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -4325,8 +3638,8 @@ export type VendorUncheckedCreateWithoutUsersInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4337,7 +3650,6 @@ export type VendorUncheckedCreateWithoutUsersInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -4359,16 +3671,14 @@ export type VendorCreateWithoutApprovedByInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -4376,18 +3686,15 @@ export type VendorCreateWithoutApprovedByInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -4402,15 +3709,13 @@ export type VendorCreateWithoutApprovedByInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4423,7 +3728,6 @@ export type VendorCreateWithoutApprovedByInput = {
   updatedBy?: string | null
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -4441,17 +3745,15 @@ export type VendorUncheckedCreateWithoutApprovedByInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -4459,18 +3761,15 @@ export type VendorUncheckedCreateWithoutApprovedByInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -4485,16 +3784,14 @@ export type VendorUncheckedCreateWithoutApprovedByInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4505,7 +3802,6 @@ export type VendorUncheckedCreateWithoutApprovedByInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -4533,16 +3829,14 @@ export type VendorCreateWithoutSuspendedByInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -4550,18 +3844,15 @@ export type VendorCreateWithoutSuspendedByInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -4576,15 +3867,13 @@ export type VendorCreateWithoutSuspendedByInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4597,7 +3886,6 @@ export type VendorCreateWithoutSuspendedByInput = {
   updatedBy?: string | null
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -4615,17 +3903,15 @@ export type VendorUncheckedCreateWithoutSuspendedByInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -4633,18 +3919,15 @@ export type VendorUncheckedCreateWithoutSuspendedByInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -4659,16 +3942,14 @@ export type VendorUncheckedCreateWithoutSuspendedByInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4679,7 +3960,6 @@ export type VendorUncheckedCreateWithoutSuspendedByInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -4718,16 +3998,14 @@ export type VendorUpdateWithoutUsersInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -4735,18 +4013,15 @@ export type VendorUpdateWithoutUsersInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4761,15 +4036,13 @@ export type VendorUpdateWithoutUsersInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4783,7 +4056,6 @@ export type VendorUpdateWithoutUsersInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -4800,17 +4072,15 @@ export type VendorUncheckedUpdateWithoutUsersInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -4818,18 +4088,15 @@ export type VendorUncheckedUpdateWithoutUsersInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4844,8 +4111,6 @@ export type VendorUncheckedUpdateWithoutUsersInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4853,8 +4118,8 @@ export type VendorUncheckedUpdateWithoutUsersInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4865,7 +4130,6 @@ export type VendorUncheckedUpdateWithoutUsersInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -4914,16 +4178,14 @@ export type VendorCreateWithoutCranesInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -4931,18 +4193,15 @@ export type VendorCreateWithoutCranesInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -4957,15 +4216,13 @@ export type VendorCreateWithoutCranesInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -4979,7 +4236,6 @@ export type VendorCreateWithoutCranesInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -4996,17 +4252,15 @@ export type VendorUncheckedCreateWithoutCranesInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -5014,18 +4268,15 @@ export type VendorUncheckedCreateWithoutCranesInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -5040,8 +4291,6 @@ export type VendorUncheckedCreateWithoutCranesInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -5049,8 +4298,8 @@ export type VendorUncheckedCreateWithoutCranesInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5061,7 +4310,6 @@ export type VendorUncheckedCreateWithoutCranesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -5094,16 +4342,14 @@ export type VendorUpdateWithoutCranesInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -5111,18 +4357,15 @@ export type VendorUpdateWithoutCranesInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5137,15 +4380,13 @@ export type VendorUpdateWithoutCranesInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5159,7 +4400,6 @@ export type VendorUpdateWithoutCranesInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -5176,17 +4416,15 @@ export type VendorUncheckedUpdateWithoutCranesInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -5194,18 +4432,15 @@ export type VendorUncheckedUpdateWithoutCranesInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5220,8 +4455,6 @@ export type VendorUncheckedUpdateWithoutCranesInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5229,8 +4462,8 @@ export type VendorUncheckedUpdateWithoutCranesInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5241,7 +4474,6 @@ export type VendorUncheckedUpdateWithoutCranesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -5258,16 +4490,14 @@ export type VendorCreateWithoutRfqRecipientsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -5275,18 +4505,15 @@ export type VendorCreateWithoutRfqRecipientsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -5301,15 +4528,13 @@ export type VendorCreateWithoutRfqRecipientsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5323,7 +4548,6 @@ export type VendorCreateWithoutRfqRecipientsInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -5340,17 +4564,15 @@ export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -5358,18 +4580,15 @@ export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -5384,8 +4603,6 @@ export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -5393,8 +4610,8 @@ export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5405,7 +4622,6 @@ export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -5438,16 +4654,14 @@ export type VendorUpdateWithoutRfqRecipientsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -5455,18 +4669,15 @@ export type VendorUpdateWithoutRfqRecipientsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5481,15 +4692,13 @@ export type VendorUpdateWithoutRfqRecipientsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5503,7 +4712,6 @@ export type VendorUpdateWithoutRfqRecipientsInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -5520,17 +4728,15 @@ export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -5538,18 +4744,15 @@ export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5564,8 +4767,6 @@ export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5573,8 +4774,8 @@ export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5585,7 +4786,6 @@ export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -5602,16 +4802,14 @@ export type VendorCreateWithoutQuotationsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -5619,18 +4817,15 @@ export type VendorCreateWithoutQuotationsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -5645,15 +4840,13 @@ export type VendorCreateWithoutQuotationsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5667,7 +4860,6 @@ export type VendorCreateWithoutQuotationsInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -5684,17 +4876,15 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -5702,18 +4892,15 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -5728,8 +4915,6 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -5737,8 +4922,8 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -5749,7 +4934,6 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -5782,16 +4966,14 @@ export type VendorUpdateWithoutQuotationsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -5799,18 +4981,15 @@ export type VendorUpdateWithoutQuotationsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5825,15 +5004,13 @@ export type VendorUpdateWithoutQuotationsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5847,7 +5024,6 @@ export type VendorUpdateWithoutQuotationsInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -5864,17 +5040,15 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -5882,18 +5056,15 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5908,8 +5079,6 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5917,8 +5086,8 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5929,7 +5098,6 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -5946,16 +5114,14 @@ export type VendorCreateWithoutThreadsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -5963,18 +5129,15 @@ export type VendorCreateWithoutThreadsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -5989,15 +5152,13 @@ export type VendorCreateWithoutThreadsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -6011,7 +5172,6 @@ export type VendorCreateWithoutThreadsInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -6028,17 +5188,15 @@ export type VendorUncheckedCreateWithoutThreadsInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -6046,18 +5204,15 @@ export type VendorUncheckedCreateWithoutThreadsInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -6072,8 +5227,6 @@ export type VendorUncheckedCreateWithoutThreadsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -6081,8 +5234,8 @@ export type VendorUncheckedCreateWithoutThreadsInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -6093,7 +5246,6 @@ export type VendorUncheckedCreateWithoutThreadsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -6126,16 +5278,14 @@ export type VendorUpdateWithoutThreadsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -6143,18 +5293,15 @@ export type VendorUpdateWithoutThreadsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6169,15 +5316,13 @@ export type VendorUpdateWithoutThreadsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6191,7 +5336,6 @@ export type VendorUpdateWithoutThreadsInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -6208,17 +5352,15 @@ export type VendorUncheckedUpdateWithoutThreadsInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -6226,18 +5368,15 @@ export type VendorUncheckedUpdateWithoutThreadsInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6252,8 +5391,6 @@ export type VendorUncheckedUpdateWithoutThreadsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -6261,8 +5398,8 @@ export type VendorUncheckedUpdateWithoutThreadsInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6273,7 +5410,6 @@ export type VendorUncheckedUpdateWithoutThreadsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -6290,16 +5426,14 @@ export type VendorCreateWithoutInboundRepliesInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -6307,18 +5441,15 @@ export type VendorCreateWithoutInboundRepliesInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -6333,15 +5464,13 @@ export type VendorCreateWithoutInboundRepliesInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -6355,7 +5484,6 @@ export type VendorCreateWithoutInboundRepliesInput = {
   addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
   suspendedBy?: Prisma.UserCreateNestedOneWithoutSuspendedVendorsInput
-  operatingRegions?: Prisma.StateVendorRegionCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
@@ -6372,17 +5500,15 @@ export type VendorUncheckedCreateWithoutInboundRepliesInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -6390,18 +5516,15 @@ export type VendorUncheckedCreateWithoutInboundRepliesInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -6416,8 +5539,6 @@ export type VendorUncheckedCreateWithoutInboundRepliesInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -6425,8 +5546,8 @@ export type VendorUncheckedCreateWithoutInboundRepliesInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -6437,7 +5558,6 @@ export type VendorUncheckedCreateWithoutInboundRepliesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   updatedBy?: string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedCreateNestedManyWithoutVendorInput
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
   decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
@@ -6470,16 +5590,14 @@ export type VendorUpdateWithoutInboundRepliesInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -6487,18 +5605,15 @@ export type VendorUpdateWithoutInboundRepliesInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6513,15 +5628,13 @@ export type VendorUpdateWithoutInboundRepliesInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6535,7 +5648,6 @@ export type VendorUpdateWithoutInboundRepliesInput = {
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -6552,17 +5664,15 @@ export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -6570,18 +5680,15 @@ export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6596,8 +5703,6 @@ export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -6605,8 +5710,8 @@ export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6617,7 +5722,6 @@ export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -6634,16 +5738,14 @@ export type VendorCreateManyAddressStateInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -6651,18 +5753,15 @@ export type VendorCreateManyAddressStateInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -6677,8 +5776,6 @@ export type VendorCreateManyAddressStateInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -6686,8 +5783,8 @@ export type VendorCreateManyAddressStateInput = {
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -6705,16 +5802,14 @@ export type VendorUpdateWithoutAddressStateInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -6722,18 +5817,15 @@ export type VendorUpdateWithoutAddressStateInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6748,15 +5840,13 @@ export type VendorUpdateWithoutAddressStateInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6769,7 +5859,6 @@ export type VendorUpdateWithoutAddressStateInput = {
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -6787,16 +5876,14 @@ export type VendorUncheckedUpdateWithoutAddressStateInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -6804,18 +5891,15 @@ export type VendorUncheckedUpdateWithoutAddressStateInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6830,8 +5914,6 @@ export type VendorUncheckedUpdateWithoutAddressStateInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -6839,8 +5921,8 @@ export type VendorUncheckedUpdateWithoutAddressStateInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6851,7 +5933,6 @@ export type VendorUncheckedUpdateWithoutAddressStateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -6869,16 +5950,14 @@ export type VendorUncheckedUpdateManyWithoutAddressStateInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -6886,18 +5965,15 @@ export type VendorUncheckedUpdateManyWithoutAddressStateInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6912,8 +5988,6 @@ export type VendorUncheckedUpdateManyWithoutAddressStateInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -6921,8 +5995,8 @@ export type VendorUncheckedUpdateManyWithoutAddressStateInput = {
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6940,17 +6014,15 @@ export type VendorCreateManyApprovedByInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -6958,18 +6030,15 @@ export type VendorCreateManyApprovedByInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -6984,16 +6053,14 @@ export type VendorCreateManyApprovedByInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendedById?: string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -7011,17 +6078,15 @@ export type VendorCreateManySuspendedByInput = {
   sapVendorCode?: string | null
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
-  addressLine1?: string | null
-  addressLine2?: string | null
+  houseNumber?: string | null
+  street?: string | null
   city?: string | null
   district?: string | null
   stateCode?: string | null
   pincode?: string | null
+  country?: string | null
   telephone?: string | null
-  fax?: string | null
   email?: string | null
-  weeklyOffDays?: string | null
-  companySize?: string | null
   pan?: string | null
   tan?: string | null
   gstRegistered?: boolean | null
@@ -7029,18 +6094,15 @@ export type VendorCreateManySuspendedByInput = {
   gstn?: string | null
   gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
   cin?: string | null
-  govtRegistrationType?: string | null
-  govtRegistrationNo?: string | null
   msmeRegistered?: boolean | null
-  msmeCategory?: $Enums.MsmeCategory | null
   msmeRegNo?: string | null
   msmeExemptionDate?: Date | string | null
   tdsLowerDeduction?: boolean | null
   tdsCertificateNo?: string | null
-  tdsSection?: string | null
-  tdsRatePercent?: number | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Date | string | null
   tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: string | null
   bankName?: string | null
   bankBranch?: string | null
@@ -7055,16 +6117,14 @@ export type VendorCreateManySuspendedByInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
-  fleetSummary?: string | null
-  communicationNotes?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
   adminRemarks?: string | null
   suspendedAt?: Date | string | null
   suspendReason?: string | null
-  facilityStatus?: $Enums.FacilityStatus | null
-  improvementRequirement?: string | null
+  gstr1CheckedOnPortal?: boolean | null
+  lowerTdsCheckedOnPortal?: boolean | null
   vendorOrigin?: string | null
   vendorType?: string | null
   purchaseOrg?: string | null
@@ -7082,16 +6142,14 @@ export type VendorUpdateWithoutApprovedByInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -7099,18 +6157,15 @@ export type VendorUpdateWithoutApprovedByInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7125,15 +6180,13 @@ export type VendorUpdateWithoutApprovedByInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7146,7 +6199,6 @@ export type VendorUpdateWithoutApprovedByInput = {
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   suspendedBy?: Prisma.UserUpdateOneWithoutSuspendedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -7164,17 +6216,15 @@ export type VendorUncheckedUpdateWithoutApprovedByInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -7182,18 +6232,15 @@ export type VendorUncheckedUpdateWithoutApprovedByInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7208,16 +6255,14 @@ export type VendorUncheckedUpdateWithoutApprovedByInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7228,7 +6273,6 @@ export type VendorUncheckedUpdateWithoutApprovedByInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -7246,17 +6290,15 @@ export type VendorUncheckedUpdateManyWithoutApprovedByInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -7264,18 +6306,15 @@ export type VendorUncheckedUpdateManyWithoutApprovedByInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7290,16 +6329,14 @@ export type VendorUncheckedUpdateManyWithoutApprovedByInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7317,16 +6354,14 @@ export type VendorUpdateWithoutSuspendedByInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -7334,18 +6369,15 @@ export type VendorUpdateWithoutSuspendedByInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7360,15 +6392,13 @@ export type VendorUpdateWithoutSuspendedByInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7381,7 +6411,6 @@ export type VendorUpdateWithoutSuspendedByInput = {
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
-  operatingRegions?: Prisma.StateVendorRegionUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
@@ -7399,17 +6428,15 @@ export type VendorUncheckedUpdateWithoutSuspendedByInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -7417,18 +6444,15 @@ export type VendorUncheckedUpdateWithoutSuspendedByInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7443,16 +6467,14 @@ export type VendorUncheckedUpdateWithoutSuspendedByInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7463,7 +6485,6 @@ export type VendorUncheckedUpdateWithoutSuspendedByInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  operatingRegions?: Prisma.StateVendorRegionUncheckedUpdateManyWithoutVendorNestedInput
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
   decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
@@ -7481,17 +6502,15 @@ export type VendorUncheckedUpdateManyWithoutSuspendedByInput = {
   sapVendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fax?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  weeklyOffDays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  companySize?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
@@ -7499,18 +6518,15 @@ export type VendorUncheckedUpdateManyWithoutSuspendedByInput = {
   gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
   cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  govtRegistrationNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
-  msmeCategory?: Prisma.NullableEnumMsmeCategoryFieldUpdateOperationsInput | $Enums.MsmeCategory | null
   msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsSection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tdsRatePercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7525,16 +6541,14 @@ export type VendorUncheckedUpdateManyWithoutSuspendedByInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  fleetSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  communicationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   suspendReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  facilityStatus?: Prisma.NullableEnumFacilityStatusFieldUpdateOperationsInput | $Enums.FacilityStatus | null
-  improvementRequirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1CheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  lowerTdsCheckedOnPortal?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   vendorOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vendorType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseOrg?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -7553,7 +6567,6 @@ export type VendorUncheckedUpdateManyWithoutSuspendedByInput = {
  */
 
 export type VendorCountOutputType = {
-  operatingRegions: number
   contacts: number
   documents: number
   decisions: number
@@ -7567,7 +6580,6 @@ export type VendorCountOutputType = {
 }
 
 export type VendorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  operatingRegions?: boolean | VendorCountOutputTypeCountOperatingRegionsArgs
   contacts?: boolean | VendorCountOutputTypeCountContactsArgs
   documents?: boolean | VendorCountOutputTypeCountDocumentsArgs
   decisions?: boolean | VendorCountOutputTypeCountDecisionsArgs
@@ -7588,13 +6600,6 @@ export type VendorCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Exten
    * Select specific fields to fetch from the VendorCountOutputType
    */
   select?: Prisma.VendorCountOutputTypeSelect<ExtArgs> | null
-}
-
-/**
- * VendorCountOutputType without action
- */
-export type VendorCountOutputTypeCountOperatingRegionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.StateVendorRegionWhereInput
 }
 
 /**
@@ -7673,17 +6678,15 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   sapVendorCode?: boolean
   name?: boolean
   natureOfCompany?: boolean
-  addressLine1?: boolean
-  addressLine2?: boolean
+  houseNumber?: boolean
+  street?: boolean
   city?: boolean
   district?: boolean
   stateCode?: boolean
   pincode?: boolean
+  country?: boolean
   telephone?: boolean
-  fax?: boolean
   email?: boolean
-  weeklyOffDays?: boolean
-  companySize?: boolean
   pan?: boolean
   tan?: boolean
   gstRegistered?: boolean
@@ -7691,18 +6694,15 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   gstn?: boolean
   gstr1FilingFrequency?: boolean
   cin?: boolean
-  govtRegistrationType?: boolean
-  govtRegistrationNo?: boolean
   msmeRegistered?: boolean
-  msmeCategory?: boolean
   msmeRegNo?: boolean
   msmeExemptionDate?: boolean
   tdsLowerDeduction?: boolean
   tdsCertificateNo?: boolean
-  tdsSection?: boolean
   tdsRatePercent?: boolean
   tdsValidFrom?: boolean
   tdsValidTo?: boolean
+  tdsExemptionAmount?: boolean
   bankAccountHolderName?: boolean
   bankName?: boolean
   bankBranch?: boolean
@@ -7717,8 +6717,6 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   declarationName?: boolean
   declarationDesignation?: boolean
   declarationDate?: boolean
-  fleetSummary?: boolean
-  communicationNotes?: boolean
   onboardingStatus?: boolean
   approvedById?: boolean
   approvedAt?: boolean
@@ -7726,8 +6724,8 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   suspendedAt?: boolean
   suspendedById?: boolean
   suspendReason?: boolean
-  facilityStatus?: boolean
-  improvementRequirement?: boolean
+  gstr1CheckedOnPortal?: boolean
+  lowerTdsCheckedOnPortal?: boolean
   vendorOrigin?: boolean
   vendorType?: boolean
   purchaseOrg?: boolean
@@ -7741,7 +6739,6 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   addressState?: boolean | Prisma.Vendor$addressStateArgs<ExtArgs>
   approvedBy?: boolean | Prisma.Vendor$approvedByArgs<ExtArgs>
   suspendedBy?: boolean | Prisma.Vendor$suspendedByArgs<ExtArgs>
-  operatingRegions?: boolean | Prisma.Vendor$operatingRegionsArgs<ExtArgs>
   contacts?: boolean | Prisma.Vendor$contactsArgs<ExtArgs>
   documents?: boolean | Prisma.Vendor$documentsArgs<ExtArgs>
   decisions?: boolean | Prisma.Vendor$decisionsArgs<ExtArgs>
@@ -7760,17 +6757,15 @@ export type VendorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   sapVendorCode?: boolean
   name?: boolean
   natureOfCompany?: boolean
-  addressLine1?: boolean
-  addressLine2?: boolean
+  houseNumber?: boolean
+  street?: boolean
   city?: boolean
   district?: boolean
   stateCode?: boolean
   pincode?: boolean
+  country?: boolean
   telephone?: boolean
-  fax?: boolean
   email?: boolean
-  weeklyOffDays?: boolean
-  companySize?: boolean
   pan?: boolean
   tan?: boolean
   gstRegistered?: boolean
@@ -7778,18 +6773,15 @@ export type VendorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   gstn?: boolean
   gstr1FilingFrequency?: boolean
   cin?: boolean
-  govtRegistrationType?: boolean
-  govtRegistrationNo?: boolean
   msmeRegistered?: boolean
-  msmeCategory?: boolean
   msmeRegNo?: boolean
   msmeExemptionDate?: boolean
   tdsLowerDeduction?: boolean
   tdsCertificateNo?: boolean
-  tdsSection?: boolean
   tdsRatePercent?: boolean
   tdsValidFrom?: boolean
   tdsValidTo?: boolean
+  tdsExemptionAmount?: boolean
   bankAccountHolderName?: boolean
   bankName?: boolean
   bankBranch?: boolean
@@ -7804,8 +6796,6 @@ export type VendorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   declarationName?: boolean
   declarationDesignation?: boolean
   declarationDate?: boolean
-  fleetSummary?: boolean
-  communicationNotes?: boolean
   onboardingStatus?: boolean
   approvedById?: boolean
   approvedAt?: boolean
@@ -7813,8 +6803,8 @@ export type VendorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   suspendedAt?: boolean
   suspendedById?: boolean
   suspendReason?: boolean
-  facilityStatus?: boolean
-  improvementRequirement?: boolean
+  gstr1CheckedOnPortal?: boolean
+  lowerTdsCheckedOnPortal?: boolean
   vendorOrigin?: boolean
   vendorType?: boolean
   purchaseOrg?: boolean
@@ -7835,17 +6825,15 @@ export type VendorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   sapVendorCode?: boolean
   name?: boolean
   natureOfCompany?: boolean
-  addressLine1?: boolean
-  addressLine2?: boolean
+  houseNumber?: boolean
+  street?: boolean
   city?: boolean
   district?: boolean
   stateCode?: boolean
   pincode?: boolean
+  country?: boolean
   telephone?: boolean
-  fax?: boolean
   email?: boolean
-  weeklyOffDays?: boolean
-  companySize?: boolean
   pan?: boolean
   tan?: boolean
   gstRegistered?: boolean
@@ -7853,18 +6841,15 @@ export type VendorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   gstn?: boolean
   gstr1FilingFrequency?: boolean
   cin?: boolean
-  govtRegistrationType?: boolean
-  govtRegistrationNo?: boolean
   msmeRegistered?: boolean
-  msmeCategory?: boolean
   msmeRegNo?: boolean
   msmeExemptionDate?: boolean
   tdsLowerDeduction?: boolean
   tdsCertificateNo?: boolean
-  tdsSection?: boolean
   tdsRatePercent?: boolean
   tdsValidFrom?: boolean
   tdsValidTo?: boolean
+  tdsExemptionAmount?: boolean
   bankAccountHolderName?: boolean
   bankName?: boolean
   bankBranch?: boolean
@@ -7879,8 +6864,6 @@ export type VendorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   declarationName?: boolean
   declarationDesignation?: boolean
   declarationDate?: boolean
-  fleetSummary?: boolean
-  communicationNotes?: boolean
   onboardingStatus?: boolean
   approvedById?: boolean
   approvedAt?: boolean
@@ -7888,8 +6871,8 @@ export type VendorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   suspendedAt?: boolean
   suspendedById?: boolean
   suspendReason?: boolean
-  facilityStatus?: boolean
-  improvementRequirement?: boolean
+  gstr1CheckedOnPortal?: boolean
+  lowerTdsCheckedOnPortal?: boolean
   vendorOrigin?: boolean
   vendorType?: boolean
   purchaseOrg?: boolean
@@ -7910,17 +6893,15 @@ export type VendorSelectScalar = {
   sapVendorCode?: boolean
   name?: boolean
   natureOfCompany?: boolean
-  addressLine1?: boolean
-  addressLine2?: boolean
+  houseNumber?: boolean
+  street?: boolean
   city?: boolean
   district?: boolean
   stateCode?: boolean
   pincode?: boolean
+  country?: boolean
   telephone?: boolean
-  fax?: boolean
   email?: boolean
-  weeklyOffDays?: boolean
-  companySize?: boolean
   pan?: boolean
   tan?: boolean
   gstRegistered?: boolean
@@ -7928,18 +6909,15 @@ export type VendorSelectScalar = {
   gstn?: boolean
   gstr1FilingFrequency?: boolean
   cin?: boolean
-  govtRegistrationType?: boolean
-  govtRegistrationNo?: boolean
   msmeRegistered?: boolean
-  msmeCategory?: boolean
   msmeRegNo?: boolean
   msmeExemptionDate?: boolean
   tdsLowerDeduction?: boolean
   tdsCertificateNo?: boolean
-  tdsSection?: boolean
   tdsRatePercent?: boolean
   tdsValidFrom?: boolean
   tdsValidTo?: boolean
+  tdsExemptionAmount?: boolean
   bankAccountHolderName?: boolean
   bankName?: boolean
   bankBranch?: boolean
@@ -7954,8 +6932,6 @@ export type VendorSelectScalar = {
   declarationName?: boolean
   declarationDesignation?: boolean
   declarationDate?: boolean
-  fleetSummary?: boolean
-  communicationNotes?: boolean
   onboardingStatus?: boolean
   approvedById?: boolean
   approvedAt?: boolean
@@ -7963,8 +6939,8 @@ export type VendorSelectScalar = {
   suspendedAt?: boolean
   suspendedById?: boolean
   suspendReason?: boolean
-  facilityStatus?: boolean
-  improvementRequirement?: boolean
+  gstr1CheckedOnPortal?: boolean
+  lowerTdsCheckedOnPortal?: boolean
   vendorOrigin?: boolean
   vendorType?: boolean
   purchaseOrg?: boolean
@@ -7977,12 +6953,11 @@ export type VendorSelectScalar = {
   updatedBy?: boolean
 }
 
-export type VendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sapVendorCode" | "name" | "natureOfCompany" | "addressLine1" | "addressLine2" | "city" | "district" | "stateCode" | "pincode" | "telephone" | "fax" | "email" | "weeklyOffDays" | "companySize" | "pan" | "tan" | "gstRegistered" | "gstRegistrationType" | "gstn" | "gstr1FilingFrequency" | "cin" | "govtRegistrationType" | "govtRegistrationNo" | "msmeRegistered" | "msmeCategory" | "msmeRegNo" | "msmeExemptionDate" | "tdsLowerDeduction" | "tdsCertificateNo" | "tdsSection" | "tdsRatePercent" | "tdsValidFrom" | "tdsValidTo" | "bankAccountHolderName" | "bankName" | "bankBranch" | "bankAccountType" | "bankAccountNoEnc" | "bankAccountNoLast4" | "bankIfscEnc" | "bankMicr" | "bankIban" | "bankSwift" | "codeOfConductAccepted" | "declarationName" | "declarationDesignation" | "declarationDate" | "fleetSummary" | "communicationNotes" | "onboardingStatus" | "approvedById" | "approvedAt" | "adminRemarks" | "suspendedAt" | "suspendedById" | "suspendReason" | "facilityStatus" | "improvementRequirement" | "vendorOrigin" | "vendorType" | "purchaseOrg" | "paymentTerm" | "withholdingTaxType" | "legalForm" | "totalFleetSize" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["vendor"]>
+export type VendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sapVendorCode" | "name" | "natureOfCompany" | "houseNumber" | "street" | "city" | "district" | "stateCode" | "pincode" | "country" | "telephone" | "email" | "pan" | "tan" | "gstRegistered" | "gstRegistrationType" | "gstn" | "gstr1FilingFrequency" | "cin" | "msmeRegistered" | "msmeRegNo" | "msmeExemptionDate" | "tdsLowerDeduction" | "tdsCertificateNo" | "tdsRatePercent" | "tdsValidFrom" | "tdsValidTo" | "tdsExemptionAmount" | "bankAccountHolderName" | "bankName" | "bankBranch" | "bankAccountType" | "bankAccountNoEnc" | "bankAccountNoLast4" | "bankIfscEnc" | "bankMicr" | "bankIban" | "bankSwift" | "codeOfConductAccepted" | "declarationName" | "declarationDesignation" | "declarationDate" | "onboardingStatus" | "approvedById" | "approvedAt" | "adminRemarks" | "suspendedAt" | "suspendedById" | "suspendReason" | "gstr1CheckedOnPortal" | "lowerTdsCheckedOnPortal" | "vendorOrigin" | "vendorType" | "purchaseOrg" | "paymentTerm" | "withholdingTaxType" | "legalForm" | "totalFleetSize" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["vendor"]>
 export type VendorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   addressState?: boolean | Prisma.Vendor$addressStateArgs<ExtArgs>
   approvedBy?: boolean | Prisma.Vendor$approvedByArgs<ExtArgs>
   suspendedBy?: boolean | Prisma.Vendor$suspendedByArgs<ExtArgs>
-  operatingRegions?: boolean | Prisma.Vendor$operatingRegionsArgs<ExtArgs>
   contacts?: boolean | Prisma.Vendor$contactsArgs<ExtArgs>
   documents?: boolean | Prisma.Vendor$documentsArgs<ExtArgs>
   decisions?: boolean | Prisma.Vendor$decisionsArgs<ExtArgs>
@@ -8012,7 +6987,6 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     addressState: Prisma.$StatePayload<ExtArgs> | null
     approvedBy: Prisma.$UserPayload<ExtArgs> | null
     suspendedBy: Prisma.$UserPayload<ExtArgs> | null
-    operatingRegions: Prisma.$StateVendorRegionPayload<ExtArgs>[]
     contacts: Prisma.$VendorContactPayload<ExtArgs>[]
     documents: Prisma.$VendorDocumentPayload<ExtArgs>[]
     decisions: Prisma.$VendorDecisionPayload<ExtArgs>[]
@@ -8029,17 +7003,15 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     sapVendorCode: string | null
     name: string | null
     natureOfCompany: $Enums.NatureOfCompany | null
-    addressLine1: string | null
-    addressLine2: string | null
+    houseNumber: string | null
+    street: string | null
     city: string | null
     district: string | null
     stateCode: string | null
     pincode: string | null
+    country: string | null
     telephone: string | null
-    fax: string | null
     email: string | null
-    weeklyOffDays: string | null
-    companySize: string | null
     pan: string | null
     tan: string | null
     gstRegistered: boolean | null
@@ -8047,18 +7019,15 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     gstn: string | null
     gstr1FilingFrequency: $Enums.GstFilingFrequency | null
     cin: string | null
-    govtRegistrationType: string | null
-    govtRegistrationNo: string | null
     msmeRegistered: boolean | null
-    msmeCategory: $Enums.MsmeCategory | null
     msmeRegNo: string | null
     msmeExemptionDate: Date | null
     tdsLowerDeduction: boolean | null
     tdsCertificateNo: string | null
-    tdsSection: string | null
-    tdsRatePercent: number | null
+    tdsRatePercent: runtime.Decimal | null
     tdsValidFrom: Date | null
     tdsValidTo: Date | null
+    tdsExemptionAmount: runtime.Decimal | null
     bankAccountHolderName: string | null
     bankName: string | null
     bankBranch: string | null
@@ -8073,8 +7042,6 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     declarationName: string | null
     declarationDesignation: string | null
     declarationDate: Date | null
-    fleetSummary: string | null
-    communicationNotes: string | null
     onboardingStatus: $Enums.OnboardingStatus
     approvedById: string | null
     approvedAt: Date | null
@@ -8082,8 +7049,8 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     suspendedAt: Date | null
     suspendedById: string | null
     suspendReason: string | null
-    facilityStatus: $Enums.FacilityStatus | null
-    improvementRequirement: string | null
+    gstr1CheckedOnPortal: boolean | null
+    lowerTdsCheckedOnPortal: boolean | null
     vendorOrigin: string | null
     vendorType: string | null
     purchaseOrg: string | null
@@ -8491,7 +7458,6 @@ export interface Prisma__VendorClient<T, Null = never, ExtArgs extends runtime.T
   addressState<T extends Prisma.Vendor$addressStateArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$addressStateArgs<ExtArgs>>): Prisma.Prisma__StateClient<runtime.Types.Result.GetResult<Prisma.$StatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   approvedBy<T extends Prisma.Vendor$approvedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$approvedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   suspendedBy<T extends Prisma.Vendor$suspendedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$suspendedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-  operatingRegions<T extends Prisma.Vendor$operatingRegionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$operatingRegionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StateVendorRegionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   contacts<T extends Prisma.Vendor$contactsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$contactsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorContactPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   documents<T extends Prisma.Vendor$documentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$documentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorDocumentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   decisions<T extends Prisma.Vendor$decisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$decisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorDecisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -8535,17 +7501,15 @@ export interface VendorFieldRefs {
   readonly sapVendorCode: Prisma.FieldRef<"Vendor", 'String'>
   readonly name: Prisma.FieldRef<"Vendor", 'String'>
   readonly natureOfCompany: Prisma.FieldRef<"Vendor", 'NatureOfCompany'>
-  readonly addressLine1: Prisma.FieldRef<"Vendor", 'String'>
-  readonly addressLine2: Prisma.FieldRef<"Vendor", 'String'>
+  readonly houseNumber: Prisma.FieldRef<"Vendor", 'String'>
+  readonly street: Prisma.FieldRef<"Vendor", 'String'>
   readonly city: Prisma.FieldRef<"Vendor", 'String'>
   readonly district: Prisma.FieldRef<"Vendor", 'String'>
   readonly stateCode: Prisma.FieldRef<"Vendor", 'String'>
   readonly pincode: Prisma.FieldRef<"Vendor", 'String'>
+  readonly country: Prisma.FieldRef<"Vendor", 'String'>
   readonly telephone: Prisma.FieldRef<"Vendor", 'String'>
-  readonly fax: Prisma.FieldRef<"Vendor", 'String'>
   readonly email: Prisma.FieldRef<"Vendor", 'String'>
-  readonly weeklyOffDays: Prisma.FieldRef<"Vendor", 'String'>
-  readonly companySize: Prisma.FieldRef<"Vendor", 'String'>
   readonly pan: Prisma.FieldRef<"Vendor", 'String'>
   readonly tan: Prisma.FieldRef<"Vendor", 'String'>
   readonly gstRegistered: Prisma.FieldRef<"Vendor", 'Boolean'>
@@ -8553,18 +7517,15 @@ export interface VendorFieldRefs {
   readonly gstn: Prisma.FieldRef<"Vendor", 'String'>
   readonly gstr1FilingFrequency: Prisma.FieldRef<"Vendor", 'GstFilingFrequency'>
   readonly cin: Prisma.FieldRef<"Vendor", 'String'>
-  readonly govtRegistrationType: Prisma.FieldRef<"Vendor", 'String'>
-  readonly govtRegistrationNo: Prisma.FieldRef<"Vendor", 'String'>
   readonly msmeRegistered: Prisma.FieldRef<"Vendor", 'Boolean'>
-  readonly msmeCategory: Prisma.FieldRef<"Vendor", 'MsmeCategory'>
   readonly msmeRegNo: Prisma.FieldRef<"Vendor", 'String'>
   readonly msmeExemptionDate: Prisma.FieldRef<"Vendor", 'DateTime'>
   readonly tdsLowerDeduction: Prisma.FieldRef<"Vendor", 'Boolean'>
   readonly tdsCertificateNo: Prisma.FieldRef<"Vendor", 'String'>
-  readonly tdsSection: Prisma.FieldRef<"Vendor", 'String'>
-  readonly tdsRatePercent: Prisma.FieldRef<"Vendor", 'Int'>
+  readonly tdsRatePercent: Prisma.FieldRef<"Vendor", 'Decimal'>
   readonly tdsValidFrom: Prisma.FieldRef<"Vendor", 'DateTime'>
   readonly tdsValidTo: Prisma.FieldRef<"Vendor", 'DateTime'>
+  readonly tdsExemptionAmount: Prisma.FieldRef<"Vendor", 'Decimal'>
   readonly bankAccountHolderName: Prisma.FieldRef<"Vendor", 'String'>
   readonly bankName: Prisma.FieldRef<"Vendor", 'String'>
   readonly bankBranch: Prisma.FieldRef<"Vendor", 'String'>
@@ -8579,8 +7540,6 @@ export interface VendorFieldRefs {
   readonly declarationName: Prisma.FieldRef<"Vendor", 'String'>
   readonly declarationDesignation: Prisma.FieldRef<"Vendor", 'String'>
   readonly declarationDate: Prisma.FieldRef<"Vendor", 'DateTime'>
-  readonly fleetSummary: Prisma.FieldRef<"Vendor", 'String'>
-  readonly communicationNotes: Prisma.FieldRef<"Vendor", 'String'>
   readonly onboardingStatus: Prisma.FieldRef<"Vendor", 'OnboardingStatus'>
   readonly approvedById: Prisma.FieldRef<"Vendor", 'String'>
   readonly approvedAt: Prisma.FieldRef<"Vendor", 'DateTime'>
@@ -8588,8 +7547,8 @@ export interface VendorFieldRefs {
   readonly suspendedAt: Prisma.FieldRef<"Vendor", 'DateTime'>
   readonly suspendedById: Prisma.FieldRef<"Vendor", 'String'>
   readonly suspendReason: Prisma.FieldRef<"Vendor", 'String'>
-  readonly facilityStatus: Prisma.FieldRef<"Vendor", 'FacilityStatus'>
-  readonly improvementRequirement: Prisma.FieldRef<"Vendor", 'String'>
+  readonly gstr1CheckedOnPortal: Prisma.FieldRef<"Vendor", 'Boolean'>
+  readonly lowerTdsCheckedOnPortal: Prisma.FieldRef<"Vendor", 'Boolean'>
   readonly vendorOrigin: Prisma.FieldRef<"Vendor", 'String'>
   readonly vendorType: Prisma.FieldRef<"Vendor", 'String'>
   readonly purchaseOrg: Prisma.FieldRef<"Vendor", 'String'>
@@ -9055,30 +8014,6 @@ export type Vendor$suspendedByArgs<ExtArgs extends runtime.Types.Extensions.Inte
    */
   include?: Prisma.UserInclude<ExtArgs> | null
   where?: Prisma.UserWhereInput
-}
-
-/**
- * Vendor.operatingRegions
- */
-export type Vendor$operatingRegionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the StateVendorRegion
-   */
-  select?: Prisma.StateVendorRegionSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the StateVendorRegion
-   */
-  omit?: Prisma.StateVendorRegionOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.StateVendorRegionInclude<ExtArgs> | null
-  where?: Prisma.StateVendorRegionWhereInput
-  orderBy?: Prisma.StateVendorRegionOrderByWithRelationInput | Prisma.StateVendorRegionOrderByWithRelationInput[]
-  cursor?: Prisma.StateVendorRegionWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.StateVendorRegionScalarFieldEnum | Prisma.StateVendorRegionScalarFieldEnum[]
 }
 
 /**

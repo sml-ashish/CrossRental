@@ -62,6 +62,11 @@ async function seedEmailTemplates() {
   const htmlKeys = stored
     .filter((row) => markup.test(row.bodyHtml))
     .map((row) => row.key);
+  // A rejection used to invite a resubmission; it is final now, so a stored
+  // copy still saying "submit again" is replaced even if it was customised.
+  if (stored.some((row) => row.key === "onboarding_rejected" && row.bodyHtml.includes("submit again"))) {
+    htmlKeys.push("onboarding_rejected");
+  }
 
   const reset = process.env["EMAIL_TEMPLATE_RESET"] === "1";
   for (const template of DEFAULT_EMAIL_TEMPLATES) {
@@ -75,6 +80,28 @@ async function seedEmailTemplates() {
     });
   }
   console.log(`  email templates: ${DEFAULT_EMAIL_TEMPLATES.length}`);
+}
+
+/**
+ * SAP office-use lists from the "Std Fields" sheet of the vendor registration
+ * form, for the three office-use fields picked from a list (payment term,
+ * withholding tax type and legal form are typed). Only lists nobody has saved
+ * yet are filled in; an admin's edits stay.
+ */
+const SAP_MASTER_LISTS: Record<string, string[]> = {
+  VENDOR_ORIGIN: ["DOM - Domestic", "IMPORT - Import"],
+  VENDOR_TYPE: ["OEM", "OTHERS"],
+  PURCHASE_ORG: ["1000 - Sanghvi Movers Ltd", "2000 - Sangreen Future Renewables Private Limited"],
+};
+
+async function seedSapMasterLists() {
+  await prisma.appSetting.createMany({
+    data: Object.entries(SAP_MASTER_LISTS).map(([name, values]) => ({
+      key: `MASTER_LIST_${name}`,
+      value: JSON.stringify(values),
+    })),
+    skipDuplicates: true,
+  });
 }
 
 async function seedInternalUsers() {
@@ -122,8 +149,6 @@ async function seedDemoVendors() {
       email: "vendor1@example.com",
       pan: "AAAAA0000A",
       gstn: "27AAAAA0000A1Z5",
-      companySize: "MEDIUM",
-      operatingRegions: ["MH", "GJ"],
       bank: {
         holder: "M K Hiring",
         name: "Demo Bank",
@@ -143,8 +168,6 @@ async function seedDemoVendors() {
       email: "vendor2@example.com",
       pan: "BBBBB1111B",
       gstn: "24BBBBB1111B1Z2",
-      companySize: "LARGE",
-      operatingRegions: ["GJ", "RJ", "MH"],
       bank: {
         holder: "VJ Cranes Private Limited",
         name: "Demo Bank",
@@ -167,8 +190,6 @@ async function seedDemoVendors() {
       email: "vendor3@example.com",
       pan: "CCCCC2222C",
       gstn: "24CCCCC2222C1Z3",
-      companySize: "LARGE",
-      operatingRegions: ["GJ", "MH", "MP"],
       bank: {
         holder: "Sanghvi Heavy Lift Private Limited",
         name: "Demo Bank",
@@ -188,8 +209,6 @@ async function seedDemoVendors() {
       email: "vendor4@example.com",
       pan: "DDDDD3333D",
       gstn: "36DDDDD3333D1Z4",
-      companySize: "LARGE",
-      operatingRegions: ["TG", "AP", "KA", "TN", "KL"],
       bank: {
         holder: "Southline Crane Services Private Limited",
         name: "Demo Bank",
@@ -209,8 +228,6 @@ async function seedDemoVendors() {
       email: "vendor5@example.com",
       pan: "EEEEE4444E",
       gstn: "19EEEEE4444E1Z5",
-      companySize: "SMALL",
-      operatingRegions: ["WB", "OD", "CG", "AS", "DL", "HR", "UP", "PB"],
       bank: {
         holder: "Eastern Lifters",
         name: "Demo Bank",
@@ -226,18 +243,9 @@ async function seedDemoVendors() {
   for (const vendor of vendors) {
     const existing = await prisma.vendor.findFirst({
       where: { email: vendor.email },
-      select: { id: true, companySize: true },
+      select: { id: true },
     });
     if (existing) {
-      // Older demo rows were seeded before companySize existed. Fill it in so
-      // the discovery filter has something to match, but never overwrite a
-      // value someone changed by hand.
-      if (!existing.companySize) {
-        await prisma.vendor.update({
-          where: { id: existing.id },
-          data: { companySize: vendor.companySize },
-        });
-      }
       console.log(`  vendor: ${vendor.name} (already present)`);
       continue;
     }
@@ -247,11 +255,12 @@ async function seedDemoVendors() {
         sapVendorCode: vendor.sapVendorCode,
         name: vendor.name,
         natureOfCompany: vendor.natureOfCompany,
-        addressLine1: vendor.registeredAddress,
-        telephone: vendor.telephone,
+        // The street is the part before the first comma (SAP allows 35 characters).
+        street: vendor.registeredAddress.split(",")[0]!.trim(),
+        country: "India",
+        // Digits only, no leading 0, as the VR form asks.
+        telephone: vendor.telephone.replace(/^\+91\s*/, "").replace(/\s+/g, ""),
         email: vendor.email,
-        weeklyOffDays: "Sunday",
-        companySize: vendor.companySize,
         pan: vendor.pan,
         gstn: vendor.gstn,
         gstRegistered: true,
@@ -261,7 +270,6 @@ async function seedDemoVendors() {
         declarationName: vendor.declaration.name,
         declarationDesignation: vendor.declaration.designation,
         declarationDate: new Date(),
-        fleetSummary: "Crawler and tyre mounted cranes, 80T to 2500T",
         onboardingStatus: "APPROVED",
         approvedAt: new Date(),
         bankAccountHolderName: vendor.bank.holder,
@@ -271,9 +279,6 @@ async function seedDemoVendors() {
         bankAccountNoEnc: encryptField(vendor.bank.accountNo),
         bankAccountNoLast4: last4(vendor.bank.accountNo),
         bankIfscEnc: encryptField(vendor.bank.ifsc),
-        operatingRegions: {
-          create: vendor.operatingRegions.map((stateCode) => ({ stateCode })),
-        },
         contacts: {
           create: [
             {
@@ -779,6 +784,7 @@ async function main() {
   await seedReferenceData();
   await seedEmailTemplates();
   await seedSettings();
+  await seedSapMasterLists();
   await seedInternalUsers();
   // Demo vendors and cranes exist for local testing. A production deployment
   // sets SEED_DEMO_DATA=false so known demo credentials never reach a server.

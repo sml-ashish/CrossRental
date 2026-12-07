@@ -3,3 +3,7 @@ design.md
 ./backend/node_modules
 ./frontend/node_modules
 .env
+
+# Real environment files (secrets): never commit
+crossrental.env
+.env.uat

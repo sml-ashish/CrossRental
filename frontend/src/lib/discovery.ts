@@ -22,8 +22,6 @@ export interface DiscoveryFilters {
   location?: string;
   region?: string;
   vendorName?: string;
-  vendorRegion?: string;
-  companySize?: string;
   fleetSizeMin?: string;
   yomFrom?: string;
   yomTo?: string;
@@ -79,7 +77,6 @@ export interface DiscoveryCrane {
 export interface DiscoveryGroup {
   vendorId: string;
   vendorName: string;
-  companySize: string | null;
   fleetSize: number;
   nearestKm: number | null;
   distanceMethod: string | null;
@@ -118,7 +115,6 @@ export interface DiscoveryResult {
 export interface DiscoveryFacets {
   craneTypes: Array<{ code: string; name: string }>;
   states: Array<{ code: string; name: string }>;
-  companySizes: string[];
   availability: DiscoveryAvailability[];
 }
 

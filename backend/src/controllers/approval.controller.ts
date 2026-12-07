@@ -10,7 +10,7 @@ import {
   REQUIRED_DOCUMENT_LABELS,
   requiredDocumentsFor,
 } from "../services/onboarding.service";
-import { approveVendor, rejectVendor, resendActivation } from "../services/approval.service";
+import { approveVendor, rejectVendor, requestCorrection, resendActivation, updateOfficeUse } from "../services/approval.service";
 import { readOnboardingDocument } from "../services/documents.service";
 import * as bulkInvites from "../services/bulkInvite.service";
 import { validateSpreadsheet, uploadedFile, XLSX_MIME } from "../middleware/upload";
@@ -50,9 +50,11 @@ function officeUseFrom(body: unknown): OfficeUseReview {
     const value = source[key];
     return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
   };
+  const pickBool = (key: string): boolean | null =>
+    typeof source[key] === "boolean" ? (source[key] as boolean) : null;
   return {
-    facilityStatus: pick("facilityStatus") as OfficeUseReview["facilityStatus"],
-    improvementRequirement: pick("improvementRequirement"),
+    gstr1CheckedOnPortal: pickBool("gstr1CheckedOnPortal"),
+    lowerTdsCheckedOnPortal: pickBool("lowerTdsCheckedOnPortal"),
     vendorOrigin: pick("vendorOrigin"),
     vendorType: pick("vendorType"),
     purchaseOrg: pick("purchaseOrg"),
@@ -181,13 +183,12 @@ export const listVendors = asyncHandler(async (req: Request, res: Response) => {
       adminRemarks: true,
       approvedAt: true,
       totalFleetSize: true,
-      addressLine1: true,
-      addressLine2: true,
+      houseNumber: true,
+      street: true,
       city: true,
       district: true,
       stateCode: true,
       pincode: true,
-      operatingRegions: { select: { stateCode: true } },
       updatedAt: true,
       // Bank columns are deliberately absent: this list is readable by sales.
       contacts: {
@@ -204,7 +205,6 @@ export const listVendors = asyncHandler(async (req: Request, res: Response) => {
   res.json({
     vendors: vendors.map((v) => ({
       ...v,
-      operatingRegions: v.operatingRegions.map((r) => r.stateCode),
       // Sales gets a flag instead of the values; admins get them in the detail
       // endpoint, never in this list.
       bankVisible: canSeeBank,
@@ -221,6 +221,7 @@ async function statusCounts() {
   const counts: Record<string, number> = {
     DRAFT: 0,
     SUBMITTED: 0,
+    CORRECTION_REQUESTED: 0,
     APPROVED: 0,
     REJECTED: 0,
   };
@@ -245,18 +246,16 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
       sapVendorCode: true,
       name: true,
       natureOfCompany: true,
-      addressLine1: true,
-      addressLine2: true,
+      houseNumber: true,
+      street: true,
       city: true,
       district: true,
       stateCode: true,
       addressState: { select: { name: true } },
       pincode: true,
+      country: true,
       telephone: true,
-      fax: true,
       email: true,
-      weeklyOffDays: true,
-      companySize: true,
       pan: true,
       tan: true,
       gstRegistered: true,
@@ -264,19 +263,15 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
       gstRegistrationType: true,
       gstr1FilingFrequency: true,
       cin: true,
-      govtRegistrationType: true,
-      govtRegistrationNo: true,
       msmeRegistered: true,
-      msmeCategory: true,
       msmeRegNo: true,
       msmeExemptionDate: true,
       tdsLowerDeduction: true,
       tdsCertificateNo: true,
-      tdsSection: true,
       tdsRatePercent: true,
+      tdsExemptionAmount: true,
       tdsValidFrom: true,
       tdsValidTo: true,
-      fleetSummary: true,
       codeOfConductAccepted: true,
       declarationName: true,
       declarationDesignation: true,
@@ -284,12 +279,11 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
       bankMicr: true,
       bankIban: true,
       bankSwift: true,
-      communicationNotes: true,
       onboardingStatus: true,
       adminRemarks: true,
       approvedAt: true,
-      facilityStatus: true,
-      improvementRequirement: true,
+      gstr1CheckedOnPortal: true,
+      lowerTdsCheckedOnPortal: true,
       vendorOrigin: true,
       vendorType: true,
       purchaseOrg: true,
@@ -308,7 +302,6 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
       // reach a sales user's payload.
       bankAccountNoEnc: true,
       bankIfscEnc: true,
-      operatingRegions: { select: { stateCode: true } },
       contacts: {
         select: {
           id: true,
@@ -349,7 +342,6 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
   res.json({
     vendor: {
       ...rest,
-      operatingRegions: vendor.operatingRegions.map((r) => r.stateCode),
       documents: vendor.documents.map((d) => ({
         ...d,
         label: REQUIRED_DOCUMENT_LABELS[d.docType] ?? d.docType,
@@ -367,7 +359,7 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
           }
         : { bankVisible: false }),
     },
-    missingDocuments: requiredDocumentsFor(vendor.gstRegistered === true).filter((d) => !uploaded.has(d)),
+    missingDocuments: requiredDocumentsFor(vendor.gstRegistered === true, vendor.msmeRegistered === true).filter((d) => !uploaded.has(d)),
     canApprove: can(user.role, "vendor:approve"),
   });
 });
@@ -389,6 +381,29 @@ export const approve = asyncHandler(async (req: Request, res: Response) => {
   );
 
   res.json(result);
+});
+
+export const officeUse = asyncHandler(async (req: Request, res: Response) => {
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  await updateOfficeUse(
+    {
+      vendorId: param(req, "vendorId"),
+      sapVendorCode: typeof body.sapVendorCode === "string" ? body.sapVendorCode : null,
+      officeUse: officeUseFrom(body),
+    },
+    actorOf(req),
+  );
+  res.json({ ok: true });
+});
+
+export const sendBack = asyncHandler(async (req: Request, res: Response) => {
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  res.json(
+    await requestCorrection(
+      { vendorId: param(req, "vendorId"), remarks: typeof body.remarks === "string" ? body.remarks : "" },
+      actorOf(req),
+    ),
+  );
 });
 
 export const reject = asyncHandler(async (req: Request, res: Response) => {

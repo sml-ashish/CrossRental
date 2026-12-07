@@ -31,12 +31,15 @@ enum UserRole {
 enum OnboardingStatus {
   DRAFT
   SUBMITTED
+  // Sent back by SML: the vendor corrects the form and resubmits.
+  CORRECTION_REQUESTED
   APPROVED
+  // Final: the registration is closed. A new invitation reopens it.
   REJECTED
 }
 
 enum NatureOfCompany {
-  PUBLIC_LTD
+  COMPANY
   PRIVATE_LTD
   PARTNERSHIP
   PROPRIETORSHIP
@@ -57,24 +60,10 @@ enum GstRegistrationType {
   EOU
 }
 
-enum MsmeCategory {
-  MICRO
-  SMALL
-  MEDIUM
-}
-
 enum BankAccountType {
   SAVING
   CURRENT
   OTHER
-}
-
-// Office-use review block. Facilities get three states (the paper form's
-// "Adequate / Not Adequate / need to be improved").
-enum FacilityStatus {
-  ADEQUATE
-  NOT_ADEQUATE
-  NEEDS_IMPROVEMENT
 }
 
 enum DocumentType {
@@ -276,7 +265,6 @@ model State {
   // enquiry's own `region` and fall back to this when it is blank.
   region           String?
 
-  vendorsOperating   StateVendorRegion[]
   rfqs               Rfq[]
   cranes             Crane[]
   vendorsWithAddress Vendor[]            @relation("VendorAddress")
@@ -287,17 +275,6 @@ model State {
 
 // Operating regions are a multi-select over states. Kept as a join table
 // rather than a Postgres array so a bad state code can never be stored.
-model StateVendorRegion {
-  vendorId  String
-  stateCode String
-
-  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  state  State  @relation(fields: [stateCode], references: [code])
-
-  @@id([vendorId, stateCode])
-  @@map("vendor_operating_regions")
-}
-
 model CraneType {
   code      String @id
   name      String @unique
@@ -332,26 +309,25 @@ model Vendor {
   name            String?
   natureOfCompany NatureOfCompany?
 
-  // Structured address (brief 5.1 replaces the single registered-address text).
-  // The state relation is named so it does not collide with the operating
-  // regions join or the RFQ/crane state relations.
-  addressLine1 String?
-  addressLine2 String?
+  // Structured address, as on the SML supplier registration (VR) form: house
+  // number (10), street (35), district and city (35 each), pincode, state and
+  // country. The state relation is named so it does not collide with the
+  // operating regions join or the RFQ/crane state relations.
+  houseNumber  String?
+  street       String?
   city         String?
   district     String?
   stateCode    String?
   addressState State?  @relation("VendorAddress", fields: [stateCode], references: [code])
   pincode      String?
+  country      String? @default("India")
 
-  telephone     String?
-  fax           String?
-  email         String?
-  weeklyOffDays String?
-  companySize   String?
+  telephone String?
+  email     String?
   // PAN is unique across vendors when present (brief 5.1). The 4th letter is
   // the company-type letter — validated against natureOfCompany at submit.
-  pan           String? @unique
-  tan           String?
+  pan       String? @unique
+  tan       String?
 
   // GST block. Whether the vendor is GST-registered drives everything else:
   // an unregistered vendor has no GSTN at all (stored as null), so the GSTN
@@ -363,23 +339,20 @@ model Vendor {
   gstn                 String?              @unique
   gstr1FilingFrequency GstFilingFrequency?
   cin                  String?
-  govtRegistrationType String?
-  govtRegistrationNo   String?
 
-  // MSME block — category and registration number required when registered,
-  // exemption certificate optional.
+  // MSME block — registration number required when registered, exemption
+  // date optional.
   msmeRegistered    Boolean?
-  msmeCategory      MsmeCategory?
   msmeRegNo         String?
   msmeExemptionDate DateTime?
 
   // TDS lower-deduction block — certificate details required when claimed.
-  tdsLowerDeduction Boolean?
-  tdsCertificateNo  String?
-  tdsSection        String?
-  tdsRatePercent    Int?
-  tdsValidFrom      DateTime?
-  tdsValidTo        DateTime?
+  tdsLowerDeduction  Boolean?
+  tdsCertificateNo   String?
+  tdsRatePercent     Decimal?  @db.Decimal(5, 2)
+  tdsValidFrom       DateTime?
+  tdsValidTo         DateTime?
+  tdsExemptionAmount Decimal?  @db.Decimal(14, 2)
 
   // Bank block. Account number and IFSC are AES-256-GCM encrypted at rest
   // (see utils/crypto.ts); last4 is kept in clear so the UI can mask
@@ -406,11 +379,6 @@ model Vendor {
   // DECLARATION_SCAN document, required at submit.
 
   // Replaces the paper form's "Product range / HSN" block.
-  fleetSummary String?
-
-  // Communication preferences: email is the only channel for now (brief 3),
-  // so this carries the vendor's notes on how they want to be reached.
-  communicationNotes String?
 
   onboardingStatus OnboardingStatus @default(DRAFT)
   approvedById     String?
@@ -425,9 +393,9 @@ model Vendor {
   suspendedBy   User?     @relation("VendorSuspendedBy", fields: [suspendedById], references: [id], onDelete: SetNull)
   suspendReason String?
 
-  // Office-use review, admin only.
-  facilityStatus         FacilityStatus?
-  improvementRequirement String?
+  // Office-use checks on the VR form, admin only.
+  gstr1CheckedOnPortal    Boolean?
+  lowerTdsCheckedOnPortal Boolean?
 
   // Office-use master-list values captured during admin review (phase D3). The
   // admissible values live in admin-editable master lists (seeded empty, open
@@ -443,7 +411,6 @@ model Vendor {
   // Count of active cranes, maintained by the crane service.
   totalFleetSize Int @default(0)
 
-  operatingRegions StateVendorRegion[]
   contacts         VendorContact[]
   documents        VendorDocument[]
   decisions        VendorDecision[]
@@ -467,14 +434,14 @@ model VendorContact {
   id       String @id @default(uuid())
   vendorId String
 
-  name         String
-  mobile       String
-  telephone    String?
+  name      String
+  mobile    String
+  telephone String?
   // Unique so an approval can never try to create two portal logins for the
   // same address. Postgres permits many NULLs under a unique index, which
   // is what we want for contacts with no email.
-  email        String? @unique
-  isPrimary    Boolean @default(false)
+  email     String? @unique
+  isPrimary Boolean @default(false)
 
   vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
 
@@ -579,6 +546,7 @@ model VendorDecision {
 
 enum DecisionOutcome {
   APPROVED
+  CORRECTION_REQUESTED
   REJECTED
 }
 
@@ -721,7 +689,7 @@ model Crane {
   // 30-day "due for update" and 60-day "stale" thresholds.
   statusUpdatedAt DateTime @default(now())
 
-  vendor       Vendor                 @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendor       Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   quotations   Quotation[]
   auditLogs    AuditLog[]
   reservations Reservation[]
@@ -774,8 +742,8 @@ model Rfq {
 
   // Structured boom/jib requirements (brief A3). The quotation service warns
   // when the offered crane's boom is shorter than required.
-  mainBoomM  Decimal? @db.Decimal(6, 2)
-  jibLengthM Decimal? @db.Decimal(6, 2)
+  mainBoomM      Decimal? @db.Decimal(6, 2)
+  jibLengthM     Decimal? @db.Decimal(6, 2)
   // Line-item fields the sales user chose to send. Unselected fields stay null,
   // so the vendor screen never shows a requirement SML did not intend to share.
   liftLoadT      Decimal? @db.Decimal(10, 2)
@@ -834,9 +802,9 @@ model Rfq {
   smlContactMobile String?
   smlContactEmail  String?
 
-  status             RfqStatus        @default(DRAFT)
-  cancelledAt        DateTime?
-  cancelReason       String?
+  status       RfqStatus @default(DRAFT)
+  cancelledAt  DateTime?
+  cancelReason String?
 
   // P1: an RFQ raised from an enquiry line links back to it. `enquiryNo`/
   // `lineNo` above stay as the printed snapshot; this is the live link.
@@ -938,7 +906,7 @@ model RfqVendorRecipient {
   vendorId String
 
   // The addresses the dispatch actually used.
-  emails String[]
+  emails         String[]
   // Per-channel numbers are kept for matching inbound replies. Whether a
   // message reached a vendor lives in EmailLog, not on the recipient.
   whatsappPhones String[] @default([])
@@ -992,8 +960,8 @@ model Quotation {
   deviationText          String?
   remarks                String?
   message                String?
-  offeredBy              OfferParty        @default(VENDOR)
-  onBehalfOfVendor       Boolean           @default(false)
+  offeredBy              OfferParty      @default(VENDOR)
+  onBehalfOfVendor       Boolean         @default(false)
   channel                MessageChannel?
 
   // System-generated advisories (brief 6.7). Shown to the vendor before
@@ -1097,7 +1065,6 @@ model QuoteThread {
  * The CR team types these in today; a future SAP feed would call the same
  * `createEnquiry(payload, source)` service, which is why `source` is a column
  * even though `manual` is the only value that exists.
- *
  * The site is just a city plus state. Coordinates are derived when an RFQ or a
  * recommendation needs them and are stored on those records, never here.
  */
@@ -1109,7 +1076,7 @@ model Enquiry {
   /// The delivery city, used as the site on every RFQ raised from this enquiry.
   shipToCity    String
   siteStateCode String
-  siteState     State   @relation("EnquirySiteState", fields: [siteStateCode], references: [code])
+  siteState     State  @relation("EnquirySiteState", fields: [siteStateCode], references: [code])
 
   overallStatus EnquiryOverallStatus @default(RECEIVED_PENDING_SOURCING)
 
@@ -1141,11 +1108,11 @@ model EnquiryLineItem {
 
   // --- Requirement ---
   craneTypeCode String?
-  craneType     CraneType?   @relation("EnquiryLineCraneType", fields: [craneTypeCode], references: [code])
+  craneType     CraneType? @relation("EnquiryLineCraneType", fields: [craneTypeCode], references: [code])
   /// Customer's preferred crane model and year, when specified at intake.
   craneModel    String?
   yom           Int?
-  capacityT     Decimal?     @db.Decimal(10, 2)
+  capacityT     Decimal?   @db.Decimal(10, 2)
 
   // --- Application and load ---
   applicationDescription String?

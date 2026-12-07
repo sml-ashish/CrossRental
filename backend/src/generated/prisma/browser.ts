@@ -23,11 +23,6 @@ export * from './enums';
  */
 export type State = Prisma.StateModel
 /**
- * Model StateVendorRegion
- * 
- */
-export type StateVendorRegion = Prisma.StateVendorRegionModel
-/**
  * Model CraneType
  * 
  */
@@ -135,7 +130,6 @@ export type QuoteThread = Prisma.QuoteThreadModel
  *  * The CR team types these in today; a future SAP feed would call the same
  *  * `createEnquiry(payload, source)` service, which is why `source` is a column
  *  * even though `manual` is the only value that exists.
- *  *
  *  * The site is just a city plus state. Coordinates are derived when an RFQ or a
  *  * recommendation needs them and are stored on those records, never here.
  */

@@ -6,7 +6,6 @@ import {
   DOCUMENT_LABELS,
   initialForm,
   loadInvite,
-  REQUIRED_DOC_TYPES,
   type OnboardingDocument,
   checkStep,
   saveForm,
@@ -18,7 +17,7 @@ import {
 } from "@/lib/onboarding";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { Checkbox, Field, Select, TextArea, TextInput } from "@/components/ui/form";
+import { Checkbox, Field, Select, TextInput } from "@/components/ui/form";
 import { FormMeta, FormSection, FormTabs, type FormStep } from "@/components/ui/form-sheet";
 import { cn } from "@/lib/cn";
 import { useTheme } from "@/lib/theme";
@@ -39,7 +38,7 @@ import { useTheme } from "@/lib/theme";
  */
 
 const NATURE_OPTIONS = [
-  { value: "PUBLIC_LTD", label: "Public limited company" },
+  { value: "COMPANY", label: "Company" },
   { value: "PRIVATE_LTD", label: "Private limited company" },
   { value: "PARTNERSHIP", label: "Partnership" },
   { value: "PROPRIETORSHIP", label: "Proprietorship" },
@@ -57,12 +56,6 @@ const GSTR1_OPTIONS = [
   { value: "COMPOSITE", label: "Composite" },
 ] as const;
 
-const MSME_OPTIONS = [
-  { value: "MICRO", label: "Micro" },
-  { value: "SMALL", label: "Small" },
-  { value: "MEDIUM", label: "Medium" },
-] as const;
-
 const GST_REGISTRATION_OPTIONS = [
   { value: "REGULAR", label: "Regular" },
   { value: "COMPOSITE", label: "Composition scheme" },
@@ -72,30 +65,29 @@ const GST_REGISTRATION_OPTIONS = [
 
 type FormErrors = Record<string, string>;
 
-/** The ten sections, grouped into seven steps, with the fields each one holds. */
+/** The sections, grouped into six steps, with the fields each one holds. */
 const STEPS = [
   {
     id: "company",
     label: "Company",
-    fields: ["name", "natureOfCompany", "addressLine1", "addressLine2", "city", "district", "stateCode", "pincode", "telephone", "fax", "email", "weeklyOffDays", "companySize"],
+    fields: ["name", "natureOfCompany", "houseNumber", "street", "city", "district", "stateCode", "pincode", "country", "telephone", "email"],
   },
-  { id: "contacts", label: "Contacts", fields: ["contacts"] },
+  { id: "contacts", label: "Sales person / contacts", fields: ["contacts"] },
   {
     id: "registration",
     label: "Registration",
-    fields: ["pan", "tan", "gstRegistered", "gstn", "gstRegistrationType", "gstr1FilingFrequency", "cin", "govtRegistrationType", "govtRegistrationNo", "msmeRegistered", "msmeCategory", "msmeRegNo", "msmeExemptionDate", "tdsLowerDeduction", "tdsCertificateNo", "tdsSection", "tdsRatePercent", "tdsValidFrom", "tdsValidTo"],
+    fields: ["pan", "tan", "gstRegistered", "gstn", "gstRegistrationType", "gstr1FilingFrequency", "cin", "msmeRegistered", "msmeRegNo", "msmeExemptionDate", "tdsLowerDeduction", "tdsCertificateNo", "tdsRatePercent", "tdsExemptionAmount", "tdsValidFrom", "tdsValidTo", "panCopy", "gstCertificate", "msmeCertificate"],
   },
-  { id: "regions", label: "Regions", fields: ["operatingRegions"] },
   {
     id: "bank",
     label: "Bank",
-    fields: ["bankAccountHolderName", "bankName", "bankBranch", "bankAccountType", "bankAccountNo", "bankIfsc", "bankMicr", "bankIban", "bankSwift"],
+    fields: ["bankAccountHolderName", "bankName", "bankBranch", "bankAccountType", "bankAccountNo", "bankIfsc", "bankMicr", "bankIban", "bankSwift", "cancelledCheque"],
   },
-  { id: "documents", label: "Fleet & documents", fields: ["fleetSummary", "documents"] },
+  { id: "documents", label: "Documents", fields: ["documents"] },
   {
     id: "declaration",
     label: "Declaration",
-    fields: ["communicationNotes", "codeOfConductAccepted", "declarationName", "declarationDesignation", "declarationDate"],
+    fields: ["codeOfConductAccepted", "declarationName", "declarationDesignation", "declarationDate"],
   },
 ] as const;
 
@@ -114,12 +106,18 @@ function stepsWithErrors(errors: FormErrors): Set<number> {
  * A step's required fields are filled, for the tick on its tab. A guide only:
  * the server still checks everything on submit.
  */
-function stepDone(id: (typeof STEPS)[number]["id"], form: OnboardingForm, missing: string[]): boolean {
+function stepDone(
+  id: (typeof STEPS)[number]["id"],
+  form: OnboardingForm,
+  uploaded: ReadonlySet<string>,
+  storedAccountNo: string | null,
+  storedIfsc: boolean,
+): boolean {
   const filled = (...values: string[]) => values.every((value) => value.trim() !== "");
   switch (id) {
     case "company":
       return (
-        filled(form.name, form.natureOfCompany, form.addressLine1, form.city, form.district, form.stateCode, form.telephone, form.email) &&
+        filled(form.name, form.natureOfCompany, form.street, form.city, form.district, form.stateCode, form.country, form.telephone, form.email) &&
         form.pincode.length === 6
       );
     case "contacts":
@@ -127,17 +125,21 @@ function stepDone(id: (typeof STEPS)[number]["id"], form: OnboardingForm, missin
     case "registration":
       return (
         filled(form.pan) &&
-        (!form.gstRegistered || filled(form.gstn, form.gstRegistrationType)) &&
-        (!form.msmeRegistered || filled(form.msmeCategory, form.msmeRegNo)) &&
+        uploaded.has("PAN_COPY") &&
+        (!form.gstRegistered || (filled(form.gstn, form.gstRegistrationType) && uploaded.has("GST_CERTIFICATE"))) &&
+        (!form.msmeRegistered || (filled(form.msmeRegNo) && uploaded.has("MSME_CERTIFICATE"))) &&
         (!form.tdsLowerDeduction ||
-          filled(form.tdsCertificateNo, form.tdsSection, form.tdsRatePercent, form.tdsValidFrom, form.tdsValidTo))
+          filled(form.tdsCertificateNo, form.tdsRatePercent, form.tdsValidFrom, form.tdsValidTo))
       );
-    case "regions":
-      return form.operatingRegions.length > 0;
     case "bank":
-      return filled(form.bankAccountHolderName, form.bankName, form.bankBranch, form.bankAccountType);
+      return (
+        filled(form.bankAccountHolderName, form.bankName, form.bankBranch, form.bankAccountType) &&
+        (Boolean(storedAccountNo) || filled(form.bankAccountNo)) &&
+        (storedIfsc || filled(form.bankIfsc)) &&
+        uploaded.has("CANCELLED_CHEQUE")
+      );
     case "documents":
-      return filled(form.fleetSummary) && missing.length === 0;
+      return uploaded.has("DECLARATION_SCAN");
     case "declaration":
       return form.codeOfConductAccepted && filled(form.declarationName, form.declarationDesignation, form.declarationDate);
   }
@@ -246,8 +248,11 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
   const uploadMutation = useMutation({
     mutationFn: ({ docType, file }: { docType: DocType; file: File }) =>
       uploadDocument(token ?? null, docType, file),
-    onSuccess: () =>
-      void queryClient.invalidateQueries({ queryKey: ["onboarding", "invite", token] }),
+    onSuccess: (_result, { docType }) => {
+      const path = DOCUMENT_FIELD[docType];
+      if (path) setFieldErrors(({ [path]: _cleared, ...rest }) => rest);
+      void queryClient.invalidateQueries({ queryKey: ["onboarding", "invite", token] });
+    },
   });
 
   const uploadedByType = useMemo(() => {
@@ -258,14 +263,25 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
     return map;
   }, [state?.documents]);
 
-  const missing = state?.missingDocuments ?? [];
+  // Each upload sits next to the field it proves (see DOCUMENT_FIELD); only the
+  // signed declaration is left for the Documents step.
+  const missing = uploadedByType.has("DECLARATION_SCAN") ? [] : ["DECLARATION_SCAN"];
 
-  // The GST certificate is only asked of a GST-registered vendor (open item
-  // 2): the backend enforces this too, but the upload list must not offer a
-  // row an unregistered vendor can never satisfy.
-  const uploadDocs: DocType[] = useMemo(
-    () => (form?.gstRegistered ? [...REQUIRED_DOC_TYPES, "GST_CERTIFICATE"] : REQUIRED_DOC_TYPES),
-    [form?.gstRegistered],
+  /** One upload row, used in the Registration and Documents steps. */
+  const uploadRow = (docType: DocType, error?: string) => (
+    <DocumentUploadRow
+      key={docType}
+      docType={docType}
+      uploaded={uploadedByType.get(docType)}
+      disabled={!state?.canEdit || uploadMutation.isPending}
+      error={
+        error ??
+        (uploadMutation.isError && uploadMutation.variables?.docType === docType
+          ? (uploadMutation.error as Error).message
+          : undefined)
+      }
+      onFile={(file) => uploadMutation.mutate({ docType, file })}
+    />
   );
 
   if (!token) {
@@ -340,10 +356,14 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
   const readOnly = !state.canEdit;
   const last = STEPS.length - 1;
   const errorSteps = stepsWithErrors(fieldErrors);
+  // Only the mask comes back from the server; a number is on file when it is set.
+  const stored = state.draft as { bankAccountNoMasked?: string | null; bankIfscMasked?: string | null } | null;
+  const storedAccountNo = stored?.bankAccountNoMasked ?? null;
+  const storedIfsc = Boolean(stored?.bankIfscMasked);
   const steps: FormStep[] = STEPS.map((s, index) => ({
     id: s.id,
     label: s.label,
-    done: stepDone(s.id, form, missing),
+    done: stepDone(s.id, form, new Set(uploadedByType.keys()), storedAccountNo, storedIfsc),
     hint: errorSteps.has(index) ? "Check" : undefined,
   }));
 
@@ -381,8 +401,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                   Vendor registration
                 </h1>
                 <p className="mt-1.5 max-w-2xl text-[15px] text-slate-500 2xl:text-[16px]">
-                  Seven short steps. Your draft is saved each time you move to another step, so you can
-                  finish later from the same link.
+                  {STEPS.length} sections. Progress is saved automatically; return to this link anytime to continue.
                 </p>
               </div>
               <FormMeta>{savedAt ? `Draft saved at ${savedAt.toLocaleTimeString()}` : "Not saved yet"}</FormMeta>
@@ -391,18 +410,27 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
 
           <FormTabs steps={steps} active={step} onChange={goTo} />
 
-          {state.rejectionRemarks ? (
+          {state.status === "CORRECTION_REQUESTED" && state.rejectionRemarks ? (
             <Notice>
-              <Alert title="Your registration was not approved">
+              <Alert tone="info" title="Corrections requested">
                 <p className="whitespace-pre-wrap">{state.rejectionRemarks}</p>
                 <p className="mt-2">
-                  Please correct the details below and submit again. Your previous entries have been kept.
+                  Please make these corrections and submit again. Your previous entries have been kept.
                 </p>
               </Alert>
             </Notice>
           ) : null}
 
-          {readOnly ? (
+          {state.status === "REJECTED" ? (
+            <Notice>
+              <Alert title="Your registration was not approved">
+                {state.rejectionRemarks ? <p className="whitespace-pre-wrap">{state.rejectionRemarks}</p> : null}
+                <p className="mt-2">
+                  This registration is closed. Please contact your SML contact if you would like to be considered again.
+                </p>
+              </Alert>
+            </Notice>
+          ) : readOnly ? (
             <Notice>
               <Alert tone="info" title="This registration is under review">
                 It cannot be changed while it is being reviewed. You will hear from us by email.
@@ -466,7 +494,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
           title="Company details"
           description="Exactly as it appears on your registration documents."
         >
-          <Field label="Legal name" htmlFor="name" required error={fieldErrors["name"]}>
+          <Field label="Name as per PAN / GST" htmlFor="name" required error={fieldErrors["name"]}>
             <TextInput
               id="name"
               value={form.name}
@@ -492,21 +520,22 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Address line 1" htmlFor="addressLine1" required error={fieldErrors["addressLine1"]}>
+            <Field label="House number" htmlFor="houseNumber" error={fieldErrors["houseNumber"]}>
               <TextInput
-                id="addressLine1"
-                value={form.addressLine1}
-                onChange={(v) => set("addressLine1", v)}
+                id="houseNumber"
+                value={form.houseNumber}
+                onChange={(v) => set("houseNumber", v.slice(0, 10))}
                 disabled={readOnly}
-                invalid={Boolean(fieldErrors["addressLine1"])}
+                invalid={Boolean(fieldErrors["houseNumber"])}
               />
             </Field>
-            <Field label="Address line 2" htmlFor="addressLine2">
+            <Field label="Street" htmlFor="street" required hint="Up to 35 characters." error={fieldErrors["street"]}>
               <TextInput
-                id="addressLine2"
-                value={form.addressLine2}
-                onChange={(v) => set("addressLine2", v)}
+                id="street"
+                value={form.street}
+                onChange={(v) => set("street", v.slice(0, 35))}
                 disabled={readOnly}
+                invalid={Boolean(fieldErrors["street"])}
               />
             </Field>
             <StateSelect value={form.stateCode} onChange={(v) => set("stateCode", v)} disabled={readOnly} error={fieldErrors["stateCode"]} />
@@ -514,7 +543,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
               <TextInput
                 id="city"
                 value={form.city}
-                onChange={(v) => set("city", v)}
+                onChange={(v) => set("city", v.slice(0, 35))}
                 disabled={readOnly}
                 invalid={Boolean(fieldErrors["city"])}
               />
@@ -523,7 +552,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
               <TextInput
                 id="district"
                 value={form.district}
-                onChange={(v) => set("district", v)}
+                onChange={(v) => set("district", v.slice(0, 35))}
                 disabled={readOnly}
                 invalid={Boolean(fieldErrors["district"])}
               />
@@ -538,20 +567,27 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                 invalid={Boolean(fieldErrors["pincode"])}
               />
             </Field>
+            <Field label="Country" htmlFor="country" required error={fieldErrors["country"]}>
+              <TextInput
+                id="country"
+                value={form.country}
+                onChange={(v) => set("country", v.slice(0, 35))}
+                disabled={readOnly}
+                invalid={Boolean(fieldErrors["country"])}
+              />
+            </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Telephone" htmlFor="telephone" required error={fieldErrors["telephone"]}>
               <TextInput
                 id="telephone"
                 value={form.telephone}
-                onChange={(v) => set("telephone", v)}
-                inputMode="tel"
+                onChange={(v) => set("telephone", v.replace(/\D/g, "").slice(0, 15))}
+                placeholder="Digits only, no leading 0"
+                inputMode="numeric"
                 disabled={readOnly}
                 invalid={Boolean(fieldErrors["telephone"])}
               />
-            </Field>
-            <Field label="Fax" htmlFor="fax">
-              <TextInput id="fax" value={form.fax} onChange={(v) => set("fax", v)} disabled={readOnly} />
             </Field>
             <Field label="Email" htmlFor="email" required error={fieldErrors["email"]}>
               <TextInput
@@ -564,24 +600,6 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                 invalid={Boolean(fieldErrors["email"])}
               />
             </Field>
-            <Field label="Weekly off days" htmlFor="weeklyOffDays">
-              <TextInput
-                id="weeklyOffDays"
-                value={form.weeklyOffDays}
-                onChange={(v) => set("weeklyOffDays", v)}
-                placeholder="e.g. Sunday"
-                disabled={readOnly}
-              />
-            </Field>
-            <Field label="Company size" htmlFor="companySize">
-              <TextInput
-                id="companySize"
-                value={form.companySize}
-                onChange={(v) => set("companySize", v)}
-                placeholder="e.g. 11-50"
-                disabled={readOnly}
-              />
-            </Field>
           </div>
         </Section>
           </>
@@ -589,7 +607,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
         {step === 1 ? (
           <>
         <Section
-          title="Contact persons"
+          title="Sales person / contacts"
           description="The contact marked primary will be the portal login, so their email is required."
         >
           {form.contacts.map((contact, index) => (
@@ -698,6 +716,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
               />
             </Field>
           </div>
+          {uploadRow("PAN_COPY", fieldErrors["panCopy"])}
           <Field label="Is the company GST-registered?" htmlFor="gstRegistered" required>
             <div className="flex gap-6 pt-1">
               <label className="flex items-center gap-2 text-[15px] text-slate-700">
@@ -762,6 +781,9 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                   disabled={readOnly}
                 />
               </Field>
+              <div className="sm:col-span-2">
+                {uploadRow("GST_CERTIFICATE", fieldErrors["gstCertificate"])}
+              </div>
             </div>
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -771,22 +793,6 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                 value={form.cin}
                 onChange={(v) => set("cin", v.toUpperCase())}
                 className="font-mono uppercase"
-                disabled={readOnly}
-              />
-            </Field>
-            <Field label="Government registration type" htmlFor="govtRegistrationType">
-              <TextInput
-                id="govtRegistrationType"
-                value={form.govtRegistrationType}
-                onChange={(v) => set("govtRegistrationType", v)}
-                disabled={readOnly}
-              />
-            </Field>
-            <Field label="Government registration number" htmlFor="govtRegistrationNo">
-              <TextInput
-                id="govtRegistrationNo"
-                value={form.govtRegistrationNo}
-                onChange={(v) => set("govtRegistrationNo", v)}
                 disabled={readOnly}
               />
             </Field>
@@ -820,17 +826,6 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             </Field>
             {form.msmeRegistered ? (
               <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                <Field label="MSME category" htmlFor="msmeCategory" required error={fieldErrors["msmeCategory"]}>
-                  <Select
-                    id="msmeCategory"
-                    value={form.msmeCategory}
-                    onChange={(v) => set("msmeCategory", v)}
-                    options={MSME_OPTIONS}
-                    placeholder="Select"
-                    disabled={readOnly}
-                    invalid={Boolean(fieldErrors["msmeCategory"])}
-                  />
-                </Field>
                 <Field
                   label="MSME registration number"
                   htmlFor="msmeRegNo"
@@ -858,6 +853,9 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                     disabled={readOnly}
                   />
                 </Field>
+                <div className="sm:col-span-2">
+                  {uploadRow("MSME_CERTIFICATE", fieldErrors["msmeCertificate"])}
+                </div>
               </div>
             ) : null}
           </div>
@@ -880,28 +878,29 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                   <TextInput
                     id="tdsCertificateNo"
                     value={form.tdsCertificateNo}
-                    onChange={(v) => set("tdsCertificateNo", v)}
+                    onChange={(v) => set("tdsCertificateNo", v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))}
                     disabled={readOnly}
                     invalid={Boolean(fieldErrors["tdsCertificateNo"])}
-                  />
-                </Field>
-                <Field label="Section" htmlFor="tdsSection" required error={fieldErrors["tdsSection"]}>
-                  <TextInput
-                    id="tdsSection"
-                    value={form.tdsSection}
-                    onChange={(v) => set("tdsSection", v)}
-                    disabled={readOnly}
-                    invalid={Boolean(fieldErrors["tdsSection"])}
                   />
                 </Field>
                 <Field label="Rate (%)" htmlFor="tdsRatePercent" required error={fieldErrors["tdsRatePercent"]}>
                   <TextInput
                     id="tdsRatePercent"
                     value={form.tdsRatePercent}
-                    onChange={(v) => set("tdsRatePercent", v.replace(/[^\d]/g, "").slice(0, 3))}
-                    inputMode="numeric"
+                    onChange={(v) => set("tdsRatePercent", v.replace(/[^\d.]/g, "").slice(0, 6))}
+                    inputMode="decimal"
                     disabled={readOnly}
                     invalid={Boolean(fieldErrors["tdsRatePercent"])}
+                  />
+                </Field>
+                <Field label="Exemption amount (₹)" htmlFor="tdsExemptionAmount" error={fieldErrors["tdsExemptionAmount"]}>
+                  <TextInput
+                    id="tdsExemptionAmount"
+                    value={form.tdsExemptionAmount}
+                    onChange={(v) => set("tdsExemptionAmount", v.replace(/[^\d.]/g, "").slice(0, 15))}
+                    inputMode="decimal"
+                    disabled={readOnly}
+                    invalid={Boolean(fieldErrors["tdsExemptionAmount"])}
                   />
                 </Field>
                 <Field label="Valid from" htmlFor="tdsValidFrom" required error={fieldErrors["tdsValidFrom"]}>
@@ -930,11 +929,6 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
         ) : null}
         {step === 3 ? (
           <>
-        <OperatingRegionsSection form={form} set={set} disabled={readOnly} />
-          </>
-        ) : null}
-        {step === 4 ? (
-          <>
         <Section title="Bank details" description="For payment. Stored encrypted at rest.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
@@ -946,7 +940,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
               <TextInput
                 id="bankAccountHolderName"
                 value={form.bankAccountHolderName}
-                onChange={(v) => set("bankAccountHolderName", v)}
+                onChange={(v) => set("bankAccountHolderName", v.slice(0, 55))}
                 disabled={readOnly}
                 invalid={Boolean(fieldErrors["bankAccountHolderName"])}
               />
@@ -987,7 +981,8 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             <Field
               label="Account number"
               htmlFor="bankAccountNo"
-              hint="Leave blank to keep the number we already hold."
+              required
+              hint={storedAccountNo ? `We hold ${storedAccountNo}. Leave blank to keep it.` : undefined}
               error={fieldErrors["bankAccountNo"]}
             >
               <TextInput
@@ -996,12 +991,14 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                 onChange={(v) => set("bankAccountNo", v.replace(/\s+/g, ""))}
                 inputMode="numeric"
                 disabled={readOnly}
+                invalid={Boolean(fieldErrors["bankAccountNo"])}
               />
             </Field>
             <Field
               label="IFSC"
               htmlFor="bankIfsc"
-              hint="Leave blank to keep the IFSC we already hold."
+              required
+              hint={storedIfsc ? "We already hold your IFSC. Leave blank to keep it." : undefined}
               error={fieldErrors["bankIfsc"]}
             >
               <TextInput
@@ -1010,6 +1007,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                 onChange={(v) => set("bankIfsc", v.toUpperCase())}
                 className="font-mono uppercase"
                 disabled={readOnly}
+                invalid={Boolean(fieldErrors["bankIfsc"])}
               />
             </Field>
             <Field label="MICR" htmlFor="bankMicr" hint="9 digits, printed on the cheque leaf.">
@@ -1047,85 +1045,17 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
               />
             </Field>
           </div>
+          {uploadRow("CANCELLED_CHEQUE", fieldErrors["cancelledCheque"])}
         </Section>
           </>
         ) : null}
-        {step === 5 ? (
+        {step === 4 ? (
           <>
         <Section
-          title="Fleet summary"
-          description="A short description of the cranes you can supply. You will add the detail later."
-        >
-          <Field
-            label="Crane categories and approximate fleet size"
-            htmlFor="fleetSummary"
-            required
-            error={fieldErrors["fleetSummary"]}
-          >
-            <TextArea
-              id="fleetSummary"
-              rows={4}
-              value={form.fleetSummary}
-              onChange={(v) => set("fleetSummary", v)}
-              placeholder="e.g. Crawler and rough-terrain cranes, 20 to 100 tonne, fleet of about 12."
-              disabled={readOnly}
-              invalid={Boolean(fieldErrors["fleetSummary"])}
-            />
-          </Field>
-        </Section>
-
-        <Section
           title="Documents"
-          description="The cancelled cheque, PAN copy and signed declaration page are required for everyone; the GST certificate only if you are GST-registered."
+          description="The signed declaration page. Your PAN copy, certificates and cancelled cheque are uploaded next to their details in the earlier steps."
         >
-          {uploadMutation.isError ? (
-            <Alert title="The upload was rejected">{(uploadMutation.error as Error).message}</Alert>
-          ) : null}
-          <ul className="space-y-2.5">
-            {uploadDocs.map((docType) => {
-              const uploaded = uploadedByType.get(docType);
-              return (
-                <li
-                  key={docType}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-900 px-4 py-3.5"
-                >
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-medium text-white">
-                      {DOCUMENT_LABELS[docType]}
-                    </p>
-                    {uploaded ? (
-                      <p className="truncate text-[13px] text-emerald-600">
-                        {uploaded.fileName} · uploaded{" "}
-                        {new Date(uploaded.uploadedAt).toLocaleDateString()}
-                      </p>
-                    ) : (
-                      <p className="text-[13px] text-slate-500">PDF, JPG or PNG. Not yet uploaded.</p>
-                    )}
-                  </div>
-                  <label
-                    className={cn(
-                      "btn-secondary cursor-pointer !py-1.5 !text-[14px]",
-                      readOnly && "pointer-events-none opacity-50",
-                    )}
-                  >
-                    <Upload className="size-3.5" aria-hidden />
-                    {uploaded ? "Replace" : "Upload"}
-                    <input
-                      type="file"
-                      className="sr-only"
-                      accept="application/pdf,image/jpeg,image/png"
-                      disabled={readOnly || uploadMutation.isPending}
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        event.target.value = "";
-                        if (file) uploadMutation.mutate({ docType, file });
-                      }}
-                    />
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+          {uploadRow("DECLARATION_SCAN")}
           {missing.length > 0 && !readOnly ? (
             <p className="text-xs font-medium text-amber-700">
               Still to upload: {missing.map((docType) => DOCUMENT_LABELS[docType]).join(", ")}.
@@ -1134,24 +1064,8 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
         </Section>
           </>
         ) : null}
-        {step === 6 ? (
+        {step === 5 ? (
           <>
-        <Section
-          title="Communication preferences"
-          description="The portal communicates by email today. Note here how you would like to be reached otherwise."
-        >
-          <Field label="Preferences" htmlFor="communicationNotes">
-            <TextArea
-              id="communicationNotes"
-              rows={3}
-              value={form.communicationNotes}
-              onChange={(v) => set("communicationNotes", v)}
-              placeholder="e.g. Email the site office, copy the proprietor on quotes."
-              disabled={readOnly}
-            />
-          </Field>
-        </Section>
-
         <Section title="Declaration">
           <Checkbox
             id="codeOfConductAccepted"
@@ -1306,82 +1220,67 @@ function StateSelect({
   );
 }
 
-/**
- * Operating regions, driven by the state list.
- *
- * Fetched separately rather than bundled with the form because it is reference
- * data that never changes for a given vendor, and it is needed by several
- * milestones' forms.
- */
-function OperatingRegionsSection({
-  form,
-  set,
+/** The form field each upload is reported under, so its error sits on the row. */
+const DOCUMENT_FIELD: Partial<Record<DocType, string>> = {
+  PAN_COPY: "panCopy",
+  GST_CERTIFICATE: "gstCertificate",
+  MSME_CERTIFICATE: "msmeCertificate",
+  CANCELLED_CHEQUE: "cancelledCheque",
+};
+
+/** A document's upload state and its Upload / Replace button. */
+function DocumentUploadRow({
+  docType,
+  uploaded,
   disabled,
+  error,
+  onFile,
 }: {
-  form: OnboardingForm;
-  set: <K extends keyof OnboardingForm>(key: K, value: OnboardingForm[K]) => void;
+  docType: DocType;
+  uploaded: OnboardingDocument | undefined;
   disabled: boolean;
+  error?: string;
+  onFile: (file: File) => void;
 }) {
-  const { data, isLoading } = useQuery({
-    queryKey: ["onboarding", "reference-data"],
-    // The public form has no session, so this uses the unauthenticated endpoint
-    // rather than /vendors/reference-data, which requires a login.
-    queryFn: () => api<{ states: { code: string; name: string }[] }>("/onboarding/reference-data", { anonymous: true }),
-  });
-
-  const states: { code: string; name: string }[] = data?.states ?? [];
-
   return (
-    <Section
-      title="Operating regions"
-      description="The states where you can supply cranes. SML ranks vendors by location."
-    >
-      {isLoading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Spinner /> Loading states
-        </div>
-      ) : (
-        <>
-          <div className="flex flex-wrap gap-2">
-            {states.map((state) => {
-              const selected = form.operatingRegions.includes(state.code);
-              return (
-                <button
-                  key={state.code}
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={selected}
-                  onClick={() =>
-                    set(
-                      "operatingRegions",
-                      selected
-                        ? form.operatingRegions.filter((code) => code !== state.code)
-                        : [...form.operatingRegions, state.code],
-                    )
-                  }
-                  className={cn(
-                    "rounded-full border px-3.5 py-1.5 text-[14px] font-medium transition-colors",
-                    selected
-                      ? "border-accent-500 bg-accent-500/10 text-accent-400"
-                      : "border-ink-800 bg-ink-900 text-slate-500 hover:border-ink-700 hover:text-white",
-                    disabled && "pointer-events-none opacity-60",
-                  )}
-                >
-                  {state.name}
-                </button>
-              );
-            })}
-          </div>
-          {form.operatingRegions.length > 0 ? (
-            <p className="text-[13px] text-slate-500">
-              Selected: {form.operatingRegions.join(", ")}
+    <div>
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-ink-900 px-4 py-3.5",
+          error ? "border-red-300" : "border-ink-800",
+        )}
+      >
+        <div className="min-w-0">
+          <p className="text-[15px] font-medium text-white">
+            {DOCUMENT_LABELS[docType]}
+            <span className="ml-0.5 text-red-600">*</span>
+          </p>
+          {uploaded ? (
+            <p className="truncate text-[13px] text-emerald-600">
+              {uploaded.fileName} · uploaded {new Date(uploaded.uploadedAt).toLocaleDateString()}
             </p>
           ) : (
-            <p className="text-[13px] text-slate-500">At least one region is required.</p>
+            <p className="text-[13px] text-slate-500">PDF, JPG or PNG. Not yet uploaded.</p>
           )}
-        </>
-      )}
-    </Section>
+        </div>
+        <label className={cn("btn-secondary cursor-pointer !py-1.5 !text-[14px]", disabled && "pointer-events-none opacity-50")}>
+          <Upload className="size-3.5" aria-hidden />
+          {uploaded ? "Replace" : "Upload"}
+          <input
+            type="file"
+            className="sr-only"
+            accept="application/pdf,image/jpeg,image/png"
+            disabled={disabled}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) onFile(file);
+            }}
+          />
+        </label>
+      </div>
+      {error ? <p className="mt-1 text-xs font-medium text-red-600">{error}</p> : null}
+    </div>
   );
 }
 

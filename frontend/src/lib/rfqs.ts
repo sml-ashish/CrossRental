@@ -299,7 +299,6 @@ export interface ApprovedVendor {
   id: string;
   name: string;
   email: string;
-  operatingRegions: Array<{ stateCode: string; state: { name: string } }>;
   users: Array<{ id: string; email: string; fullName: string | null }>;
 }
 

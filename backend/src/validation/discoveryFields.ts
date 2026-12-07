@@ -10,8 +10,7 @@ import { isCalendarDate, parseCalendarDate } from "../lib/dates";
  * "location" is free text over the crane's current location (and its state
  * name); "region" is the crane's state code. They are separate because the
  * brief lists both: a user may know the city but not the state, or want every
- * crane in a state. "vendorRegion" narrows to a vendor's declared operating
- * regions, which is a different thing from where a crane is parked today.
+ * crane in a state.
  */
 
 const trimmed = (max: number) => z.string().trim().max(max);
@@ -90,8 +89,6 @@ export const discoveryQuerySchema = z
     location: trimmed(120).optional(),
     region: trimmed(10).optional(),
     vendorName: trimmed(200).optional(),
-    vendorRegion: trimmed(10).optional(),
-    companySize: optionalText(60),
     fleetSizeMin: optionalInt("Fleet size", 0, 100_000),
     yomFrom: optionalInt("Year of manufacture", 1950, 2100),
     yomTo: optionalInt("Year of manufacture", 1950, 2100),

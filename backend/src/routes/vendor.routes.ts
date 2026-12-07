@@ -113,6 +113,20 @@ router.post(
   requireCapability("vendor:approve"),
   approval.approve,
 );
+router.patch(
+  "/:vendorId/office-use",
+  apiLimiter,
+  requireAuth,
+  requireCapability("vendor:approve"),
+  approval.officeUse,
+);
+router.post(
+  "/:vendorId/send-back",
+  apiLimiter,
+  requireAuth,
+  requireCapability("vendor:approve"),
+  approval.sendBack,
+);
 router.post(
   "/:vendorId/reject",
   apiLimiter,

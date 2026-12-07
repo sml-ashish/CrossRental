@@ -52,7 +52,6 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   State: 'State',
-  StateVendorRegion: 'StateVendorRegion',
   CraneType: 'CraneType',
   Vendor: 'Vendor',
   VendorContact: 'VendorContact',
@@ -109,14 +108,6 @@ export const StateScalarFieldEnum = {
 export type StateScalarFieldEnum = (typeof StateScalarFieldEnum)[keyof typeof StateScalarFieldEnum]
 
 
-export const StateVendorRegionScalarFieldEnum = {
-  vendorId: 'vendorId',
-  stateCode: 'stateCode'
-} as const
-
-export type StateVendorRegionScalarFieldEnum = (typeof StateVendorRegionScalarFieldEnum)[keyof typeof StateVendorRegionScalarFieldEnum]
-
-
 export const CraneTypeScalarFieldEnum = {
   code: 'code',
   name: 'name',
@@ -131,17 +122,15 @@ export const VendorScalarFieldEnum = {
   sapVendorCode: 'sapVendorCode',
   name: 'name',
   natureOfCompany: 'natureOfCompany',
-  addressLine1: 'addressLine1',
-  addressLine2: 'addressLine2',
+  houseNumber: 'houseNumber',
+  street: 'street',
   city: 'city',
   district: 'district',
   stateCode: 'stateCode',
   pincode: 'pincode',
+  country: 'country',
   telephone: 'telephone',
-  fax: 'fax',
   email: 'email',
-  weeklyOffDays: 'weeklyOffDays',
-  companySize: 'companySize',
   pan: 'pan',
   tan: 'tan',
   gstRegistered: 'gstRegistered',
@@ -149,18 +138,15 @@ export const VendorScalarFieldEnum = {
   gstn: 'gstn',
   gstr1FilingFrequency: 'gstr1FilingFrequency',
   cin: 'cin',
-  govtRegistrationType: 'govtRegistrationType',
-  govtRegistrationNo: 'govtRegistrationNo',
   msmeRegistered: 'msmeRegistered',
-  msmeCategory: 'msmeCategory',
   msmeRegNo: 'msmeRegNo',
   msmeExemptionDate: 'msmeExemptionDate',
   tdsLowerDeduction: 'tdsLowerDeduction',
   tdsCertificateNo: 'tdsCertificateNo',
-  tdsSection: 'tdsSection',
   tdsRatePercent: 'tdsRatePercent',
   tdsValidFrom: 'tdsValidFrom',
   tdsValidTo: 'tdsValidTo',
+  tdsExemptionAmount: 'tdsExemptionAmount',
   bankAccountHolderName: 'bankAccountHolderName',
   bankName: 'bankName',
   bankBranch: 'bankBranch',
@@ -175,8 +161,6 @@ export const VendorScalarFieldEnum = {
   declarationName: 'declarationName',
   declarationDesignation: 'declarationDesignation',
   declarationDate: 'declarationDate',
-  fleetSummary: 'fleetSummary',
-  communicationNotes: 'communicationNotes',
   onboardingStatus: 'onboardingStatus',
   approvedById: 'approvedById',
   approvedAt: 'approvedAt',
@@ -184,8 +168,8 @@ export const VendorScalarFieldEnum = {
   suspendedAt: 'suspendedAt',
   suspendedById: 'suspendedById',
   suspendReason: 'suspendReason',
-  facilityStatus: 'facilityStatus',
-  improvementRequirement: 'improvementRequirement',
+  gstr1CheckedOnPortal: 'gstr1CheckedOnPortal',
+  lowerTdsCheckedOnPortal: 'lowerTdsCheckedOnPortal',
   vendorOrigin: 'vendorOrigin',
   vendorType: 'vendorType',
   purchaseOrg: 'purchaseOrg',
