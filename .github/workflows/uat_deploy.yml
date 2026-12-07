@@ -51,6 +51,10 @@ jobs:
           script: |
             set -e
             cd "$DEPLOY_PATH"
+            # The clone may be owned by another user (e.g. cloned as root), which
+            # newer git refuses as "dubious ownership". Trust this one path, once.
+            git config --global --get-all safe.directory | grep -qxF "$DEPLOY_PATH" \
+              || git config --global --add safe.directory "$DEPLOY_PATH"
             # Check out the tag first so deploy/uat-deploy.sh exists even if the
             # server clone is stale. The script then rebuilds and restarts.
             git fetch --all --tags --prune
