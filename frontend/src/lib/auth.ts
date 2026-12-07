@@ -10,8 +10,7 @@ import { createContext, use } from "react";
 export type UserRole =
   | "vendor_user"
   | "sales_user"
-  | "admin_user"
-  | "management_viewer";
+  | "admin_user";
 
 export interface AuthUser {
   id: string;
@@ -33,7 +32,6 @@ export const ROLE_HOME: Record<UserRole, string> = {
   vendor_user: "/app/rfqs",
   sales_user: "/app/enquiries",
   admin_user: "/app/enquiries",
-  management_viewer: "/app/management",
 };
 
 export function isVendor(role: UserRole | undefined): boolean {
@@ -41,11 +39,7 @@ export function isVendor(role: UserRole | undefined): boolean {
 }
 
 export function isInternal(role: UserRole | undefined): boolean {
-  return (
-    role === "sales_user" ||
-    role === "admin_user" ||
-    role === "management_viewer"
-  );
+  return role === "sales_user" || role === "admin_user";
 }
 
 export function roleLabel(role: UserRole): string {
@@ -54,8 +48,6 @@ export function roleLabel(role: UserRole): string {
       return "Administrator";
     case "sales_user":
       return "SML Sales";
-    case "management_viewer":
-      return "Management Viewer";
     default:
       return "Vendor";
   }

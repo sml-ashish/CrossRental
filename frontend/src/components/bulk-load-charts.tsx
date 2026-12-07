@@ -9,7 +9,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/data-table";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
- * Attaching load charts in bulk (sales and admin), matched to the fleet in the
+ * Attaching load charts in bulk (SML for a vendor, or a vendor for its own
+ * fleet when `vendorId` is left out), matched to the fleet in the
  * browser and uploaded through the existing single-chart endpoint.
  *
  * The design is deliberately a **review step, not a fire-and-forget import**:
@@ -104,7 +105,9 @@ export function BulkLoadCharts({
   vendorId,
   cranes,
 }: {
-  vendorId: string;
+  /** Left out on the vendor's own fleet page. */
+  vendorId?: string;
+  /** The whole fleet, unfiltered, so every file can be matched. */
   cranes: Crane[];
 }) {
   const [open, setOpen] = useState(false);
@@ -346,7 +349,7 @@ export function BulkLoadCharts({
       setUploading(false);
       setFinished(true);
       void queryClient.invalidateQueries({
-        queryKey: ["fleet", "list", "vendor", vendorId],
+        queryKey: vendorId ? ["fleet", "list", "vendor", vendorId] : ["fleet"],
       });
     }
   }
@@ -434,7 +437,7 @@ export function BulkLoadCharts({
               {addError ? <Alert tone="info" title="Some files were not added">{addError}</Alert> : null}
 
               {activeCranes.length === 0 ? (
-                <Alert tone="info" title="This vendor has no active cranes">
+                <Alert tone="info" title={vendorId ? "This vendor has no active cranes" : "You have no active cranes yet"}>
                   Add or reactivate a crane before attaching load charts.
                 </Alert>
               ) : null}

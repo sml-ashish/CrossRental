@@ -35,17 +35,9 @@ export interface TemplateInput {
 
 const STATUS_LABELS = CRANE_STATUS_VALUES.map((status) => CRANE_STATUS_LABELS[status]);
 
-const HEADER_FILL: ExcelJS.Fill = {
-  type: "pattern",
-  pattern: "solid",
-  fgColor: { argb: "FF0F172A" },
-};
-
+/** Plain bold headers: no fill, no colour, so the sheet reads like any spreadsheet. */
 function styleHeader(row: ExcelJS.Row): void {
-  row.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-  row.fill = HEADER_FILL;
-  row.alignment = { vertical: "middle" };
-  row.height = 22;
+  row.font = { bold: true };
 }
 
 function listRange(column: string, count: number): string {
@@ -81,14 +73,11 @@ export async function buildCraneTemplate(
   SHEET_COLUMNS.forEach((column, index) => {
     const header = sheet.getRow(1).getCell(index + 1);
     header.note = `${column.required ? "Required" : "Optional"}. ${column.help}`;
-    if (column.required) {
-      header.font = { bold: true, color: { argb: "FFFFE4E6" }, size: 11 };
-    }
   });
 
   const firstType = input.craneTypes[0]?.name ?? "Crawler Crane";
   const firstState = input.states[0]?.name ?? "Gujarat";
-  const example = sheet.addRow({
+  sheet.addRow({
     serialRegistrationNo: "DEMO-CRANE-0001",
     typeOfCraneCode: firstType,
     capacityT: 250,
@@ -108,7 +97,6 @@ export async function buildCraneTemplate(
     googleMapsLocation: "https://maps.google.com/?q=22.3072,73.1812",
     remarks: "Example row — replace it with your crane, or delete it.",
   });
-  example.font = { italic: true, color: { argb: "FF64748B" } };
 
   const lastRow = MAX_BULK_ROWS + 1;
   const typeColumn = SHEET_COLUMNS.findIndex((c) => c.key === "typeOfCraneCode") + 1;

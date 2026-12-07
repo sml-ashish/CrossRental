@@ -45,6 +45,7 @@ export interface OutgoingMail {
   cc?: string[];
   subject: string;
   text: string;
+  replyTo?: string;
 }
 
 export interface SendResult {
@@ -63,7 +64,7 @@ export async function sendMail(mail: OutgoingMail): Promise<SendResult> {
 
   if (!transport) {
     console.info(
-      `\n[email:console] to=${mail.to}${mail.cc?.length ? ` cc=${mail.cc.join(",")}` : ""}\n` +
+      `\n[email:console] to=${mail.to}${mail.cc?.length ? ` cc=${mail.cc.join(",")}` : ""}${mail.replyTo ? ` reply-to=${mail.replyTo}` : ""}\n` +
         `  subject: ${mail.subject}\n${indent(mail.text)}\n`,
     );
     return { sent: true };
@@ -76,6 +77,7 @@ export async function sendMail(mail: OutgoingMail): Promise<SendResult> {
       cc: mail.cc,
       subject: mail.subject,
       text: mail.text,
+      replyTo: mail.replyTo,
     });
     return { sent: true };
   } catch (err) {

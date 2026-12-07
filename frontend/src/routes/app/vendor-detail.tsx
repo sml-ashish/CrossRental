@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,12 +43,13 @@ const FACILITY_OPTIONS = [
   { value: "NEEDS_IMPROVEMENT", label: "Needs improvement" },
 ] as const;
 
-const MANPOWER_OPTIONS = [
-  { value: "ADEQUATE", label: "Adequate" },
-  { value: "NOT_ADEQUATE", label: "Not adequate" },
-] as const;
-
 type Notice = { tone: "success" | "error"; title: string; text: string };
+
+/** Each decision's result is a toast; a failure stays up until it is closed. */
+function showNotice(notice: Notice) {
+  if (notice.tone === "success") toast.success(notice.title, { description: notice.text });
+  else toast.error(notice.title, { description: notice.text, duration: Infinity });
+}
 
 export function VendorDetailPage() {
   const { theme } = useTheme();
@@ -59,11 +61,8 @@ export function VendorDetailPage() {
   const [adminRemarks, setAdminRemarks] = useState("");
   const [rejectionRemarks, setRejectionRemarks] = useState("");
   const [facilityStatus, setFacilityStatus] = useState("");
-  const [manpowerStatus, setManpowerStatus] = useState("");
   const [improvementRequirement, setImprovementRequirement] = useState("");
-  const [improvementPeriod, setImprovementPeriod] = useState("");
   const [suspendReason, setSuspendReason] = useState("");
-  const [notice, setNotice] = useState<Notice | null>(null);
 
   const queryClient = useQueryClient();
 
@@ -86,9 +85,7 @@ export function VendorDetailPage() {
 
   const officeUse = {
     facilityStatus,
-    manpowerStatus,
     improvementRequirement,
-    improvementPeriod,
   };
 
   const approve = useMutation({
@@ -101,7 +98,7 @@ export function VendorDetailPage() {
     onSuccess: async (result) => {
       setDecision(null);
       await queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      setNotice(
+      showNotice(
         result.activationEmailSent
           ? {
               tone: "success",
@@ -123,7 +120,7 @@ export function VendorDetailPage() {
       setDecision(null);
       setRejectionRemarks("");
       await queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      setNotice({
+      showNotice({
         tone: "success",
         title: "Registration rejected",
         text: "The vendor can correct and resubmit through the original invitation link.",
@@ -135,7 +132,7 @@ export function VendorDetailPage() {
     mutationFn: () => resendActivation(vendorId),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      setNotice(
+      showNotice(
         result.sent
           ? {
               tone: "success",
@@ -157,7 +154,7 @@ export function VendorDetailPage() {
       setSuspendReason("");
       setSuspendOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      setNotice({
+      showNotice({
         tone: "success",
         title: "Vendor suspended",
         text: "Sign-in and RFQ invitations are blocked until the vendor is reinstated.",
@@ -169,7 +166,7 @@ export function VendorDetailPage() {
     mutationFn: () => reinstateVendor(vendorId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      setNotice({
+      showNotice({
         tone: "success",
         title: "Vendor reinstated",
         text: "The vendor can sign in and receive RFQs again.",
@@ -253,14 +250,6 @@ export function VendorDetailPage() {
             ) : null}
           </div>
         </header>
-
-        {notice ? (
-          <div className="border-b border-ink-800 px-5 py-3 sm:px-6">
-            <Alert tone={notice.tone} title={notice.title}>
-              {notice.text}
-            </Alert>
-          </div>
-        ) : null}
 
         {missingDocuments.length > 0 ||
         (vendor.onboardingStatus === "REJECTED" && vendor.adminRemarks) ||
@@ -391,7 +380,6 @@ export function VendorDetailPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-[15px] font-medium text-white">{contact.name}</p>
                       {contact.isPrimary ? <Badge tone="blue">Primary</Badge> : null}
-                      {contact.receivesRfqs ? <Badge tone="emerald">Receives RFQs</Badge> : null}
                     </div>
                     <p className="enq-value-mono mt-0.5 text-[13px]">{contact.email || "—"}</p>
                   </div>
@@ -689,21 +677,6 @@ export function VendorDetailPage() {
                   ))}
                 </select>
               </label>
-              <label className="flex flex-col gap-1">
-                <span className="enq-label">Manpower status</span>
-                <select
-                  value={manpowerStatus}
-                  onChange={(event) => setManpowerStatus(event.target.value)}
-                  className="field-input h-9 px-2 text-[14px]"
-                >
-                  <option value="">Not reviewed</option>
-                  {MANPOWER_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
               <label className="flex flex-col gap-1 sm:col-span-2">
                 <span className="enq-label">Improvement required</span>
                 <textarea
@@ -712,15 +685,6 @@ export function VendorDetailPage() {
                   rows={3}
                   placeholder="e.g. Quarantine area must be fenced."
                   className="field-input px-2 py-2 text-[14px]"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="enq-label">Improvement period</span>
-                <input
-                  value={improvementPeriod}
-                  onChange={(event) => setImprovementPeriod(event.target.value)}
-                  placeholder="e.g. 30 days"
-                  className="field-input h-9 px-2 text-[14px]"
                 />
               </label>
               <label className="flex flex-col gap-1">

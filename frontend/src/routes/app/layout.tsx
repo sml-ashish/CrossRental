@@ -8,12 +8,12 @@ import {
   Compass,
   FileText,
   Inbox,
-  LayoutDashboard,
   LogOut,
   Menu,
   ShieldCheck,
   TrendingUp,
   Truck,
+  Users,
   X,
 } from "lucide-react";
 import { ROLE_HOME, roleLabel, useAuth } from "@/lib/auth";
@@ -42,14 +42,9 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  {
-    to: "/app/management",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    roles: ["management_viewer"],
-  },
   { to: "/app/enquiries", label: "Enquiries", icon: Inbox, roles: ["sales_user", "admin_user"] },
   { to: "/app/discovery", label: "Find cranes", icon: Compass, roles: ["sales_user", "admin_user"] },
+  { to: "/app/cranes", label: "Fleet", icon: Truck, roles: ["sales_user", "admin_user"] },
   {
     to: "/app/rfqs",
     label: "RFQs",
@@ -80,7 +75,7 @@ const NAV_ITEMS: NavItem[] = [
     to: "/app/reports",
     label: "Reports",
     icon: BarChart3,
-    roles: ["admin_user", "sales_user", "management_viewer"],
+    roles: ["admin_user", "sales_user"],
   },
   {
     to: "/app/analytics",
@@ -88,6 +83,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: TrendingUp,
     roles: ["admin_user", "sales_user"],
   },
+  { to: "/app/users", label: "Users", icon: Users, roles: ["admin_user"] },
   { to: "/app/settings", label: "Settings", icon: ShieldCheck, roles: ["admin_user"] },
 ];
 

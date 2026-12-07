@@ -7,7 +7,7 @@ const SPAN_LG = ["lg:hidden", "lg:col-span-1 lg:block", "lg:col-span-2 lg:block"
 
 /**
  * Fills the empty end of a fact grid's last row (2 / 3 / 4 columns) with the
- * Sanghvi crane driving across it, end to end on a loop, instead of a bare grey gap.
+ * Sanghvi crane, parked at the right, instead of a bare grey gap.
  *
  * `cells` is how many columns the grid's items take from `sm` up (a wide fact
  * counts 2); `baseCells` is the same count on phones, where wide facts take 1.
@@ -27,7 +27,7 @@ export function CraneFiller({ cells, baseCells = cells }: { cells: number; baseC
       <img
         src="/images/sanghvi-crane.png"
         alt=""
-        className="crane-drive absolute bottom-0 h-[60px] w-auto max-w-none select-none 2xl:h-[68px]"
+        className="absolute right-6 bottom-0 h-[60px] w-auto max-w-none select-none 2xl:h-[68px]"
         draggable={false}
       />
     </div>

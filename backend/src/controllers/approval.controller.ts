@@ -52,9 +52,7 @@ function officeUseFrom(body: unknown): OfficeUseReview {
   };
   return {
     facilityStatus: pick("facilityStatus") as OfficeUseReview["facilityStatus"],
-    manpowerStatus: pick("manpowerStatus") as OfficeUseReview["manpowerStatus"],
     improvementRequirement: pick("improvementRequirement"),
-    improvementPeriod: pick("improvementPeriod"),
     vendorOrigin: pick("vendorOrigin"),
     vendorType: pick("vendorType"),
     purchaseOrg: pick("purchaseOrg"),
@@ -291,9 +289,7 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
       adminRemarks: true,
       approvedAt: true,
       facilityStatus: true,
-      manpowerStatus: true,
       improvementRequirement: true,
-      improvementPeriod: true,
       vendorOrigin: true,
       vendorType: true,
       purchaseOrg: true,
@@ -321,7 +317,6 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
           telephone: true,
           email: true,
           isPrimary: true,
-          receivesRfqs: true,
         },
         orderBy: { isPrimary: "desc" },
       },

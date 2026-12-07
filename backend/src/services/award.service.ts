@@ -1,12 +1,12 @@
 import { prisma } from "../lib/database";
 import { AppError } from "../middleware/errorHandler";
 import { recordAudit } from "./audit.service";
-import { closeThreadsForAward } from "./thread.service";
+import { awardBlocker } from "./awardCheck.service";
+import { closeThreadsForAward, rejectThreadsOverlappingBooking } from "./thread.service";
 import { onBooked, onVendorFinalised } from "./enquiryTrail.service";
 import { sendTemplate, optionalBlock } from "./email.service";
 import { getMasterLists } from "../utils/masterLists";
 import {
-  findOverlappingReservation,
   craneLabelOf,
   reservationWindowForRfq,
 } from "./reservations.service";
@@ -119,37 +119,6 @@ async function loadAwardableQuotation(rfqId: string, quotationId: string) {
   return quotation;
 }
 
-type AwardableQuotation = Awaited<ReturnType<typeof loadAwardableQuotation>>;
-
-/** The quotes that can realistically be awarded, with their reasons for refusal. */
-function assertAwardable(quotation: AwardableQuotation) {
-  if (!quotation.isLatest) {
-    throw AppError.conflict(
-      `This quotation is superseded by version ${quotation.version + 1} or later. Award the latest version.`,
-    );
-  }
-  if (quotation.status !== QuotationStatus.SUBMITTED) {
-    throw AppError.conflict(
-      `This quotation is ${quotation.status.toLowerCase().replace(/_/g, " ")} and cannot be awarded.`,
-    );
-  }
-  if (quotation.rfq.status === RfqStatus.CANCELLED) {
-    throw AppError.conflict("This RFQ was cancelled and cannot be awarded");
-  }
-  if (!quotation.crane.isActive) {
-    throw AppError.conflict(
-      "The crane on this quotation has been deactivated by the vendor, so the award cannot be booked",
-    );
-  }
-  if (quotation.crane.currentStatus === CraneStatus.UNDER_MAINTENANCE) {
-    throw AppError.conflict(
-      "The crane on this quotation is under maintenance and cannot be awarded",
-    );
-  }
-  // An existing commitment is a reservation, not a stored status: the overlap
-  // check below refuses an award that would double-book the crane.
-}
-
 export interface AwardResult {
   awarded: true;
   quotationId: string;
@@ -192,37 +161,15 @@ export async function awardQuotation(
   }
 
   const quotation = await loadAwardableQuotation(rfqId, quotationId);
-  assertAwardable(quotation);
-
-  const window = reservationWindowForRfq(quotation.rfq);
-  if (!window) {
-    throw AppError.badRequest(
-      "This RFQ's start date is to be confirmed; set the RFQ start date before awarding",
-    );
-  }
-
-  // One crane, one window. The database refuses a collision too; this is the
-  // friendly check that names the clash, so a partial-award or parallel-RFQ
-  // attempt reads as "crane now reserved" rather than a constraint error.
-  const clash = await findOverlappingReservation(
-    quotation.craneId,
-    window.start,
-    window.end,
-  );
-  if (clash) {
-    throw AppError.conflict(
-      `This crane is already reserved for ${clash.startDate.toISOString().slice(0, 10)} to ` +
-        `${clash.endDate.toISOString().slice(0, 10)}; the crane is now reserved and cannot be awarded for an overlapping period`,
-    );
-  }
+  const blocker = await awardBlocker(quotation.id);
+  if (blocker) throw blocker;
+  // The check above refused a TBC start, so the window is real.
+  const window = reservationWindowForRfq(quotation.rfq)!;
 
   const alreadyAwarded = await prisma.quotation.count({
     where: { rfqId, status: QuotationStatus.AWARDED },
   });
   const quantity = quotation.rfq.quantity;
-  if (alreadyAwarded >= quantity) {
-    throw AppError.conflict("This RFQ has already been finalised");
-  }
   const awardedCount = alreadyAwarded + 1;
   const closing = awardedCount >= quantity;
 
@@ -349,6 +296,22 @@ export async function awardQuotation(
     await closeThreadsForAward(rfqId, quotation.threadId, closing);
   } catch (error) {
     console.error("[award] quote-thread bookkeeping failed", error);
+  }
+
+  // The crane is now booked for these dates, so its live quotes on other RFQs
+  // for overlapping dates can no longer be met: reject them and tell the vendor.
+  try {
+    await rejectThreadsOverlappingBooking({
+      craneId: quotation.craneId,
+      bookedRfqId: rfqId,
+      bookedRfqNumber: quotation.rfq.rfqNumber,
+      start: window.start,
+      end: window.end,
+      actor,
+      notify: true,
+    });
+  } catch (error) {
+    console.error("[award] closing overlapping quotes failed", error);
   }
 
   // P1: an award creates the reservation, which is what "Booked" means for the

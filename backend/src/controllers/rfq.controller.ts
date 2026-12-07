@@ -6,6 +6,7 @@ import * as rfqs from "../services/rfq.service";
 import type { Actor } from "../services/rfq.service";
 import { awardQuotation } from "../services/award.service";
 import { markQuotation } from "../services/quotation.service";
+import { closeThreadForRejectedQuote } from "../services/thread.service";
 
 /**
  * HTTP shaping for internal RFQ work (brief 7.9).
@@ -83,6 +84,13 @@ export const send = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+/** Remind one vendor on the RFQ about the cranes it has not quoted yet. */
+export const remindVendor = asyncHandler(async (req: Request, res: Response) => {
+  res.json({
+    result: await rfqs.remindVendor(param(req, "rfqId"), param(req, "vendorId"), actorOf(req)),
+  });
+});
+
 export const confirmSitePin = asyncHandler(
   async (req: Request, res: Response) => {
     res.json({
@@ -119,17 +127,13 @@ export const award = asyncHandler(async (req: Request, res: Response) => {
 });
 
 /**
- * Mark a quotation Rejected (P3, BPD 6.15) with a reason code. This is the
- * comparison screen's working note, not the award — the
- * award outcomes stay in `award.service.ts`. The service owns the rules.
+ * Reject a quotation (P3, BPD 6.15) with a reason. The rejection is final: the
+ * quote's negotiation is closed and the vendor is told. The award outcomes stay
+ * in `award.service.ts`. The services own the rules.
  */
 export const mark = asyncHandler(async (req: Request, res: Response) => {
-  res.json({
-    result: await markQuotation(
-      param(req, "rfqId"),
-      param(req, "quotationId"),
-      req.body,
-      actorOf(req),
-    ),
-  });
+  const actor = actorOf(req);
+  const result = await markQuotation(param(req, "rfqId"), param(req, "quotationId"), req.body, actor);
+  await closeThreadForRejectedQuote(result.mark.threadId, actor, result.mark.reasonText);
+  res.json({ result });
 });

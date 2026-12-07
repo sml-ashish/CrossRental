@@ -37,6 +37,9 @@ const optionalInt = (label: string, min: number, max: number) =>
     .optional()
     .nullable();
 
+/** Blank and null mean "not entered", so a required field says so instead of coercing them to 0 or 1970. */
+const blankToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v);
+
 const baseLineFields = {
   craneTypeCode: trimmed(50).min(1, "Choose the crane type"),
   craneModel: optionalText(100),
@@ -51,14 +54,29 @@ const baseLineFields = {
 
   craneConfiguration: optionalText(200),
 
-  // No start date means "to be confirmed"; there is no separate flag.
-  requiredStartDate: dateField.optional().nullable(),
-  durationValue: optionalNumber("Duration"),
-  durationUnit: z
-    .enum([DurationUnit.DAYS, DurationUnit.MONTHS])
-    .optional()
-    .nullable(),
-  workingDaysPerMonth: optionalInt("Working days per month", 1, 31),
+  // The schedule is required: a line cannot be sourced without its dates.
+  requiredStartDate: z.preprocess(
+    blankToUndefined,
+    z.coerce.date({ message: "Enter the required start date" }),
+  ),
+  durationValue: z.preprocess(
+    blankToUndefined,
+    z.coerce
+      .number({ message: "Enter the duration" })
+      .positive("Duration must be greater than 0"),
+  ),
+  durationUnit: z.preprocess(
+    blankToUndefined,
+    z.enum([DurationUnit.DAYS, DurationUnit.MONTHS], { message: "Choose Days or Months" }),
+  ),
+  workingDaysPerMonth: z.preprocess(
+    blankToUndefined,
+    z.coerce
+      .number({ message: "Enter the working days per month" })
+      .int("Working days per month must be a whole number")
+      .min(1, "Working days per month cannot be below 1")
+      .max(31, "Working days per month cannot exceed 31"),
+  ),
 
   otCharges: optionalText(200),
   breakdownTerms: optionalText(200),

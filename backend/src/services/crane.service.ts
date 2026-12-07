@@ -39,7 +39,7 @@ import type { ValidatedUpload } from "../middleware/upload";
  * vendor's crane.
  *
  * **Deployed is a flag, not a status.** It can only be set on a RESERVED crane
- * and it moves the crane to the booked enquiry's city and state. Booked and
+ * and it moves the crane to the booked RFQ's site. Booked and
  * Hired are reservation-derived badges, never stored crane statuses.
  *
  * **Geocoding never blocks a save.** Brief 6.3 requires the crane to be stored
@@ -680,11 +680,11 @@ export async function createCrane(
 
   const { vendorId, onBehalf } = await resolveWriteTarget(actor, input.vendorId);
   assertVendorStatus(input.currentStatus);
-  // A crane is deployed *to* an enquiry, and a crane that has just been added
+  // A crane is deployed *to* an RFQ's site, and a crane that has just been added
   // has none, so there is no site to move it to.
   if (input.isDeployed) {
     throw AppError.badRequest(
-      "A new crane cannot be deployed. Add it, then mark it deployed once it is reserved for an enquiry.",
+      "A new crane cannot be deployed. Add it, then mark it deployed once it is booked on an RFQ.",
     );
   }
   await assertReferences(input);
@@ -826,6 +826,77 @@ export async function listCranes(
   return Promise.all(rows.map(toView));
 }
 
+export interface UpcomingReservation {
+  id: string;
+  /** BOOKED by an award; BLOCKED by the vendor or SML (maintenance, own use). */
+  type: "BOOKED" | "BLOCKED";
+  /** Running today, or still to start. */
+  state: "ongoing" | "upcoming";
+  startDate: string;
+  endDate: string;
+  rfq: { id: string; rfqNumber: string; siteLocation: string; siteStateName: string | null } | null;
+  /** SML's enquiry behind the booking. Never sent to a vendor: enquiries are internal. */
+  enquiry: { id: string; enquiryNo: string; lineNo: number } | null;
+  rentalRate: number | null;
+  rateBasis: "PER_DAY" | "PER_MONTH" | null;
+}
+
+/**
+ * Everything that holds this crane from today on: awarded bookings and blocked
+ * periods, soonest first, with no horizon. A vendor sees only its own crane.
+ */
+export async function craneUpcomingReservations(
+  actor: Actor,
+  craneId: string,
+): Promise<{ reservations: UpcomingReservation[] }> {
+  await loadScoped(actor, craneId);
+  const today = todayUtcMidnight();
+  const rows = await prisma.reservation.findMany({
+    where: { craneId, status: ReservationStatus.ACTIVE, endDate: { gte: today } },
+    orderBy: { startDate: "asc" },
+    select: {
+      id: true,
+      type: true,
+      startDate: true,
+      endDate: true,
+      rfq: {
+        select: { id: true, rfqNumber: true, siteLocation: true, siteState: { select: { name: true } } },
+      },
+      quotation: { select: { rentalRate: true, rateBasis: true } },
+      enquiryLine: { select: { lineNo: true, enquiry: { select: { id: true, enquiryNo: true } } } },
+    },
+  });
+
+  const internal = actor.role !== "vendor_user";
+  return {
+    reservations: rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      state: row.startDate > today ? "upcoming" : "ongoing",
+      startDate: row.startDate.toISOString(),
+      endDate: row.endDate.toISOString(),
+      rfq: row.rfq
+        ? {
+            id: row.rfq.id,
+            rfqNumber: row.rfq.rfqNumber,
+            siteLocation: row.rfq.siteLocation,
+            siteStateName: row.rfq.siteState?.name ?? null,
+          }
+        : null,
+      enquiry:
+        internal && row.enquiryLine
+          ? {
+              id: row.enquiryLine.enquiry.id,
+              enquiryNo: row.enquiryLine.enquiry.enquiryNo,
+              lineNo: row.enquiryLine.lineNo,
+            }
+          : null,
+      rentalRate: row.quotation ? Number(row.quotation.rentalRate) : null,
+      rateBasis: row.quotation?.rateBasis ?? null,
+    })),
+  };
+}
+
 export async function getCraneDetail(actor: Actor, craneId: string) {
   const row = await prisma.crane.findFirst({
     where: {
@@ -851,33 +922,29 @@ export async function getCraneDetail(actor: Actor, craneId: string) {
 // ---------------------------------------------------------------------------
 
 /**
- * The job site of the enquiry this crane is booked for.
+ * The site of the RFQ this crane is booked on.
  *
- * A crane reaches an enquiry through its reservations (an award creates one
- * carrying the enquiry line). With several, the one running today wins, then the
- * next to start, then the most recent. `null` when the crane has no booking that
- * came from an enquiry, in which case there is nothing to move it to.
+ * An award creates a reservation carrying its RFQ. With several, the one running
+ * today wins, then the next to start, then the most recent. `null` when the crane
+ * has no booking that came from an award, in which case there is nothing to move
+ * it to.
  */
-async function enquirySiteFor(craneId: string) {
+async function rfqSiteFor(craneId: string) {
   const rows = await prisma.reservation.findMany({
     where: {
       craneId,
       status: ReservationStatus.ACTIVE,
-      enquiryLineId: { not: null },
+      rfqId: { not: null },
     },
     orderBy: { startDate: "asc" },
     select: {
       startDate: true,
       endDate: true,
-      enquiryLine: {
+      rfq: {
         select: {
-          enquiry: {
-            select: {
-              enquiryNo: true,
-              shipToCity: true,
-              siteStateCode: true,
-            },
-          },
+          siteLocation: true,
+          siteStateCode: true,
+          sitePincode: true,
         },
       },
     },
@@ -889,15 +956,14 @@ async function enquirySiteFor(craneId: string) {
     rows.find((r) => r.startDate.getTime() > now) ??
     rows[rows.length - 1];
 
-  const enquiry = pick?.enquiryLine?.enquiry;
-  if (!enquiry) return null;
+  const rfq = pick?.rfq;
+  if (!rfq) return null;
   return {
-    enquiryNo: enquiry.enquiryNo,
-    location: enquiry.shipToCity,
-    stateCode: enquiry.siteStateCode,
-    pincode: null,
-    // The enquiry stores no pin; resolveCoordinates geocodes the city when the
-    // crane is deployed so the crane gets its own confirmed place.
+    location: rfq.siteLocation,
+    stateCode: rfq.siteStateCode,
+    pincode: rfq.sitePincode,
+    // Left empty so resolveCoordinates geocodes the site when the crane is
+    // deployed, giving the crane its own confirmed place.
     latitude: null,
     longitude: null,
   };
@@ -930,16 +996,16 @@ export async function updateCrane(
   const nextDeployed =
     (input.isDeployed ?? existing.isDeployed) && isBusyStatus(nextStatus);
 
-  // Deployed means "on site": turning the flag on copies the booked enquiry's
-  // ship-to city and state onto the crane, whoever makes the change and whatever
+  // Deployed means "on site": turning the flag on copies the booked RFQ's site
+  // (city, state, pincode) onto the crane, whoever makes the change and whatever
   // location they typed. An ordinary edit of an already deployed crane leaves
   // its location alone. The old pin is cleared so it is geocoded from the new
   // site rather than left pointing at the previous one.
   if (nextDeployed && !existing.isDeployed) {
-    const site = await enquirySiteFor(craneId);
+    const site = await rfqSiteFor(craneId);
     if (!site) {
       throw AppError.badRequest(
-        "This crane is not booked for an enquiry, so there is no site to deploy it to",
+        "This crane is not booked on an RFQ, so there is no site to deploy it to",
       );
     }
     input.currentLocation = site.location;

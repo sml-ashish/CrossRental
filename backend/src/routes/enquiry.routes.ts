@@ -38,6 +38,12 @@ router.get(
   requireCapability("enquiry:view"),
   enquiry.lineRoute,
 );
+/** Find cranes: the line's live RFQ, its vendors and the cranes already asked. */
+router.get(
+  "/lines/:lineId/rfq-coverage",
+  requireCapability("enquiry:view"),
+  enquiry.rfqCoverage,
+);
 router.get(
   "/lines/:lineId/comparison",
   requireCapability("enquiry:view"),

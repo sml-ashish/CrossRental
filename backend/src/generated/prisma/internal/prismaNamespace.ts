@@ -2778,9 +2778,7 @@ export const VendorScalarFieldEnum = {
   suspendedById: 'suspendedById',
   suspendReason: 'suspendReason',
   facilityStatus: 'facilityStatus',
-  manpowerStatus: 'manpowerStatus',
   improvementRequirement: 'improvementRequirement',
-  improvementPeriod: 'improvementPeriod',
   vendorOrigin: 'vendorOrigin',
   vendorType: 'vendorType',
   purchaseOrg: 'purchaseOrg',
@@ -2804,7 +2802,6 @@ export const VendorContactScalarFieldEnum = {
   telephone: 'telephone',
   email: 'email',
   isPrimary: 'isPrimary',
-  receivesRfqs: 'receivesRfqs',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -3535,20 +3532,6 @@ export type EnumFacilityStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$P
  * Reference to a field of type 'FacilityStatus[]'
  */
 export type ListEnumFacilityStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FacilityStatus[]'>
-    
-
-
-/**
- * Reference to a field of type 'ManpowerStatus'
- */
-export type EnumManpowerStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ManpowerStatus'>
-    
-
-
-/**
- * Reference to a field of type 'ManpowerStatus[]'
- */
-export type ListEnumManpowerStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ManpowerStatus[]'>
     
 
 

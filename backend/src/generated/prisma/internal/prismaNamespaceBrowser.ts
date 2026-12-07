@@ -185,9 +185,7 @@ export const VendorScalarFieldEnum = {
   suspendedById: 'suspendedById',
   suspendReason: 'suspendReason',
   facilityStatus: 'facilityStatus',
-  manpowerStatus: 'manpowerStatus',
   improvementRequirement: 'improvementRequirement',
-  improvementPeriod: 'improvementPeriod',
   vendorOrigin: 'vendorOrigin',
   vendorType: 'vendorType',
   purchaseOrg: 'purchaseOrg',
@@ -211,7 +209,6 @@ export const VendorContactScalarFieldEnum = {
   telephone: 'telephone',
   email: 'email',
   isPrimary: 'isPrimary',
-  receivesRfqs: 'receivesRfqs',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

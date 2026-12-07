@@ -12,15 +12,10 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   vendor_user: "Vendor",
   admin_user: "Administrator",
   sales_user: "Sales",
-  management_viewer: "Management Viewer",
 };
 
-/** Every non-vendor role. Management is internal but read-only. */
-export const INTERNAL_ROLES: UserRole[] = [
-  "admin_user",
-  "sales_user",
-  "management_viewer",
-];
+/** Every non-vendor (SML staff) role. */
+export const INTERNAL_ROLES: UserRole[] = ["admin_user", "sales_user"];
 
 export type Capability =
   | "vendor:approve"
@@ -51,7 +46,7 @@ export type Capability =
   | "enquiry:create"
   | "enquiry:manage"
   // P5: reports on the caller's own scope (sales) and across the platform
-  // (admin / management viewer). Writes never use these.
+  // (admin). Writes never use these.
   | "reports:view"
   | "reports:view_all";
 
@@ -83,7 +78,7 @@ const CAPABILITIES: Record<UserRole, Capability[]> = {
     "enquiry:view",
     "enquiry:create",
     "enquiry:manage",
-    // P5: admin reports cover the whole platform, including management's view.
+    // P5: admin reports cover the whole platform.
     "reports:view",
     "reports:view_all",
   ],
@@ -114,9 +109,6 @@ const CAPABILITIES: Record<UserRole, Capability[]> = {
     // P5: sales reports are limited to their own enquiries in the service.
     "reports:view",
   ],
-  // P5: a management viewer is read-only by construction — it holds no
-  // operational capability at all, only the aggregate reports.
-  management_viewer: ["reports:view_all"],
 };
 
 export function can(role: UserRole, capability: Capability): boolean {

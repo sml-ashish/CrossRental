@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useRouterState, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { ApiError } from "@/lib/api";
 import { ROLE_HOME, useAuth } from "@/lib/auth";
 import { markBackTarget, previousHref } from "@/lib/navigationHistory";
@@ -47,7 +48,7 @@ import { Field, Select, TextArea, TextInput } from "@/components/ui/form";
  * The status dropdown offers the five vendor-settable values. MOB and DEMOB are
  * informational; RESERVED is the only status that holds a crane for work.
  * Deployed is a flag on a reserved crane — turning it on moves the crane to the
- * booked enquiry's city and state.
+ * booked RFQ's site.
  *
  * The page is one ruled worksheet, shared with the enquiry form: no nested
  * panels, no stacked cards — just sections on a single sheet.
@@ -71,21 +72,6 @@ function defaultAvailableFrom(): string {
   return date.toISOString().slice(0, 10);
 }
 
-/**
- * The save notice belongs to the fleet list. If the form was opened from
- * anywhere else (crane detail, vendor approval, booking calendar), going back
- * there must not acquire a fleet-only query parameter.
- */
-function withFleetNotice(href: string, notice?: string): string {
-  if (!notice) return href;
-  const [rawPath, query = ""] = href.split("?");
-  const path = rawPath ?? "";
-  if (path.replace(/\/$/, "") !== "/app/fleet") return href;
-  const params = new URLSearchParams(query);
-  params.set("notice", notice);
-  return `${path}?${params.toString()}`;
-}
-
 export function CraneFormPage() {
   const { craneId } = useParams({ strict: false }) as { craneId?: string };
   const search = useSearch({ strict: false }) as {
@@ -107,11 +93,8 @@ export function CraneFormPage() {
    * only the destination if it was the previous page — it is no longer implied
    * by `?vendorId=` on the form.
    */
-  const goBack = (notice?: string) => {
-    const target = withFleetNotice(
-      previousHref(currentHref) ?? (user ? ROLE_HOME[user.role] : "/app/fleet"),
-      notice,
-    );
+  const goBack = () => {
+    const target = previousHref(currentHref) ?? (user ? ROLE_HOME[user.role] : "/app/fleet");
     markBackTarget(target);
     void navigate({ to: target });
   };
@@ -218,11 +201,14 @@ export function CraneFormPage() {
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["fleet"] });
       void queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      goBack(
-        result.chartCopyFailed
-          ? `${result.crane.serialRegistrationNo} saved, but its load chart could not be copied. Upload it from the fleet list.`
-          : `${result.crane.serialRegistrationNo} saved`,
-      );
+      if (result.chartCopyFailed) {
+        toast.warning(
+          `${result.crane.serialRegistrationNo} saved, but its load chart could not be copied. Upload it from the fleet list.`,
+        );
+      } else {
+        toast.success(`${result.crane.serialRegistrationNo} saved`);
+      }
+      goBack();
     },
     onError: (error: unknown) => {
       setFormError(error instanceof Error ? error.message : "The crane could not be saved.");
@@ -552,7 +538,7 @@ export function CraneFormPage() {
             error={fieldErrors.currentStatus}
             hint={
               isBusyStatus(form.currentStatus)
-                ? "Mark Deployed below to move this crane to the booked enquiry's site."
+                ? "Mark Deployed below to move this crane to the booked RFQ's site."
                 : undefined
             }
           >
@@ -574,9 +560,9 @@ export function CraneFormPage() {
                 className="mt-0.5 size-4 accent-accent-500"
               />
               <span>
-                Deployed to the booked enquiry site
+                Deployed to the booked RFQ site
                 <span className="mt-0.5 block text-[13px] text-slate-500">
-                  On save, the city and state become the enquiry's site. Available only for a reserved crane.
+                  On save, the city and state become the RFQ's site. Available only for a reserved crane.
                 </span>
               </span>
             </label>

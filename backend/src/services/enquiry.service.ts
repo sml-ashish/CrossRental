@@ -8,6 +8,7 @@ import { nextEnquiryNumber } from "./enquiryNumber.service";
 import {
   evaluateAndStore,
   getRecommendation,
+  latestMatchCounts,
   listSnapshots,
 } from "./recommendation.service";
 import { getLineRoute as resolveLineRoute } from "./route.service";
@@ -862,6 +863,11 @@ export async function listRaisableLines(rawQuery: unknown, actor: Actor) {
     take: 200,
   });
 
+  // Find cranes shows how many cranes fit each line before it is opened.
+  const matchCounts = discovery
+    ? await latestMatchCounts(rows.map((row) => ({ id: row.id, capacityT: num(row.capacityT) })))
+    : null;
+
   return rows.map((row) => ({
     id: row.id,
     enquiryId: row.enquiryId,
@@ -879,6 +885,8 @@ export async function listRaisableLines(rawQuery: unknown, actor: Actor) {
     siteStateName: row.enquiry.siteState?.name ?? null,
     trailStatus: row.trailStatus,
     rfqCount: row._count.rfqs,
+    /** Cranes in the latest stored shortlist; null when never evaluated. */
+    matchCount: matchCounts?.get(row.id) ?? null,
   }));
 }
 

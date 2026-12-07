@@ -11,7 +11,6 @@ import {
   createInternalUser,
   listInternalUsers,
   reinstateVendor,
-  resetUserCredentials,
   suspendVendor,
   updateInternalUser,
 } from "../services/admin.service";
@@ -29,7 +28,7 @@ function actorOf(req: Request): Actor {
  * plan puts configuration and user management out of the sales role's reach.
  */
 
-const internalRole = z.enum(["admin_user", "sales_user", "management_viewer"]);
+const internalRole = z.enum(["admin_user", "sales_user"]);
 
 const createUserSchema = z.object({
   email: emailField,
@@ -41,10 +40,12 @@ const updateUserSchema = z
   .object({
     role: internalRole.optional(),
     isActive: z.boolean().optional(),
+    fullName: shortText.max(120).nullable().optional(),
   })
-  .refine((body) => body.role !== undefined || body.isActive !== undefined, {
-    message: "Nothing to change",
-  });
+  .refine(
+    (body) => body.role !== undefined || body.isActive !== undefined || body.fullName !== undefined,
+    { message: "Nothing to change" },
+  );
 
 const suspendSchema = z.object({
   reason: z.string().trim().max(500).nullish(),
@@ -81,11 +82,6 @@ export const updateUser = asyncHandler(async (req: Request, res: Response) => {
   const body = updateUserSchema.parse(req.body);
   const user = await updateInternalUser(req.params.id ?? "", body, actorOf(req));
   res.json({ user });
-});
-
-export const resetCredentials = asyncHandler(async (req: Request, res: Response) => {
-  await resetUserCredentials(req.params.id ?? "", actorOf(req));
-  res.json({ ok: true });
 });
 
 export const suspend = asyncHandler(async (req: Request, res: Response) => {

@@ -201,13 +201,6 @@ export type EnumFacilityStatusNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumFacilityStatusNullableFilter<$PrismaModel> | $Enums.FacilityStatus | null
 }
 
-export type EnumManpowerStatusNullableFilter<$PrismaModel = never> = {
-  equals?: $Enums.ManpowerStatus | Prisma.EnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  in?: $Enums.ManpowerStatus[] | Prisma.ListEnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.ManpowerStatus[] | Prisma.ListEnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumManpowerStatusNullableFilter<$PrismaModel> | $Enums.ManpowerStatus | null
-}
-
 export type DateTimeFilter<$PrismaModel = never> = {
   equals?: Date | string | Prisma.DateTimeFieldRefInput<$PrismaModel>
   in?: Date[] | string[] | Prisma.ListDateTimeFieldRefInput<$PrismaModel>
@@ -325,16 +318,6 @@ export type EnumFacilityStatusNullableWithAggregatesFilter<$PrismaModel = never>
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedEnumFacilityStatusNullableFilter<$PrismaModel>
   _max?: Prisma.NestedEnumFacilityStatusNullableFilter<$PrismaModel>
-}
-
-export type EnumManpowerStatusNullableWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.ManpowerStatus | Prisma.EnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  in?: $Enums.ManpowerStatus[] | Prisma.ListEnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.ManpowerStatus[] | Prisma.ListEnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumManpowerStatusNullableWithAggregatesFilter<$PrismaModel> | $Enums.ManpowerStatus | null
-  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumManpowerStatusNullableFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumManpowerStatusNullableFilter<$PrismaModel>
 }
 
 export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
@@ -1223,13 +1206,6 @@ export type NestedEnumFacilityStatusNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumFacilityStatusNullableFilter<$PrismaModel> | $Enums.FacilityStatus | null
 }
 
-export type NestedEnumManpowerStatusNullableFilter<$PrismaModel = never> = {
-  equals?: $Enums.ManpowerStatus | Prisma.EnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  in?: $Enums.ManpowerStatus[] | Prisma.ListEnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.ManpowerStatus[] | Prisma.ListEnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumManpowerStatusNullableFilter<$PrismaModel> | $Enums.ManpowerStatus | null
-}
-
 export type NestedDateTimeFilter<$PrismaModel = never> = {
   equals?: Date | string | Prisma.DateTimeFieldRefInput<$PrismaModel>
   in?: Date[] | string[] | Prisma.ListDateTimeFieldRefInput<$PrismaModel>
@@ -1358,16 +1334,6 @@ export type NestedEnumFacilityStatusNullableWithAggregatesFilter<$PrismaModel = 
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedEnumFacilityStatusNullableFilter<$PrismaModel>
   _max?: Prisma.NestedEnumFacilityStatusNullableFilter<$PrismaModel>
-}
-
-export type NestedEnumManpowerStatusNullableWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.ManpowerStatus | Prisma.EnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  in?: $Enums.ManpowerStatus[] | Prisma.ListEnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.ManpowerStatus[] | Prisma.ListEnumManpowerStatusFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumManpowerStatusNullableWithAggregatesFilter<$PrismaModel> | $Enums.ManpowerStatus | null
-  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumManpowerStatusNullableFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumManpowerStatusNullableFilter<$PrismaModel>
 }
 
 export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {

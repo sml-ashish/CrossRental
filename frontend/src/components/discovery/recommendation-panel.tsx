@@ -1,13 +1,14 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Check,
+  Clock,
   Mail,
   RefreshCw,
   SlidersHorizontal,
   X,
 } from "lucide-react";
 import {
-  formatKm,
   lineRecommendations,
   cranesLocatedIn,
   orderedRecommendationCranes,
@@ -21,13 +22,14 @@ import {
   RECOMMENDATION_COPY,
   RECOMMENDED_PAGE_SIZE,
   filterRecommended,
+  listDistanceLabel,
+  updatedLabel,
 } from "@/lib/discovery";
-import type { RaisableLine } from "@/lib/enquiries";
+import { getLineRfqCoverage, type LineCraneRfqState, type RaisableLine } from "@/lib/enquiries";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CRANE_PATH, craneFill } from "@/components/crane-glyph";
 import {
   capacityText,
   durationText,
@@ -35,6 +37,7 @@ import {
   startText,
 } from "@/components/discovery/line-panel";
 import type { RouteSummary } from "@/components/discovery/route-card";
+import { MULTI_COLOURS } from "@/components/google-crane-map";
 import { SendRfqDialog } from "@/components/discovery/send-rfq-dialog";
 import { cn } from "@/lib/cn";
 import { visibleCandidateNotice } from "@/lib/notices";
@@ -75,12 +78,6 @@ function evaluatedLabel(iso: string): string {
   })}`;
 }
 
-function listDistanceLabel(crane: RecommendationCrane): string {
-  const km = crane.distanceKm;
-  if (km === null || !Number.isFinite(km) || km <= 0) return "Distance unavailable";
-  return `${crane.distanceApproximate ? "≈" : ""}${formatKm(km)}`;
-}
-
 function listMethodLabel(crane: RecommendationCrane): string {
   return crane.distanceApproximate || crane.distanceMethod !== "road" ? "approx." : "road";
 }
@@ -116,6 +113,11 @@ export interface RecommendationPanelProps {
   onClearFilters?: () => void;
   onClear: () => void;
   onRetry: () => void;
+  /**
+   * The line title, facts and sort control. Off when the screen already shows
+   * the line in its enquiry picker and the sort in its filter row.
+   */
+  showHeader?: boolean;
 }
 
 export function RecommendationPanel({
@@ -144,10 +146,23 @@ export function RecommendationPanel({
   onClearFilters,
   onClear,
   onRetry,
+  showHeader = true,
 }: RecommendationPanelProps) {
   const noticeId = useId();
   const notice = visibleCandidateNotice(recommendations?.notice);
   const [sendOpen, setSendOpen] = useState(false);
+  // The line's one live RFQ, if any: the footer then adds to it, and each card
+  // already asked on it says so.
+  const coverageQuery = useQuery({
+    queryKey: ["enquiries", "line-rfq-coverage", lineId],
+    queryFn: () => getLineRfqCoverage(lineId),
+  });
+  const coverage = coverageQuery.data?.coverage ?? null;
+  const lineRfq = coverage?.rfq ?? null;
+  const askedState = new Map(coverage?.cranes.map((row) => [row.craneId, row.state]) ?? []);
+  /** How many of `list` are not on the line's RFQ yet, for the footer's copy. */
+  const newOnRfq = (list: RecommendationCrane[]) =>
+    list.filter((crane) => !askedState.has(crane.craneId)).length;
   /** Who the dialog emails: the ticked cranes' vendors, or every recommended vendor. */
   const [sendScope, setSendScope] = useState<"ticked" | "recommended">("ticked");
   /** How many of the ranked cranes are revealed; the list opens on the best ten. */
@@ -172,9 +187,23 @@ export function RecommendationPanel({
   // Nothing ticked: the footer offers the vendors of every crane on the list as
   // filtered, never every approved vendor (that stays an opt-in in the dialog).
   const recommendedVendors = new Set(matching.map((crane) => crane.vendorId)).size;
+  // The same numbering the map uses for its multi-route view: ticked cranes
+  // with a pin, in list order, once there are two of them and a pinned site.
+  const pinnedTicked = checkedCranes.filter(
+    (crane) => Number.isFinite(crane.latitude ?? NaN) && Number.isFinite(crane.longitude ?? NaN),
+  );
+  const siteHasPin =
+    typeof recommendations?.site.latitude === "number" &&
+    typeof recommendations?.site.longitude === "number";
+  const routeNumbers = new Map(
+    siteHasPin && pinnedTicked.length >= 2
+      ? pinnedTicked.map((crane, index) => [crane.craneId, index + 1] as const)
+      : [],
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {showHeader ? (
       <div className="shrink-0 border-b border-ink-800 px-4 pt-3 pb-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="min-w-0 truncate text-[16px] leading-tight font-semibold text-white">
@@ -226,8 +255,9 @@ export function RecommendationPanel({
           ))}
         </div>
       </div>
+      ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
         {isError ? (
           <Alert tone="error" title="Could not load recommendations">
             <p>{error?.message}</p>
@@ -255,34 +285,48 @@ export function RecommendationPanel({
               </div>
             ) : null}
 
-            <div className="mb-4 flex items-center gap-3">
+            {/* Two slim rows, not four: the list is what the pane is for. */}
+            <div className="mb-2 flex items-center gap-2">
               <input
                 type="search"
                 value={searchText}
                 onChange={(event) => onSearchChange(event.target.value)}
                 placeholder="Search serial number or vendor"
-                className="min-w-0 flex-1 rounded-lg border border-ink-800 bg-ink-850 px-3 py-2 text-[15px] text-neutral-100 placeholder:text-neutral-500 focus:border-ink-700 focus:outline-none"
+                className="h-8 min-w-0 flex-1 rounded-lg border border-ink-800 bg-ink-850 px-3 text-[14px] text-neutral-100 placeholder:text-neutral-500 focus:border-ink-700 focus:outline-none"
               />
-            </div>
-
-            <div className="mb-3 flex items-start justify-between gap-3 px-0.5">
-              <div className="min-w-0">
-                <p className="text-[15px] font-medium text-neutral-200">
-                  {hiddenCount > 0 ? `${total} of ${matchCount}` : total} crane{matchCount === 1 ? "" : "s"}
-                  {fromText.trim() ? ` in ${fromText.trim()}` : ""}
-                  <span className="font-normal text-neutral-500">{" · "}{sortCopy.hint}</span>
-                </p>
-                <p className="mt-0.5 text-[13px] text-neutral-500" title={recommendations.capacitySummary}>
-                  {recommendations.evaluatedAt
-                    ? recommendations.snapshotId
-                      ? evaluatedLabel(recommendations.evaluatedAt)
-                      : "Live evaluation"
-                    : null}
-                </p>
-              </div>
               {mode === "technical" ? (
                 <RefreshButton lineId={lineId} onModeChange={onModeChange} />
               ) : null}
+            </div>
+
+            <div className="mb-2 flex items-center gap-2 px-0.5 text-[13px]">
+              {total > 0 && !filteredOut ? (
+                <input
+                  type="checkbox"
+                  checked={allChecked}
+                  onChange={() =>
+                    onSetChecked(allChecked ? [] : cranes.map((crane) => crane.craneId))
+                  }
+                  aria-label={`Select all ${total}${hiddenCount > 0 ? " shown" : ""} cranes to send an RFQ`}
+                  title="Select all to send an RFQ"
+                  className="size-3.5 shrink-0 accent-accent-500"
+                />
+              ) : null}
+              <p className="min-w-0 flex-1 truncate text-neutral-500" title={sortCopy.hint}>
+                <span className="font-medium text-neutral-200">
+                  {hiddenCount > 0 ? `${total} of ${matchCount}` : total} crane{matchCount === 1 ? "" : "s"}
+                  {fromText.trim() ? ` in ${fromText.trim()}` : ""}
+                </span>
+                {" · "}
+                {sortCopy.hint}
+              </p>
+              <span className="shrink-0 text-neutral-500" title={recommendations.capacitySummary}>
+                {recommendations.evaluatedAt
+                  ? recommendations.snapshotId
+                    ? evaluatedLabel(recommendations.evaluatedAt)
+                    : "Live evaluation"
+                  : null}
+              </span>
             </div>
 
             {filteredOut ? (
@@ -317,23 +361,18 @@ export function RecommendationPanel({
               />
             ) : (
               <>
-              <label className="mb-2 flex w-fit cursor-pointer items-center gap-2 px-0.5 text-[14px] text-neutral-400">
-                <input
-                  type="checkbox"
-                  checked={allChecked}
-                  onChange={() =>
-                    onSetChecked(allChecked ? [] : cranes.map((crane) => crane.craneId))
-                  }
-                  className="size-3.5 accent-accent-500"
-                />
-                Select all {total}{hiddenCount > 0 ? " shown" : ""} to send an RFQ
-              </label>
-              <ul className="space-y-2.5">
+              <ul className="space-y-2">
                 {cranes.map((crane) => (
                   <RecommendationRow
                     key={crane.craneId}
                     crane={crane}
                     checked={checkedIds.has(crane.craneId)}
+                    routeNumber={routeNumbers.get(crane.craneId) ?? null}
+                    rfqRemark={
+                      lineRfq && askedState.has(crane.craneId)
+                        ? { rfqNumber: lineRfq.rfqNumber, state: askedState.get(crane.craneId)! }
+                        : null
+                    }
                     onToggleChecked={onToggleChecked}
                     selected={crane.craneId === selectedCraneId}
                     route={route && route.craneId === crane.craneId ? route : null}
@@ -368,7 +407,7 @@ export function RecommendationPanel({
       </div>
 
       {checkedCranes.length > 0 ? (
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-ink-800 bg-ink-900 px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-ink-800 bg-ink-900 px-4 py-2">
           <p className="min-w-0 text-[14px] text-neutral-400">
             <span className="font-semibold text-white tabular-nums">{checkedCranes.length}</span>{" "}
             crane{checkedCranes.length === 1 ? "" : "s"} ·{" "}
@@ -388,14 +427,19 @@ export function RecommendationPanel({
               setSendScope("ticked");
               setSendOpen(true);
             }}
-            className="btn-gradient flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-semibold text-[#fff]"
+            disabled={coverageQuery.isPending}
+            className="btn-gradient flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-semibold text-[#fff] disabled:opacity-50"
           >
             <Mail className="size-3.5" aria-hidden />
-            Email {checkedVendors} vendor{checkedVendors === 1 ? "" : "s"}
+            {lineRfq
+              ? newOnRfq(checkedCranes) > 0
+                ? `Add ${newOnRfq(checkedCranes)} to ${lineRfq.rfqNumber}`
+                : `Already on ${lineRfq.rfqNumber}`
+              : `Email ${checkedVendors} vendor${checkedVendors === 1 ? "" : "s"}`}
           </button>
         </div>
       ) : recommendations && recommendedVendors > 0 ? (
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-ink-800 bg-ink-900 px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-ink-800 bg-ink-900 px-4 py-2">
           <p className="min-w-0 text-[14px] text-neutral-400">Tick cranes to email only their vendors</p>
           <button
             type="button"
@@ -403,10 +447,15 @@ export function RecommendationPanel({
               setSendScope("recommended");
               setSendOpen(true);
             }}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-2 text-[14px] font-semibold text-neutral-200 transition-colors hover:bg-ink-850 hover:text-white"
+            disabled={coverageQuery.isPending}
+            className="flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-2 text-[14px] font-semibold text-neutral-200 transition-colors hover:bg-ink-850 hover:text-white disabled:opacity-50"
           >
             <Mail className="size-3.5" aria-hidden />
-            Email {recommendedVendors} recommended vendor{recommendedVendors === 1 ? "" : "s"}
+            {lineRfq
+              ? newOnRfq(matching) > 0
+                ? `Add ${newOnRfq(matching)} recommended to ${lineRfq.rfqNumber}`
+                : `All on ${lineRfq.rfqNumber}`
+              : `Email ${recommendedVendors} recommended vendor${recommendedVendors === 1 ? "" : "s"}`}
           </button>
         </div>
       ) : null}
@@ -419,6 +468,7 @@ export function RecommendationPanel({
         cranes={sendScope === "recommended" ? matching : checkedCranes}
         craneScope={sendScope === "recommended" ? "recommended" : "selected"}
         onSent={() => onSetChecked([])}
+        coverage={coverage}
       />
     </div>
   );
@@ -435,6 +485,8 @@ export function RecommendationPanel({
 function RecommendationRow({
   crane,
   checked,
+  routeNumber,
+  rfqRemark,
   onToggleChecked,
   selected,
   route,
@@ -442,6 +494,13 @@ function RecommendationRow({
 }: {
   crane: RecommendationCrane;
   checked: boolean;
+  /** Set when this crane is already asked on the line's RFQ. */
+  rfqRemark: { rfqNumber: string; state: LineCraneRfqState } | null;
+  /**
+   * With two or more cranes ticked the map draws a numbered, coloured road to
+   * each; the tick wears the same number and colour so list and map pair up.
+   */
+  routeNumber: number | null;
   onToggleChecked: (craneId: string) => void;
   selected: boolean;
   /** Only the selected crane has a fetched route. */
@@ -449,114 +508,140 @@ function RecommendationRow({
   onSelect: (craneId: string) => void;
 }) {
   const place = `${crane.currentLocation}${crane.stateName ? `, ${crane.stateName}` : ""}`;
-  const hasExceptions = crane.belowRequiredCapacity || crane.locationUnverified || crane.stale;
+  const routeColour =
+    routeNumber !== null ? MULTI_COLOURS[(routeNumber - 1) % MULTI_COLOURS.length] : undefined;
+  const specs = [
+    [crane.make, crane.model].filter(Boolean).join(" "),
+    crane.yom ? String(crane.yom) : null,
+    crane.mainBoomM ? `${crane.mainBoomM} m boom` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <li id={`crane-row-${crane.craneId}`} className="flex items-stretch gap-2">
-      <label
-        className="flex shrink-0 cursor-pointer items-start pt-4 pl-0.5"
-        title="Include this crane's vendor in the RFQ"
+    <li
+      id={`crane-row-${crane.craneId}`}
+      className={cn(
+        "flex items-start gap-3 rounded-xl border px-3.5 py-3.5 transition-colors",
+        // Selected (shown on the map) is a white outline; ticked (in the RFQ)
+        // is the accent edge and tint. A crane can be both.
+        selected
+          ? "border-white ring-1 ring-white"
+          : checked
+            ? "border-accent-500/70"
+            : "border-ink-800 hover:border-ink-700",
+        checked ? "bg-accent-500/5" : selected ? "bg-ink-850" : "bg-ink-900 hover:bg-ink-850",
+      )}
+    >
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={checked}
+        onClick={() => onToggleChecked(crane.craneId)}
+        aria-label={`Send RFQ to ${crane.vendorName} for ${crane.serialRegistrationNo}`}
+        title={checked ? "Remove from the RFQ" : "Add this crane's vendor to the RFQ"}
+        className={cn(
+          "mt-3 flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-[12px] font-bold text-[#fff]",
+          "transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.9]",
+          checked ? "border-transparent" : "border-ink-700 hover:border-neutral-400",
+          checked && !routeColour && "bg-accent-500",
+        )}
+        style={routeColour ? { backgroundColor: routeColour } : undefined}
       >
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={() => onToggleChecked(crane.craneId)}
-          aria-label={`Send RFQ to ${crane.vendorName} for ${crane.serialRegistrationNo}`}
-          className="size-4 accent-accent-500"
-        />
-      </label>
+        {checked ? (routeNumber ?? <Check className="size-3.5" strokeWidth={3} aria-hidden />) : null}
+      </button>
+
       <button
         type="button"
         onClick={() => onSelect(crane.craneId)}
         aria-pressed={selected}
-        className={cn(
-          "min-w-0 flex-1 rounded-xl border px-3.5 py-3.5 text-left transition-colors",
-          // Selected (shown on the map) is a strong outline; ticked (in the RFQ)
-          // is a quiet tint beside its checkbox. The two never share a style.
-          selected
-            ? "border-white bg-ink-850 ring-1 ring-white"
-            : "border-ink-800 hover:border-ink-700 hover:bg-ink-850",
-          checked ? "bg-accent-500/5" : !selected && "bg-ink-900",
-        )}
+        className="min-w-0 flex-1 text-left"
       >
-        <div className="flex items-start gap-3.5">
+        <div className="flex items-start gap-3">
           <span
             className={cn(
-              "relative flex size-12 shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border",
+              "flex size-12 shrink-0 flex-col items-center justify-center rounded-xl border",
               selected
                 ? "border-white bg-white text-ink-950"
                 : "border-ink-700 bg-ink-850 text-white",
             )}
           >
-            <svg viewBox="0 0 200 84" className="absolute inset-0 h-full w-full opacity-20" aria-hidden>
-              <path
-                d={CRANE_PATH}
-                transform="translate(80 14) scale(0.9)"
-                fill={craneFill(crane.currentStatus)}
-              />
-            </svg>
-            <span className="relative text-[17px] leading-none font-semibold tabular-nums">
+            <span className="text-[17px] leading-none font-semibold tabular-nums">
               {Math.round(crane.capacityT)}
             </span>
-            <span className="relative mt-1 text-[12px] font-semibold tracking-[0.14em] text-neutral-500">
+            <span className="mt-1 text-[11px] font-semibold tracking-[0.14em] text-neutral-500">
               TON
             </span>
           </span>
 
           <span className="min-w-0 flex-1">
-            <span className="block text-[16px] leading-snug font-semibold break-words text-neutral-100">
-              {crane.serialRegistrationNo}
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate text-[16px] leading-snug font-semibold text-neutral-100">
+                {crane.serialRegistrationNo}
+              </span>
+              <span
+                className={cn(
+                  "shrink-0 text-[16px] leading-snug font-semibold text-neutral-100 tabular-nums",
+                  route?.loading && "opacity-60",
+                )}
+              >
+                {route ? route.distanceLabel : listDistanceLabel(crane)}
+              </span>
             </span>
-            <span className="mt-1 block text-[14px] leading-snug break-words text-neutral-400">
-              {crane.vendorName}
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate text-[14px] leading-snug text-neutral-400">
+                {specs || "Make and model not set"}
+              </span>
+              <span
+                className={cn(
+                  "shrink-0 text-[12px]",
+                  route?.fallback ? "text-amber-700" : "text-neutral-500",
+                )}
+              >
+                {route ? route.methodLabel : listMethodLabel(crane)}
+              </span>
             </span>
-            <span className="mt-0.5 block text-[14px] leading-snug break-words text-neutral-500">{place}</span>
+            <span className="mt-0.5 block truncate text-[14px] leading-snug text-neutral-500">
+              {crane.vendorName} · {place}
+            </span>
           </span>
-
         </div>
 
-        <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-ink-800 pt-3">
-          <span className="flex w-full items-baseline justify-between gap-3">
-            <span
-              className={cn(
-                "block text-[16px] leading-tight font-semibold text-neutral-100 tabular-nums",
-                route?.loading && "opacity-60",
-              )}
-            >
-              {route ? route.distanceLabel : listDistanceLabel(crane)}
-            </span>
-            <span
-              className={cn(
-                "mt-1 block text-[13px]",
-                route?.fallback ? "text-amber-700" : "text-neutral-500",
-              )}
-            >
-              {route ? route.methodLabel : listMethodLabel(crane)}
-            </span>
+        <span className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-ink-800 pt-2.5">
+          <span
+            className={cn(
+              "mr-auto flex items-center gap-1.5 text-[13px]",
+              crane.stale ? "text-amber-700" : "text-neutral-500",
+            )}
+            title={crane.stale ? "This crane's details have not been confirmed recently" : undefined}
+          >
+            <Clock className="size-3.5 shrink-0" aria-hidden />
+            {updatedLabel(crane)}
           </span>
-        </div>
-
-        <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          {hasExceptions ? (
-            <>
-              {crane.belowRequiredCapacity ? (
-                <Badge tone="amber" className="px-2 py-0 text-[13px]">
-                  {RECOMMENDATION_COPY.belowCapacity}
-                </Badge>
-              ) : null}
-              {crane.locationUnverified ? (
-                <Badge tone="amber" className="px-2 py-0 text-[13px]">
-                  Location unverified
-                </Badge>
-              ) : null}
-              {crane.stale ? (
-                <Badge tone="neutral" className="px-2 py-0 text-[13px]">
-                  Stale
-                </Badge>
-              ) : null}
-            </>
+          {crane.belowRequiredCapacity ? (
+            <Badge tone="amber" className="px-2 py-0 text-[12px]">
+              {RECOMMENDATION_COPY.belowCapacity}
+            </Badge>
+          ) : null}
+          {crane.locationUnverified ? (
+            <Badge tone="amber" className="px-2 py-0 text-[12px]">
+              Location unverified
+            </Badge>
           ) : null}
         </span>
+
+        {rfqRemark ? (
+          <span className="mt-2 flex items-center gap-1.5 text-[13px] leading-snug text-blue-700">
+            <Mail className="size-3.5 shrink-0" aria-hidden />
+            {rfqRemark.state === "asked"
+              ? `Asked on ${rfqRemark.rfqNumber} · awaiting quote`
+              : rfqRemark.state === "quoted"
+                ? `Quoted on ${rfqRemark.rfqNumber}`
+                : rfqRemark.state === "awarded"
+                  ? `Awarded on ${rfqRemark.rfqNumber}`
+                  : `Closed on ${rfqRemark.rfqNumber} · no quote`}
+          </span>
+        ) : null}
 
         {crane.boomWarnings.length > 0 ? (
           <span className="mt-2 block text-[13px] leading-snug text-amber-700">

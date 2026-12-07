@@ -40,14 +40,14 @@ const canReadFleet = requireAnyCapability("fleet:edit_own", "fleet:view_all");
 const canWriteFleet = requireAnyCapability("fleet:edit_own", "fleet:edit_all");
 
 /**
- * Bulk crane upload (sales and admin, `fleet:edit_all` — the same capability as
- * adding one crane on a vendor's behalf). Declared before the `/:craneId` reads
- * so the literal paths can never be captured by a parameter route.
+ * Bulk crane upload: a vendor to its own fleet, sales and admin to a vendor's
+ * (the same capabilities as adding one crane). Declared before the `/:craneId`
+ * reads so the literal paths can never be captured by a parameter route.
  */
-router.get("/bulk/template", requireCapability("fleet:edit_all"), crane.bulkTemplate);
+router.get("/bulk/template", canWriteFleet, crane.bulkTemplate);
 router.post(
   "/bulk",
-  requireCapability("fleet:edit_all"),
+  canWriteFleet,
   uploadSpreadsheet("file"),
   crane.bulkImport,
 );
@@ -61,13 +61,21 @@ router.post("/location-preview", canWriteFleet, crane.locationPreview);
 
 // --- reads ---
 router.get("/", canReadFleet, crane.list);
+/** The Fleet screen (SML): every approved crane with live-quote, award and job counts. */
+router.get("/overview", requireCapability("fleet:view_all"), crane.overview);
 router.get("/:craneId", canReadFleet, crane.detail);
 /** BPD 6.11 crane detail: calendar, maintenance flags and transport cost. */
 router.get("/:craneId/profile", requireCapability("fleet:view_all"), crane.profile);
+/** Bookings and blocks from today on. Vendors read their own cranes only. */
+router.get("/:craneId/reservations/upcoming", canReadFleet, crane.upcomingReservations);
 /** Request window: is this crane free for the requirement's whole hire window? */
 router.get("/:craneId/availability", requireCapability("fleet:view_all"), crane.availability);
 /** Request window: road distance from this crane to the requirement's site. */
 router.get("/:craneId/distance", requireCapability("fleet:view_all"), crane.distance);
+/** Fleet decision view: this crane's live quotations across RFQs. */
+router.get("/:craneId/quotes", requireCapability("fleet:view_all"), crane.quotes);
+/** Fleet detail: the enquiries this crane has fulfilled. */
+router.get("/:craneId/fulfilled", requireCapability("fleet:view_all"), crane.fulfilled);
 
 // --- the vendor's own fleet, or any vendor's on their behalf ---
 router.post("/", canWriteFleet, crane.create);

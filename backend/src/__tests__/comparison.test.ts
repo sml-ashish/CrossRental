@@ -120,6 +120,7 @@ async function createLine(overrides: Record<string, unknown> = {}) {
           requiredStartDate: inDays(30).toISOString(),
           durationValue: 4,
           durationUnit: "MONTHS",
+          workingDaysPerMonth: 26,
           rentalBudget: "Budget 9,00,000 per month",
           ...overrides,
         },

@@ -42,7 +42,6 @@ export interface VendorInsights {
     telephone: string | null;
     email: string | null;
     isPrimary: boolean;
-    receivesRfqs: boolean;
   }>;
   categories: Array<{ code: string; name: string }>;
   /** The vendor's live cranes, reusing the fleet read (approved vendor only). */
@@ -87,7 +86,6 @@ export async function vendorInsights(actor: Actor, vendorId: string): Promise<Ve
           telephone: true,
           email: true,
           isPrimary: true,
-          receivesRfqs: true,
         },
         orderBy: { isPrimary: "desc" },
       },

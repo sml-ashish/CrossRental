@@ -15,10 +15,10 @@ import { INTERNAL_USERS } from "./fixtures";
 /**
  * P5: role dashboards, reports, alerts, configuration and SSO status.
  *
- * The management viewer is read-only by construction: the role holds
- * `reports:view_all` and nothing else, so the management dashboard and reports
- * are the only surfaces it can reach. Sales reports are narrowed to enquiries
- * the sales user owns. The management responses never carry the customer name,
+ * Sales reports are narrowed to enquiries the sales user owns; admin reports
+ * cover the platform. The Management Viewer role and its dashboard are gone:
+ * the role is refused and the dashboard route no longer exists. Aggregate
+ * figures never carry the customer name,
  * address or budget.
  */
 
@@ -46,11 +46,9 @@ afterAll(async () => {
 interface Ctx {
   adminToken: string;
   salesToken: string;
-  managementToken: string;
   vendorToken: string;
   adminId: string;
   salesId: string;
-  managementId: string;
 }
 
 async function signInVendor(email: string): Promise<string> {
@@ -63,26 +61,11 @@ async function signInVendor(email: string): Promise<string> {
 
 async function makeContext(): Promise<Ctx> {
   const fixtures = await seedIsolationFixtures();
-  const management = await appPrisma.user.create({
-    data: {
-      email: "management@isolation.test",
-      fullName: "Management Viewer",
-      role: "management_viewer",
-    },
-    select: { id: true },
-  });
-
   return {
     adminId: fixtures.adminId,
     salesId: fixtures.salesId,
-    managementId: management.id,
     adminToken: await internalToken(fixtures.adminId, INTERNAL_USERS.admin, "admin_user"),
     salesToken: await internalToken(fixtures.salesId, INTERNAL_USERS.sales, "sales_user"),
-    managementToken: await internalToken(
-      management.id,
-      "management@isolation.test",
-      "management_viewer",
-    ),
     vendorToken: await signInVendor("vendor-a@isolation.test"),
   };
 }
@@ -106,6 +89,7 @@ function enquiryPayload() {
         requiredStartDate: inDays(30).toISOString(),
         durationValue: 4,
         durationUnit: "MONTHS",
+        workingDaysPerMonth: 26,
         rentalBudget: "Budget 9,00,000",
       },
     ],
@@ -121,39 +105,11 @@ async function createEnquiry(token: string) {
   return res.body.enquiry as { id: string; enquiryNo: string };
 }
 
-describe("P5 management dashboard and reports", () => {
-  it("gives management and admin the aggregate view, without customer data", async () => {
+describe("P5 dashboards and reports", () => {
+  it("no longer has a management dashboard", async () => {
     const ctx = await makeContext();
-    await createEnquiry(ctx.salesToken);
-
-    for (const token of [ctx.managementToken, ctx.adminToken]) {
-      const res = await call(app, "GET", "/api/management/dashboard", { token });
-      expect(res.status, JSON.stringify(res.body)).toBe(200);
-      expect(res.body.dashboard.metrics.enquiriesProcessed).toBe(1);
-      expect(res.body.dashboard.metrics.linesProcessed).toBe(1);
-      expect(res.body.dashboard.byRegion).toBeInstanceOf(Array);
-      expect(res.body.dashboard.options.regions).toBeInstanceOf(Array);
-
-      const body = JSON.stringify(res.body);
-      expect(body).not.toContain("Secret Customer Co");
-      expect(body).not.toContain("17 Hidden Industrial Estate");
-      expect(body).not.toContain("Budget 9,00,000");
-      expect(body).not.toContain("Secret Sales Partner");
-    }
-  });
-
-  it("refuses sales and vendors on the management dashboard", async () => {
-    const ctx = await makeContext();
-
-    const sales = await call(app, "GET", "/api/management/dashboard", {
-      token: ctx.salesToken,
-    });
-    expect(sales.status).toBe(403);
-
-    const vendor = await call(app, "GET", "/api/management/dashboard", {
-      token: ctx.vendorToken,
-    });
-    expect(vendor.status).toBe(403);
+    const res = await call(app, "GET", "/api/management/dashboard", { token: ctx.adminToken });
+    expect(res.status).toBe(404);
   });
 
   it("gives the sales dashboard to sales and admin only", async () => {
@@ -168,11 +124,6 @@ describe("P5 management dashboard and reports", () => {
 
     const admin = await call(app, "GET", "/api/dashboard/sales", { token: ctx.adminToken });
     expect(admin.status).toBe(200);
-
-    const management = await call(app, "GET", "/api/dashboard/sales", {
-      token: ctx.managementToken,
-    });
-    expect(management.status).toBe(403);
   });
 
   it("scopes sales reports to their own enquiries", async () => {
@@ -199,12 +150,10 @@ describe("P5 management dashboard and reports", () => {
     expect(other.status).toBe(200);
     expect(other.body.report.rows).toHaveLength(0);
 
-    const management = await call(app, "GET", "/api/reports?view=enquiry", {
-      token: ctx.managementToken,
-    });
-    expect(management.status, JSON.stringify(management.body)).toBe(200);
-    expect(management.body.report.rows).toHaveLength(1);
-    expect(management.body.report.filters.ownerScoped).toBe(false);
+    const admin = await call(app, "GET", "/api/reports?view=enquiry", { token: ctx.adminToken });
+    expect(admin.status, JSON.stringify(admin.body)).toBe(200);
+    expect(admin.body.report.rows).toHaveLength(1);
+    expect(admin.body.report.filters.ownerScoped).toBe(false);
   });
 
   it("exports the same rows as CSV", async () => {
@@ -268,8 +217,6 @@ describe("P5 alerts and configuration", () => {
       expect(admin.status, path).toBe(200);
       const sales = await call(app, "GET", path, { token: ctx.salesToken });
       expect(sales.status, path).toBe(403);
-      const management = await call(app, "GET", path, { token: ctx.managementToken });
-      expect(management.status, path).toBe(403);
     }
 
     const state = await call(app, "PATCH", "/api/settings/states/GJ", {
@@ -291,24 +238,14 @@ describe("P5 alerts and configuration", () => {
     expect(saved.body.template.subject).toBe("Updated subject");
   });
 
-  it("lets the admin create a management viewer who can sign in by OTP", async () => {
+  it("refuses the removed Management Viewer role", async () => {
     const ctx = await makeContext();
-
     const created = await call(app, "POST", "/api/admin/users", {
       token: ctx.adminToken,
-      body: {
-        email: "viewer@isolation.test",
-        fullName: "Viewer",
-        role: "management_viewer",
-      },
+      body: { email: "viewer@isolation.test", fullName: "Viewer", role: "management_viewer" },
     });
-    expect(created.status, JSON.stringify(created.body)).toBe(201);
-    expect(created.body.user.role).toBe("management_viewer");
-
-    const otp = await call(app, "POST", "/api/auth/otp/request", {
-      body: { email: "viewer@isolation.test" },
-    });
-    expect(otp.status, JSON.stringify(otp.body)).toBe(200);
+    expect(created.status).toBe(400);
+    expect(await appPrisma.user.count({ where: { email: "viewer@isolation.test" } })).toBe(0);
   });
 
   it("reports SSO as disabled until a provider is configured", async () => {

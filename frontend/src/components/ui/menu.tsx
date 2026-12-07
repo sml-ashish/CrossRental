@@ -31,6 +31,7 @@ export function Menu({
   items,
   align = "right",
   trigger,
+  variant = "outline",
   className,
 }: {
   /** Read out for the icon-only trigger: "More actions", "Actions for Line 1". */
@@ -39,6 +40,8 @@ export function Menu({
   align?: "left" | "right";
   /** Custom trigger content. Defaults to the ⋯ icon. */
   trigger?: ReactNode;
+  /** `ghost`: a borderless icon button for dense rows, quiet until hovered. */
+  variant?: "outline" | "ghost";
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -95,10 +98,20 @@ export function Menu({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "inline-flex size-10 items-center justify-center rounded-lg border border-ink-800 bg-ink-850 text-slate-400 transition-colors",
-          "hover:border-ink-700 hover:bg-ink-800 hover:text-slate-900",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
-          open && "border-ink-700 bg-ink-800 text-slate-900",
+          variant === "ghost"
+            ? cn(
+                "inline-flex size-8 items-center justify-center rounded-md text-slate-500",
+                "transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
+                "hover:bg-ink-800 hover:text-white",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
+                open && "bg-ink-800 text-white",
+              )
+            : cn(
+                "inline-flex size-10 items-center justify-center rounded-lg border border-ink-800 bg-ink-850 text-slate-400 transition-colors",
+                "hover:border-ink-700 hover:bg-ink-800 hover:text-slate-900",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
+                open && "border-ink-700 bg-ink-800 text-slate-900",
+              ),
         )}
       >
         {trigger ?? <MoreHorizontal className="size-4" aria-hidden />}

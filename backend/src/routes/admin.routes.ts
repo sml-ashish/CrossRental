@@ -21,7 +21,6 @@ router.get("/dashboard/items", admin.dashboardItems);
 router.get("/users", admin.listUsers);
 router.post("/users", admin.createUser);
 router.patch("/users/:id", admin.updateUser);
-router.post("/users/:id/reset-credentials", admin.resetCredentials);
 
 router.get("/replies", inbound.list);
 router.get("/replies/:id", inbound.get);

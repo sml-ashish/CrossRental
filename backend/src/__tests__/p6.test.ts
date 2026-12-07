@@ -404,3 +404,124 @@ describe("P6 inbound capture", () => {
     expect(await appPrisma.rfqVendorRecipient.count()).toBe(0);
   });
 });
+
+describe("email quote capture", () => {
+  it("reads only the vendor's own words, not the quoted RFQ email underneath", () => {
+    const parsed = parseReply(
+      [
+        "Rental rate: INR 12,000 per day",
+        "Available for the required dates: Yes",
+        "Accept the commercial terms above: Yes",
+        "",
+        "On Mon, 7 Dec 2026 at 10:00, SML Crane Portal <quotes@sml.test> wrote:",
+        "> If this crane is not available with you, you can still respond by declining.",
+        "> Rental rate: INR            per day / per month",
+      ].join("\n"),
+    );
+    expect(parsed.rentalRate).toBe(12000);
+    expect(parsed.rateBasis).toBe("PER_DAY");
+    expect(parsed.availabilityConfirmed).toBe(true);
+    expect(parsed.acceptsCommercialTerms).toBe(true);
+  });
+
+  it("cuts at an Outlook reply header too", () => {
+    const parsed = parseReply(
+      ["Rate: 9000 per day", "", "From: SML Crane Portal", "Sent: Monday", "Rate: 1 per day"].join("\n"),
+    );
+    expect(parsed.rentalRate).toBe(9000);
+  });
+
+  it("reads the reply template: a blank field stays blank and a labelled No is a No", () => {
+    const parsed = parseReply(
+      [
+        "Crane registration:",
+        "Rental rate: INR 4,50,000 per month",
+        "Mobilisation: INR",
+        "Demobilisation: INR 40000",
+        "Available for the required dates: No",
+        "Accept the commercial terms above: No",
+      ].join("\n"),
+    );
+    expect(parsed.rentalRate).toBe(450000);
+    expect(parsed.rateBasis).toBe("PER_MONTH");
+    expect(parsed.mobilisationCharges).toBeNull();
+    expect(parsed.demobilisationCharges).toBe(40000);
+    expect(parsed.craneRef).toBeNull();
+    expect(parsed.availabilityConfirmed).toBe(false);
+    expect(parsed.acceptsCommercialTerms).toBe(false);
+  });
+
+  it("sends the RFQ with the capture mailbox as Reply-To and the reply template appended", async () => {
+    const { sendMail } = await import("../lib/mailer");
+    const mocked = vi.mocked(sendMail);
+    mocked.mockClear();
+    const ctx = await makeContext();
+    await createDispatchedRfq(ctx);
+
+    const invitation = mocked.mock.calls.map(([mail]) => mail).find((mail) => /please quote/i.test(mail.subject));
+    expect(invitation).toBeTruthy();
+    expect(invitation!.replyTo).toBeTruthy();
+    expect(invitation!.text).toContain("Rental rate: INR");
+    expect(invitation!.text).toContain("Accept the commercial terms above: Yes / No");
+  });
+
+  it("matches a reply by its reply-address token even from an unknown sender", async () => {
+    const ctx = await makeContext();
+    const rfq = await createDispatchedRfq(ctx);
+    const { replyToken } = await import("../services/replyAddress.service");
+
+    const result = await ingestInboundMessage({
+      channel: MessageChannel.EMAIL,
+      fromAddress: "site.office@unknown-colleague.test",
+      subject: "quote",
+      bodyText: completeReply(),
+      receivedAt: new Date(),
+      providerMessageId: "<p6-token@isolation.test>",
+      replyToken: replyToken(rfq.id, ctx.vendorId),
+    });
+    expect(result.status).toBe("CONVERTED");
+    const reply = await appPrisma.inboundReply.findUnique({
+      where: { id: result.replyId! },
+      select: { rfqId: true, vendorId: true, matchedBy: true },
+    });
+    expect(reply).toMatchObject({ rfqId: rfq.id, vendorId: ctx.vendorId, matchedBy: "Reply address" });
+  });
+
+  it("ignores a forged token", async () => {
+    const ctx = await makeContext();
+    await createDispatchedRfq(ctx);
+    const result = await ingestInboundMessage({
+      channel: MessageChannel.EMAIL,
+      fromAddress: "someone@unknown.test",
+      subject: "quote",
+      bodyText: completeReply(),
+      receivedAt: new Date(),
+      providerMessageId: "<p6-forged@isolation.test>",
+      replyToken: "0123456789abcdef",
+    });
+    expect(result.status).toBe("PENDING");
+  });
+
+  it("fills gaps from a PDF attachment but always holds the reply for a person to check", async () => {
+    const ctx = await makeContext();
+    const rfq = await createDispatchedRfq(ctx);
+
+    const result = await ingestInboundMessage({
+      channel: MessageChannel.EMAIL,
+      fromAddress: ctx.vendorEmail,
+      subject: `Re: [${rfq.rfqNumber}] Crane enquiry`,
+      bodyText: "Please find our quotation attached. Available for the required dates: Yes. Accept the commercial terms above: Yes",
+      receivedAt: new Date(),
+      providerMessageId: "<p6-pdf@isolation.test>",
+      attachmentText: "QUOTATION\nFrom: Vendor Cranes\nDate: 7 Dec 2026\nRental rate: INR 6,500 per day\nMobilisation: INR 25,000",
+    });
+    expect(result.status).toBe("PENDING");
+    const reply = await appPrisma.inboundReply.findUnique({
+      where: { id: result.replyId! },
+      select: { parsedRentalRate: true, parsedMobilisation: true, parseNote: true },
+    });
+    expect(Number(reply?.parsedRentalRate)).toBe(6500);
+    expect(Number(reply?.parsedMobilisation)).toBe(25000);
+    expect(reply?.parseNote).toMatch(/PDF attachment: rental rate, rate basis, mobilisation/);
+  });
+});

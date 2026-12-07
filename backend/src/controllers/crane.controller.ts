@@ -11,6 +11,7 @@ import {
   craneProfile,
 } from "../services/craneProfile.service";
 import { previewCraneLocation } from "../services/locationPreview.service";
+import { craneFulfilled, craneQuotes, fleetOverview } from "../services/fleetOverview.service";
 import { availabilityQuerySchema } from "../validation/availabilityFields";
 import type { Actor } from "../services/crane.service";
 
@@ -49,6 +50,11 @@ export const detail = asyncHandler(async (req: Request, res: Response) => {
   res.json({ crane: await cranes.getCraneDetail(actorOf(req), param(req, "craneId")) });
 });
 
+/** Bookings and blocks from today on, for both crane pages (a vendor: its own crane only). */
+export const upcomingReservations = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await cranes.craneUpcomingReservations(actorOf(req), param(req, "craneId")));
+});
+
 /** BPD 6.11: the crane detail screen's calendar, flags and transport guess. */
 export const profile = asyncHandler(async (req: Request, res: Response) => {
   res.json({ profile: await craneProfile(actorOf(req), param(req, "craneId")) });
@@ -82,7 +88,7 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
 });
 
 /**
- * Bulk upload (sales and admin). `dryRun=true` validates the sheet and returns
+ * Bulk upload: a vendor to its own fleet, sales and admin to the chosen vendor. `dryRun=true` validates the sheet and returns
  * the same per-row report without writing anything.
  */
 export const bulkImport = asyncHandler(async (req: Request, res: Response) => {
@@ -188,4 +194,18 @@ export const setApproval = asyncHandler(async (req: Request, res: Response) => {
   res.json({
     crane: await cranes.setCraneApproval(param(req, "craneId"), req.body, actorOf(req)),
   });
+});
+/** The Fleet screen's list: every approved vendor's cranes with their quote counts. */
+export const overview = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await fleetOverview(req.query, actorOf(req)));
+});
+
+/** One crane's live quotations across RFQs. */
+export const quotes = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await craneQuotes(param(req, "craneId"), actorOf(req)));
+});
+
+/** The enquiries this crane has served. */
+export const fulfilled = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await craneFulfilled(param(req, "craneId"), actorOf(req)));
 });

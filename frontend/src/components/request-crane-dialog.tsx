@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -272,14 +273,14 @@ function RfqCard({
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {sentNumber ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.08] px-3 py-2 text-[14px] text-emerald-600">
-            <Check className="size-3.5 shrink-0" aria-hidden />
-            <span>Sent to {vendorName}.</span>
+          <div className="flex flex-wrap items-center gap-2 text-[14px] text-slate-600">
+            <Check className="size-3.5 shrink-0 text-emerald-600" aria-hidden />
+            <span>Sent</span>
             <Link
               to="/app/rfqs/$rfqId"
               params={{ rfqId: rfq.id }}
               search={{ tab: "vendors" }}
-              className="font-medium underline underline-offset-2 hover:text-emerald-500"
+              className="font-medium text-accent-400 hover:text-accent-500"
             >
               Open {sentNumber}
             </Link>
@@ -688,6 +689,13 @@ export function RequestCraneDialog({
       const result = response.result;
       if (result.sent > 0) {
         setSentByRfq((previous) => ({ ...previous, [rfq.id]: rfq.rfqNumber }));
+        toast.success(`Sent to ${crane.vendorName} on ${rfq.rfqNumber}`, {
+          action: {
+            label: "Open",
+            onClick: () =>
+              void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: rfq.id }, search: { tab: "vendors" } }),
+          },
+        });
         setSendError((previous) => {
           const next = { ...previous };
           delete next[rfq.id];

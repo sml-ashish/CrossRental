@@ -11,6 +11,7 @@ import { recordAudit } from "./audit.service";
 import type { Actor } from "./quotation.service";
 import { createQuotationFromReply } from "./quotation.service";
 import { parseReply, type ParsedReplyFields } from "./replyParser.service";
+import { resolveReplyToken } from "./replyAddress.service";
 
 /**
  * P6 inbound reply ingestion.
@@ -37,6 +38,10 @@ export interface InboundMessageInput {
   receivedAt: Date;
   providerMessageId: string;
   attachments?: InboundAttachmentRef[];
+  /** From a plus-addressed Reply-To (`quotes+rfq<token>@`): names the RFQ and vendor exactly. */
+  replyToken?: string | null;
+  /** Text read from PDF attachments; only fills fields the message body left empty. */
+  attachmentText?: string | null;
 }
 
 export interface IngestResult {
@@ -225,11 +230,66 @@ async function matchRfq(
   return { rfqId: null, vendorId: null, enquiryLineId: null, matchedBy: null };
 }
 
+/** The RFQ and vendor a reply-address token was issued for, as a match. */
+async function matchByToken(
+  token: string,
+): Promise<{ rfqId: string; vendorId: string; enquiryLineId: string | null; matchedBy: string } | null> {
+  const issued = await resolveReplyToken(token);
+  if (!issued) return null;
+  const rfq = await prisma.rfq.findUnique({
+    where: { id: issued.rfqId },
+    select: { enquiryLineId: true },
+  });
+  if (!rfq) return null;
+  return { ...issued, enquiryLineId: rfq.enquiryLineId, matchedBy: "Reply address" };
+}
+
+/**
+ * Fields the PDF may supply. Availability and acceptance are left out: a
+ * quotation's terms pages say "available" and "accept" in every paragraph.
+ */
+const ATTACHMENT_FIELDS = {
+  rentalRate: "rental rate",
+  rateBasis: "rate basis",
+  mobilisationCharges: "mobilisation",
+  demobilisationCharges: "demobilisation",
+  availableFrom: "available from",
+  craneRef: "crane",
+} as const satisfies Partial<Record<keyof ParsedReplyFields, string>>;
+
+/** The body's fields, with gaps filled from the attachment; and which ones came from it. */
+function mergeAttachmentFields(
+  body: ParsedReplyFields,
+  attachment: ParsedReplyFields | null,
+): { parsed: ParsedReplyFields; fromAttachment: string[] } {
+  if (!attachment) return { parsed: body, fromAttachment: [] };
+  const parsed: ParsedReplyFields = { ...body };
+  const fromAttachment: string[] = [];
+  for (const [key, label] of Object.entries(ATTACHMENT_FIELDS) as Array<
+    [keyof typeof ATTACHMENT_FIELDS, string]
+  >) {
+    if (parsed[key] === null && attachment[key] !== null) {
+      (parsed as unknown as Record<string, unknown>)[key] = attachment[key];
+      fromAttachment.push(label);
+    }
+  }
+  return { parsed, fromAttachment };
+}
+
 async function matchCrane(
   vendorId: string | null,
   craneRef: string | null,
+  rfqId: string | null = null,
 ): Promise<string | null> {
   if (!vendorId) return null;
+
+  // The cranes this vendor was asked about on this RFQ. With one, an answer
+  // that never names the crane is still about that crane.
+  const asked = rfqId
+    ? await prisma.quoteThread.findMany({ where: { rfqId, vendorId }, select: { craneId: true } })
+    : [];
+  const fallback = (): string | null =>
+    asked.length === 1 ? asked[0]!.craneId : cranes.length === 1 ? cranes[0]!.id : null;
 
   const cranes = await prisma.crane.findMany({
     where: { vendorId, isActive: true },
@@ -242,10 +302,10 @@ async function matchCrane(
     },
   });
 
-  if (!craneRef) return cranes.length === 1 ? cranes[0]!.id : null;
+  if (!craneRef) return fallback();
 
   const needle = craneRef.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (!needle) return cranes.length === 1 ? cranes[0]!.id : null;
+  if (!needle) return fallback();
 
   const scored = cranes
     .map((crane) => {
@@ -264,7 +324,7 @@ async function matchCrane(
 
   if (scored.length === 1) return scored[0]!.id;
   if (scored.length > 1 && scored[0]!.score > scored[1]!.score) return scored[0]!.id;
-  return cranes.length === 1 ? cranes[0]!.id : null;
+  return fallback();
 }
 
 function missingForAutoConversion(
@@ -315,18 +375,33 @@ export async function ingestInboundMessage(input: InboundMessageInput): Promise<
     input.channel === MessageChannel.EMAIL
       ? normaliseEmail(input.fromAddress)
       : digits(input.fromAddress);
-  const parsed = parseReply(input.bodyText);
-  const candidates = await recipientCandidates(fromAddress, input.channel);
-  const matches = await matchRfq(candidates, rfqReference(`${input.subject ?? ""}\n${input.bodyText}`));
-  const craneId = await matchCrane(matches.vendorId, parsed.craneRef);
+  const { parsed, fromAttachment } = mergeAttachmentFields(
+    parseReply(input.bodyText),
+    input.attachmentText ? parseReply(input.attachmentText, { stripQuoted: false }) : null,
+  );
+  // A reply-address token names the RFQ and vendor outright; otherwise match
+  // by sender and RFQ number as before.
+  const byToken = input.replyToken ? await matchByToken(input.replyToken) : null;
+  const matches =
+    byToken ??
+    (await matchRfq(
+      await recipientCandidates(fromAddress, input.channel),
+      rfqReference(`${input.subject ?? ""}\n${input.bodyText}`),
+    ));
+  const craneId = await matchCrane(matches.vendorId, parsed.craneRef, matches.rfqId);
   const finalMatches = { ...matches, craneId };
 
   const attachments = input.attachments ?? [];
   const missing = missingForAutoConversion(parsed, finalMatches);
-  const parseNote =
-    missing.length === 0
-      ? null
-      : `Needs review: ${missing.join(", ")}.`;
+  // Figures read from a PDF are never recorded unseen: a person checks them.
+  const notes = [
+    missing.length > 0 ? `Needs review: ${missing.join(", ")}.` : null,
+    fromAttachment.length > 0
+      ? `Read from the PDF attachment: ${fromAttachment.join(", ")}. Check them against the PDF before converting.`
+      : null,
+  ].filter(Boolean);
+  const parseNote = notes.length > 0 ? notes.join(" ") : null;
+  const needsReview = missing.length > 0 || fromAttachment.length > 0;
 
   let replyId: string;
   try {
@@ -396,7 +471,7 @@ export async function ingestInboundMessage(input: InboundMessageInput): Promise<
     throw error;
   }
 
-  if (missing.length > 0) {
+  if (needsReview) {
     return { replyId, duplicate: false, status: InboundReplyStatus.PENDING, queuedBecause: parseNote ?? undefined };
   }
 

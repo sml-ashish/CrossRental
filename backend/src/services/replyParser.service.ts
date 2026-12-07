@@ -42,7 +42,7 @@ function amount(raw: string): number | null {
 
 function labelled(text: string, labels: string[]): string | null {
   const pattern = new RegExp(
-    `(?:${labels.join("|")})\\s*(?:is|are|:|=|-|of)?\\s*(?:rs\\.?|inr|₹)?\\s*([\\d,]+(?:\\.\\d+)?)`,
+    `\\b(?:${labels.join("|")})[ \\t]*(?:is|are|:|=|-|of)?[ \\t]*(?:rs\\.?|inr|₹)?[ \\t]*([\\d,]+(?:\\.\\d+)?)`,
     "i",
   );
   const match = text.match(pattern);
@@ -51,12 +51,53 @@ function labelled(text: string, labels: string[]): string | null {
 
 function labelledText(text: string, labels: string[]): string | null {
   const pattern = new RegExp(
-    `(?:${labels.join("|")})\\s*(?:is|are|:|=|-)?\\s*([^\\n;]+)`,
+    `\\b(?:${labels.join("|")})[ \\t]*(?:is|are|:|=|-)?[ \\t]*([^\\n;:=][^\\n;]*)`,
     "i",
   );
   const match = text.match(pattern);
   const value = match?.[1]?.trim();
-  return value ? value.replace(/[.,;]+$/, "").trim() : null;
+  // "Crane registration:" left blank reads as label "crane", value "registration:".
+  // A value ending in a colon is the rest of an unanswered label, not an answer.
+  if (!value || value.endsWith(":")) return null;
+  return value.replace(/[.,;]+$/, "").trim() || null;
+}
+
+/** A labelled Yes/No answer ("Accept the commercial terms: Yes"); null when absent or unclear. */
+function yesNo(text: string, labels: string[]): boolean | null {
+  const value = labelledText(text, labels);
+  if (!value) return null;
+  if (/^(?:yes|y|ok|okay|confirmed|agreed?|accepted?)\b/i.test(value)) return true;
+  if (/^(?:no|n|not)\b/i.test(value)) return false;
+  return null;
+}
+
+/**
+ * The vendor's own words, without the message they replied to.
+ *
+ * Replies quote the RFQ email underneath, and that text says things like "not
+ * available" and carries the blank reply template; read as the vendor's answer
+ * it would set wrong fields. Cuts at the first reply header (Gmail's "On … wrote:",
+ * Outlook's "From: … / Sent:" block or "Original Message" rule) and drops
+ * ">"-quoted lines. Falls back to the whole text if nothing is left.
+ */
+export function stripQuotedReply(text: string): string {
+  const lines = text.replace(/\r/g, "").split("\n");
+  const kept: string[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]!.trim();
+    const next = lines[index + 1]?.trim() ?? "";
+    const isHeader =
+      /^-{2,}\s*original message\s*-{2,}$/i.test(line) ||
+      /^_{8,}$/.test(line) ||
+      /^on\b.{0,200}\bwrote:$/i.test(line) ||
+      (/^on\b/i.test(line) && /\bwrote:$/i.test(next)) ||
+      (/^from:\s/i.test(line) && /^(?:sent|date|to):\s/i.test(next));
+    if (isHeader) break;
+    if (line.startsWith(">")) continue;
+    kept.push(lines[index]!);
+  }
+  const own = kept.join("\n").trim();
+  return own || text;
 }
 
 /** Accepts 2026-11-15, 15/11/2026, 15-11-2026 and 15 Nov 2026. */
@@ -101,8 +142,12 @@ function basisFrom(text: string): RateBasis | null {
   return null;
 }
 
-export function parseReply(text: string): ParsedReplyFields {
-  const body = text.replace(/\r/g, "");
+/**
+ * `stripQuoted` is for message bodies. Attachment text is not a reply thread,
+ * and a quotation's own "From: … / Date: …" letterhead must not be cut.
+ */
+export function parseReply(text: string, options: { stripQuoted?: boolean } = {}): ParsedReplyFields {
+  const body = options.stripQuoted === false ? text.replace(/\r/g, "") : stripQuotedReply(text);
   if (!body.trim()) return { ...EMPTY };
 
   const labelledRate = labelled(body, ["rental\\s*rate", "day\\s*rate", "monthly\\s*rate", "rate", "quoted\\s*price", "price"]);
@@ -124,22 +169,27 @@ export function parseReply(text: string): ParsedReplyFields {
   const demobilisation =
     amount(labelled(body, ["demobilisation", "demobilization", "demob"]) ?? "") ?? null;
 
-  const availabilityConfirmed = /\b(not\s+available|unavailable|can(?:no|')t\s+offer|no\s+availability)\b/i.test(body)
+  // A labelled answer from the reply template wins over the prose heuristics,
+  // whose keywords ("available", "accept") also appear in the labels themselves.
+  const labelledAvailability = yesNo(body, ["available\\s*for\\s*(?:the\\s*)?required\\s*dates"]);
+  const labelledAcceptance = yesNo(body, ["accept(?:s|ed)?\\s*(?:the\\s*)?commercial\\s*terms(?:\\s*above)?"]);
+
+  const availabilityConfirmed = labelledAvailability ?? (/\b(not\s+available|unavailable|can(?:no|')t\s+offer|no\s+availability)\b/i.test(body)
     ? false
     : /\b(available|availability\s*(?:is|:)?\s*yes|can\s+offer)\b/i.test(body)
       ? true
-      : null;
+      : null);
 
   const availableFromRaw = labelledText(body, ["available\\s*from", "free\\s*from", "available\\s*on"]);
   const craneRaw = labelledText(body, ["crane\\s*(?:ref(?:erence)?|no\\.?|number|registration)?", "registration"]);
   const remarks = labelledText(body, ["remarks?", "comments?", "note"]);
   const availableFrom = availableFromRaw ? parseLooseDate(availableFromRaw) : null;
 
-  const acceptsCommercialTerms = /\b(do\s+not|don't|not)\s+accept\b/i.test(body)
+  const acceptsCommercialTerms = labelledAcceptance ?? (/\b(do\s+not|don't|not)\s+accept\b/i.test(body)
     ? false
     : /\b(accept|agree|accepted|agreed)\b/i.test(body)
       ? true
-      : null;
+      : null);
 
   return {
     rentalRate,

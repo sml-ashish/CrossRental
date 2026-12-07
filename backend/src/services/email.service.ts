@@ -21,6 +21,7 @@ export type TemplateKey =
   | "fleet_update_reminder"
   | "fleet_updated_on_behalf"
   | "rfq_invitation"
+  | "rfq_quote_reminder"
   | "quotation_receipt"
   | "quotation_received"
   | "reservation_released"
@@ -80,6 +81,10 @@ export interface SendTemplateInput {
   vars: TemplateVars;
   entity?: string;
   entityId?: string;
+  /** Where the recipient's reply should go (the captured mailbox for vendor RFQ mail). */
+  replyTo?: string;
+  /** Plain text added after the template body, outside the editable template. */
+  appendText?: string;
 }
 
 export interface SendTemplateResult {
@@ -102,7 +107,8 @@ export async function sendTemplate(input: SendTemplateInput): Promise<SendTempla
   // Text only. Older templates in the database may still contain HTML; the
   // converter strips it so every outgoing message has the same clean format.
   const storedIsHtml = /<\/?[a-z][^>]*>/i.test(row.bodyHtml);
-  const text = htmlToPlainText(render(row.bodyHtml, input.vars), storedIsHtml);
+  const body = htmlToPlainText(render(row.bodyHtml, input.vars), storedIsHtml);
+  const text = input.appendText ? `${body}\n\n${input.appendText}` : body;
 
   const log = await prisma.emailLog.create({
     data: {
@@ -116,7 +122,7 @@ export async function sendTemplate(input: SendTemplateInput): Promise<SendTempla
     },
   });
 
-  const result = await sendMail({ to: input.to, cc: input.cc, subject, text });
+  const result = await sendMail({ to: input.to, cc: input.cc, subject, text, replyTo: input.replyTo });
 
   await prisma.emailLog.update({
     where: { id: log.id },

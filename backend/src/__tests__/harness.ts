@@ -515,7 +515,7 @@ export async function callRaw(
 export async function internalToken(
   userId: string,
   email: string,
-  role: "admin_user" | "sales_user" | "management_viewer",
+  role: "admin_user" | "sales_user",
 ): Promise<string> {
   const { signAuthToken } = await import("../utils/jwt");
   return signAuthToken({ sub: userId, email, role, vendorId: null });

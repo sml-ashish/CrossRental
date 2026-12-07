@@ -23,6 +23,7 @@ import {
   craneStatusCompactLabel,
   type CraneStatus,
 } from "@/lib/craneStatus";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -123,7 +124,7 @@ const ROUTE_BLUE = "#1a73e8";
 const ROUTE_ALT = "#8ea7c9";
 
 /** One colour per crane on a multi-crane send, distinct on dark and light maps. */
-const MULTI_COLOURS = [
+export const MULTI_COLOURS = [
   "#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7",
   "#06b6d4", "#ec4899", "#84cc16", "#f97316", "#14b8a6",
 ];
@@ -176,6 +177,8 @@ export function GoogleCraneMap({
   );
   const [ready, setReady] = useState(false);
   const [showHeat, setShowHeat] = useState(false);
+  /** The key starts folded into one pill so it never covers pins. */
+  const [legendOpen, setLegendOpen] = useState(false);
 
   const points = useMemo<MapPoint[]>(
     () =>
@@ -252,7 +255,10 @@ export function GoogleCraneMap({
     const renderer: Renderer = {
       render: (cluster) => {
         const artwork = craneClusterSvg(cluster.count);
-        const content = centeredCircleArtwork(artwork);
+        // Bottom-centre anchoring puts the tail's tip on the cluster, like a pin.
+        const content = document.createElement("div");
+        content.innerHTML = artwork.html;
+        content.style.cursor = "pointer";
         const position = cluster.position;
         const marker = new api.marker.AdvancedMarkerElement({
           position: position ?? null,
@@ -548,8 +554,24 @@ export function GoogleCraneMap({
     const bounds = new google.maps.LatLngBounds();
     bounds.extend(from);
 
+    // Routes from one site share highways. The longest is drawn widest and at
+    // the bottom, each shorter one thinner on top, so a shared stretch shows
+    // every colour as nested stripes instead of the last line hiding the rest.
+    const lengthOf = (item: GoogleMapMultiRoute) => {
+      const option = item.route?.routes.find((o) => o.isPrimary) ?? item.route?.routes[0];
+      return option?.km ?? item.fallbackKm ?? 0;
+    };
+    const rankFromLongest = new Map(
+      [...multiRoutes]
+        .sort((a, b) => lengthOf(b) - lengthOf(a))
+        .map((item, rank) => [item.craneId, rank]),
+    );
+    const widest = 4 + 3 * (multiRoutes.length - 1);
+
     multiRoutes.forEach((item, index) => {
       const colour = MULTI_COLOURS[index % MULTI_COLOURS.length]!;
+      const rank = rankFromLongest.get(item.craneId) ?? index;
+      const weight = Math.max(3, widest - 3 * rank);
       const to = { lat: item.lat, lng: item.lng };
       const option = item.route?.routes.find((o) => o.isPrimary) ?? item.route?.routes[0];
       const road =
@@ -565,16 +587,16 @@ export function GoogleCraneMap({
             path: road,
             strokeColor: "#0b0c0e",
             strokeOpacity: 0.55,
-            strokeWeight: 9,
-            zIndex: 300,
+            strokeWeight: weight + 3,
+            zIndex: 300 + rank * 2,
             map,
           }),
           new api.maps.Polyline({
             path: road,
             strokeColor: colour,
             strokeOpacity: item.loading ? 0.5 : 1,
-            strokeWeight: 5,
-            zIndex: 310,
+            strokeWeight: weight,
+            zIndex: 301 + rank * 2,
             map,
           }),
         );
@@ -599,24 +621,6 @@ export function GoogleCraneMap({
 
       markers.push(startDot(api, map, to, colour, item.label, false, String(index + 1)));
 
-      const km = option?.km ?? item.fallbackKm;
-      const time = option ? formatDriveTime(option.durationMin) : null;
-      const text = [formatKm(km), time].filter((part) => part && part !== "—").join(" · ");
-      const mid = road && road.length > 1 ? road[Math.floor(road.length / 2)]! : {
-        lat: (from.lat + to.lat) / 2,
-        lng: (from.lng + to.lng) / 2,
-      };
-      const bubble = document.createElement("div");
-      bubble.style.cssText = `padding:5px 10px;border-radius:12px;background:${colour};color:#fff;font:700 14px system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);border:2px solid #fff;`;
-      bubble.textContent = `${index + 1} · ${item.label}${text ? ` · ${text}` : item.loading ? " · …" : ""}`;
-      const tag = new api.marker.AdvancedMarkerElement({
-        position: mid,
-        content: bubble,
-        title: item.label,
-        zIndex: 400 + index,
-      });
-      tag.map = map;
-      markers.push(tag);
     });
 
     markers.push(destinationRedPin(api, map, { ...from, label: "Job site (destination)" }, false));
@@ -704,31 +708,67 @@ export function GoogleCraneMap({
         </button>
       </div>
 
-      <div className="pointer-events-none absolute top-3 left-3 z-[800] flex max-w-[calc(100%-15rem)] flex-col items-start gap-2">
-        <div className="rounded-full border border-ink-800 bg-ink-900/95 px-3 py-1.5 text-[14px] font-medium text-neutral-300 shadow-lg backdrop-blur">
-          India · {statesLive} state{statesLive === 1 ? "" : "s"} live
-        </div>
-        <div className="rounded-lg border border-ink-800 bg-ink-900/95 px-3 py-2 text-[14px] text-neutral-400 shadow-lg backdrop-blur">
-          {/* Pins are hidden under the heat map, so their key would mislead. */}
-          <ul className={cn("flex flex-wrap items-center gap-x-3 gap-y-1", showHeat && "hidden")}>
-            {hideStatusLegend ? null : (
-              <>
-                {CRANE_STATUS_VALUES.map((status) => (
-                  <LegendItem key={status} status={status} />
-                ))}
-              </>
-            )}
+      {multiRoutes && multiRoutes.length >= 2 && site ? (
+        <ol
+          aria-label="Routes to the job site"
+          className="pointer-events-none absolute bottom-8 left-3 z-[800] max-w-[calc(100%-6rem)] space-y-1 rounded-xl border border-ink-800 bg-ink-900/95 px-3 py-2 text-[13px] shadow-lg backdrop-blur"
+        >
+          {multiRoutes.map((item, index) => {
+            const option = item.route?.routes.find((o) => o.isPrimary) ?? item.route?.routes[0];
+            const time = option ? formatDriveTime(option.durationMin) : null;
+            const facts = [formatKm(option?.km ?? item.fallbackKm), time]
+              .filter((part) => part && part !== "—")
+              .join(" · ");
+            return (
+              <li key={item.craneId} className="flex items-center gap-2">
+                <span
+                  aria-hidden
+                  className="flex size-[18px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-[#fff]"
+                  style={{ backgroundColor: MULTI_COLOURS[index % MULTI_COLOURS.length] }}
+                >
+                  {index + 1}
+                </span>
+                <span className="truncate font-semibold text-neutral-100">{item.label}</span>
+                <span className="shrink-0 text-neutral-400 tabular-nums">
+                  {facts || (item.loading ? "…" : item.failed ? "No route" : "")}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
+
+      <div className="pointer-events-none absolute top-3 left-3 z-[800] flex max-w-[calc(100%-15rem)] flex-col items-start gap-1.5">
+        <button
+          type="button"
+          onClick={() => setLegendOpen((open) => !open)}
+          aria-expanded={legendOpen}
+          className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-ink-800 bg-ink-900/95 px-3 py-1.5 text-[13px] font-medium text-neutral-300 shadow-lg backdrop-blur transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-white active:scale-[0.97]"
+        >
+          {statesLive} state{statesLive === 1 ? "" : "s"} live
+          {points.length < cranes.length ? (
+            <span className="text-neutral-500">
+              · {points.length}/{cranes.length} placed
+            </span>
+          ) : null}
+          <span className="text-neutral-500">· Key</span>
+          <ChevronDown
+            className={cn("size-3.5 text-neutral-500 transition-transform duration-150", legendOpen && "rotate-180")}
+            aria-hidden
+          />
+        </button>
+        {legendOpen && !showHeat ? (
+          <ul className="flex flex-col gap-1 rounded-lg border border-ink-800 bg-ink-900/95 px-3 py-2 text-[13px] text-neutral-400 shadow-lg backdrop-blur transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] origin-top-left starting:scale-[0.97] starting:opacity-0 motion-reduce:transition-none">
+            {/* Pins are hidden under the heat map, so their key would mislead. */}
+            {hideStatusLegend
+              ? null
+              : CRANE_STATUS_VALUES.map((status) => <LegendItem key={status} status={status} />)}
             <li className="flex items-center gap-1.5">
               <span className="inline-block size-2.5 rounded-full bg-accent-500 ring-2 ring-ink-900" />
               Job site
             </li>
           </ul>
-          {points.length < cranes.length ? (
-            <p className={cn("text-neutral-500", !showHeat && "mt-1")}>
-              {points.length} of {cranes.length} cranes placed
-            </p>
-          ) : null}
-        </div>
+        ) : null}
       </div>
     </div>
   );
@@ -883,18 +923,6 @@ function createHeatOverlay(
  * so a round artwork is wrapped in a box half its height: the box's bottom
  * centre then lands on the circle's centre.
  */
-function centeredCircleArtwork(artwork: { html: string; width: number; height: number }) {
-  const wrapper = document.createElement("div");
-  wrapper.style.cssText = `position:relative;width:${artwork.width}px;height:${
-    artwork.height / 2
-  }px;cursor:pointer;`;
-  const inner = document.createElement("div");
-  inner.style.cssText = "position:absolute;top:0;left:0;";
-  inner.innerHTML = artwork.html;
-  wrapper.appendChild(inner);
-  return wrapper;
-}
-
 function siteMarkerContent(label: string) {
   const wrapper = document.createElement("div");
   wrapper.style.cssText = "position:relative;width:22px;height:11px;";

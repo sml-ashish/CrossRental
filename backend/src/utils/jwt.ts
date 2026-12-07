@@ -14,8 +14,7 @@ import { env } from "../config/env";
 export type PortalRole =
   | "vendor_user"
   | "admin_user"
-  | "sales_user"
-  | "management_viewer";
+  | "sales_user";
 
 export interface AuthTokenPayload {
   sub: string;

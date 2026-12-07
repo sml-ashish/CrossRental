@@ -124,6 +124,7 @@ function linePayload(overrides: Record<string, unknown> = {}) {
     requiredStartDate: inDays(10).toISOString(),
     durationValue: 1,
     durationUnit: "DAYS",
+    workingDaysPerMonth: 26,
     ...overrides,
   };
 }

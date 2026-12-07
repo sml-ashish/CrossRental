@@ -228,7 +228,7 @@ export function EnquiryFormPage() {
       done: lines.length > 0 && lines.every(lineReady),
       hint: `${lines.length} ${lines.length === 1 ? "line" : "lines"}`,
     },
-    { id: "schedule", label: "Schedule", done: lines.length > 0 && lines.every((line) => Boolean(line.requiredStartDate)) },
+    { id: "schedule", label: "Schedule", done: lines.length > 0 && lines.every(scheduleReady) },
     { id: "terms", label: "Scope & terms", hint: "Optional" },
     { id: "review", label: "Review" },
   ];
@@ -270,7 +270,7 @@ export function EnquiryFormPage() {
                 {name || "New line"}
                 {line.capacityT ? ` · ${line.capacityT} t` : ""}
               </span>
-              {!lineReady(line) ? <span className="size-1.5 rounded-full bg-amber-500" title="Crane type or capacity missing" aria-hidden /> : null}
+              {!lineReady(line) || !scheduleReady(line) ? <span className="size-1.5 rounded-full bg-amber-500" title="Required fields missing" aria-hidden /> : null}
             </button>
             {removable ? (
               <button
@@ -466,6 +466,13 @@ const TERM_KEYS: Array<keyof EnquiryLineForm> = [
 ];
 
 /** All line fields are strings after `lineToForm`, so a shallow compare is enough. */
+/** The schedule fields are all required on a line. */
+function scheduleReady(line: EnquiryLineForm): boolean {
+  return Boolean(
+    line.requiredStartDate && line.durationValue.trim() && line.durationUnit && line.workingDaysPerMonth.trim(),
+  );
+}
+
 function sameLineForm(original: EnquiryLineForm | undefined, current: EnquiryLineForm): boolean {
   if (!original) return false;
   return (Object.keys(current) as Array<keyof EnquiryLineForm>).every(
@@ -584,7 +591,7 @@ export function EnquiryLineEditorPage() {
         <FormTabs
           steps={[
             { id: "crane", label: "Crane & lift", done: Boolean(line.craneTypeCode && line.capacityT) },
-            { id: "schedule", label: "Schedule", done: Boolean(line.requiredStartDate) },
+            { id: "schedule", label: "Schedule", done: scheduleReady(line) },
             { id: "terms", label: "Scope & terms", hint: "Optional" },
           ]}
           active={lineStep}
@@ -704,13 +711,13 @@ function LineFields({
       {show("schedule") ? (
         wrap("Schedule", <>
           <div className="grid gap-4 sm:grid-cols-4">
-            <Field label="Required start" htmlFor={`${idPrefix}-start`}>
+            <Field label="Required start" htmlFor={`${idPrefix}-start`} required>
               <TextInput id={`${idPrefix}-start`} type="date" {...t("requiredStartDate")} />
             </Field>
-            <Field label="Duration" htmlFor={`${idPrefix}-dur`}>
+            <Field label="Duration" htmlFor={`${idPrefix}-dur`} required>
               <TextInput id={`${idPrefix}-dur`} inputMode="decimal" {...t("durationValue")} />
             </Field>
-            <Field label="Duration unit" htmlFor={`${idPrefix}-unit`}>
+            <Field label="Duration unit" htmlFor={`${idPrefix}-unit`} required>
               <Select
                 id={`${idPrefix}-unit`}
                 value={value.durationUnit}
@@ -719,10 +726,10 @@ function LineFields({
                   { value: "DAYS", label: "Days" },
                   { value: "MONTHS", label: "Months" },
                 ]}
-                placeholder="Days"
+                placeholder="Choose unit"
               />
             </Field>
-            <Field label="Working days / month" htmlFor={`${idPrefix}-wdm`}>
+            <Field label="Working days / month" htmlFor={`${idPrefix}-wdm`} required>
               <TextInput id={`${idPrefix}-wdm`} inputMode="numeric" {...t("workingDaysPerMonth")} />
             </Field>
           </div>

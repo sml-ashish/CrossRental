@@ -1,15 +1,13 @@
 import { prisma } from "../lib/database";
-import { AppError } from "../middleware/errorHandler";
 import { getSettings } from "../utils/settings";
-import type { AuthedRequest } from "../middleware/auth";
 import { adminAlerts, salesAlerts, type AlertItem } from "./alert.service";
 
 /**
  * P5 role dashboards (BPD 6.2).
  *
  * The sales dashboard is operational: counters that link straight into the
- * filtered list. The management dashboard is the read-only aggregate view with
- * filters; it only reports enquiries by their state's configured region. Both
+ * filtered list. `managementDashboard` is the aggregate view with filters behind
+ * the Reports screen; it only reports enquiries by their state's configured region. Both
  * are computed on demand from the same rows the rest of the portal writes.
  */
 
@@ -341,12 +339,5 @@ export async function managementDashboard(
     byRegion,
     options: { regions, craneCategories },
   };
-}
-
-/** The management view is read-only; a write must never reach it. */
-export function assertManagementReadOnly(actor: AuthedRequest["user"]): void {
-  if (actor.role === "management_viewer") {
-    throw AppError.forbidden("Management Viewer accounts are read-only");
-  }
 }
 

@@ -40,9 +40,11 @@ import { BookingCalendarPage } from "@/routes/app/booking-calendar";
 import { VendorBookingCalendarPage } from "@/routes/app/vendor-calendar";
 import { DiscoveryPage } from "@/routes/app/discovery";
 import { CraneDetailPage } from "@/routes/app/crane-detail";
+import { CranesPage } from "@/routes/app/cranes";
+import { UsersPage } from "@/routes/app/users";
+import { VendorCraneDetailPage } from "@/routes/app/vendor-crane-detail";
 import { CommunicationHistoryPage } from "@/routes/app/communications";
 import { EnquiryHistoryPage } from "@/routes/app/enquiry-history";
-import { ManagementDashboardPage } from "@/routes/app/management";
 import { ReportsPage } from "@/routes/app/reports";
 import { AnalyticsPage } from "@/routes/app/analytics";
 import { VendorAnalyticsPage } from "@/routes/app/vendor-analytics";
@@ -425,6 +427,20 @@ const discoveryRoute = createRoute({
   ),
 });
 
+/**
+ * Fleet (SML): every approved vendor's crane with live-quote and job counts.
+ * Vendors keep their own fleet at /app/fleet.
+ */
+const cranesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/cranes",
+  component: () => (
+    <RequireAuth roles={["admin_user", "sales_user"]}>
+      <CranesPage />
+    </RequireAuth>
+  ),
+});
+
 /** Crane detail (P4, BPD 6.11): the calendar, flags and transport assumption. */
 const craneDetailRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -499,23 +515,12 @@ const vendorBookingsRoute = createRoute({
   ),
 });
 
-/** P5: the read-only Management Viewer dashboard. */
-const managementDashboardRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: "/management",
-  component: () => (
-    <RequireAuth roles={["admin_user", "management_viewer"]}>
-      <ManagementDashboardPage />
-    </RequireAuth>
-  ),
-});
-
 /** P5: reports. Sales are narrowed to their own enquiries by the API. */
 const reportsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/reports",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user", "management_viewer"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]}>
       <ReportsPage />
     </RequireAuth>
   ),
@@ -571,6 +576,28 @@ const vendorDetailRoute = createRoute({
   ),
 });
 
+/** A vendor's own crane: its facts and the live RFQs it is quoted on. */
+const vendorCraneDetailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/fleet/$craneId",
+  component: () => (
+    <RequireAuth roles={["vendor_user"]}>
+      <VendorCraneDetailPage />
+    </RequireAuth>
+  ),
+});
+
+/** Users (admin): SML staff accounts. */
+const usersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/users",
+  component: () => (
+    <RequireAuth roles={["admin_user"]}>
+      <UsersPage />
+    </RequireAuth>
+  ),
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/settings",
@@ -620,17 +647,19 @@ const routeTree = rootRoute.addChildren([
     enquiryLineEditRoute,
     enquiryHistoryRoute,
     discoveryRoute,
+    cranesRoute,
     craneDetailRoute,
     communicationsRoute,
     bookingsRoute,
     vendorBookingsRoute,
     approvalsRoute,
-    managementDashboardRoute,
     reportsRoute,
     analyticsRoute,
     vendorAnalyticsRoute,
     vendorsRoute,
     vendorDetailRoute,
+    vendorCraneDetailRoute,
+    usersRoute,
     settingsRoute,
     adminRepliesRoute,
   ]),
