@@ -16,6 +16,7 @@ export type TemplateKey =
   | "onboarding_submitted"
   | "onboarding_approved"
   | "onboarding_rejected"
+  | "onboarding_correction_requested"
   | "password_reset"
   | "login_otp"
   | "fleet_update_reminder"

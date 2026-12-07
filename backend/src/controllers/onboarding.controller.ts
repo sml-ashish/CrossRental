@@ -104,7 +104,9 @@ export const getOnboarding = asyncHandler(async (req: Request, res: Response) =>
     vendorId,
     status: draft.onboardingStatus,
     rejectionRemarks:
-      draft.onboardingStatus === "REJECTED" ? (draft.decisions[0]?.remarks ?? draft.adminRemarks) : null,
+      draft.onboardingStatus === "CORRECTION_REQUESTED" || draft.onboardingStatus === "REJECTED"
+        ? (draft.decisions[0]?.remarks ?? draft.adminRemarks)
+        : null,
     canEdit: isEditableStatus(draft.onboardingStatus),
     draft,
     documents,

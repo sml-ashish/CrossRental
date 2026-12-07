@@ -27,8 +27,9 @@ import { assertSubmittable } from "./onboarding.service";
  */
 
 export interface OfficeUseReview {
-  facilityStatus?: "ADEQUATE" | "NOT_ADEQUATE" | "NEEDS_IMPROVEMENT" | null;
-  improvementRequirement?: string | null;
+  // The VR form's two "checked on portal" ticks.
+  gstr1CheckedOnPortal?: boolean | null;
+  lowerTdsCheckedOnPortal?: boolean | null;
   // Office-use master-list picks (phase D3), from admin-editable lists.
   vendorOrigin?: string | null;
   vendorType?: string | null;
@@ -40,8 +41,8 @@ export interface OfficeUseReview {
 
 function officeUseFields(office: OfficeUseReview) {
   return {
-    facilityStatus: office.facilityStatus ?? null,
-    improvementRequirement: office.improvementRequirement?.trim() || null,
+    gstr1CheckedOnPortal: office.gstr1CheckedOnPortal ?? null,
+    lowerTdsCheckedOnPortal: office.lowerTdsCheckedOnPortal ?? null,
     vendorOrigin: office.vendorOrigin?.trim() || null,
     vendorType: office.vendorType?.trim() || null,
     purchaseOrg: office.purchaseOrg?.trim() || null,
@@ -249,7 +250,6 @@ export interface RejectInput {
 export interface RejectResult {
   vendorId: string;
   rejectionEmailSent: boolean;
-  resubmitLinkExpiresAt: Date;
 }
 
 export async function rejectVendor(
@@ -308,20 +308,8 @@ export async function rejectVendor(
         decidedById: actor.id,
       },
     });
-
-    // Hand the original invitation link back so the vendor can correct and
-    // resubmit. A rejected vendor has no account, so this link is the only way
-    // back in — clearing submittedAt is what reopens it.
-    const invitation = vendor.invitations[0];
-    if (invitation) {
-      await tx.vendorInvitation.update({
-        where: { id: invitation.id },
-        data: {
-          submittedAt: null,
-          expiresAt: new Date(Date.now() + env.onboarding.resubmitWindowDays * 24 * 60 * 60 * 1000),
-        },
-      });
-    }
+    // Final: the invitation link is not reopened. A new invitation to the same
+    // email reopens this record (see inviteVendor).
   });
 
   const contactEmail = vendor.contacts[0]?.email ?? vendor.email;
@@ -348,13 +336,85 @@ export async function rejectVendor(
     actor,
   });
 
-  return {
-    vendorId: vendor.id,
-    rejectionEmailSent: mail.sent,
-    resubmitLinkExpiresAt: new Date(
-      Date.now() + env.onboarding.resubmitWindowDays * 24 * 60 * 60 * 1000,
-    ),
-  };
+  return { vendorId: vendor.id, rejectionEmailSent: mail.sent };
+}
+
+/**
+ * Sends a submitted registration back to the vendor to correct. The original
+ * invitation link reopens for editing (the vendor has no account yet, so it is
+ * the only way back in), the notes are emailed, and the vendor resubmits for
+ * review. Unlike a rejection, nothing is closed.
+ */
+export async function requestCorrection(
+  input: { vendorId: string; remarks: string },
+  actor: AuthedRequest["user"],
+): Promise<{ vendorId: string; emailSent: boolean; linkExpiresAt: Date }> {
+  const remarks = input.remarks?.trim();
+  if (!remarks) throw AppError.badRequest("Tell the vendor what needs correcting.");
+
+  const vendor = await prisma.vendor.findUnique({
+    where: { id: input.vendorId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      onboardingStatus: true,
+      contacts: { where: { isPrimary: true }, select: { email: true }, take: 1 },
+      invitations: {
+        where: { revokedAt: null },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+        take: 1,
+      },
+    },
+  });
+  if (!vendor) throw AppError.notFound("Vendor not found");
+  if (vendor.onboardingStatus !== "SUBMITTED") {
+    throw AppError.conflict(
+      `Only a submitted registration can be sent back. This one is ${vendor.onboardingStatus.toLowerCase().replace("_", " ")}.`,
+    );
+  }
+
+  const linkExpiresAt = new Date(Date.now() + env.onboarding.resubmitWindowDays * 24 * 60 * 60 * 1000);
+  await prisma.$transaction(async (tx) => {
+    await tx.vendor.update({
+      where: { id: vendor.id },
+      data: { onboardingStatus: "CORRECTION_REQUESTED", adminRemarks: remarks },
+    });
+    await tx.vendorDecision.create({
+      data: { vendorId: vendor.id, outcome: "CORRECTION_REQUESTED", remarks, decidedById: actor.id },
+    });
+    const invitation = vendor.invitations[0];
+    if (invitation) {
+      await tx.vendorInvitation.update({
+        where: { id: invitation.id },
+        data: { submittedAt: null, expiresAt: linkExpiresAt },
+      });
+    }
+  });
+
+  const contactEmail = vendor.contacts[0]?.email ?? vendor.email;
+  let mail = { sent: false, subject: "" };
+  if (contactEmail) {
+    mail = await sendTemplate({
+      to: contactEmail,
+      template: "onboarding_correction_requested",
+      vars: { vendorName: vendor.name ?? "", adminRemarks: remarks },
+      entity: "vendor",
+      entityId: vendor.id,
+    });
+  }
+
+  await recordAudit({
+    entity: "vendor",
+    entityId: vendor.id,
+    action: "onboarding_correction_requested",
+    oldValue: { onboardingStatus: "SUBMITTED" },
+    newValue: { onboardingStatus: "CORRECTION_REQUESTED", remarks },
+    actor,
+  });
+
+  return { vendorId: vendor.id, emailSent: mail.sent, linkExpiresAt };
 }
 
 /**
@@ -421,4 +481,58 @@ export async function resendActivation(
   });
 
   return { sent: mail.sent };
+}
+
+/**
+ * Edits the SML-only office-use block of an approved vendor: the vendor code,
+ * the SAP picks and the two "checked on portal" ticks. Approval records them
+ * first; this is for corrections and for details that arrive later. The whole
+ * block is sent, so a blank field clears it.
+ */
+export async function updateOfficeUse(
+  input: { vendorId: string; sapVendorCode: string | null; officeUse: OfficeUseReview },
+  actor: AuthedRequest["user"],
+): Promise<void> {
+  const vendor = await prisma.vendor.findUnique({
+    where: { id: input.vendorId },
+    select: {
+      id: true,
+      onboardingStatus: true,
+      sapVendorCode: true,
+      gstr1CheckedOnPortal: true,
+      lowerTdsCheckedOnPortal: true,
+      vendorOrigin: true,
+      vendorType: true,
+      purchaseOrg: true,
+      paymentTerm: true,
+      withholdingTaxType: true,
+      legalForm: true,
+    },
+  });
+  if (!vendor) throw AppError.notFound("Vendor not found");
+  if (vendor.onboardingStatus !== "APPROVED") {
+    throw AppError.conflict("Office-use details are recorded when the registration is approved.");
+  }
+
+  const sapVendorCode = input.sapVendorCode?.trim() || null;
+  if (sapVendorCode && sapVendorCode !== vendor.sapVendorCode) {
+    const clash = await prisma.vendor.findFirst({
+      where: { sapVendorCode, NOT: { id: vendor.id } },
+      select: { id: true },
+    });
+    if (clash) throw AppError.conflict("That SAP vendor code is already assigned to another vendor.");
+  }
+
+  const next = { sapVendorCode, ...officeUseFields(input.officeUse) };
+  await prisma.vendor.update({ where: { id: vendor.id }, data: next });
+
+  const { id: _id, onboardingStatus: _status, ...previous } = vendor;
+  await recordAudit({
+    entity: "vendor",
+    entityId: vendor.id,
+    action: "office_use_updated",
+    oldValue: previous,
+    newValue: next,
+    actor,
+  });
 }

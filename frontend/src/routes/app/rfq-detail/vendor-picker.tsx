@@ -357,10 +357,6 @@ export function VendorPickerSection({
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-[17px] 2xl:text-[18px] font-medium text-slate-900">{vendor.name}</p>
-                      <p className="mt-0.5 text-[15px] 2xl:text-[16px] text-slate-500">
-                        {vendor.operatingRegions.map((region) => region.state.name).join(", ") ||
-                          "No operating regions set"}
-                      </p>
                     </div>
                     <span className="shrink-0 text-[15px] 2xl:text-[16px] text-slate-500">
                       {!sendable

@@ -16,23 +16,21 @@ export interface MyVendor {
   sapVendorCode: string | null;
   name: string;
   natureOfCompany: string;
-  addressLine1: string | null;
-  addressLine2: string | null;
+  houseNumber: string | null;
+  street: string | null;
   city: string | null;
   district: string | null;
   stateCode: string | null;
   pincode: string | null;
+  country: string | null;
   telephone: string | null;
   email: string;
   pan: string | null;
   gstRegistered: boolean | null;
   gstn: string | null;
   gstRegistrationType: string | null;
-  fleetSummary: string | null;
-  communicationNotes: string | null;
   onboardingStatus: string;
   totalFleetSize: number;
-  operatingRegions: string[];
   contacts: {
     id: string;
     name: string;
@@ -113,9 +111,9 @@ function VendorProfile() {
               label="Address"
               value={
                 [
-                  data.addressLine1,
-                  data.addressLine2,
+                  [data.houseNumber, data.street].filter(Boolean).join(" "),
                   [data.city, data.district, data.pincode].filter(Boolean).join(" "),
+                  data.country,
                 ]
                   .filter(Boolean)
                   .join(", ") || "—"
@@ -139,7 +137,6 @@ function VendorProfile() {
                   : "—"
             }
           />
-          <Field label="Operating regions" value={data.operatingRegions.join(", ") || "—"} />
           <Field label="Fleet size" value={String(data.totalFleetSize)} />
         </dl>
       </Panel>

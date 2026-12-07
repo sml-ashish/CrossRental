@@ -42,13 +42,10 @@ export interface VendorInsights {
     district: string | null;
     stateCode: string | null;
     stateName: string | null;
-    companySize: string | null;
     totalFleetSize: number;
     onboardingStatus: string;
     approvedAt: string | null;
     suspendedAt: string | null;
-    communicationNotes: string | null;
-    operatingRegions: string[];
   };
   contacts: VendorInsightContact[];
   categories: Array<{ code: string; name: string }>;

@@ -19,22 +19,22 @@ import { z } from "zod";
 export const PAN_PATTERN = /^[A-Z]{5}\d{4}[A-Z]$/;
 
 /**
- * Brief 5.1: the PAN's 4th letter is the company-type letter — C for a
- * (Public or Private) company, F for a partnership, P for a proprietorship.
- * A mismatch usually means the PAN belongs to a different entity than the
- * one the form is about, which is exactly the transcription error this rule
- * exists to catch.
+ * The PAN's 4th letter is the holder-type letter, checked against the nature
+ * of the company as on the VR form's "Legal Form Logic" sheet: a company may be
+ * a corporation (A, B, T) or a company (C), a private limited company is C, a
+ * partnership F, and a proprietor P (or H for a HUF). A mismatch usually means
+ * the PAN belongs to a different entity than the one the form is about.
  */
-const COMPANY_TYPE_LETTER: Record<string, string> = {
-  PUBLIC_LTD: "C",
-  PRIVATE_LTD: "C",
-  PARTNERSHIP: "F",
-  PROPRIETORSHIP: "P",
+export const PAN_TYPE_LETTERS: Record<string, readonly string[]> = {
+  COMPANY: ["A", "B", "C", "T"],
+  PRIVATE_LTD: ["C"],
+  PARTNERSHIP: ["F"],
+  PROPRIETORSHIP: ["P", "H"],
 };
 
 export function panCompanyTypeMismatch(pan: string, natureOfCompany: string): boolean {
-  const letter = COMPANY_TYPE_LETTER[natureOfCompany];
-  return letter !== undefined ? pan[3] !== letter : false;
+  const letters = PAN_TYPE_LETTERS[natureOfCompany];
+  return letters !== undefined && pan.length >= 4 ? !letters.includes(pan[3]!) : false;
 }
 
 /**
@@ -51,11 +51,11 @@ export const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 export const CIN_PATTERN = /^[LUu]\d{5}[A-Z\d]{2}\d{4}[A-Z\d]{3}[A-Z\d]{6}$/;
 
 /**
- * Indian mobile/landline. Permissive on purpose: brief 5.1 only says the
- * telephone is mandatory, and over-stricting a field vendors use for landlines
- * with an STD code pushes them to invent something that passes.
+ * Telephone, as the VR form's checkpoints ask: digits only, no leading 0 and
+ * no special characters (an STD code is written without its 0). Spaces are
+ * dropped before the check, since they carry no meaning.
  */
-export const PHONE_PATTERN = /^[+]?[\d\s()-]{7,20}$/;
+export const PHONE_PATTERN = /^[1-9]\d{5,14}$/;
 
 /**
  * A contact's mobile (P0 A8): 10 digits with no leading zero. A "+91"/"0"
@@ -117,7 +117,18 @@ export const cinField = z
 export const phoneField = z
   .string()
   .trim()
-  .refine((v) => PHONE_PATTERN.test(v), "Enter a valid phone number");
+  .transform((v) => v.replace(/\s+/g, ""))
+  .refine(
+    (v) => PHONE_PATTERN.test(v),
+    "Enter the telephone number as digits only, without a leading 0 or symbols",
+  );
+
+/** Lower-TDS exemption certificate number: 10 characters (VR form checkpoint 12). */
+export const tdsCertificateField = z
+  .string()
+  .trim()
+  .transform(normalise)
+  .refine((v) => /^[A-Z0-9]{10}$/.test(v), "Wrong format: the TDS certificate number must be exactly 10 letters or digits, as printed on the certificate");
 
 export const mobileField = z
   .string()
@@ -165,10 +176,3 @@ export const pastOrTodayField = z
     return parsed <= Date.now() + 24 * 60 * 60 * 1000;
   }, "Date cannot be in the future");
 
-/** Normalises a multi-select of state codes to a clean, deduplicated list. */
-export function stateCodeList(min: number, label: string) {
-  return z
-    .array(z.string().trim().toUpperCase().length(2, "Use a 2-letter state code"))
-    .transform((codes) => [...new Set(codes)])
-    .refine((codes) => codes.length >= min, `Select at least ${min} operating ${label}`);
-}

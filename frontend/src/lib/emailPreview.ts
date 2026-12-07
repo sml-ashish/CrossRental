@@ -152,6 +152,7 @@ const FRIENDLY_NAMES: Record<string, string> = {
   onboarding_submitted: "Registration submitted (to SML)",
   onboarding_approved: "Registration approved",
   onboarding_rejected: "Registration not approved",
+  onboarding_correction_requested: "Registration sent back for correction",
   password_reset: "Password reset",
   login_otp: "Sign-in code",
   fleet_update_reminder: "Fleet update reminder",

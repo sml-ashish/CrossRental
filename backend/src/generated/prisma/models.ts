@@ -9,7 +9,6 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/State'
-export type * from './models/StateVendorRegion'
 export type * from './models/CraneType'
 export type * from './models/Vendor'
 export type * from './models/VendorContact'

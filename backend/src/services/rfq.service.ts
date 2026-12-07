@@ -1302,9 +1302,6 @@ export async function listApprovedVendors(rawQuery: unknown, actor: Actor) {
       id: true,
       name: true,
       email: true,
-      operatingRegions: {
-        select: { stateCode: true, state: { select: { name: true } } },
-      },
       users: {
         where: { role: "vendor_user", isActive: true },
         select: { id: true, email: true, fullName: true },

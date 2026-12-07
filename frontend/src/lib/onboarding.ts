@@ -31,17 +31,15 @@ export interface OnboardingContact {
 export interface OnboardingForm {
   name: string;
   natureOfCompany: string;
-  addressLine1: string;
-  addressLine2: string;
+  houseNumber: string;
+  street: string;
   city: string;
   district: string;
   stateCode: string;
   pincode: string;
+  country: string;
   telephone: string;
-  fax: string;
   email: string;
-  weeklyOffDays: string;
-  companySize: string;
   pan: string;
   tan: string;
   gstRegistered: boolean;
@@ -49,19 +47,15 @@ export interface OnboardingForm {
   gstRegistrationType: string;
   gstr1FilingFrequency: string;
   cin: string;
-  govtRegistrationType: string;
-  govtRegistrationNo: string;
   msmeRegistered: boolean;
-  msmeCategory: string;
   msmeRegNo: string;
   msmeExemptionDate: string;
   tdsLowerDeduction: boolean;
   tdsCertificateNo: string;
-  tdsSection: string;
   tdsRatePercent: string;
+  tdsExemptionAmount: string;
   tdsValidFrom: string;
   tdsValidTo: string;
-  operatingRegions: string[];
   contacts: OnboardingContact[];
   bankAccountHolderName: string;
   bankName: string;
@@ -73,12 +67,10 @@ export interface OnboardingForm {
   bankMicr: string;
   bankIban: string;
   bankSwift: string;
-  fleetSummary: string;
   codeOfConductAccepted: boolean;
   declarationName: string;
   declarationDesignation: string;
   declarationDate: string;
-  communicationNotes: string;
 }
 
 export interface OnboardingDocument {
@@ -120,17 +112,15 @@ export interface SaveResult {
 const EMPTY_FORM: OnboardingForm = {
   name: "",
   natureOfCompany: "",
-  addressLine1: "",
-  addressLine2: "",
+  houseNumber: "",
+  street: "",
   city: "",
   district: "",
   stateCode: "",
   pincode: "",
+  country: "India",
   telephone: "",
-  fax: "",
   email: "",
-  weeklyOffDays: "",
-  companySize: "",
   pan: "",
   tan: "",
   gstRegistered: false,
@@ -138,19 +128,15 @@ const EMPTY_FORM: OnboardingForm = {
   gstRegistrationType: "",
   gstr1FilingFrequency: "",
   cin: "",
-  govtRegistrationType: "",
-  govtRegistrationNo: "",
   msmeRegistered: false,
-  msmeCategory: "",
   msmeRegNo: "",
   msmeExemptionDate: "",
   tdsLowerDeduction: false,
   tdsCertificateNo: "",
-  tdsSection: "",
   tdsRatePercent: "",
+  tdsExemptionAmount: "",
   tdsValidFrom: "",
   tdsValidTo: "",
-  operatingRegions: [],
   contacts: [],
   bankAccountHolderName: "",
   bankName: "",
@@ -161,12 +147,10 @@ const EMPTY_FORM: OnboardingForm = {
   bankMicr: "",
   bankIban: "",
   bankSwift: "",
-  fleetSummary: "",
   codeOfConductAccepted: false,
   declarationName: "",
   declarationDesignation: "",
   declarationDate: "",
-  communicationNotes: "",
 };
 
 /**
@@ -241,7 +225,7 @@ export function saveForm(
 ) {
   const body: Record<string, unknown> = {};
   for (const key of touched) {
-    if (key === "contacts" || key === "operatingRegions") {
+    if (key === "contacts") {
       body[key] = form[key];
       continue;
     }
@@ -259,9 +243,11 @@ export function saveForm(
     body[key] ??= form[key];
   }
   // Numeric input arrives as a string from the form; the API expects a number.
-  if (typeof body["tdsRatePercent"] === "string") {
-    const n = Number(body["tdsRatePercent"]);
-    body["tdsRatePercent"] = body["tdsRatePercent"] === "" ? undefined : Number.isFinite(n) ? n : undefined;
+  for (const key of ["tdsRatePercent", "tdsExemptionAmount"] as const) {
+    if (typeof body[key] === "string") {
+      const n = Number(body[key]);
+      body[key] = body[key] === "" ? undefined : Number.isFinite(n) ? n : undefined;
+    }
   }
 
   return token
@@ -309,7 +295,9 @@ export async function downloadDocument(
   token?: string | null,
 ): Promise<{ blob: Blob; fileName: string }> {
   const headers: Record<string, string> = {};
-  if (token) headers["Authorization"] = `Bearer ${token}`;
+  // A raw fetch, so the session token is not added for us as api() does.
+  const authToken = token ?? getStoredToken();
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
 
   const response = await fetch(`${import.meta.env.VITE_API_BASE_URL ?? "/api"}${path}`, { headers });
   if (!response.ok) {
@@ -339,13 +327,12 @@ export interface QueueVendor {
   adminRemarks: string | null;
   approvedAt: string | null;
   totalFleetSize: number;
-  addressLine1: string | null;
-  addressLine2: string | null;
+  houseNumber: string | null;
+  street: string | null;
   city: string | null;
   district: string | null;
   stateCode: string | null;
   pincode: string | null;
-  operatingRegions: string[];
   updatedAt: string;
   contacts: { name: string; email: string | null; mobile: string | null }[];
   documents: { docType: string }[];
@@ -370,19 +357,17 @@ export interface VendorDetail {
   sapVendorCode: string | null;
   name: string | null;
   natureOfCompany: string | null;
-  addressLine1: string | null;
-  addressLine2: string | null;
+  houseNumber: string | null;
+  street: string | null;
   city: string | null;
   district: string | null;
   stateCode: string | null;
   /** The related State row, as sent by the detail endpoint. */
   addressState: { name: string } | null;
   pincode: string | null;
+  country: string | null;
   telephone: string | null;
-  fax: string | null;
   email: string | null;
-  weeklyOffDays: string | null;
-  companySize: string | null;
   pan: string | null;
   tan: string | null;
   gstRegistered: boolean | null;
@@ -390,19 +375,15 @@ export interface VendorDetail {
   gstRegistrationType: string | null;
   gstr1FilingFrequency: string | null;
   cin: string | null;
-  govtRegistrationType: string | null;
-  govtRegistrationNo: string | null;
   msmeRegistered: boolean | null;
-  msmeCategory: string | null;
   msmeRegNo: string | null;
   msmeExemptionDate: string | null;
   tdsLowerDeduction: boolean | null;
   tdsCertificateNo: string | null;
-  tdsSection: string | null;
-  tdsRatePercent: number | null;
+  tdsRatePercent: number | string | null;
+  tdsExemptionAmount: number | string | null;
   tdsValidFrom: string | null;
   tdsValidTo: string | null;
-  fleetSummary: string | null;
   codeOfConductAccepted: boolean | null;
   declarationName: string | null;
   declarationDesignation: string | null;
@@ -410,18 +391,22 @@ export interface VendorDetail {
   bankMicr: string | null;
   bankIban: string | null;
   bankSwift: string | null;
-  communicationNotes: string | null;
   onboardingStatus: string;
   adminRemarks: string | null;
   approvedAt: string | null;
   suspendedAt: string | null;
   suspendReason: string | null;
-  facilityStatus: string | null;
-  improvementRequirement: string | null;
+  gstr1CheckedOnPortal: boolean | null;
+  lowerTdsCheckedOnPortal: boolean | null;
+  vendorOrigin: string | null;
+  vendorType: string | null;
+  purchaseOrg: string | null;
+  paymentTerm: string | null;
+  withholdingTaxType: string | null;
+  legalForm: string | null;
   totalFleetSize: number;
   createdAt: string;
   updatedAt: string;
-  operatingRegions: string[];
   contacts: OnboardingContact[];
   documents: OnboardingDocument[];
   decisions: VendorDecision[];
@@ -453,19 +438,40 @@ export function loadVendorDetail(vendorId: string) {
   return api<VendorDetailResponse>(`/vendors/${encodeURIComponent(vendorId)}`);
 }
 
+/** The SML-only block of the VR form, recorded at approval. */
+export interface OfficeUse {
+  gstr1CheckedOnPortal?: boolean;
+  lowerTdsCheckedOnPortal?: boolean;
+  vendorOrigin?: string;
+  vendorType?: string;
+  purchaseOrg?: string;
+  paymentTerm?: string;
+  withholdingTaxType?: string;
+  legalForm?: string;
+}
+
 export function approveVendor(
   vendorId: string,
   body: {
     sapVendorCode?: string;
     adminRemarks?: string;
-    officeUse?: {
-      facilityStatus?: string;
-      improvementRequirement?: string;
-    };
+    officeUse?: OfficeUse;
   },
 ) {
   return api<{ vendorId: string; userId: string; activationEmailSent: boolean }>(
     `/vendors/${encodeURIComponent(vendorId)}/approve`,
+    { method: "POST", body },
+  );
+}
+
+/** Corrects the office-use block of an approved vendor. The whole block is sent. */
+export function updateOfficeUse(vendorId: string, body: { sapVendorCode: string; officeUse: OfficeUse }) {
+  return api<{ ok: true }>(`/vendors/${encodeURIComponent(vendorId)}/office-use`, { method: "PATCH", body });
+}
+
+export function sendBackVendor(vendorId: string, body: { remarks: string }) {
+  return api<{ vendorId: string; emailSent: boolean; linkExpiresAt: string }>(
+    `/vendors/${encodeURIComponent(vendorId)}/send-back`,
     { method: "POST", body },
   );
 }
@@ -566,6 +572,3 @@ export const DOCUMENT_LABELS: Record<string, string> = {
   MSME_CERTIFICATE: "MSME registration certificate",
   OTHER: "Other supporting document",
 };
-
-/** Documents every vendor uploads; the GST certificate joins only when registered. */
-export const REQUIRED_DOC_TYPES: DocType[] = ["CANCELLED_CHEQUE", "PAN_COPY", "DECLARATION_SCAN"];

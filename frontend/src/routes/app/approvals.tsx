@@ -1,15 +1,17 @@
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Copy, Inbox, Search, Send, X } from "lucide-react";
+import { ChevronRight, Copy, Inbox, Search, Send, UserPlus, X } from "lucide-react";
 import { inviteVendor, listVendors, resendActivation, type QueueVendor } from "@/lib/onboarding";
 import { Alert } from "@/components/ui/alert";
+import { Dialog } from "@/components/ui/dialog";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
-import { BulkInviteUpload } from "@/components/vendor-bulk-invite";
+import { Tabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
+import { BulkInviteUpload } from "@/components/vendor-bulk-invite";
 import { useAuth } from "@/lib/auth";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { useTheme } from "@/lib/theme";
@@ -24,26 +26,27 @@ import { useTheme } from "@/lib/theme";
 
 const STATUS_TABS = [
   { value: "SUBMITTED", label: "Awaiting review" },
+  { value: "CORRECTION_REQUESTED", label: "Sent back" },
   { value: "REJECTED", label: "Rejected" },
   { value: "APPROVED", label: "Approved" },
   { value: "DRAFT", label: "In progress" },
   { value: "ALL", label: "All" },
 ] as const;
 
-const TH =
-  "px-3 py-2.5 text-left text-[13px] font-semibold tracking-[0.08em] text-slate-600 uppercase whitespace-nowrap";
+type StatusTab = (typeof STATUS_TABS)[number]["value"];
 
-const CELL_CONTROL =
-  "rounded-sm transition-colors hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
+const TH = "px-3 py-2.5 text-left text-[12px] font-semibold tracking-[0.08em] text-slate-500 uppercase whitespace-nowrap";
+const TD = "px-3 py-3 whitespace-nowrap text-neutral-300";
 
 export function ApprovalQueuePage() {
   const { theme } = useTheme();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin_user";
 
-  const [status, setStatus] = useState<string>("SUBMITTED");
+  const [status, setStatus] = useState<StatusTab>("SUBMITTED");
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -52,10 +55,9 @@ export function ApprovalQueuePage() {
     queryFn: () => listVendors(status, search),
   });
 
-  // Search is local to the URL-free queue; a short debounce keeps the field
-  // smooth while still using the server's search endpoint.
+  // A short debounce keeps typing smooth while still using the server search.
   useEffect(() => {
-    if (searchInput === search) return;
+    if (searchInput.trim() === search) return;
     const timer = window.setTimeout(() => setSearch(searchInput.trim()), 220);
     return () => window.clearTimeout(timer);
   }, [searchInput, search]);
@@ -76,212 +78,159 @@ export function ApprovalQueuePage() {
   };
 
   const vendors = queue.data?.vendors ?? [];
+  const counts = queue.data?.counts;
+  const awaiting = counts?.["SUBMITTED"] ?? 0;
 
   return (
-    <div
-      className={enquiryPageClass(
-        theme,
-        "flex min-h-[calc(100dvh-var(--app-header-h))] flex-col gap-4 xl:h-[calc(100dvh-var(--app-header-h))] xl:flex-row",
-      )}
-    >
-      <section className="enq-card flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="shrink-0 border-b border-ink-800 bg-ink-900 px-5 pt-4 pb-3 sm:px-6">
-          <PageBackButton className="text-slate-400 hover:text-white" />
+    <div className={enquiryPageClass(theme, "enq-detail")}>
+      {/* ---------------------------------------------------- header */}
+      <header className="pb-4">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+          <PageBackButton className="text-neutral-400 hover:text-white" />
+          <div className="flex flex-wrap items-center gap-2">
+            <BulkInviteUpload triggerClassName="!w-auto !py-1.5 !text-[14px]" />
+            <button type="button" className="btn-primary !py-1.5 !text-[14px]" onClick={() => setInviteOpen(true)}>
+              <UserPlus className="size-4" aria-hidden />
+              Invite vendor
+            </button>
+          </div>
+        </div>
+        <div className="mt-3 flex w-full flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <p className="font-mono text-[14px] tracking-[0.12em] text-slate-500 uppercase">Vendors</p>
+            <h1 className="enq-serif mt-1 text-[32px] leading-tight font-semibold text-white">Vendor approvals</h1>
+            <p className="mt-1.5 text-[16px] text-slate-500">Invitations, registrations and decisions in one place.</p>
+          </div>
+          {counts ? (
+            <p className="text-[15px] text-slate-500">
+              <span className="enq-value text-[22px] font-semibold tabular-nums">{awaiting}</span>{" "}
+              {awaiting === 1 ? "registration awaits" : "registrations await"} review
+            </p>
+          ) : null}
+        </div>
+      </header>
 
-          <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="enq-serif text-[26px] leading-tight font-semibold text-white">
-                Vendor approvals
-              </h1>
-              <p className="mt-1 text-[14px] text-slate-500">
-                Registrations and invitations, in one queue.
-              </p>
-            </div>
-            {queue.data?.counts?.SUBMITTED !== undefined ? (
-              <p className="text-[14px] text-slate-500 tabular-nums">
-                <span className="enq-value-mono text-[18px] text-white">
-                  {queue.data.counts.SUBMITTED}
-                </span>{" "}
-                awaiting review
-              </p>
+      <div className="w-full space-y-4">
+        {/* ---------------------------------------------------- tabs + search */}
+        <div className="sticky top-[49px] z-20 -mx-1 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 bg-ink-950/95 px-1 backdrop-blur">
+          <Tabs
+            value={status}
+            onChange={setStatus}
+            label="Registration status"
+            idPrefix="queue-tab"
+            className="min-w-0 flex-1"
+            tabs={STATUS_TABS.map((tab) => ({
+              value: tab.value,
+              label: tab.label,
+              count: tab.value === "ALL" ? undefined : counts?.[tab.value],
+            }))}
+          />
+          <div className="relative mb-1.5 w-full sm:w-[320px]">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" aria-hidden />
+            <input
+              type="search"
+              aria-label="Search registrations"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Company, email, PAN or vendor code"
+              className="field-input h-9 w-full py-0 pr-9 pl-9 text-[14px]"
+            />
+            {searchInput ? (
+              <button
+                type="button"
+                onClick={clearSearch}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-white"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
             ) : null}
           </div>
+        </div>
 
-          <div
-            role="tablist"
-            aria-label="Vendor status"
-            className="-mx-1 mt-4 flex gap-5 overflow-x-auto border-b border-ink-800 px-1"
-          >
-            {STATUS_TABS.map((tab) => {
-              const active = status === tab.value;
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setStatus(tab.value)}
-                  className={cn(
-                    "shrink-0 border-b-2 pt-1 pb-2.5 text-[14px] leading-5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
-                    active
-                      ? "-mb-px border-accent-500 text-white"
-                      : "border-transparent text-slate-500 hover:text-slate-300",
-                  )}
-                >
-                  {tab.label}
-                  {queue.data?.counts?.[tab.value] !== undefined && tab.value !== "ALL" ? (
-                    <span
-                      className={cn(
-                        "ml-1.5 text-[13px] tabular-nums",
-                        active ? "text-slate-400" : "text-slate-600",
-                      )}
-                    >
-                      {queue.data.counts[tab.value]}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-
-          <form
-            className="mt-3 flex flex-wrap items-end gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSearch(searchInput.trim());
-            }}
-          >
-            <div className="min-w-[240px] flex-1">
-              <label htmlFor="vendor-search" className="enq-label">
-                Search
-              </label>
-              <div className="relative mt-1">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500"
-                  aria-hidden
-                />
-                <input
-                  id="vendor-search"
-                  type="search"
-                  value={searchInput}
-                  onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Company, email, PAN or vendor code"
-                  className="field-input h-9 w-full py-0 pr-9 pl-9 text-[14px]"
-                />
-                {searchInput ? (
-                  <button
-                    type="button"
-                    onClick={clearSearch}
-                    aria-label="Clear search"
-                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-white"
-                  >
-                    <X className="size-4" aria-hidden />
-                  </button>
-                ) : null}
-              </div>
-            </div>
-            <button type="submit" className="btn-secondary !h-9 !py-0 !text-[14px]">
-              Search
-            </button>
-          </form>
-        </header>
-
-        <div className="min-h-0 flex-1 overflow-auto">
+        {/* ---------------------------------------------------- list */}
+        <section className="enq-card overflow-hidden" role="tabpanel" id={`queue-tab-panel-${status}`} aria-labelledby={`queue-tab-${status}`}>
           {queue.isLoading ? (
-            <div className="divide-y divide-ink-800" aria-busy="true" aria-label="Loading vendors">
-              {[0, 1, 2, 3].map((index) => (
-                <div
-                  key={index}
-                  className="flex animate-pulse items-center gap-8 px-6 py-4 motion-reduce:animate-none"
-                >
-                  <div className="h-3 w-40 rounded bg-ink-800" />
-                  <div className="hidden h-3 w-32 rounded bg-ink-800 md:block" />
-                  <div className="h-5 w-24 rounded bg-ink-800" />
-                  <div className="ml-auto h-3 w-20 rounded bg-ink-800" />
-                </div>
+            <ul className="divide-y divide-ink-800" aria-busy="true" aria-label="Loading vendors">
+              {[0, 1, 2, 3, 4].map((index) => (
+                <li key={index} className="flex animate-pulse items-center gap-4 px-5 py-4 motion-reduce:animate-none sm:px-6">
+                  <div className="size-10 rounded-full bg-ink-800" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 w-48 rounded bg-ink-800" />
+                    <div className="h-3 w-32 rounded bg-ink-800" />
+                  </div>
+                  <div className="h-5 w-24 rounded-full bg-ink-800" />
+                </li>
               ))}
-            </div>
+            </ul>
           ) : queue.error ? (
             <div className="mx-auto max-w-xl p-6">
               <Alert tone="error" title="Could not load the queue">
                 {(queue.error as Error).message}
               </Alert>
-              <button
-                type="button"
-                onClick={() => void queue.refetch()}
-                className="btn-secondary mt-3 !py-1.5 !text-[14px]"
-              >
+              <button type="button" onClick={() => void queue.refetch()} className="btn-secondary mt-3 !py-1.5 !text-[14px]">
                 Retry
               </button>
             </div>
           ) : vendors.length === 0 ? (
-            <div className="mx-auto flex max-w-sm flex-col items-center px-6 py-20 text-center">
+            <div className="mx-auto flex max-w-sm flex-col items-center px-6 py-16 text-center">
               <span className="grid size-12 place-items-center rounded-full bg-ink-800 text-slate-500">
                 <Inbox className="size-6" strokeWidth={1.5} aria-hidden />
               </span>
-              <p className="mt-4 text-[14px] leading-relaxed text-slate-600">
-                {search ? "No registrations match this search." : "Nothing in this view."}
+              <p className="mt-4 text-[15px] font-medium text-white">
+                {search ? "No registrations match this search" : EMPTY_TITLES[status]}
               </p>
-              <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
-                Registrations appear here as vendors submit them. Send an invitation to start one.
+              <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
+                {search ? "Try a company name, email, PAN or vendor code." : "Invite a vendor to start a registration."}
               </p>
               {search ? (
-                <button
-                  type="button"
-                  onClick={clearSearch}
-                  className="btn-secondary mt-5 !py-1.5 !text-[14px]"
-                >
+                <button type="button" onClick={clearSearch} className="btn-secondary mt-5 !py-1.5 !text-[14px]">
                   Clear search
                 </button>
-              ) : null}
+              ) : (
+                <button type="button" onClick={() => setInviteOpen(true)} className="btn-primary mt-5 !py-1.5 !text-[14px]">
+                  <UserPlus className="size-4" aria-hidden />
+                  Invite vendor
+                </button>
+              )}
             </div>
           ) : (
-            <table className="w-full border-collapse text-[15px]">
-              <caption className="sr-only">Vendor registrations in the selected status.</caption>
-              <thead className="sticky top-0 z-10 border-b border-ink-800 bg-ink-900">
-                <tr>
-                  <th scope="col" className={cn(TH, "pl-6")}>
-                    Vendor
-                  </th>
-                  <th scope="col" className={TH}>
-                    PAN / GSTIN
-                  </th>
-                  <th scope="col" className={cn(TH, "hidden lg:table-cell")}>
-                    Regions
-                  </th>
-                  <th scope="col" className={TH}>
-                    Status
-                  </th>
-                  <th scope="col" className={TH}>
-                    Documents
-                  </th>
-                  <th scope="col" className={cn(TH, "hidden xl:table-cell")}>
-                    Updated
-                  </th>
-                  <th scope="col" className={cn(TH, "pr-6 text-right")}>
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ink-800 bg-ink-900">
-                {vendors.map((vendor) => (
-                  <QueueRow
-                    key={vendor.id}
-                    vendor={vendor}
-                    isAdmin={isAdmin}
-                    onResend={() => resend.mutate(vendor.id)}
-                    resending={resend.isPending && resend.variables === vendor.id}
-                  />
-                ))}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-[14px]">
+                <caption className="sr-only">Vendor registrations in the selected status.</caption>
+                <thead className="border-b border-ink-800">
+                  <tr>
+                    <th scope="col" className={cn(TH, "pl-5 sm:pl-6")}>Vendor</th>
+                    <th scope="col" className={TH}>Location</th>
+                    <th scope="col" className={TH}>PAN</th>
+                    <th scope="col" className={TH}>GSTIN</th>
+                    <th scope="col" className={TH}>Vendor code</th>
+                    <th scope="col" className={cn(TH, "text-right")}>Documents</th>
+                    <th scope="col" className={TH}>Updated</th>
+                    <th scope="col" className={TH}>Status</th>
+                    <th scope="col" className={cn(TH, "pr-5 sm:pr-6")}>
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ink-800">
+                  {vendors.map((vendor) => (
+                    <QueueRow
+                      key={vendor.id}
+                      vendor={vendor}
+                      isAdmin={isAdmin}
+                      onResend={() => resend.mutate(vendor.id)}
+                      resending={resend.isPending && resend.variables === vendor.id}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <aside className="enq-card flex w-full shrink-0 flex-col overflow-hidden xl:w-[320px]">
-        <InviteVendorCard />
-      </aside>
+      <InviteVendorDialog open={inviteOpen} onClose={() => setInviteOpen(false)} />
     </div>
   );
 }
@@ -297,70 +246,81 @@ function QueueRow({
   onResend: () => void;
   resending: boolean;
 }) {
+  const navigate = useNavigate();
   const primary = vendor.contacts[0];
+  const open = () => void navigate({ to: "/app/vendors/$vendorId", params: { vendorId: vendor.id } });
 
   return (
-    <tr className="fiori-row align-top">
-      <td className="py-3.5 pr-3 pl-6 align-top">
-        <Link
-          to="/app/vendors/$vendorId"
-          params={{ vendorId: vendor.id }}
-          className={cn(CELL_CONTROL, "font-medium text-white")}
-        >
-          {vendor.name ?? "Name pending"}
-        </Link>
-        <p className="enq-value-mono mt-0.5 text-[13px]">
-          {primary?.email ?? vendor.email ?? "No email yet"}
-        </p>
-        {vendor.sapVendorCode ? (
-          <p className="enq-label mt-1">{vendor.sapVendorCode}</p>
-        ) : null}
+    // The name is the real link (keyboard and screen readers); the row click is a mouse shortcut.
+    <tr className="group cursor-pointer transition-colors hover:bg-ink-800/40" onClick={open}>
+      <td className="py-3 pr-3 pl-5 sm:pl-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink-800 text-[12px] font-semibold text-neutral-300">
+            {initials(vendor.name ?? "?")}
+          </span>
+          <div className="min-w-0">
+            <Link
+              to="/app/vendors/$vendorId"
+              params={{ vendorId: vendor.id }}
+              onClick={(event) => event.stopPropagation()}
+              className="block max-w-[280px] truncate font-medium text-white group-hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+            >
+              {vendor.name ?? "Name pending"}
+            </Link>
+            <p className="max-w-[280px] truncate text-[13px] text-slate-500">{primary?.email ?? vendor.email ?? "No email yet"}</p>
+          </div>
+        </div>
       </td>
-      <td className="px-3 py-3.5 align-top font-mono text-[14px] text-slate-300 tabular-nums">
-        <p>{vendor.pan ?? "—"}</p>
-        <p className="mt-0.5 text-[13px] text-slate-500">{vendor.gstn ?? ""}</p>
+      <td className={TD}>{[vendor.city, vendor.stateCode].filter(Boolean).join(", ") || "—"}</td>
+      <td className={cn(TD, "font-mono text-[13px] tabular-nums")}>{vendor.pan ?? "—"}</td>
+      <td className={cn(TD, "font-mono text-[13px] tabular-nums")}>{vendor.gstn ?? "—"}</td>
+      <td className={cn(TD, "font-mono text-[13px] tabular-nums")}>{vendor.sapVendorCode ?? "—"}</td>
+      <td className={cn(TD, "text-right tabular-nums")}>{vendor.documents.length}</td>
+      <td className={TD}>{shortDate(vendor.updatedAt)}</td>
+      <td className="px-3 py-3 whitespace-nowrap">
+        <StatusPill tone={onboardingTone(vendor.onboardingStatus)}>{onboardingLabel(vendor.onboardingStatus)}</StatusPill>
       </td>
-      <td className="hidden px-3 py-3.5 align-top text-[14px] text-slate-500 lg:table-cell">
-        {vendor.operatingRegions.join(", ") || "—"}
-      </td>
-      <td className="px-3 py-3.5 align-top">
-        <StatusPill tone={onboardingTone(vendor.onboardingStatus)}>
-          {onboardingLabel(vendor.onboardingStatus)}
-        </StatusPill>
-      </td>
-      <td className="px-3 py-3.5 align-top text-[13px] text-slate-500 tabular-nums">
-        {vendor.documents.length}/3
-      </td>
-      <td className="hidden px-3 py-3.5 align-top text-[13px] whitespace-nowrap text-slate-500 xl:table-cell">
-        {shortDate(vendor.updatedAt)}
-      </td>
-      <td className="py-3.5 pr-6 pl-3 align-top whitespace-nowrap">
-        <div className="flex flex-wrap items-center justify-end gap-2">
+      <td className="py-3 pr-5 pl-3 sm:pr-6">
+        <div className="flex items-center justify-end gap-1">
           {isAdmin && vendor.onboardingStatus === "APPROVED" ? (
             <button
               type="button"
-              className="btn-secondary !py-1 !text-[13px]"
-              onClick={onResend}
+              className="rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-ink-800 hover:text-white disabled:opacity-50"
+              onClick={(event) => {
+                event.stopPropagation();
+                onResend();
+              }}
               disabled={resending}
-              title="Issue a fresh activation link"
+              title="Resend activation link"
+              aria-label={`Resend activation link to ${vendor.name ?? "this vendor"}`}
             >
-              {resending ? <Spinner /> : <Send className="size-3.5" aria-hidden />}
-              Resend
+              {resending ? <Spinner /> : <Send className="size-4" aria-hidden />}
             </button>
           ) : null}
-          <Link
-            to="/app/vendors/$vendorId"
-            params={{ vendorId: vendor.id }}
-            className="inline-flex items-center gap-1 text-[14px] font-medium text-accent-400 transition-colors hover:text-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
-          >
-            {isAdmin ? "Review" : "View"}
-            <ArrowRight className="size-3.5" aria-hidden />
-          </Link>
+          <ChevronRight className="size-4 text-slate-600 transition-colors group-hover:text-neutral-300" aria-hidden />
         </div>
       </td>
     </tr>
   );
 }
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+}
+
+const EMPTY_TITLES: Record<StatusTab, string> = {
+  SUBMITTED: "Nothing awaiting review",
+  CORRECTION_REQUESTED: "Nothing sent back",
+  REJECTED: "No rejected registrations",
+  APPROVED: "No approved vendors yet",
+  DRAFT: "No registrations in progress",
+  ALL: "No registrations yet",
+};
 
 function onboardingLabel(status: string): string {
   switch (status) {
@@ -368,6 +328,8 @@ function onboardingLabel(status: string): string {
       return "In progress";
     case "SUBMITTED":
       return "Awaiting review";
+    case "CORRECTION_REQUESTED":
+      return "Correction requested";
     case "APPROVED":
       return "Approved";
     case "REJECTED":
@@ -383,6 +345,8 @@ function onboardingTone(status: string): StatusPillTone {
   switch (status) {
     case "SUBMITTED":
       return "amber";
+    case "CORRECTION_REQUESTED":
+      return "blue";
     case "APPROVED":
       return "emerald";
     case "REJECTED":
@@ -407,7 +371,7 @@ function shortDate(value: string): string {
  * cannot be shown again later — a second invitation is the only way to get a
  * new one.
  */
-function InviteVendorCard() {
+function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [contactNumber, setContactNumber] = useState("");
@@ -435,17 +399,24 @@ function InviteVendorCard() {
 
   const complete = name.trim().length >= 2 && email.trim() !== "" && contactNumber.trim() !== "";
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="border-b border-ink-800 bg-ink-900 px-5 py-4">
-        <h2 className="enq-serif text-[20px] leading-tight font-semibold text-white">
-          Invite a vendor
-        </h2>
-        <p className="mt-1 text-[13px] text-slate-500">Send a registration link by email.</p>
-      </div>
+  const close = () => {
+    setLink(null);
+    invite.reset();
+    onClose();
+  };
 
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) close();
+      }}
+      title="Invite a vendor"
+      description="They receive a registration link by email."
+      className="sm:max-w-[480px]"
+    >
       <form
-        className="space-y-4 px-5 py-4"
+        className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           invite.mutate();
@@ -507,7 +478,7 @@ function InviteVendorCard() {
       </form>
 
       {invite.isError ? (
-        <div className="px-5 pb-4">
+        <div className="pt-4">
           <Alert tone="error" title="The invitation was not sent">
             {(invite.error as Error).message}
           </Alert>
@@ -515,7 +486,7 @@ function InviteVendorCard() {
       ) : null}
 
       {link ? (
-        <div className="border-t border-ink-800 px-5 py-4">
+        <div className="pt-4">
           <Alert
             tone={emailSent ? "success" : "error"}
             title={emailSent ? "Invitation created" : "Invitation created — email not sent"}
@@ -548,10 +519,6 @@ function InviteVendorCard() {
           </Alert>
         </div>
       ) : null}
-
-      <div className="mt-auto border-t border-ink-800 p-5">
-        <BulkInviteUpload triggerClassName="w-full !py-2 !text-[14px]" />
-      </div>
-    </div>
+    </Dialog>
   );
 }

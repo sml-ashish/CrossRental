@@ -59,7 +59,6 @@ export interface DiscoveryCrane {
   craneId: string;
   vendorId: string;
   vendorName: string;
-  vendorCompanySize: string | null;
   vendorFleetSize: number;
   typeOfCraneCode: string;
   typeOfCraneName: string;
@@ -92,7 +91,6 @@ export interface DiscoveryCrane {
 export interface DiscoveryGroup {
   vendorId: string;
   vendorName: string;
-  companySize: string | null;
   fleetSize: number;
   nearestKm: number | null;
   distanceMethod: string | null;
@@ -226,7 +224,6 @@ const DISCOVERY_SELECT = {
     select: {
       id: true,
       name: true,
-      companySize: true,
       totalFleetSize: true,
       // The vendor's own address state, which is what places it on the map —
       // not the state of the crane, which is where the machine currently is.
@@ -263,7 +260,6 @@ type DiscoveryRow = {
   vendor: {
     id: string;
     name: string | null;
-    companySize: string | null;
     totalFleetSize: number;
     stateCode: string | null;
     addressState: { name: string } | null;
@@ -368,10 +364,6 @@ function discoveryWhere(query: DiscoveryQuery, opts: { skipLocationText?: boolea
       ...(query.vendorName
         ? { name: { contains: query.vendorName, mode: "insensitive" } }
         : {}),
-      ...(query.vendorRegion
-        ? { operatingRegions: { some: { stateCode: query.vendorRegion } } }
-        : {}),
-      ...(query.companySize ? { companySize: query.companySize } : {}),
       ...(query.fleetSizeMin !== undefined
         ? { totalFleetSize: { gte: query.fleetSizeMin } }
         : {}),
@@ -480,7 +472,6 @@ export async function searchCranes(
       craneId: row.id,
       vendorId: row.vendorId,
       vendorName: row.vendor.name ?? "The vendor",
-      vendorCompanySize: row.vendor.companySize,
       vendorFleetSize: row.vendor.totalFleetSize,
       typeOfCraneCode: row.typeOfCraneCode,
       typeOfCraneName: row.typeOfCrane.name,
@@ -533,7 +524,6 @@ export async function searchCranes(
       group = {
         vendorId: crane.vendorId,
         vendorName: crane.vendorName,
-        companySize: crane.vendorCompanySize,
         fleetSize: crane.vendorFleetSize,
         nearestKm: null,
         distanceMethod: null,
@@ -616,26 +606,17 @@ export async function discoveryCalendar(
 
 /** Filter options for the discovery form, read from the live data. */
 export async function discoveryFacets() {
-  const [craneTypes, states, sizes] = await Promise.all([
+  const [craneTypes, states] = await Promise.all([
     prisma.craneType.findMany({
       orderBy: { sortOrder: "asc" },
       select: { code: true, name: true },
     }),
     prisma.state.findMany({ orderBy: { name: "asc" }, select: { code: true, name: true } }),
-    prisma.vendor.findMany({
-      where: { companySize: { not: null }, onboardingStatus: "APPROVED", suspendedAt: null },
-      distinct: ["companySize"],
-      select: { companySize: true },
-      orderBy: { companySize: "asc" },
-    }),
   ]);
 
   return {
     craneTypes,
     states,
-    companySizes: sizes
-      .map((row) => row.companySize)
-      .filter((size): size is string => Boolean(size)),
     availability: [...BROWSE_AVAILABILITY_VALUES],
   };
 }

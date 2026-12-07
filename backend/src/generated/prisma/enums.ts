@@ -21,6 +21,7 @@ export type UserRole = (typeof UserRole)[keyof typeof UserRole]
 export const OnboardingStatus = {
   DRAFT: 'DRAFT',
   SUBMITTED: 'SUBMITTED',
+  CORRECTION_REQUESTED: 'CORRECTION_REQUESTED',
   APPROVED: 'APPROVED',
   REJECTED: 'REJECTED'
 } as const
@@ -29,7 +30,7 @@ export type OnboardingStatus = (typeof OnboardingStatus)[keyof typeof Onboarding
 
 
 export const NatureOfCompany = {
-  PUBLIC_LTD: 'PUBLIC_LTD',
+  COMPANY: 'COMPANY',
   PRIVATE_LTD: 'PRIVATE_LTD',
   PARTNERSHIP: 'PARTNERSHIP',
   PROPRIETORSHIP: 'PROPRIETORSHIP'
@@ -57,15 +58,6 @@ export const GstRegistrationType = {
 export type GstRegistrationType = (typeof GstRegistrationType)[keyof typeof GstRegistrationType]
 
 
-export const MsmeCategory = {
-  MICRO: 'MICRO',
-  SMALL: 'SMALL',
-  MEDIUM: 'MEDIUM'
-} as const
-
-export type MsmeCategory = (typeof MsmeCategory)[keyof typeof MsmeCategory]
-
-
 export const BankAccountType = {
   SAVING: 'SAVING',
   CURRENT: 'CURRENT',
@@ -73,15 +65,6 @@ export const BankAccountType = {
 } as const
 
 export type BankAccountType = (typeof BankAccountType)[keyof typeof BankAccountType]
-
-
-export const FacilityStatus = {
-  ADEQUATE: 'ADEQUATE',
-  NOT_ADEQUATE: 'NOT_ADEQUATE',
-  NEEDS_IMPROVEMENT: 'NEEDS_IMPROVEMENT'
-} as const
-
-export type FacilityStatus = (typeof FacilityStatus)[keyof typeof FacilityStatus]
 
 
 export const DocumentType = {
@@ -321,6 +304,7 @@ export type AttachmentKind = (typeof AttachmentKind)[keyof typeof AttachmentKind
 
 export const DecisionOutcome = {
   APPROVED: 'APPROVED',
+  CORRECTION_REQUESTED: 'CORRECTION_REQUESTED',
   REJECTED: 'REJECTED'
 } as const
 
