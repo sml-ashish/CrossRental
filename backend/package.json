@@ -13,6 +13,7 @@
     "prisma:studio": "prisma studio",
     "seed": "ts-node src/lib/seed.ts",
     "threads:migrate": "ts-node scripts/migrate-quote-threads.ts",
+    "cranes:geocode": "ts-node scripts/geocode-cranes.ts",
     "imap:token": "ts-node scripts/get-imap-token.ts",
     "test": "vitest run",
     "test:quick": "vitest run --passWithNoTests",
