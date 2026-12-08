@@ -651,17 +651,13 @@ export function DiscoveryPage() {
    * person sees every mobilisation they are about to send an RFQ for. These
    * share the single-route cache key, so a crane already clicked costs nothing.
    */
+  // A ticked crane with no stored pin counts too: its end of the road is placed
+  // by the server, as it is for a single click, once its route has loaded.
   const checkedCranes = useMemo(
-    () =>
-      cranes.filter(
-        (crane) =>
-          checkedIds.has(crane.craneId) &&
-          Number.isFinite(Number(crane.latitude ?? NaN)) &&
-          Number.isFinite(Number(crane.longitude ?? NaN)),
-      ),
+    () => cranes.filter((crane) => checkedIds.has(crane.craneId)),
     [cranes, checkedIds],
   );
-  const multiActive = Boolean(lineId && sitePoint && checkedCranes.length >= 2);
+  const multiActive = Boolean(lineId && checkedCranes.length >= 2);
   const multiQueries = useQueries({
     queries: checkedCranes.map((crane) => ({
       queryKey: ["discovery", "route", lineId, crane.craneId],
@@ -672,22 +668,41 @@ export function DiscoveryPage() {
       retry: false,
     })),
   });
+  // A site with no stored pin starts where the server placed it, as for a single route.
+  const multiSite = useMemo(() => {
+    if (sitePoint) return sitePoint;
+    for (const query of multiQueries) {
+      const origin = query.data?.origin;
+      if (origin) return { latitude: origin.lat, longitude: origin.lng };
+    }
+    return null;
+  }, [sitePoint, multiQueries]);
   const multiRoutes = useMemo<GoogleMapMultiRoute[] | null>(() => {
-    if (!multiActive || !sitePoint) return null;
-    return checkedCranes.map((crane, index) => {
+    if (!multiActive || !multiSite) return null;
+    const placed: GoogleMapMultiRoute[] = [];
+    checkedCranes.forEach((crane, index) => {
       const query = multiQueries[index];
-      return {
+      const pinLat = Number(crane.latitude ?? NaN);
+      const pinLng = Number(crane.longitude ?? NaN);
+      const end =
+        Number.isFinite(pinLat) && Number.isFinite(pinLng)
+          ? { lat: pinLat, lng: pinLng }
+          : (query?.data?.destination ?? null);
+      // Nothing to draw yet for a crane whose end is not known.
+      if (!end) return;
+      placed.push({
         craneId: crane.craneId,
         label: crane.serialRegistrationNo,
-        lat: Number(crane.latitude),
-        lng: Number(crane.longitude),
+        lat: end.lat,
+        lng: end.lng,
         fallbackKm: crane.distanceKm ?? null,
         route: query?.data ?? null,
         loading: query?.isFetching ?? false,
         failed: query?.isError ?? false,
-      };
+      });
     });
-  }, [multiActive, sitePoint, checkedCranes, multiQueries]);
+    return placed;
+  }, [multiActive, multiSite, checkedCranes, multiQueries]);
 
   const mapRoute = useMemo<GoogleMapRoute | null>(() => {
     if (multiActive) return null;
@@ -1183,7 +1198,7 @@ export function DiscoveryPage() {
       theme={theme}
       className="h-full w-full"
       cranes={cranes}
-      site={sitePoint}
+      site={multiActive ? multiSite : sitePoint}
       siteLabel={lineId ? (recommendations?.site.shipToCity ?? null) : null}
       selectedCraneId={highlightedCraneId}
       route={mapRoute}
