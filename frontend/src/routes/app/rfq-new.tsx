@@ -479,7 +479,7 @@ function RaisableLineCard({
       role="listitem"
       aria-current={selected ? "true" : undefined}
       className={cn(
-        "group relative rounded-[14px] border px-4 py-3.5 transition-all duration-150",
+        "group relative rounded-[14px] border px-4 py-3.5 transition-[border-color,background-color,box-shadow] duration-150 ease-out",
         selected
           ? "border-accent-500/70 bg-ink-850 shadow-[0_0_0_1px_rgba(196,68,63,0.25),0_0_24px_rgba(196,68,63,0.10)]"
           : "border-ink-800 bg-ink-900 hover:border-ink-700 hover:bg-ink-850",

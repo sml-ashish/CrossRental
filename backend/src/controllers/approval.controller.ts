@@ -10,11 +10,10 @@ import {
   REQUIRED_DOCUMENT_LABELS,
   requiredDocumentsFor,
 } from "../services/onboarding.service";
-import { approveVendor, rejectVendor, requestCorrection, resendActivation, updateOfficeUse } from "../services/approval.service";
+import { approveVendor, rejectVendor, requestCorrection, resendActivation } from "../services/approval.service";
 import { readOnboardingDocument } from "../services/documents.service";
 import * as bulkInvites from "../services/bulkInvite.service";
 import { validateSpreadsheet, uploadedFile, XLSX_MIME } from "../middleware/upload";
-import type { OfficeUseReview } from "../services/approval.service";
 
 /**
  * Admin and sales onboarding screens (brief 7.3).
@@ -30,38 +29,6 @@ function actorOf(req: Request): AuthedRequest["user"] {
   const user = (req as AuthedRequest).user;
   if (!user) throw AppError.unauthorized();
   return user;
-}
-
-/**
- * Reads the office-use review block off the request body, ignoring blanks.
- *
- * Accepts it either nested under `officeUse` (how the admin screen groups the
- * fields, matching brief 7.3's "office-use review" block) or flat on the body,
- * so a caller does not silently lose the review by getting the nesting wrong.
- */
-function officeUseFrom(body: unknown): OfficeUseReview {
-  const outer = (body ?? {}) as Record<string, unknown>;
-  const source = (
-    typeof outer["officeUse"] === "object" && outer["officeUse"] !== null
-      ? (outer["officeUse"] as Record<string, unknown>)
-      : outer
-  );
-  const pick = (key: string): string | null => {
-    const value = source[key];
-    return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
-  };
-  const pickBool = (key: string): boolean | null =>
-    typeof source[key] === "boolean" ? (source[key] as boolean) : null;
-  return {
-    gstr1CheckedOnPortal: pickBool("gstr1CheckedOnPortal"),
-    lowerTdsCheckedOnPortal: pickBool("lowerTdsCheckedOnPortal"),
-    vendorOrigin: pick("vendorOrigin"),
-    vendorType: pick("vendorType"),
-    purchaseOrg: pick("purchaseOrg"),
-    paymentTerm: pick("paymentTerm"),
-    withholdingTaxType: pick("withholdingTaxType"),
-    legalForm: pick("legalForm"),
-  };
 }
 
 function param(req: Request, key: string): string {
@@ -165,7 +132,6 @@ export const listVendors = asyncHandler(async (req: Request, res: Response) => {
               { name: { contains: search, mode: "insensitive" } },
               { email: { contains: search, mode: "insensitive" } },
               { pan: { contains: search.toUpperCase(), mode: "insensitive" } },
-              { sapVendorCode: { contains: search, mode: "insensitive" } },
             ],
           }
         : {}),
@@ -178,13 +144,11 @@ export const listVendors = asyncHandler(async (req: Request, res: Response) => {
       email: true,
       pan: true,
       gstn: true,
-      sapVendorCode: true,
       onboardingStatus: true,
       adminRemarks: true,
       approvedAt: true,
       totalFleetSize: true,
       houseNumber: true,
-      street: true,
       city: true,
       district: true,
       stateCode: true,
@@ -243,11 +207,9 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
     where: { id: vendorId },
     select: {
       id: true,
-      sapVendorCode: true,
       name: true,
       natureOfCompany: true,
       houseNumber: true,
-      street: true,
       city: true,
       district: true,
       stateCode: true,
@@ -282,18 +244,7 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
       onboardingStatus: true,
       adminRemarks: true,
       approvedAt: true,
-      gstr1CheckedOnPortal: true,
-      lowerTdsCheckedOnPortal: true,
-      vendorOrigin: true,
-      vendorType: true,
-      purchaseOrg: true,
-      paymentTerm: true,
-      withholdingTaxType: true,
-      legalForm: true,
       totalFleetSize: true,
-      // P0 B2: the detail screen shows suspension state and its reason.
-      suspendedAt: true,
-      suspendReason: true,
       createdAt: true,
       updatedAt: true,
       // Encrypted bank columns. Prisma cannot narrow a select on a runtime
@@ -373,27 +324,12 @@ export const approve = asyncHandler(async (req: Request, res: Response) => {
   const result = await approveVendor(
     {
       vendorId: param(req, "vendorId"),
-      sapVendorCode: typeof body.sapVendorCode === "string" ? body.sapVendorCode : null,
       adminRemarks: typeof body.adminRemarks === "string" ? body.adminRemarks : null,
-      officeUse: officeUseFrom(body),
     },
     user,
   );
 
   res.json(result);
-});
-
-export const officeUse = asyncHandler(async (req: Request, res: Response) => {
-  const body = (req.body ?? {}) as Record<string, unknown>;
-  await updateOfficeUse(
-    {
-      vendorId: param(req, "vendorId"),
-      sapVendorCode: typeof body.sapVendorCode === "string" ? body.sapVendorCode : null,
-      officeUse: officeUseFrom(body),
-    },
-    actorOf(req),
-  );
-  res.json({ ok: true });
 });
 
 export const sendBack = asyncHandler(async (req: Request, res: Response) => {
@@ -414,7 +350,6 @@ export const reject = asyncHandler(async (req: Request, res: Response) => {
     {
       vendorId: param(req, "vendorId"),
       remarks: typeof body.remarks === "string" ? body.remarks : "",
-      officeUse: officeUseFrom(body),
     },
     user,
   );

@@ -73,8 +73,6 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "Your vendor registration has been approved. Please set a password to activate your",
       "portal account. The link below can be used once and expires in",
       "{{activationTtlHours}} hours.",
-      "",
-      "Vendor code: {{sapVendorCode}}",
       ...link("Activate your account", "{{activationUrl}}"),
     ),
   },

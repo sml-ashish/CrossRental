@@ -294,9 +294,6 @@ model CraneType {
 
 model Vendor {
   id            String  @id @default(uuid())
-  // Typed in by an admin, unique, may stay blank until SAP creates the
-  // vendor. Number range from the SAP standard-values sheet (10000001).
-  sapVendorCode String? @unique
 
   // ---------------------------------------------------------------------------
   // Onboarding inputs. These are nullable in the database because a vendor may
@@ -310,11 +307,10 @@ model Vendor {
   natureOfCompany NatureOfCompany?
 
   // Structured address, as on the SML supplier registration (VR) form: house
-  // number (10), street (35), district and city (35 each), pincode, state and
+  // number (10), district and city (35 each), pincode, state and
   // country. The state relation is named so it does not collide with the
   // operating regions join or the RFQ/crane state relations.
   houseNumber  String?
-  street       String?
   city         String?
   district     String?
   stateCode    String?
@@ -385,28 +381,6 @@ model Vendor {
   approvedBy       User?            @relation("VendorApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
   approvedAt       DateTime?
   adminRemarks     String?
-
-  // P0 B2: an admin can suspend a vendor (it cannot sign in or receive RFQs)
-  // and reinstate it. The reason is kept for the audit trail and the screen.
-  suspendedAt   DateTime?
-  suspendedById String?
-  suspendedBy   User?     @relation("VendorSuspendedBy", fields: [suspendedById], references: [id], onDelete: SetNull)
-  suspendReason String?
-
-  // Office-use checks on the VR form, admin only.
-  gstr1CheckedOnPortal    Boolean?
-  lowerTdsCheckedOnPortal Boolean?
-
-  // Office-use master-list values captured during admin review (phase D3). The
-  // admissible values live in admin-editable master lists (seeded empty, open
-  // item 3) so the owner's SAP "Legal Form Logic" values load without a code
-  // change; these columns hold the picked code for each field.
-  vendorOrigin       String?
-  vendorType         String?
-  purchaseOrg        String?
-  paymentTerm        String?
-  withholdingTaxType String?
-  legalForm          String?
 
   // Count of active cranes, maintained by the crane service.
   totalFleetSize Int @default(0)
@@ -582,7 +556,6 @@ model User {
   lastLoginAt DateTime?
 
   approvedVendors         Vendor[]                 @relation("VendorApprovedBy")
-  suspendedVendors        Vendor[]                 @relation("VendorSuspendedBy")
   sentInvitations         VendorInvitation[]       @relation("InvitationCreatedBy")
   vendorDecisions         VendorDecision[]         @relation("DecisionBy")
   otps                    LoginOtp[]

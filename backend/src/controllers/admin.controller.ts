@@ -10,8 +10,6 @@ import {
   adminDashboardItems,
   createInternalUser,
   listInternalUsers,
-  reinstateVendor,
-  suspendVendor,
   updateInternalUser,
 } from "../services/admin.service";
 
@@ -47,10 +45,6 @@ const updateUserSchema = z
     { message: "Nothing to change" },
   );
 
-const suspendSchema = z.object({
-  reason: z.string().trim().max(500).nullish(),
-});
-
 export const dashboard = asyncHandler(async (_req: Request, res: Response) => {
   res.json({ dashboard: await adminDashboard() });
 });
@@ -82,15 +76,4 @@ export const updateUser = asyncHandler(async (req: Request, res: Response) => {
   const body = updateUserSchema.parse(req.body);
   const user = await updateInternalUser(req.params.id ?? "", body, actorOf(req));
   res.json({ user });
-});
-
-export const suspend = asyncHandler(async (req: Request, res: Response) => {
-  const { reason } = suspendSchema.parse(req.body ?? {});
-  const vendor = await suspendVendor(req.params.id ?? "", reason ?? null, actorOf(req));
-  res.json({ vendor });
-});
-
-export const reinstate = asyncHandler(async (req: Request, res: Response) => {
-  const vendor = await reinstateVendor(req.params.id ?? "", actorOf(req));
-  res.json({ vendor });
 });

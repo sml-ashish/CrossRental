@@ -13,11 +13,9 @@ interface ReferenceData {
 
 export interface MyVendor {
   id: string;
-  sapVendorCode: string | null;
   name: string;
   natureOfCompany: string;
   houseNumber: string | null;
-  street: string | null;
   city: string | null;
   district: string | null;
   stateCode: string | null;
@@ -94,11 +92,6 @@ function VendorProfile() {
     <div className="space-y-5">
       <PageHeader
         title={data.name}
-        description={
-          data.sapVendorCode
-            ? `SAP vendor code ${data.sapVendorCode}`
-            : "Vendor code not assigned yet"
-        }
         meta={<Badge tone="neutral">{data.onboardingStatus}</Badge>}
       />
 
@@ -111,7 +104,7 @@ function VendorProfile() {
               label="Address"
               value={
                 [
-                  [data.houseNumber, data.street].filter(Boolean).join(" "),
+                  data.houseNumber,
                   [data.city, data.district, data.pincode].filter(Boolean).join(" "),
                   data.country,
                 ]

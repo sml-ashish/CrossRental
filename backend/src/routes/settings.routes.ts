@@ -17,7 +17,7 @@ router.use(apiLimiter, requireAuth);
 router.get("/", requireCapability("vendor:approve"), settings.show);
 router.patch("/", requireCapability("vendor:approve"), settings.update);
 
-// SAP office-use master lists (phase D3): admin-editable, admin-readable.
+// Master lists: admin-editable, admin-readable.
 router.get("/master-lists", requireCapability("vendor:approve"), settings.showMasterLists);
 router.put("/master-lists/:name", requireCapability("vendor:approve"), settings.updateMasterList);
 

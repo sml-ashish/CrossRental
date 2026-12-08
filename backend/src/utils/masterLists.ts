@@ -1,59 +1,24 @@
 import { prisma } from "../lib/database";
 
 /**
- * Admin-editable master lists for the SAP office-use block (phase D3, open
- * item 3).
+ * Admin-editable master lists.
  *
- * The owner's SAP "Legal Form Logic" values are not known yet, so rather than
- * guess them (or hard-code them), each list starts empty and an admin fills it
- * in from the settings screen. Values are stored as a JSON array in
- * `app_settings`, keyed `MASTER_LIST_<NAME>`, so the vendor office-use record
- * and the other screens that use these lists read what was entered without a
- * code change.
+ * Each list starts empty and an admin fills it in from the settings screen.
+ * Values are stored as a JSON array in `app_settings`, keyed
+ * `MASTER_LIST_<NAME>`, so the screens that use these lists read what was
+ * entered without a code change.
  */
 
 export const MASTER_LIST_KEYS = [
-  "VENDOR_ORIGIN",
-  "VENDOR_TYPE",
-  "PURCHASE_ORG",
-  "PAYMENT_TERM",
-  "WITHHOLDING_TAX_TYPE",
-  "LEGAL_FORM",
-  // P1: the business vertical chosen on an enquiry (open item 6). An admin
-  // maintains it here like any other list; it feeds no vendor column.
+  // P1: the business vertical chosen on an enquiry (open item 6).
   "BUSINESS_VERTICAL",
   // P3: the reason codes a CR user picks when marking a quotation in the
-  // comparison screen, and the code recorded on an award. Free-standing
-  // reference data, like BUSINESS_VERTICAL — no vendor column.
+  // comparison screen, and the code recorded on an award.
   "QUOTATION_MARK_REASON_CODES",
   "AWARD_REASON_CODES",
 ] as const;
 
 export type MasterListKey = (typeof MASTER_LIST_KEYS)[number];
-
-/**
- * The vendor column each SAP list feeds, so callers can stay declarative.
- * BUSINESS_VERTICAL has no vendor column and is therefore absent (hence the
- * `Partial`): it is free-standing reference data for enquiries.
- */
-export const MASTER_LIST_FIELDS: Partial<
-  Record<
-    MasterListKey,
-    | "vendorOrigin"
-    | "vendorType"
-    | "purchaseOrg"
-    | "paymentTerm"
-    | "withholdingTaxType"
-    | "legalForm"
-  >
-> = {
-  VENDOR_ORIGIN: "vendorOrigin",
-  VENDOR_TYPE: "vendorType",
-  PURCHASE_ORG: "purchaseOrg",
-  PAYMENT_TERM: "paymentTerm",
-  WITHHOLDING_TAX_TYPE: "withholdingTaxType",
-  LEGAL_FORM: "legalForm",
-};
 
 export function isMasterListKey(value: string): value is MasterListKey {
   return (MASTER_LIST_KEYS as readonly string[]).includes(value);

@@ -119,9 +119,8 @@ export const onboardingSchema = z.object({
     message: "Select the nature of the company",
   }),
   // Address as on the VR form, with SAP's field lengths: house number (10,
-  // optional), street, district and city (35 each), pincode, state, country.
+  // optional), district and city (35 each), pincode, state, country.
   houseNumber: optionalTrimmed(10),
-  street: z.string().trim().min(3, "Street is required").max(35, "Street must be 35 characters or fewer"),
   city: z.string().trim().min(2, "City is required").max(35, "City must be 35 characters or fewer"),
   district: z.string().trim().min(2, "District is required").max(35, "District must be 35 characters or fewer"),
   stateCode: z.string().trim().toUpperCase().length(2, "Select the state"),
@@ -279,9 +278,6 @@ export function onboardingWarnings(input: OnboardingInput): string[] {
   const emails = input.contacts.map((c) => c.email?.toLowerCase()).filter(Boolean) as string[];
   if (new Set(emails).size !== emails.length) {
     warnings.push("Two contacts share the same email address.");
-  }
-  if (input.email.toLowerCase() !== input.contacts.find((c) => c.isPrimary)?.email?.toLowerCase()) {
-    warnings.push("The company email differs from the primary contact's email.");
   }
   return warnings;
 }
@@ -528,6 +524,7 @@ const DOCUMENT_FIELD: Record<string, string> = {
   GST_CERTIFICATE: "gstCertificate",
   MSME_CERTIFICATE: "msmeCertificate",
   CANCELLED_CHEQUE: "cancelledCheque",
+  DECLARATION_SCAN: "declarationScan",
 };
 
 export async function loadByToken(token: string): Promise<OnboardingView> {
@@ -572,7 +569,6 @@ function shapeDraft(vendor: VendorDraftRow) {
     name: vendor.name ?? "",
     natureOfCompany: vendor.natureOfCompany ?? undefined,
     houseNumber: vendor.houseNumber ?? "",
-    street: vendor.street ?? "",
     city: vendor.city ?? "",
     district: vendor.district ?? "",
     stateCode: vendor.stateCode ?? "",
@@ -632,7 +628,6 @@ type VendorDraftRow = {
   name: string | null;
   natureOfCompany: string | null;
   houseNumber: string | null;
-  street: string | null;
   city: string | null;
   district: string | null;
   stateCode: string | null;
@@ -692,7 +687,6 @@ async function loadVendorDraft(vendorId: string): Promise<VendorDraftRow | null>
       name: true,
       natureOfCompany: true,
       houseNumber: true,
-      street: true,
       city: true,
       district: true,
       stateCode: true,
@@ -787,7 +781,6 @@ function vendorDataFrom(input: Partial<OnboardingInput>) {
   setText("name", "name", input.name);
   setEnum("natureOfCompany", "natureOfCompany");
   setText("houseNumber", "houseNumber", input.houseNumber);
-  setText("street", "street", input.street);
   setText("city", "city", input.city);
   setText("district", "district", input.district);
   setText("stateCode", "stateCode", input.stateCode);
@@ -945,12 +938,11 @@ async function submitIssues(
 
 /** The form's steps and the fields each one holds; mirrors the onboarding page. */
 export const ONBOARDING_STEP_FIELDS = {
-  company: ["name", "natureOfCompany", "houseNumber", "street", "city", "district", "stateCode", "pincode", "country", "telephone", "email"],
+  company: ["name", "natureOfCompany", "houseNumber", "city", "district", "stateCode", "pincode", "country", "telephone"],
   contacts: ["contacts"],
   registration: ["pan", "tan", "gstRegistered", "gstn", "gstRegistrationType", "gstr1FilingFrequency", "cin", "msmeRegistered", "msmeRegNo", "msmeExemptionDate", "tdsLowerDeduction", "tdsCertificateNo", "tdsRatePercent", "tdsValidFrom", "tdsValidTo", "tdsExemptionAmount", "panCopy", "gstCertificate", "msmeCertificate"],
   bank: ["bankAccountHolderName", "bankName", "bankBranch", "bankAccountType", "bankAccountNo", "bankIfsc", "bankMicr", "bankIban", "bankSwift", "cancelledCheque"],
-  documents: ["documents"],
-  declaration: ["codeOfConductAccepted", "declarationName", "declarationDesignation", "declarationDate"],
+  declaration: ["codeOfConductAccepted", "declarationName", "declarationDesignation", "declarationDate", "declarationScan"],
 } as const;
 
 export type OnboardingStep = keyof typeof ONBOARDING_STEP_FIELDS;
@@ -1033,6 +1025,9 @@ export async function saveDraft(params: {
     if (invitation.vendor?.onboardingStatus === "REJECTED") {
       throw AppError.conflict("This registration was not approved and is closed.");
     }
+    if (invitation.vendor?.onboardingStatus === "APPROVED") {
+      throw AppError.conflict("This registration has been approved and can no longer be edited here.");
+    }
     if (invitation.submittedAt && invitation.vendor?.onboardingStatus !== "CORRECTION_REQUESTED") {
       throw AppError.conflict("This registration has already been submitted and is under review.");
     }
@@ -1078,7 +1073,7 @@ export async function saveDraft(params: {
     throw AppError.conflict(
       existing.onboardingStatus === "SUBMITTED"
         ? "This registration has already been submitted and is under review."
-        : "An approved registration can no longer be edited here.",
+        : "This registration has been approved and can no longer be edited here.",
     );
   }
   previous = { last4: existing.bankAccountNoLast4, hasIfsc: Boolean(existing.bankIfscEnc) };
@@ -1161,7 +1156,6 @@ export async function saveDraft(params: {
       pan: true,
       gstn: true,
       houseNumber: true,
-      street: true,
       city: true,
       district: true,
       addressState: { select: { name: true } },
@@ -1179,7 +1173,7 @@ export async function saveDraft(params: {
       pan: vendor.pan ?? "",
       gstn: vendor.gstn ?? "",
       registeredAddress: [
-        [vendor.houseNumber, vendor.street].filter(Boolean).join(" "),
+        vendor.houseNumber,
         [vendor.city, vendor.district, vendor.addressState?.name, vendor.pincode].filter(Boolean).join(" "),
         vendor.country,
       ]
@@ -1257,7 +1251,6 @@ export async function assertSubmittable(vendorId: string): Promise<void> {
     select: {
       name: true,
       natureOfCompany: true,
-      street: true,
       city: true,
       district: true,
       stateCode: true,
@@ -1298,7 +1291,6 @@ export async function assertSubmittable(vendorId: string): Promise<void> {
 
   need("Company name", vendor.name);
   need("Nature of company", vendor.natureOfCompany);
-  need("Street", vendor.street);
   need("City", vendor.city);
   need("District", vendor.district);
   need("State", vendor.stateCode);

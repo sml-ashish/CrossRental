@@ -17,15 +17,10 @@ import { adminAlerts, type AlertItem } from "./alert.service";
  * Two small jobs live here rather than in the vendor-facing services:
  *
  * - the dashboard counters an admin opens the day with (B1), and
- * - managing the SML staff who operate the portal, plus suspending a vendor
- *   whose registration has gone wrong (B2).
+ * - managing the SML staff who operate the portal (B2).
  *
  * `recordAudit` is called for every write, because "who disabled that sales
- * user" and "who suspended that vendor" are the questions this screen exists to
- * answer. Suspension is enforced on the server at login, in the RFQ recipient
- * resolution and in the candidate picker — see `auth.service.loginWithPassword`,
- * `rfq.service.resolveRecipients` / `listApprovedVendors` and
- * `candidate.service.candidatesForRfq`.
+ * user" is the question this screen exists to answer.
  */
 
 export type InternalRole = Extract<UserRole, "admin_user" | "sales_user">;
@@ -374,91 +369,4 @@ export async function updateInternalUser(
   });
 
   return updated;
-}
-
-// --- B2: vendor suspension ------------------------------------------------
-
-export interface SuspendedVendor {
-  id: string;
-  name: string | null;
-  suspendedAt: Date | null;
-  suspendReason: string | null;
-}
-
-export async function suspendVendor(
-  vendorId: string,
-  reason: string | null,
-  actor: Actor,
-): Promise<SuspendedVendor> {
-  const vendor = await prisma.vendor.findUnique({
-    where: { id: vendorId },
-    select: { id: true, name: true, suspendedAt: true },
-  });
-  if (!vendor) throw AppError.notFound("Vendor not found");
-  if (vendor.suspendedAt) {
-    throw AppError.conflict("That vendor is already suspended");
-  }
-
-  const suspendedAt = new Date();
-  await prisma.$transaction([
-    prisma.vendor.update({
-      where: { id: vendorId },
-      data: { suspendedAt, suspendedById: actor.id, suspendReason: reason },
-    }),
-    // Suspension bars login: deactivating the users kills their existing tokens
-    // at the next request, not just the next sign-in.
-    prisma.user.updateMany({
-      where: { vendorId, role: "vendor_user" },
-      data: { isActive: false },
-    }),
-  ]);
-
-  await recordAudit({
-    entity: "Vendor",
-    entityId: vendorId,
-    action: "VENDOR_SUSPENDED",
-    newValue: { suspendedAt: suspendedAt.toISOString(), reason },
-    actor: { id: actor.id, email: actor.email, role: actor.role, vendorId: actor.vendorId },
-  });
-
-  return { id: vendorId, name: vendor.name, suspendedAt, suspendReason: reason };
-}
-
-export async function reinstateVendor(
-  vendorId: string,
-  actor: Actor,
-): Promise<SuspendedVendor> {
-  const vendor = await prisma.vendor.findUnique({
-    where: { id: vendorId },
-    select: { id: true, name: true, suspendedAt: true, onboardingStatus: true },
-  });
-  if (!vendor) throw AppError.notFound("Vendor not found");
-  if (!vendor.suspendedAt) throw AppError.badRequest("That vendor is not suspended");
-
-  await prisma.$transaction([
-    prisma.vendor.update({
-      where: { id: vendorId },
-      data: { suspendedAt: null, suspendedById: null, suspendReason: null },
-    }),
-    // Only an approved vendor's users come back: a suspension is not a way to
-    // re-approve a registration that was never approved.
-    ...(vendor.onboardingStatus === OnboardingStatus.APPROVED
-      ? [
-          prisma.user.updateMany({
-            where: { vendorId, role: "vendor_user" },
-            data: { isActive: true },
-          }),
-        ]
-      : []),
-  ]);
-
-  await recordAudit({
-    entity: "Vendor",
-    entityId: vendorId,
-    action: "VENDOR_REINSTATED",
-    oldValue: { suspendedAt: vendor.suspendedAt.toISOString() },
-    actor: { id: actor.id, email: actor.email, role: actor.role, vendorId: actor.vendorId },
-  });
-
-  return { id: vendorId, name: vendor.name, suspendedAt: null, suspendReason: null };
 }

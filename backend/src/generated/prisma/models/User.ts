@@ -264,7 +264,6 @@ export type UserWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   vendor?: Prisma.XOR<Prisma.VendorNullableScalarRelationFilter, Prisma.VendorWhereInput> | null
   approvedVendors?: Prisma.VendorListRelationFilter
-  suspendedVendors?: Prisma.VendorListRelationFilter
   sentInvitations?: Prisma.VendorInvitationListRelationFilter
   vendorDecisions?: Prisma.VendorDecisionListRelationFilter
   otps?: Prisma.LoginOtpListRelationFilter
@@ -295,7 +294,6 @@ export type UserOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   vendor?: Prisma.VendorOrderByWithRelationInput
   approvedVendors?: Prisma.VendorOrderByRelationAggregateInput
-  suspendedVendors?: Prisma.VendorOrderByRelationAggregateInput
   sentInvitations?: Prisma.VendorInvitationOrderByRelationAggregateInput
   vendorDecisions?: Prisma.VendorDecisionOrderByRelationAggregateInput
   otps?: Prisma.LoginOtpOrderByRelationAggregateInput
@@ -329,7 +327,6 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   vendor?: Prisma.XOR<Prisma.VendorNullableScalarRelationFilter, Prisma.VendorWhereInput> | null
   approvedVendors?: Prisma.VendorListRelationFilter
-  suspendedVendors?: Prisma.VendorListRelationFilter
   sentInvitations?: Prisma.VendorInvitationListRelationFilter
   vendorDecisions?: Prisma.VendorDecisionListRelationFilter
   otps?: Prisma.LoginOtpListRelationFilter
@@ -401,7 +398,6 @@ export type UserCreateInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
@@ -431,7 +427,6 @@ export type UserUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
@@ -461,7 +456,6 @@ export type UserUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
@@ -491,7 +485,6 @@ export type UserUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
@@ -637,12 +630,6 @@ export type UserCreateNestedOneWithoutApprovedVendorsInput = {
   connect?: Prisma.UserWhereUniqueInput
 }
 
-export type UserCreateNestedOneWithoutSuspendedVendorsInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutSuspendedVendorsInput, Prisma.UserUncheckedCreateWithoutSuspendedVendorsInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSuspendedVendorsInput
-  connect?: Prisma.UserWhereUniqueInput
-}
-
 export type UserCreateNestedManyWithoutVendorInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutVendorInput, Prisma.UserUncheckedCreateWithoutVendorInput> | Prisma.UserCreateWithoutVendorInput[] | Prisma.UserUncheckedCreateWithoutVendorInput[]
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutVendorInput | Prisma.UserCreateOrConnectWithoutVendorInput[]
@@ -665,16 +652,6 @@ export type UserUpdateOneWithoutApprovedVendorsNestedInput = {
   delete?: Prisma.UserWhereInput | boolean
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutApprovedVendorsInput, Prisma.UserUpdateWithoutApprovedVendorsInput>, Prisma.UserUncheckedUpdateWithoutApprovedVendorsInput>
-}
-
-export type UserUpdateOneWithoutSuspendedVendorsNestedInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutSuspendedVendorsInput, Prisma.UserUncheckedCreateWithoutSuspendedVendorsInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSuspendedVendorsInput
-  upsert?: Prisma.UserUpsertWithoutSuspendedVendorsInput
-  disconnect?: Prisma.UserWhereInput | boolean
-  delete?: Prisma.UserWhereInput | boolean
-  connect?: Prisma.UserWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSuspendedVendorsInput, Prisma.UserUpdateWithoutSuspendedVendorsInput>, Prisma.UserUncheckedUpdateWithoutSuspendedVendorsInput>
 }
 
 export type UserUpdateManyWithoutVendorNestedInput = {
@@ -879,7 +856,6 @@ export type UserCreateWithoutApprovedVendorsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
@@ -908,7 +884,6 @@ export type UserUncheckedCreateWithoutApprovedVendorsInput = {
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
@@ -924,69 +899,6 @@ export type UserUncheckedCreateWithoutApprovedVendorsInput = {
 export type UserCreateOrConnectWithoutApprovedVendorsInput = {
   where: Prisma.UserWhereUniqueInput
   create: Prisma.XOR<Prisma.UserCreateWithoutApprovedVendorsInput, Prisma.UserUncheckedCreateWithoutApprovedVendorsInput>
-}
-
-export type UserCreateWithoutSuspendedVendorsInput = {
-  id?: string
-  email: string
-  passwordHash?: string | null
-  fullName?: string | null
-  role: $Enums.UserRole
-  isActive?: boolean
-  activationToken?: string | null
-  activationTokenExpiresAt?: Date | string | null
-  activatedAt?: Date | string | null
-  resetToken?: string | null
-  resetTokenExpiresAt?: Date | string | null
-  lastLoginAt?: Date | string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
-  approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
-  vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
-  otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
-  createdRfqs?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
-  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
-  reservationsCreated?: Prisma.ReservationCreateNestedManyWithoutCreatedByInput
-  reservationsReleased?: Prisma.ReservationCreateNestedManyWithoutReleasedByInput
-  createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
-  recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
-  inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
-}
-
-export type UserUncheckedCreateWithoutSuspendedVendorsInput = {
-  id?: string
-  email: string
-  passwordHash?: string | null
-  fullName?: string | null
-  role: $Enums.UserRole
-  vendorId?: string | null
-  isActive?: boolean
-  activationToken?: string | null
-  activationTokenExpiresAt?: Date | string | null
-  activatedAt?: Date | string | null
-  resetToken?: string | null
-  resetTokenExpiresAt?: Date | string | null
-  lastLoginAt?: Date | string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
-  vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
-  otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
-  createdRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
-  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
-  reservationsCreated?: Prisma.ReservationUncheckedCreateNestedManyWithoutCreatedByInput
-  reservationsReleased?: Prisma.ReservationUncheckedCreateNestedManyWithoutReleasedByInput
-  createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
-  recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
-  inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
-}
-
-export type UserCreateOrConnectWithoutSuspendedVendorsInput = {
-  where: Prisma.UserWhereUniqueInput
-  create: Prisma.XOR<Prisma.UserCreateWithoutSuspendedVendorsInput, Prisma.UserUncheckedCreateWithoutSuspendedVendorsInput>
 }
 
 export type UserCreateWithoutVendorInput = {
@@ -1005,7 +917,6 @@ export type UserCreateWithoutVendorInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
@@ -1034,7 +945,6 @@ export type UserUncheckedCreateWithoutVendorInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
@@ -1084,7 +994,6 @@ export type UserUpdateWithoutApprovedVendorsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
@@ -1113,76 +1022,6 @@ export type UserUncheckedUpdateWithoutApprovedVendorsInput = {
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
-  sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
-  vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
-  otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
-  createdRfqs?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
-  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
-  reservationsCreated?: Prisma.ReservationUncheckedUpdateManyWithoutCreatedByNestedInput
-  reservationsReleased?: Prisma.ReservationUncheckedUpdateManyWithoutReleasedByNestedInput
-  createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
-  recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
-  inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
-}
-
-export type UserUpsertWithoutSuspendedVendorsInput = {
-  update: Prisma.XOR<Prisma.UserUpdateWithoutSuspendedVendorsInput, Prisma.UserUncheckedUpdateWithoutSuspendedVendorsInput>
-  create: Prisma.XOR<Prisma.UserCreateWithoutSuspendedVendorsInput, Prisma.UserUncheckedCreateWithoutSuspendedVendorsInput>
-  where?: Prisma.UserWhereInput
-}
-
-export type UserUpdateToOneWithWhereWithoutSuspendedVendorsInput = {
-  where?: Prisma.UserWhereInput
-  data: Prisma.XOR<Prisma.UserUpdateWithoutSuspendedVendorsInput, Prisma.UserUncheckedUpdateWithoutSuspendedVendorsInput>
-}
-
-export type UserUpdateWithoutSuspendedVendorsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
-  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  resetToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  resetTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
-  approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
-  vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
-  otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
-  createdRfqs?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
-  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
-  reservationsCreated?: Prisma.ReservationUpdateManyWithoutCreatedByNestedInput
-  reservationsReleased?: Prisma.ReservationUpdateManyWithoutReleasedByNestedInput
-  createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
-  recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
-  inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
-}
-
-export type UserUncheckedUpdateWithoutSuspendedVendorsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
-  vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  resetToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  resetTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
@@ -1249,7 +1088,6 @@ export type UserCreateWithoutSentInvitationsInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
   createdRfqs?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
@@ -1278,7 +1116,6 @@ export type UserUncheckedCreateWithoutSentInvitationsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
   createdRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
@@ -1323,7 +1160,6 @@ export type UserUpdateWithoutSentInvitationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
   createdRfqs?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
@@ -1352,7 +1188,6 @@ export type UserUncheckedUpdateWithoutSentInvitationsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
   createdRfqs?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
@@ -1381,7 +1216,6 @@ export type UserCreateWithoutVendorDecisionsInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
   createdRfqs?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
@@ -1410,7 +1244,6 @@ export type UserUncheckedCreateWithoutVendorDecisionsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
   createdRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
@@ -1455,7 +1288,6 @@ export type UserUpdateWithoutVendorDecisionsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
   createdRfqs?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
@@ -1484,7 +1316,6 @@ export type UserUncheckedUpdateWithoutVendorDecisionsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
   createdRfqs?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
@@ -1513,7 +1344,6 @@ export type UserCreateWithoutOtpsInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   createdRfqs?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
@@ -1542,7 +1372,6 @@ export type UserUncheckedCreateWithoutOtpsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   createdRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
@@ -1587,7 +1416,6 @@ export type UserUpdateWithoutOtpsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   createdRfqs?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
@@ -1616,7 +1444,6 @@ export type UserUncheckedUpdateWithoutOtpsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   createdRfqs?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
@@ -1645,7 +1472,6 @@ export type UserCreateWithoutCreatedRfqsInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
@@ -1674,7 +1500,6 @@ export type UserUncheckedCreateWithoutCreatedRfqsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
@@ -1719,7 +1544,6 @@ export type UserUpdateWithoutCreatedRfqsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
@@ -1748,7 +1572,6 @@ export type UserUncheckedUpdateWithoutCreatedRfqsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
@@ -1777,7 +1600,6 @@ export type UserCreateWithoutReservationsCreatedInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
@@ -1806,7 +1628,6 @@ export type UserUncheckedCreateWithoutReservationsCreatedInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
@@ -1840,7 +1661,6 @@ export type UserCreateWithoutReservationsReleasedInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
@@ -1869,7 +1689,6 @@ export type UserUncheckedCreateWithoutReservationsReleasedInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
@@ -1914,7 +1733,6 @@ export type UserUpdateWithoutReservationsCreatedInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
@@ -1943,7 +1761,6 @@ export type UserUncheckedUpdateWithoutReservationsCreatedInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
@@ -1983,7 +1800,6 @@ export type UserUpdateWithoutReservationsReleasedInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
@@ -2012,7 +1828,6 @@ export type UserUncheckedUpdateWithoutReservationsReleasedInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
@@ -2041,7 +1856,6 @@ export type UserCreateWithoutCreatedEnquiriesInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
@@ -2070,7 +1884,6 @@ export type UserUncheckedCreateWithoutCreatedEnquiriesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
@@ -2115,7 +1928,6 @@ export type UserUpdateWithoutCreatedEnquiriesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
@@ -2144,7 +1956,6 @@ export type UserUncheckedUpdateWithoutCreatedEnquiriesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
@@ -2173,7 +1984,6 @@ export type UserCreateWithoutAuditLogsInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
@@ -2202,7 +2012,6 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
@@ -2247,7 +2056,6 @@ export type UserUpdateWithoutAuditLogsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
@@ -2276,7 +2084,6 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
@@ -2305,7 +2112,6 @@ export type UserCreateWithoutInboundRepliesReviewedInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
@@ -2334,7 +2140,6 @@ export type UserUncheckedCreateWithoutInboundRepliesReviewedInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
@@ -2379,7 +2184,6 @@ export type UserUpdateWithoutInboundRepliesReviewedInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
@@ -2408,7 +2212,6 @@ export type UserUncheckedUpdateWithoutInboundRepliesReviewedInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
@@ -2437,7 +2240,6 @@ export type UserCreateWithoutRecommendationSnapshotsInput = {
   updatedAt?: Date | string
   vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
   approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
@@ -2466,7 +2268,6 @@ export type UserUncheckedCreateWithoutRecommendationSnapshotsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
-  suspendedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutSuspendedByInput
   sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
   otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
@@ -2511,7 +2312,6 @@ export type UserUpdateWithoutRecommendationSnapshotsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
@@ -2540,7 +2340,6 @@ export type UserUncheckedUpdateWithoutRecommendationSnapshotsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
@@ -2585,7 +2384,6 @@ export type UserUpdateWithoutVendorInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
@@ -2614,7 +2412,6 @@ export type UserUncheckedUpdateWithoutVendorInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
-  suspendedVendors?: Prisma.VendorUncheckedUpdateManyWithoutSuspendedByNestedInput
   sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
   vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
   otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
@@ -2651,7 +2448,6 @@ export type UserUncheckedUpdateManyWithoutVendorInput = {
 
 export type UserCountOutputType = {
   approvedVendors: number
-  suspendedVendors: number
   sentInvitations: number
   vendorDecisions: number
   otps: number
@@ -2666,7 +2462,6 @@ export type UserCountOutputType = {
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   approvedVendors?: boolean | UserCountOutputTypeCountApprovedVendorsArgs
-  suspendedVendors?: boolean | UserCountOutputTypeCountSuspendedVendorsArgs
   sentInvitations?: boolean | UserCountOutputTypeCountSentInvitationsArgs
   vendorDecisions?: boolean | UserCountOutputTypeCountVendorDecisionsArgs
   otps?: boolean | UserCountOutputTypeCountOtpsArgs
@@ -2693,13 +2488,6 @@ export type UserCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensi
  * UserCountOutputType without action
  */
 export type UserCountOutputTypeCountApprovedVendorsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.VendorWhereInput
-}
-
-/**
- * UserCountOutputType without action
- */
-export type UserCountOutputTypeCountSuspendedVendorsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.VendorWhereInput
 }
 
@@ -2792,7 +2580,6 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   updatedAt?: boolean
   vendor?: boolean | Prisma.User$vendorArgs<ExtArgs>
   approvedVendors?: boolean | Prisma.User$approvedVendorsArgs<ExtArgs>
-  suspendedVendors?: boolean | Prisma.User$suspendedVendorsArgs<ExtArgs>
   sentInvitations?: boolean | Prisma.User$sentInvitationsArgs<ExtArgs>
   vendorDecisions?: boolean | Prisma.User$vendorDecisionsArgs<ExtArgs>
   otps?: boolean | Prisma.User$otpsArgs<ExtArgs>
@@ -2866,7 +2653,6 @@ export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = run
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   vendor?: boolean | Prisma.User$vendorArgs<ExtArgs>
   approvedVendors?: boolean | Prisma.User$approvedVendorsArgs<ExtArgs>
-  suspendedVendors?: boolean | Prisma.User$suspendedVendorsArgs<ExtArgs>
   sentInvitations?: boolean | Prisma.User$sentInvitationsArgs<ExtArgs>
   vendorDecisions?: boolean | Prisma.User$vendorDecisionsArgs<ExtArgs>
   otps?: boolean | Prisma.User$otpsArgs<ExtArgs>
@@ -2891,7 +2677,6 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   objects: {
     vendor: Prisma.$VendorPayload<ExtArgs> | null
     approvedVendors: Prisma.$VendorPayload<ExtArgs>[]
-    suspendedVendors: Prisma.$VendorPayload<ExtArgs>[]
     sentInvitations: Prisma.$VendorInvitationPayload<ExtArgs>[]
     vendorDecisions: Prisma.$VendorDecisionPayload<ExtArgs>[]
     otps: Prisma.$LoginOtpPayload<ExtArgs>[]
@@ -3315,7 +3100,6 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   readonly [Symbol.toStringTag]: "PrismaPromise"
   vendor<T extends Prisma.User$vendorArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$vendorArgs<ExtArgs>>): Prisma.Prisma__VendorClient<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   approvedVendors<T extends Prisma.User$approvedVendorsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$approvedVendorsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  suspendedVendors<T extends Prisma.User$suspendedVendorsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$suspendedVendorsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sentInvitations<T extends Prisma.User$sentInvitationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sentInvitationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorInvitationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   vendorDecisions<T extends Prisma.User$vendorDecisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$vendorDecisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorDecisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   otps<T extends Prisma.User$otpsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$otpsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LoginOtpPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -3793,30 +3577,6 @@ export type User$vendorArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
  * User.approvedVendors
  */
 export type User$approvedVendorsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the Vendor
-   */
-  select?: Prisma.VendorSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the Vendor
-   */
-  omit?: Prisma.VendorOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.VendorInclude<ExtArgs> | null
-  where?: Prisma.VendorWhereInput
-  orderBy?: Prisma.VendorOrderByWithRelationInput | Prisma.VendorOrderByWithRelationInput[]
-  cursor?: Prisma.VendorWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.VendorScalarFieldEnum | Prisma.VendorScalarFieldEnum[]
-}
-
-/**
- * User.suspendedVendors
- */
-export type User$suspendedVendorsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
    * Select specific fields to fetch from the Vendor
    */

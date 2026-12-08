@@ -6,8 +6,8 @@ import type { AlertItem } from "@/lib/internalDashboard";
  * Admin-only surface (P0 B).
  *
  * The dashboard counters each link to the list that filters the same way; staff
- * management creates and disables the internal accounts; a vendor is suspended
- * from their detail screen. Every call here is admin-gated on the server.
+ * management creates and disables the internal accounts. Every call here is
+ * admin-gated on the server.
  */
 
 export interface AdminDashboardCounts {
@@ -108,27 +108,4 @@ export async function updateAdminUser(
     body: input,
   });
   return res.user;
-}
-
-export interface SuspendedVendor {
-  id: string;
-  name: string | null;
-  suspendedAt: string | null;
-  suspendReason: string | null;
-}
-
-export async function suspendVendor(id: string, reason?: string): Promise<SuspendedVendor> {
-  const res = await api<{ vendor: SuspendedVendor }>(`/admin/vendors/${id}/suspend`, {
-    method: "POST",
-    body: { reason: reason ?? null },
-  });
-  return res.vendor;
-}
-
-export async function reinstateVendor(id: string): Promise<SuspendedVendor> {
-  const res = await api<{ vendor: SuspendedVendor }>(`/admin/vendors/${id}/reinstate`, {
-    method: "POST",
-    body: {},
-  });
-  return res.vendor;
 }

@@ -38,7 +38,6 @@ const SAMPLES: Record<string, string> = {
   reviewUrl: "https://portal.example/app/approvals",
   activationUrl: "https://portal.example/activate/sample-token",
   activationTtlHours: "48",
-  sapVendorCode: "10004567",
   adminRemarks: "The PAN and GSTIN did not match the documents uploaded.",
   resetUrl: "https://portal.example/reset/sample-token",
   resetTtlHours: "1",

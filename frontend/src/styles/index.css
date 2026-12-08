@@ -27,6 +27,9 @@
  */
 
 @theme {
+  /* Strong ease-out for UI motion; the built-in ease-out is too gentle. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
   /* Larger type scale: the defaults were hard to read on every screen. */
   --text-xs: 0.875rem;
   --text-xs--line-height: 1.45;
@@ -307,7 +310,7 @@
 }
 
 .panel-in {
-  animation: panel-in 160ms ease-out;
+  animation: panel-in 160ms var(--ease-out-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -766,7 +769,7 @@
 }
 
 .enq-slide {
-  animation: enq-slide-in 180ms ease-out;
+  animation: enq-slide-in 180ms var(--ease-out-strong);
 }
 
 
@@ -1069,16 +1072,30 @@
     color: #ffffff;
     border-radius: 0.5rem;
     box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
-    transition: background-color 150ms ease;
+    transition:
+      background-color 150ms ease,
+      scale 150ms var(--ease-out-strong);
   }
 
-  .btn-primary:hover {
-    background-image: none;
-    background-color: #b91c1c;
+  @media (hover: hover) {
+    .btn-primary:hover {
+      background-image: none;
+      background-color: #b91c1c;
+    }
   }
 
   .btn-primary:active {
     background-color: #991b1b;
+  }
+
+  .btn-primary:active,
+  .btn-secondary:active {
+    scale: 0.97;
+  }
+
+  .btn-primary:disabled:active,
+  .btn-secondary:disabled:active {
+    scale: 1;
   }
 
   /* Secondary: white surface, hairline border, dark text. */
@@ -1090,12 +1107,15 @@
     box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
     transition:
       background-color 150ms ease,
-      border-color 150ms ease;
+      border-color 150ms ease,
+      scale 150ms var(--ease-out-strong);
   }
 
-  .btn-secondary:hover {
-    border-color: var(--color-ink-700);
-    background-color: var(--color-ink-850);
+  @media (hover: hover) {
+    .btn-secondary:hover {
+      border-color: var(--color-ink-700);
+      background-color: var(--color-ink-850);
+    }
   }
 }
 
@@ -1115,36 +1135,6 @@
 .app-shell-bar {
   background: var(--color-ink-900);
   border-color: var(--color-ink-800);
-}
-
-/* ==========================================================================
- * Landing page motion. Slow, mechanical, and off when the user asks for
- * reduced motion.
- * ========================================================================== */
-@keyframes lp-trolley { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(120px); } }
-@keyframes lp-trolley-b { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-80px); } }
-@keyframes lp-cable { 0%, 20%, 100% { transform: scaleY(1); } 55%, 75% { transform: scaleY(0.6); } }
-@keyframes lp-hook { 0%, 20%, 100% { transform: translateY(0); } 55%, 75% { transform: translateY(-42.4px); } }
-@keyframes lp-dash { to { stroke-dashoffset: -36; } }
-@keyframes lp-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@keyframes lp-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes lp-ping { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.2); opacity: 0; } }
-
-.lp-trolley { animation: lp-trolley 12s ease-in-out infinite; }
-.lp-trolley-b { animation: lp-trolley-b 15s ease-in-out infinite; }
-.lp-cable { animation: lp-cable 12s ease-in-out infinite; }
-.lp-cable-hook { animation: lp-hook 12s ease-in-out infinite; }
-.lp-cable-b { animation: lp-cable 15s ease-in-out infinite; }
-.lp-cable-b-hook { animation: lp-hook 15s ease-in-out infinite; }
-.lp-route { animation: lp-dash 1.4s linear infinite; }
-.lp-float { animation: lp-float 6s ease-in-out infinite; }
-.lp-float-slow { animation: lp-float 8s ease-in-out infinite; }
-.lp-rise { animation: lp-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.lp-ping { transform-box: fill-box; transform-origin: center; animation: lp-ping 2.2s ease-out infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .lp-trolley, .lp-trolley-b, .lp-cable, .lp-cable-hook, .lp-cable-b, .lp-cable-b-hook,
-  .lp-route, .lp-float, .lp-float-slow, .lp-rise, .lp-ping { animation: none; }
 }
 
 /* Form type matches the enquiry list: one step up on wide screens. */

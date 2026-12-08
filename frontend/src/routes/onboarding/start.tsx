@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, FileCheck2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileCheck2, Upload, XCircle } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import {
   DOCUMENT_LABELS,
@@ -20,6 +20,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Checkbox, Field, Select, TextInput } from "@/components/ui/form";
 import { FormMeta, FormSection, FormTabs, type FormStep } from "@/components/ui/form-sheet";
 import { cn } from "@/lib/cn";
+import { INDIAN_BANKS } from "@/lib/indianBanks";
 import { useTheme } from "@/lib/theme";
 
 /**
@@ -65,12 +66,12 @@ const GST_REGISTRATION_OPTIONS = [
 
 type FormErrors = Record<string, string>;
 
-/** The sections, grouped into six steps, with the fields each one holds. */
+/** The sections, grouped into five steps, with the fields each one holds. */
 const STEPS = [
   {
     id: "company",
     label: "Company",
-    fields: ["name", "natureOfCompany", "houseNumber", "street", "city", "district", "stateCode", "pincode", "country", "telephone", "email"],
+    fields: ["name", "natureOfCompany", "houseNumber", "city", "district", "stateCode", "pincode", "country", "telephone"],
   },
   { id: "contacts", label: "Sales person / contacts", fields: ["contacts"] },
   {
@@ -83,11 +84,10 @@ const STEPS = [
     label: "Bank",
     fields: ["bankAccountHolderName", "bankName", "bankBranch", "bankAccountType", "bankAccountNo", "bankIfsc", "bankMicr", "bankIban", "bankSwift", "cancelledCheque"],
   },
-  { id: "documents", label: "Documents", fields: ["documents"] },
   {
     id: "declaration",
     label: "Declaration",
-    fields: ["codeOfConductAccepted", "declarationName", "declarationDesignation", "declarationDate"],
+    fields: ["codeOfConductAccepted", "declarationName", "declarationDesignation", "declarationDate", "declarationScan"],
   },
 ] as const;
 
@@ -117,7 +117,7 @@ function stepDone(
   switch (id) {
     case "company":
       return (
-        filled(form.name, form.natureOfCompany, form.street, form.city, form.district, form.stateCode, form.country, form.telephone, form.email) &&
+        filled(form.name, form.natureOfCompany, form.city, form.district, form.stateCode, form.country, form.telephone) &&
         form.pincode.length === 6
       );
     case "contacts":
@@ -138,10 +138,12 @@ function stepDone(
         (storedIfsc || filled(form.bankIfsc)) &&
         uploaded.has("CANCELLED_CHEQUE")
       );
-    case "documents":
-      return uploaded.has("DECLARATION_SCAN");
     case "declaration":
-      return form.codeOfConductAccepted && filled(form.declarationName, form.declarationDesignation, form.declarationDate);
+      return (
+        form.codeOfConductAccepted &&
+        filled(form.declarationName, form.declarationDesignation, form.declarationDate) &&
+        uploaded.has("DECLARATION_SCAN")
+      );
   }
 }
 
@@ -168,6 +170,11 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [step, setStep] = useState(0);
+  const [nameConfirmed, setNameConfirmed] = useState(false);
+  // Fields the user has finished with; only these show a message while the rest of the step is unchecked.
+  const [leftFields, setLeftFields] = useState<Set<string>>(new Set());
+  // Bumped whenever a whole-step check or submit starts, so a slower field check cannot overwrite its result.
+  const checkEpoch = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const invite = useQuery({
@@ -233,11 +240,41 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
     },
   });
 
+  // Checks the current step when the user leaves a field, and shows the message
+  // for the fields they have finished with. "Next" still shows every message.
+  const fieldCheck = useMutation({
+    mutationFn: (_vars: { epoch: number; stepIndex: number; left: ReadonlySet<string> }) => {
+      if (!form) throw new Error("form not ready");
+      return checkStep(token ?? null, form, STEPS[_vars.stepIndex]!.id);
+    },
+    onSuccess: (_result, { epoch, stepIndex }) => {
+      if (epoch !== checkEpoch.current) return;
+      const inStep = new Set<string>(STEPS[stepIndex]!.fields);
+      setFieldErrors((current) =>
+        Object.fromEntries(Object.entries(current).filter(([path]) => !inStep.has(path.split(".")[0] ?? path))),
+      );
+    },
+    onError: (error, { epoch, stepIndex, left }) => {
+      if (epoch !== checkEpoch.current) return;
+      const inStep = new Set<string>(STEPS[stepIndex]!.fields);
+      const found = errorsFrom(error);
+      setFieldErrors((current) => {
+        const kept = Object.entries(current).filter(([path]) => !inStep.has(path.split(".")[0] ?? path));
+        const shown = Object.entries(found).filter(
+          ([path]) => left.has(path.split(".")[0] ?? path) || path in current,
+        );
+        return Object.fromEntries([...kept, ...shown]);
+      });
+    },
+  });
+
   const state = invite.data;
 
   const set = <K extends keyof OnboardingForm>(key: K, value: OnboardingForm[K]) => {
     setForm((current) => (current ? { ...current, [key]: value } : current));
     setTouched((current) => new Set(current).add(key));
+    // Retyping a field clears its message; it is checked again when they leave it.
+    setFieldErrors(({ [key as string]: _cleared, ...rest }) => rest);
   };
 
   const setContacts: ContactsUpdater = (update) => {
@@ -263,11 +300,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
     return map;
   }, [state?.documents]);
 
-  // Each upload sits next to the field it proves (see DOCUMENT_FIELD); only the
-  // signed declaration is left for the Documents step.
-  const missing = uploadedByType.has("DECLARATION_SCAN") ? [] : ["DECLARATION_SCAN"];
-
-  /** One upload row, used in the Registration and Documents steps. */
+  /** One upload row, shown next to the field each upload proves (see DOCUMENT_FIELD). */
   const uploadRow = (docType: DocType, error?: string) => (
     <DocumentUploadRow
       key={docType}
@@ -289,7 +322,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
       <Shell>
         <Alert title="This registration link is incomplete">
           Open the link from your invitation email exactly as it was sent. The address bar should
-          look like <span className="font-mono">…/onboarding/start#…</span>.
+          end with <span className="font-mono">…/onboarding/start?token=…</span>.
         </Alert>
       </Shell>
     );
@@ -353,7 +386,48 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
     );
   }
 
+  // An approved or rejected registration is final, so there is nothing to show but the outcome.
+  if (state.status === "APPROVED") {
+    return (
+      <Shell>
+        <div className="py-4 text-center">
+          <FileCheck2 className="mx-auto size-10 text-emerald-600" aria-hidden />
+          <h1 className="enq-serif mt-3 text-[26px] font-semibold text-white">Your registration is approved</h1>
+          <p className="mx-auto mt-2 max-w-md text-[15px] text-slate-500">
+            Use the activation link in your approval email to set up your portal login, then sign in.
+          </p>
+          <a href="/auth/login" className="btn-primary mt-6 inline-flex !py-2">
+            Sign in
+            <ArrowRight className="size-4" aria-hidden />
+          </a>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (state.status === "REJECTED") {
+    return (
+      <Shell>
+        <div className="py-4 text-center">
+          <XCircle className="mx-auto size-10 text-red-600" aria-hidden />
+          <h1 className="enq-serif mt-3 text-[26px] font-semibold text-white">Your registration was not approved</h1>
+          {state.rejectionRemarks ? (
+            <p className="mx-auto mt-3 max-w-md text-left text-[15px] whitespace-pre-wrap text-slate-500">
+              {state.rejectionRemarks}
+            </p>
+          ) : null}
+          <p className="mx-auto mt-3 max-w-md text-[15px] text-slate-500">
+            This registration is closed. Contact your SML contact if you would like to be considered again.
+          </p>
+        </div>
+      </Shell>
+    );
+  }
+
   const readOnly = !state.canEdit;
+  // The invitation supplied this name; it stays flagged until it is edited or confirmed.
+  const namePrefilled =
+    !readOnly && !nameConfirmed && Boolean(state.prefill.companyName) && form.name === state.prefill.companyName;
   const last = STEPS.length - 1;
   const errorSteps = stepsWithErrors(fieldErrors);
   // Only the mask comes back from the server; a number is on file when it is set.
@@ -377,9 +451,22 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
 
   // Going back is always free; going forward first checks the current step.
   const goTo = (index: number) => {
+    checkEpoch.current += 1;
     if (index > step && !readOnly) checkMutation.mutate(step, { onSuccess: () => moveTo(index) });
     else moveTo(index);
   };
+
+  /** Runs when focus leaves any input in the step: check it once the user is done with it. */
+  function onFieldBlur(event: React.FocusEvent<HTMLElement>) {
+    const target = event.target;
+    if (readOnly || !(target instanceof HTMLElement) || !target.id) return;
+    if (target instanceof HTMLInputElement && (target.type === "file" || target.type === "radio" || target.type === "checkbox")) return;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
+    if (!(STEPS[step]!.fields as readonly string[]).includes(target.id)) return;
+    const left = new Set(leftFields).add(target.id);
+    setLeftFields(left);
+    fieldCheck.mutate({ epoch: checkEpoch.current, stepIndex: step, left });
+  }
 
   return (
     <Page>
@@ -404,7 +491,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                   {STEPS.length} sections. Progress is saved automatically; return to this link anytime to continue.
                 </p>
               </div>
-              <FormMeta>{savedAt ? `Draft saved at ${savedAt.toLocaleTimeString()}` : "Not saved yet"}</FormMeta>
+              <FormMeta>{savedAt ? `Draft saved at ${savedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : "Not saved yet"}</FormMeta>
             </div>
           </header>
 
@@ -412,25 +499,16 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
 
           {state.status === "CORRECTION_REQUESTED" && state.rejectionRemarks ? (
             <Notice>
-              <Alert tone="info" title="Corrections requested">
-                <p className="whitespace-pre-wrap">{state.rejectionRemarks}</p>
+              <Alert tone="error" title="Corrections requested">
+                <p className="max-w-prose whitespace-pre-wrap">{state.rejectionRemarks}</p>
                 <p className="mt-2">
-                  Please make these corrections and submit again. Your previous entries have been kept.
+                  Make these corrections and submit again. Your previous entries have been kept.
                 </p>
               </Alert>
             </Notice>
           ) : null}
 
-          {state.status === "REJECTED" ? (
-            <Notice>
-              <Alert title="Your registration was not approved">
-                {state.rejectionRemarks ? <p className="whitespace-pre-wrap">{state.rejectionRemarks}</p> : null}
-                <p className="mt-2">
-                  This registration is closed. Please contact your SML contact if you would like to be considered again.
-                </p>
-              </Alert>
-            </Notice>
-          ) : readOnly ? (
+          {readOnly ? (
             <Notice>
               <Alert tone="info" title="This registration is under review">
                 It cannot be changed while it is being reviewed. You will hear from us by email.
@@ -446,7 +524,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
 
           {checkMutation.isError ? (
             <Notice>
-              <Alert title={`Fix ${STEPS[step]!.label.toLowerCase()} before moving on`}>
+              <Alert title={`Fix these before moving on`}>
                 {Object.values(fieldErrors).length > 0 ? (
                   <ul className="list-disc space-y-0.5 pl-4">
                     {[...new Set(Object.values(fieldErrors))].map((message) => (
@@ -487,7 +565,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             </Notice>
           ) : null}
 
-          <div>
+          <div onBlur={onFieldBlur}>
         {step === 0 ? (
           <>
         <Section
@@ -501,7 +579,24 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
               onChange={(v) => set("name", v)}
               disabled={readOnly}
               invalid={Boolean(fieldErrors["name"])}
+              className={namePrefilled ? "!border-sky-500/60" : undefined}
             />
+            {namePrefilled ? (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[13px] text-neutral-300">
+                <span className="inline-flex items-center gap-1.5 font-medium text-sky-500">
+                  <span className="size-1.5 rounded-full bg-sky-500" aria-hidden />
+                  Pre-filled from your invitation
+                </span>
+                <span className="min-w-0 flex-1">Check it matches your PAN / GST registration exactly, and correct it if not.</span>
+                <button
+                  type="button"
+                  onClick={() => setNameConfirmed(true)}
+                  className="btn-secondary !px-2.5 !py-1 !text-[13px]"
+                >
+                  Confirm name
+                </button>
+              </div>
+            ) : null}
           </Field>
           <Field
             label="Nature of company"
@@ -527,15 +622,6 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                 onChange={(v) => set("houseNumber", v.slice(0, 10))}
                 disabled={readOnly}
                 invalid={Boolean(fieldErrors["houseNumber"])}
-              />
-            </Field>
-            <Field label="Street" htmlFor="street" required hint="Up to 35 characters." error={fieldErrors["street"]}>
-              <TextInput
-                id="street"
-                value={form.street}
-                onChange={(v) => set("street", v.slice(0, 35))}
-                disabled={readOnly}
-                invalid={Boolean(fieldErrors["street"])}
               />
             </Field>
             <StateSelect value={form.stateCode} onChange={(v) => set("stateCode", v)} disabled={readOnly} error={fieldErrors["stateCode"]} />
@@ -578,26 +664,15 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Telephone" htmlFor="telephone" required error={fieldErrors["telephone"]}>
+            <Field label="Telephone" htmlFor="telephone" required hint="Digits only, no leading 0." error={fieldErrors["telephone"]}>
               <TextInput
                 id="telephone"
                 value={form.telephone}
                 onChange={(v) => set("telephone", v.replace(/\D/g, "").slice(0, 15))}
-                placeholder="Digits only, no leading 0"
+                placeholder="2212345678"
                 inputMode="numeric"
                 disabled={readOnly}
                 invalid={Boolean(fieldErrors["telephone"])}
-              />
-            </Field>
-            <Field label="Email" htmlFor="email" required error={fieldErrors["email"]}>
-              <TextInput
-                id="email"
-                type="email"
-                value={form.email}
-                onChange={(v) => set("email", v)}
-                inputMode="email"
-                disabled={readOnly}
-                invalid={Boolean(fieldErrors["email"])}
               />
             </Field>
           </div>
@@ -608,7 +683,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
           <>
         <Section
           title="Sales person / contacts"
-          description="The contact marked primary will be the portal login, so their email is required."
+          description="Add at least one contact. The primary contact's email is used to sign in to the portal."
         >
           {form.contacts.map((contact, index) => (
             <div key={index} className="rounded-xl border border-ink-800 bg-ink-900 p-4">
@@ -665,11 +740,11 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                 {form.contacts.length > 1 ? (
                   <button
                     type="button"
-                    className="text-xs font-medium text-red-600 hover:underline"
+                    className="text-[13px] font-medium text-red-600 hover:underline"
                     disabled={readOnly}
                     onClick={() => removeContact(setContacts, index)}
                   >
-                    Remove
+                    Remove contact
                   </button>
                 ) : null}
               </div>
@@ -684,7 +759,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             Add another contact
           </button>
           {fieldErrors["contacts"] ? (
-            <p className="text-xs font-medium text-red-600">{fieldErrors["contacts"]}</p>
+            <p className="text-[13px] font-medium text-red-600">{fieldErrors["contacts"]}</p>
           ) : null}
         </Section>
           </>
@@ -946,10 +1021,16 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
               />
             </Field>
             <Field label="Bank name" htmlFor="bankName" required error={fieldErrors["bankName"]}>
-              <TextInput
+              <Select
                 id="bankName"
                 value={form.bankName}
                 onChange={(v) => set("bankName", v)}
+                // A name saved earlier that is not in the list stays selectable.
+                options={(INDIAN_BANKS.includes(form.bankName) || !form.bankName ? INDIAN_BANKS : [form.bankName, ...INDIAN_BANKS]).map((bank) => ({
+                  value: bank,
+                  label: bank,
+                }))}
+                placeholder="Select a bank"
                 disabled={readOnly}
                 invalid={Boolean(fieldErrors["bankName"])}
               />
@@ -1052,21 +1133,9 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
         {step === 4 ? (
           <>
         <Section
-          title="Documents"
-          description="The signed declaration page. Your PAN copy, certificates and cancelled cheque are uploaded next to their details in the earlier steps."
+          title="Declaration"
+          description="Accept the code of conduct, then upload the signed declaration page."
         >
-          {uploadRow("DECLARATION_SCAN")}
-          {missing.length > 0 && !readOnly ? (
-            <p className="text-xs font-medium text-amber-700">
-              Still to upload: {missing.map((docType) => DOCUMENT_LABELS[docType]).join(", ")}.
-            </p>
-          ) : null}
-        </Section>
-          </>
-        ) : null}
-        {step === 5 ? (
-          <>
-        <Section title="Declaration">
           <Checkbox
             id="codeOfConductAccepted"
             checked={form.codeOfConductAccepted}
@@ -1080,7 +1149,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             }
           />
           {fieldErrors["codeOfConductAccepted"] ? (
-            <p className="text-xs font-medium text-red-600">
+            <p className="text-[13px] font-medium text-red-600">
               {fieldErrors["codeOfConductAccepted"]}
             </p>
           ) : null}
@@ -1124,6 +1193,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
               />
             </Field>
           </div>
+          {uploadRow("DECLARATION_SCAN", fieldErrors["declarationScan"])}
         </Section>
           </>
         ) : null}
@@ -1162,7 +1232,10 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                   type="button"
                   className="btn-primary btn-gradient !py-2"
                   disabled={readOnly || submitMutation.isPending}
-                  onClick={() => submitMutation.mutate()}
+                  onClick={() => {
+                    checkEpoch.current += 1;
+                    submitMutation.mutate();
+                  }}
                 >
                   {submitMutation.isPending ? <Spinner /> : null}
                   Submit registration
@@ -1226,6 +1299,7 @@ const DOCUMENT_FIELD: Partial<Record<DocType, string>> = {
   GST_CERTIFICATE: "gstCertificate",
   MSME_CERTIFICATE: "msmeCertificate",
   CANCELLED_CHEQUE: "cancelledCheque",
+  DECLARATION_SCAN: "declarationScan",
 };
 
 /** A document's upload state and its Upload / Replace button. */
@@ -1256,8 +1330,8 @@ function DocumentUploadRow({
             <span className="ml-0.5 text-red-600">*</span>
           </p>
           {uploaded ? (
-            <p className="truncate text-[13px] text-emerald-600">
-              {uploaded.fileName} · uploaded {new Date(uploaded.uploadedAt).toLocaleDateString()}
+            <p className="truncate text-[13px] text-emerald-600" title={uploaded.fileName}>
+              {uploaded.fileName} · uploaded {new Date(uploaded.uploadedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
             </p>
           ) : (
             <p className="text-[13px] text-slate-500">PDF, JPG or PNG. Not yet uploaded.</p>
@@ -1266,6 +1340,7 @@ function DocumentUploadRow({
         <label className={cn("btn-secondary cursor-pointer !py-1.5 !text-[14px]", disabled && "pointer-events-none opacity-50")}>
           <Upload className="size-3.5" aria-hidden />
           {uploaded ? "Replace" : "Upload"}
+          <span className="sr-only"> {DOCUMENT_LABELS[docType]}</span>
           <input
             type="file"
             className="sr-only"
@@ -1279,7 +1354,7 @@ function DocumentUploadRow({
           />
         </label>
       </div>
-      {error ? <p className="mt-1 text-xs font-medium text-red-600">{error}</p> : null}
+      {error ? <p className="mt-1 text-[13px] font-medium text-red-600">{error}</p> : null}
     </div>
   );
 }

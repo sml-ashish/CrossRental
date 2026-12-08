@@ -21,7 +21,6 @@ export interface VendorInsights {
   vendor: {
     id: string;
     name: string | null;
-    sapVendorCode: string | null;
     natureOfCompany: string | null;
     city: string | null;
     district: string | null;
@@ -30,7 +29,6 @@ export interface VendorInsights {
     totalFleetSize: number;
     onboardingStatus: string;
     approvedAt: string | null;
-    suspendedAt: string | null;
   };
   contacts: Array<{
     id: string;
@@ -62,7 +60,6 @@ export async function vendorInsights(actor: Actor, vendorId: string): Promise<Ve
     select: {
       id: true,
       name: true,
-      sapVendorCode: true,
       natureOfCompany: true,
       city: true,
       district: true,
@@ -71,7 +68,6 @@ export async function vendorInsights(actor: Actor, vendorId: string): Promise<Ve
       totalFleetSize: true,
       onboardingStatus: true,
       approvedAt: true,
-      suspendedAt: true,
       contacts: {
         select: {
           id: true,
@@ -110,7 +106,6 @@ export async function vendorInsights(actor: Actor, vendorId: string): Promise<Ve
     vendor: {
       id: vendor.id,
       name: vendor.name,
-      sapVendorCode: vendor.sapVendorCode,
       natureOfCompany: vendor.natureOfCompany,
       city: vendor.city,
       district: vendor.district,
@@ -119,7 +114,6 @@ export async function vendorInsights(actor: Actor, vendorId: string): Promise<Ve
       totalFleetSize: vendor.totalFleetSize,
       onboardingStatus: vendor.onboardingStatus,
       approvedAt: vendor.approvedAt ? vendor.approvedAt.toISOString() : null,
-      suspendedAt: vendor.suspendedAt ? vendor.suspendedAt.toISOString() : null,
     },
     contacts: vendor.contacts,
     categories: [...categoryMap.entries()]

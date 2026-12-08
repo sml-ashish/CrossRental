@@ -2,14 +2,13 @@ import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Copy, Inbox, Search, Send, UserPlus, X } from "lucide-react";
+import { ArrowRight, Copy, Inbox, Search, Send, UserPlus, X } from "lucide-react";
 import { inviteVendor, listVendors, resendActivation, type QueueVendor } from "@/lib/onboarding";
 import { Alert } from "@/components/ui/alert";
 import { Dialog } from "@/components/ui/dialog";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
-import { Tabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
 import { BulkInviteUpload } from "@/components/vendor-bulk-invite";
 import { useAuth } from "@/lib/auth";
@@ -25,18 +24,18 @@ import { useTheme } from "@/lib/theme";
  */
 
 const STATUS_TABS = [
-  { value: "SUBMITTED", label: "Awaiting review" },
-  { value: "CORRECTION_REQUESTED", label: "Sent back" },
-  { value: "REJECTED", label: "Rejected" },
-  { value: "APPROVED", label: "Approved" },
-  { value: "DRAFT", label: "In progress" },
-  { value: "ALL", label: "All" },
+  { value: "SUBMITTED", label: "Awaiting review", dot: "bg-amber-400" },
+  { value: "CORRECTION_REQUESTED", label: "Sent back", dot: "bg-sky-400" },
+  { value: "DRAFT", label: "In progress", dot: "bg-neutral-500" },
+  { value: "APPROVED", label: "Approved", dot: "bg-emerald-400" },
+  { value: "REJECTED", label: "Rejected", dot: "bg-red-400" },
+  { value: "ALL", label: "All", dot: "bg-transparent" },
 ] as const;
 
 type StatusTab = (typeof STATUS_TABS)[number]["value"];
 
 const TH = "px-3 py-2.5 text-left text-[12px] font-semibold tracking-[0.08em] text-slate-500 uppercase whitespace-nowrap";
-const TD = "px-3 py-3 whitespace-nowrap text-neutral-300";
+const TD = "px-3 py-3.5 whitespace-nowrap text-neutral-300";
 
 export function ApprovalQueuePage() {
   const { theme } = useTheme();
@@ -68,8 +67,9 @@ export function ApprovalQueuePage() {
       void queryClient.invalidateQueries({ queryKey: ["vendors"] });
       void queryClient.invalidateQueries({ queryKey: ["onboarding"] });
       if (result.sent) toast.success("A fresh activation link has been emailed.");
-      else toast.error("The activation email did not send.");
+      else toast.error("Could not send the activation email. Try again in a moment.");
     },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   const clearSearch = () => {
@@ -79,12 +79,11 @@ export function ApprovalQueuePage() {
 
   const vendors = queue.data?.vendors ?? [];
   const counts = queue.data?.counts;
-  const awaiting = counts?.["SUBMITTED"] ?? 0;
 
   return (
     <div className={enquiryPageClass(theme, "enq-detail")}>
       {/* ---------------------------------------------------- header */}
-      <header className="pb-4">
+      <header className="pb-5">
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <PageBackButton className="text-neutral-400 hover:text-white" />
           <div className="flex flex-wrap items-center gap-2">
@@ -95,61 +94,77 @@ export function ApprovalQueuePage() {
             </button>
           </div>
         </div>
-        <div className="mt-3 flex w-full flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div className="min-w-0">
-            <p className="font-mono text-[14px] tracking-[0.12em] text-slate-500 uppercase">Vendors</p>
-            <h1 className="enq-serif mt-1 text-[32px] leading-tight font-semibold text-white">Vendor approvals</h1>
-            <p className="mt-1.5 text-[16px] text-slate-500">Invitations, registrations and decisions in one place.</p>
-          </div>
-          {counts ? (
-            <p className="text-[15px] text-slate-500">
-              <span className="enq-value text-[22px] font-semibold tabular-nums">{awaiting}</span>{" "}
-              {awaiting === 1 ? "registration awaits" : "registrations await"} review
-            </p>
-          ) : null}
+        <div className="mt-3">
+          <p className="font-mono text-[14px] tracking-[0.12em] text-slate-500 uppercase">Vendors</p>
+          <h1 className="enq-serif mt-1 text-[32px] leading-tight font-semibold text-white">Vendor approvals</h1>
         </div>
       </header>
 
-      <div className="w-full space-y-4">
-        {/* ---------------------------------------------------- tabs + search */}
-        <div className="sticky top-[49px] z-20 -mx-1 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 bg-ink-950/95 px-1 backdrop-blur">
-          <Tabs
-            value={status}
-            onChange={setStatus}
-            label="Registration status"
-            idPrefix="queue-tab"
-            className="min-w-0 flex-1"
-            tabs={STATUS_TABS.map((tab) => ({
-              value: tab.value,
-              label: tab.label,
-              count: tab.value === "ALL" ? undefined : counts?.[tab.value],
-            }))}
-          />
-          <div className="relative mb-1.5 w-full sm:w-[320px]">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" aria-hidden />
-            <input
-              type="search"
-              aria-label="Search registrations"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Company, email, PAN or vendor code"
-              className="field-input h-9 w-full py-0 pr-9 pl-9 text-[14px]"
-            />
-            {searchInput ? (
+      <div className="w-full space-y-5">
+        {/* ---------------------------------------------------- status filter */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" role="group" aria-label="Filter by registration status">
+          {STATUS_TABS.map((tab) => {
+            const active = status === tab.value;
+            const count =
+              tab.value === "ALL"
+                ? counts
+                  ? STATUS_TABS.reduce((sum, other) => sum + (other.value === "ALL" ? 0 : (counts[other.value] ?? 0)), 0)
+                  : undefined
+                : counts?.[tab.value];
+            return (
               <button
+                key={tab.value}
                 type="button"
-                onClick={clearSearch}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-white"
+                aria-pressed={active}
+                onClick={() => setStatus(tab.value)}
+                className={cn(
+                  "enq-card rounded-xl border px-4 py-3 text-left transition-[color,background-color,border-color,scale] duration-150 ease-out-strong active:scale-[0.97] [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
+                  active ? "border-accent-500/70 bg-ink-800/60" : "border-transparent hover:bg-ink-800/40",
+                )}
               >
-                <X className="size-4" aria-hidden />
+                <span className="flex items-center gap-2 text-[13px] text-slate-500">
+                  {tab.value === "ALL" ? null : <span className={cn("size-2 rounded-full", tab.dot)} aria-hidden />}
+                  {tab.label}
+                </span>
+                <span className="enq-value mt-1 block text-[28px] leading-none font-semibold text-white tabular-nums">{count ?? "–"}</span>
               </button>
-            ) : null}
+            );
+          })}
+        </div>
+
+        {/* ---------------------------------------------------- toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[15px] text-neutral-300" aria-live="polite">
+            <span className="font-medium text-white">{status === "ALL" ? "All registrations" : STATUS_TABS.find((tab) => tab.value === status)?.label}</span>
+            {queue.data ? <span className="text-slate-500"> · {vendors.length}</span> : null}
+          </p>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <div className="relative w-full sm:w-[300px]">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" aria-hidden />
+              <input
+                type="search"
+                aria-label="Search registrations"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="Company, email, PAN or vendor code"
+                className="field-input h-9 w-full py-0 pr-9 pl-9 text-base sm:text-[14px]"
+              />
+              {searchInput ? (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-white"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
 
         {/* ---------------------------------------------------- list */}
-        <section className="enq-card overflow-hidden" role="tabpanel" id={`queue-tab-panel-${status}`} aria-labelledby={`queue-tab-${status}`}>
+        <section className="enq-card overflow-hidden">
           {queue.isLoading ? (
             <ul className="divide-y divide-ink-800" aria-busy="true" aria-label="Loading vendors">
               {[0, 1, 2, 3, 4].map((index) => (
@@ -181,18 +196,18 @@ export function ApprovalQueuePage() {
                 {search ? "No registrations match this search" : EMPTY_TITLES[status]}
               </p>
               <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
-                {search ? "Try a company name, email, PAN or vendor code." : "Invite a vendor to start a registration."}
+                {search ? "Try a company name, email, PAN or vendor code." : EMPTY_BODIES[status]}
               </p>
               {search ? (
                 <button type="button" onClick={clearSearch} className="btn-secondary mt-5 !py-1.5 !text-[14px]">
                   Clear search
                 </button>
-              ) : (
+              ) : status === "ALL" ? (
                 <button type="button" onClick={() => setInviteOpen(true)} className="btn-primary mt-5 !py-1.5 !text-[14px]">
                   <UserPlus className="size-4" aria-hidden />
                   Invite vendor
                 </button>
-              )}
+              ) : null}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -201,12 +216,10 @@ export function ApprovalQueuePage() {
                 <thead className="border-b border-ink-800">
                   <tr>
                     <th scope="col" className={cn(TH, "pl-5 sm:pl-6")}>Vendor</th>
-                    <th scope="col" className={TH}>Location</th>
-                    <th scope="col" className={TH}>PAN</th>
-                    <th scope="col" className={TH}>GSTIN</th>
-                    <th scope="col" className={TH}>Vendor code</th>
-                    <th scope="col" className={cn(TH, "text-right")}>Documents</th>
-                    <th scope="col" className={TH}>Updated</th>
+                    <th scope="col" className={cn(TH, "hidden md:table-cell")}>PAN / GSTIN</th>
+                    <th scope="col" className={cn(TH, "hidden md:table-cell")}>Location</th>
+                    <th scope="col" className={cn(TH, "hidden text-right sm:table-cell")}>Docs</th>
+                    <th scope="col" className={cn(TH, "hidden sm:table-cell")}>Updated</th>
                     <th scope="col" className={TH}>Status</th>
                     <th scope="col" className={cn(TH, "pr-5 sm:pr-6")}>
                       <span className="sr-only">Actions</span>
@@ -249,13 +262,17 @@ function QueueRow({
   const navigate = useNavigate();
   const primary = vendor.contacts[0];
   const open = () => void navigate({ to: "/app/vendors/$vendorId", params: { vendorId: vendor.id } });
+  const needsReview = vendor.onboardingStatus === "SUBMITTED";
 
   return (
     // The name is the real link (keyboard and screen readers); the row click is a mouse shortcut.
-    <tr className="group cursor-pointer transition-colors hover:bg-ink-800/40" onClick={open}>
-      <td className="py-3 pr-3 pl-5 sm:pl-6">
+    <tr
+      className={cn("group cursor-pointer transition-colors hover:bg-ink-800/40", needsReview && "bg-amber-400/[0.04]")}
+      onClick={open}
+    >
+      <td className="py-3.5 pr-3 pl-5 sm:pl-6">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink-800 text-[12px] font-semibold text-neutral-300">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ink-800 text-[13px] font-semibold text-neutral-300">
             {initials(vendor.name ?? "?")}
           </span>
           <div className="min-w-0">
@@ -263,24 +280,31 @@ function QueueRow({
               to="/app/vendors/$vendorId"
               params={{ vendorId: vendor.id }}
               onClick={(event) => event.stopPropagation()}
-              className="block max-w-[280px] truncate font-medium text-white group-hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+              className="block max-w-[160px] truncate font-medium sm:max-w-[280px] text-white group-hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
             >
               {vendor.name ?? "Name pending"}
             </Link>
-            <p className="max-w-[280px] truncate text-[13px] text-slate-500">{primary?.email ?? vendor.email ?? "No email yet"}</p>
+            <p className="max-w-[160px] truncate text-[13px] text-slate-500 sm:max-w-[280px]">
+              {primary?.email ?? vendor.email ?? "No email yet"}
+            </p>
           </div>
         </div>
       </td>
-      <td className={TD}>{[vendor.city, vendor.stateCode].filter(Boolean).join(", ") || "—"}</td>
-      <td className={cn(TD, "font-mono text-[13px] tabular-nums")}>{vendor.pan ?? "—"}</td>
-      <td className={cn(TD, "font-mono text-[13px] tabular-nums")}>{vendor.gstn ?? "—"}</td>
-      <td className={cn(TD, "font-mono text-[13px] tabular-nums")}>{vendor.sapVendorCode ?? "—"}</td>
-      <td className={cn(TD, "text-right tabular-nums")}>{vendor.documents.length}</td>
-      <td className={TD}>{shortDate(vendor.updatedAt)}</td>
-      <td className="px-3 py-3 whitespace-nowrap">
+      <td className={cn(TD, "hidden font-mono text-[13px] tabular-nums md:table-cell")}>
+        <span className="block">{vendor.pan ?? "—"}</span>
+        <span className="block text-slate-500">{vendor.gstn ?? "—"}</span>
+      </td>
+      <td className={cn(TD, "hidden md:table-cell")}>{[vendor.city, vendor.stateCode].filter(Boolean).join(", ") || "—"}</td>
+      <td className={cn(TD, "hidden text-right tabular-nums sm:table-cell")}>{vendor.documents.length}</td>
+      <td className={cn(TD, "hidden sm:table-cell")}>
+        <time dateTime={vendor.updatedAt} title={shortDate(vendor.updatedAt)}>
+          {ago(vendor.updatedAt)}
+        </time>
+      </td>
+      <td className="px-3 py-3.5 whitespace-nowrap">
         <StatusPill tone={onboardingTone(vendor.onboardingStatus)}>{onboardingLabel(vendor.onboardingStatus)}</StatusPill>
       </td>
-      <td className="py-3 pr-5 pl-3 sm:pr-6">
+      <td className="py-3.5 pr-5 pl-3 sm:pr-6">
         <div className="flex items-center justify-end gap-1">
           {isAdmin && vendor.onboardingStatus === "APPROVED" ? (
             <button
@@ -297,11 +321,27 @@ function QueueRow({
               {resending ? <Spinner /> : <Send className="size-4" aria-hidden />}
             </button>
           ) : null}
-          <ChevronRight className="size-4 text-slate-600 transition-colors group-hover:text-neutral-300" aria-hidden />
+          {needsReview && isAdmin ? (
+            <span className="inline-flex items-center gap-1 rounded-md bg-accent-500/15 px-2.5 py-1 text-[13px] font-medium text-accent-400">
+              Review <ArrowRight className="size-3.5" aria-hidden />
+            </span>
+          ) : (
+            <ArrowRight className="size-4 text-slate-600 transition-colors group-hover:text-neutral-300" aria-hidden />
+          )}
         </div>
       </td>
     </tr>
   );
+}
+
+function ago(value: string): string {
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return "—";
+  const days = Math.floor((Date.now() - time) / 86_400_000);
+  if (days < 1) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return shortDate(value);
 }
 
 function initials(name: string): string {
@@ -312,6 +352,15 @@ function initials(name: string): string {
     .map((part) => part[0]!.toUpperCase())
     .join("");
 }
+
+const EMPTY_BODIES: Record<StatusTab, string> = {
+  SUBMITTED: "Registrations appear here once a vendor submits.",
+  CORRECTION_REQUESTED: "Registrations you send back for correction appear here.",
+  REJECTED: "Rejected registrations appear here.",
+  APPROVED: "Approved vendors appear here.",
+  DRAFT: "Vendors who have started but not submitted appear here.",
+  ALL: "Invite a vendor to start a registration.",
+};
 
 const EMPTY_TITLES: Record<StatusTab, string> = {
   SUBMITTED: "Nothing awaiting review",
@@ -334,8 +383,6 @@ function onboardingLabel(status: string): string {
       return "Approved";
     case "REJECTED":
       return "Rejected";
-    case "SUSPENDED":
-      return "Suspended";
     default:
       return status.replaceAll("_", " ").toLowerCase();
   }
@@ -350,7 +397,6 @@ function onboardingTone(status: string): StatusPillTone {
     case "APPROVED":
       return "emerald";
     case "REJECTED":
-    case "SUSPENDED":
       return "red";
     default:
       return "neutral";
@@ -397,8 +443,6 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
     },
   });
 
-  const complete = name.trim().length >= 2 && email.trim() !== "" && contactNumber.trim() !== "";
-
   const close = () => {
     setLink(null);
     invite.reset();
@@ -431,7 +475,8 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Registered company name"
-            className="field-input h-9 px-2 text-[14px]"
+            className="field-input h-9 px-2 text-base sm:text-[14px]"
+            minLength={2}
             required
           />
         </div>
@@ -445,7 +490,7 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="vendor@example.com"
-            className="field-input h-9 px-2 text-[14px]"
+            className="field-input h-9 px-2 text-base sm:text-[14px]"
             required
           />
         </div>
@@ -459,7 +504,7 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
             value={contactNumber}
             onChange={(event) => setContactNumber(event.target.value)}
             placeholder="9876543210"
-            className="field-input h-9 px-2 text-[14px]"
+            className="field-input h-9 px-2 text-base sm:text-[14px]"
             required
           />
           <p className="text-[13px] leading-5 text-slate-500">
@@ -470,7 +515,7 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
         <button
           type="submit"
           className="btn-primary w-full !py-2 !text-[14px]"
-          disabled={invite.isPending || !complete}
+          disabled={invite.isPending}
         >
           {invite.isPending ? <Spinner /> : null}
           Send invitation
@@ -515,6 +560,9 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
                 <Copy className="size-3.5" aria-hidden />
                 {copied ? "Copied" : "Copy"}
               </button>
+              <span role="status" className="sr-only">
+                {copied ? "Link copied" : ""}
+              </span>
             </div>
           </Alert>
         </div>

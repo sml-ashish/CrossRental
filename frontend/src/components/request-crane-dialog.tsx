@@ -828,7 +828,7 @@ export function RequestCraneDialog({
       <div className="space-y-5">
         {vendorBlocked ? (
           <Alert title="This vendor cannot be invited">
-            The crane&rsquo;s vendor is not approved or is inactive. Approve or reinstate the vendor
+            The crane&rsquo;s vendor is not approved or is inactive. Approve the vendor
             before sending an RFQ to it. The rows below still show how the crane fits.
           </Alert>
         ) : null}
