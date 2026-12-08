@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RfqFieldsScreen } from "@/components/rfq-fields-screen";
 import { ApiError } from "@/lib/api";
@@ -37,6 +38,12 @@ export function EditRfqFieldsDialog({
       onSaved?.();
       onClose();
     },
+    onError: (error) => {
+      toast.error("The fields were not saved", {
+        description: error instanceof ApiError ? error.message : "The fields could not be saved.",
+        duration: Infinity,
+      });
+    },
   });
 
   return (
@@ -52,14 +59,6 @@ export function EditRfqFieldsDialog({
       pendingLabel="Saving…"
       pending={save.isPending}
       confirmDisabled={!rfq.enquiryLineId}
-      error={
-        save.isError
-          ? save.error instanceof ApiError
-            ? save.error.message
-            : "The fields could not be saved."
-          : null
-      }
-      errorTitle="The fields were not saved"
       onConfirm={(keys) => save.mutate(keys)}
     />
   );

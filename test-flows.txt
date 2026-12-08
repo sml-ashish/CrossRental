@@ -1,0 +1,235 @@
+CROSSRENTAL - APPLICATION FLOWS FOR TESTING
+===========================================
+
+Roles
+  admin_user    internal; signs in with a one-time code
+  sales_user    internal; signs in with a one-time code
+  vendor_user   signs in with a password
+
+Suggested order: 0 -> 1 -> 2 -> 3 -> 4 -> 5 -> 6
+Each stage needs the one before it. For example, quoting cannot be tested
+without an approved vendor that has a crane with a map pin.
+
+0. FOUNDATIONS (test first)
+---------------------------
+ 0.1  Sign-in, internal: /auth/login, /auth/otp (one-time code).
+      Wrong code, expired code, rate limit.
+ 0.2  Sign-in, vendor: password login. Vendor not yet approved, not yet
+      activated, wrong password.
+ 0.3  Session: /me on load, expired token, sign-out, redirect by role.
+ 0.4  Role access: a sales user cannot see bank details, approve vendors, or
+      open Users and Settings. A vendor cannot open internal pages.
+ 0.5  Configuration: Settings (day basis, rate table, master lists, stale-flag
+      days). Users (create, change role, disable internal staff).
+ 0.6  Email: invitation, correction, approval and RFQ emails are delivered.
+ 0.7  Maps: Google browser key, Map ID, server key (geocoding, distances).
+
+
+1. VENDOR ONBOARDING (admin or sales, then the vendor)
+------------------------------------------------------
+ 1.1  Invite a vendor: single invite from Approvals; bulk invite from a
+      spreadsheet. Duplicate email. Link shown when the email fails.
+ 1.2  Open the registration link: valid, expired, withdrawn, malformed,
+      with ?token=.
+ 1.3  Fill the form (5 steps: Company, Contacts, Registration, Bank,
+      Declaration):
+        - field checks on leaving a field, and on Next
+        - save draft, return later
+        - pre-filled name confirmation
+        - inline uploads (PAN, GST, MSME, cancelled cheque, declaration page)
+        - duplicate PAN, GSTIN or contact email
+ 1.4  Submit: the "thank you" page, then the read-only "under review" form.
+ 1.5  Review: Approvals list (filters, search); vendor detail (Overview,
+      Documents, Fleet, Activity); open and download documents.
+ 1.6  Decisions: Approve; Send back for correction (vendor gets an email, edits
+      and resubmits); Reject (final, with an email).
+ 1.7  After a decision: the link shows the approved or rejected page. Resend
+      the activation email.
+ 1.8  Activation: /auth/activate (set password), then the first vendor login.
+ 1.9  Forgot password: /auth/reset-password.
+
+
+2. FLEET (vendor)
+-----------------
+ 2.1  Add a crane, edit it, duplicate it, view its detail.
+ 2.2  Location and pin: geocoding on save; a crane saved with no pin; manual
+      pin.
+ 2.3  Crane status and availability; load chart upload.
+ 2.4  Admin approval of a crane; stale-crane flags.
+ 2.5  Bulk crane upload.
+
+
+3. ENQUIRY TO RFQ (sales or admin)
+----------------------------------
+ 3.1  Enquiry: create, edit, add and edit lines, bulk enquiry upload, mark
+      lost, history.
+ 3.2  Find cranes (discovery):
+        - filters when browsing
+        - pick an enquiry line to get suggestions
+        - distance for cranes with and without pins
+        - map, multi-select and the routes shown for several cranes
+ 3.3  Raise an RFQ: new-RFQ page and enquiry page; choose fields; raise and
+      email from Find cranes and from the wizard.
+ 3.4  Request a crane ("Start an RFQ" window from Find cranes and the
+      calendar):
+        - Create RFQ and invite, with the tag option
+        - send to an existing open RFQ
+        - results shown as toasts, user stays on the screen
+ 3.5  RFQ detail: vendors, send to more vendors, edit fields, cancel, status
+      changes.
+ 3.6  Add to an RFQ: add vendors or cranes to an existing RFQ.
+
+
+4. QUOTING (vendor and sales)
+-----------------------------
+ 4.1  Vendor side: RFQs list, open one, ask a question, submit a quote, revise
+      it, counter-offers.
+ 4.2  Sales side: replies inbox and email replies converted to quotes.
+      WhatsApp if it is configured.
+ 4.3  Compare and decide: comparison screen, mark a quote with a reason code,
+      award, reject.
+ 4.4  After the award: booking and reservation, the crane's calendar, vendor
+      notified.
+
+
+5. BOOKINGS AND CALENDAR
+------------------------
+ 5.1  Booking calendar: free runs, conflicts.
+ 5.2  Reservations.
+ 5.3  The vendor's own crane calendar.
+
+
+6. REPORTING
+------------
+ 6.1  Dashboard.
+ 6.2  Reports: filters and export.
+ 6.3  Analytics.
+ 6.4  Vendor analytics (the vendor's own).
+ 6.5  Communications log.
+ 6.6  Admin replies queue.
+
+
+=====================================================================
+SCREEN INVENTORY (every page, by who can open it)
+=====================================================================
+Use this to check that each screen has been opened at least once, in each
+role that can reach it, and that a role that cannot reach it is turned away.
+"Tabs" and "Dialogs" are the parts of a screen that need their own pass.
+
+PUBLIC (signed out)
+-------------------
+ P1   /                      Landing page (sign-in card, "how a job runs").
+                             Signed in: card says "Welcome back".
+ P2   /auth/login            Vendor and email sign-in.
+ P3   /auth/otp              One-time code step for internal users.
+ P4   /auth/sso              SSO callback.
+ P5   /auth/activate         Vendor sets a password from the approval email.
+ P6   /auth/reset-password   Reset with an emailed code; missing-code state.
+ P7   /onboarding/start      Vendor registration (invite link, no sign-in).
+        States: invalid / expired / withdrawn link, draft, read-only
+        "under review", "Corrections requested", approved page, rejected page,
+        "thank you" page.
+        Steps: Company, Sales person / contacts, Registration, Bank,
+        Declaration.
+
+SHARED (any signed-in role)
+---------------------------
+ S1   /app                   Redirect to the role's home page
+                             (vendor -> RFQs, sales/admin -> Enquiries).
+ S2   /app/dashboard         Old link; redirects to RFQs.
+ S3   /app/quotes            Note page: "no separate quotation screen".
+ S4   /app/rfqs              One address, two screens:
+        - vendor: "My RFQs" inbox (status filter, search, sort)
+        - sales/admin: RFQ tracking list
+          Tabs: All, Draft, Open, Awarded, Cancelled
+          Link from dashboard: ?delivery=FAILED
+ S5   /app/rfqs/$rfqId       One address, two screens:
+        - sales/admin: RFQ detail
+          Tabs: Overview, Vendors, Quotations, Replies, Audit trail
+          URL options: ?tab= ?vendor= ?thread= ?edit=fields
+          Dialogs: send to vendors (confirm), edit fields, cancel,
+                   extend, remind vendor, confirm site pin
+        - vendor: vendor RFQ detail
+          Tabs: Requirement, Quotations
+          Parts: crane location fix, first-quote location, quote workspace,
+                 offer form per crane, counter-offers
+
+VENDOR ONLY
+-----------
+ V1   /app/profile           Vendor profile.
+ V2   /app/fleet             My fleet (list: filters, sort, row actions:
+                             Edit, Duplicate, Confirm current status,
+                             Deactivate; "On live RFQs", "Counters to answer").
+ V3   /app/fleet/new         Add a crane (vendor, also sales and admin).
+ V4   /app/fleet/$id/edit    Edit a crane (vendor, also sales and admin).
+ V5   /app/fleet/$id         Vendor's crane detail (live quotes, decisions,
+                             reservations, quote comparison).
+ V6   /app/calendar          Vendor crane calendar
+                             (All, Free whole period, Partly free, Not available).
+ V7   /app/vendor-analytics  My analytics (weekly / monthly; total value won,
+                             win rate, response time, pending action).
+
+SALES AND ADMIN
+---------------
+ A1   /app/enquiries                    Enquiry list (status tabs, search).
+ A2   /app/enquiries/new                New enquiry.
+ A3   /app/enquiries/$id                Enquiry detail (overview, line tabs,
+                                        per-line RFQ actions, lost, cancel).
+ A4   /app/enquiries/$id/edit           Edit enquiry.
+ A5   /app/enquiries/$id/lines/new      Add a line.
+ A6   /app/enquiries/lines/$id/edit     Edit a line.
+ A7   /app/enquiries/$id/history        Enquiry history / sourcing history.
+ A8   /app/discovery                    Find cranes (browse and enquiry modes,
+                                        filters, map, recommendations,
+                                        multi-select routes, route card).
+ A9   /app/cranes                       Fleet list (All, With live quotes,
+                                        Stale data, ...).
+ A10  /app/cranes/$id                   Crane detail (Specification, Location
+                                        and availability, flags).
+ A11  /app/rfqs/new                     Raise an RFQ (pick a line, choose
+                                        fields, create).
+ A12  /app/rfqs/$id/edit                Redirects to the RFQ detail edit.
+ A13  /app/communications               Communications log
+                                        (?enquiryId ?lineId ?rfqId ?quotationId).
+ A14  /app/bookings                     Booking calendar (All, Whole period,
+                                        Part period, Not available; sorts).
+ A15  /app/reports                      Reports (filters, print, copy link,
+                                        RFQs received / Quoted / Pending /
+                                        Submitted / Awarded).
+ A16  /app/analytics                    Analytics (Weekly, Monthly, Longer,
+                                        Other ranges; funnel, trends).
+ A17  /app/approvals                    Vendors queue (status cards, search,
+                                        invite vendor, bulk invite).
+ A18  /app/vendors                      Redirects to Approvals.
+ A19  /app/vendors/$id                  Vendor detail (Overview, Documents,
+                                        Fleet, Activity; Approve, Send back,
+                                        Reject, Resend activation; document
+                                        open and download).
+ A20  /app/vendors/$id (profile view)   Vendor profile page.
+
+ADMIN ONLY
+----------
+ D1   /app/users             Users (list; add, edit, disable).
+ D2   /app/settings          Settings, sections: Quotations, Alerts and
+                             notifications, Email templates, Data and
+                             retention, Access.
+ D3   /app/admin/replies     Email replies queue (convert, retry, dismiss).
+
+SHARED PIECES TO TEST IN EVERY SCREEN THAT USES THEM
+----------------------------------------------------
+ - Top bar navigation per role:
+     vendor:      RFQs, Calendar, My fleet, My analytics
+     sales/admin: Enquiries, Find cranes, Fleet, RFQs, Bookings, Vendors,
+                  Reports, Analytics
+     admin only:  Users, Settings
+ - Theme toggle (light / dark), sign-out, "Back" button.
+ - Toasts (success, and errors that stay until closed).
+ - Start an RFQ window (Find cranes crane card, booking calendar).
+ - Raise RFQ dialogs and the create-RFQ wizard.
+ - Invite vendor dialog and bulk invite.
+ - Crane bulk upload, enquiry bulk upload, bulk load charts.
+ - Empty, loading and error states of every list.
+ - Role guard: open each address as a role that is not allowed and check the
+   user is redirected, not shown the page.
+ - Narrow screens: the vendor form, Approvals table, Find cranes and the
+   RFQ detail page on a phone-width window.

@@ -489,7 +489,7 @@ export const RECOMMENDED_PAGE_SIZE = 10;
 export function formatKm(km: number | null): string {
   if (km === null || !Number.isFinite(km) || km <= 0) return "—";
   const rounded = km >= 100 ? Math.round(km) : Math.round(km * 10) / 10;
-  return `${rounded} km`;
+  return `${rounded.toLocaleString("en-IN")} km`;
 }
 
 /** `9 h 10 min` — a drive time in the unit people actually plan with. */

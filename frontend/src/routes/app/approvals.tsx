@@ -441,6 +441,9 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
       setEmail("");
       setContactNumber("");
     },
+    onError: (error) => {
+      toast.error("The invitation was not sent", { description: error.message, duration: Infinity });
+    },
   });
 
   const close = () => {
@@ -521,14 +524,6 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
           Send invitation
         </button>
       </form>
-
-      {invite.isError ? (
-        <div className="pt-4">
-          <Alert tone="error" title="The invitation was not sent">
-            {(invite.error as Error).message}
-          </Alert>
-        </div>
-      ) : null}
 
       {link ? (
         <div className="pt-4">

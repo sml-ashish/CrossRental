@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -90,7 +91,6 @@ export function RfqNewPage() {
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stateFilter, setStateFilter] = useState("");
   const [tbcOnly, setTbcOnly] = useState(false);
@@ -123,7 +123,10 @@ export function RfqNewPage() {
       void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: created.rfq.id } });
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : "Could not raise the RFQ.");
+      toast.error("The RFQ was not created", {
+        description: err instanceof ApiError ? err.message : "Could not raise the RFQ.",
+        duration: Infinity,
+      });
     },
   });
 
@@ -190,7 +193,6 @@ export function RfqNewPage() {
 
   function startRaise() {
     if (!selected) return;
-    setError(null);
     setFieldsOpen(true);
   }
 
@@ -219,7 +221,6 @@ export function RfqNewPage() {
     <DraftPreview
       line={selected}
       warnings={warnings}
-      error={error}
       pending={raise.isPending}
       onCreate={startRaise}
     />
@@ -357,7 +358,6 @@ export function RfqNewPage() {
                 selected={line.id === selectedId}
                 onSelect={() => {
                   setSelectedId(line.id);
-                  setError(null);
                   setSheetOpen(true);
                 }}
               />
@@ -418,10 +418,8 @@ export function RfqNewPage() {
         }
         confirmLabel="Create draft RFQ"
         pending={raise.isPending}
-        error={error}
         onConfirm={(keys, remark) => {
           if (!selected) return;
-          setError(null);
           raise.mutate({ line: selected, fields: keys, remark });
         }}
         onClose={() => setFieldsOpen(false)}
@@ -537,13 +535,11 @@ function RaisableLineCard({
 function DraftPreview({
   line,
   warnings,
-  error,
   pending,
   onCreate,
 }: {
   line: RaisableLine | null;
   warnings: string[];
-  error: string | null;
   pending: boolean;
   onCreate: () => void;
 }) {
@@ -617,7 +613,6 @@ function DraftPreview({
           </div>
         ) : null}
 
-        {error ? <Alert tone="error">{error}</Alert> : null}
       </div>
 
       <div className="sticky bottom-0 shrink-0 border-t border-ink-800 bg-ink-900 px-5 py-4">

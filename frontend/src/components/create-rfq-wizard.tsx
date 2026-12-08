@@ -1,5 +1,6 @@
+import { toast } from "sonner";
 import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, MapPin, Send } from "lucide-react";
 import { RfqFieldsScreen } from "@/components/rfq-fields-screen";
@@ -10,7 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api";
 import { createRfqFromLine, type EnquiryLine } from "@/lib/enquiries";
-import { sendRfq, type SendResult } from "@/lib/rfqs";
+import { sendRfq } from "@/lib/rfqs";
+import { toastSendResult } from "@/lib/rfqToasts";
 import {
   formatKm,
   orderedRecommendationCranes,
@@ -42,13 +44,12 @@ export function CreateRfqWizard({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [step, setStep] = useState<"fields" | "cranes">("fields");
   const [fields, setFields] = useState<{ keys: RfqLineFieldKey[]; remark?: string } | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [rfq, setRfq] = useState<{ id: string; rfqNumber: string } | null>(null);
-  const [result, setResult] = useState<SendResult | null>(null);
 
   // Start over for each line the wizard is opened on.
   const [openedFor, setOpenedFor] = useState<string | null>(null);
@@ -59,9 +60,7 @@ export function CreateRfqWizard({
     setFields(null);
     setPicked(new Set());
     setBusy(false);
-    setError(null);
     setRfq(null);
-    setResult(null);
   }
 
   const recommendations = useLineRecommendations(lineId, "technical");
@@ -88,9 +87,8 @@ export function CreateRfqWizard({
   async function send() {
     if (!line || !fields || vendorIds.length === 0) return;
     setBusy(true);
-    setError(null);
+    let target = rfq;
     try {
-      let target = rfq;
       if (!target) {
         const created = await createRfqFromLine(line.id, fields.keys, fields.remark);
         target = { id: created.rfq.id, rfqNumber: created.rfq.rfqNumber };
@@ -102,10 +100,19 @@ export function CreateRfqWizard({
         ["EMAIL"],
         chosen.map((crane) => crane.craneId),
       );
-      setResult(sent.result);
       await queryClient.invalidateQueries({ queryKey: ["enquiries"] });
+      const sentRfqId = target.id;
+      toastSendResult({
+        rfqNumber: target.rfqNumber,
+        sent: sent.result.sent,
+        onOpen: () => void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: sentRfqId } }),
+      });
+      onClose();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not send the RFQ.");
+      toast.error(target ? `${target.rfqNumber} was created but not sent` : "The RFQ was not sent", {
+        description: err instanceof ApiError ? err.message : "Could not send the RFQ.",
+        duration: Infinity,
+      });
     } finally {
       setBusy(false);
     }
@@ -150,22 +157,7 @@ export function CreateRfqWizard({
         description={lineLabel ? <span className="text-[14px] text-slate-500">{lineLabel}</span> : undefined}
         className="sm:h-[min(700px,86vh)] sm:max-w-[960px] sm:rounded-2xl"
         footer={
-          result ? (
-            <div className="flex items-center justify-end gap-2">
-              <button type="button" onClick={onClose} className="btn-secondary !py-2 !text-[14px]">
-                Close
-              </button>
-              {rfq ? (
-                <Link
-                  to="/app/rfqs/$rfqId"
-                  params={{ rfqId: rfq.id }}
-                  className="btn-primary btn-gradient !py-2 !text-[14px]"
-                >
-                  Open {rfq.rfqNumber}
-                </Link>
-              ) : null}
-            </div>
-          ) : (
+          (
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[14px] text-slate-500" aria-live="polite">
                 {chosen.length === 0
@@ -200,21 +192,8 @@ export function CreateRfqWizard({
           )
         }
       >
-        {result ? (
-          <Alert
-            tone={result.sent > 0 ? "success" : "error"}
-            title={`${rfq?.rfqNumber ?? "RFQ"}: sent to ${result.sent} vendor${result.sent === 1 ? "" : "s"}`}
-          >
-            {result.sent > 0
-              ? "The vendors have been emailed and can quote from their portal."
-              : "No vendor could be emailed. Check the vendor contact details and retry from the RFQ."}
-          </Alert>
-        ) : (
+        {(
           <div className="space-y-4">
-            {error ? (
-              <Alert title={rfq ? `${rfq.rfqNumber} was created but not sent` : "Could not send"}>{error}</Alert>
-            ) : null}
-
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="enq-form-section-title">Recommended cranes</h3>
               <p className="text-[13px] text-slate-500">

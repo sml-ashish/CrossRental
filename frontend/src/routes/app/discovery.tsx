@@ -17,7 +17,6 @@ import {
   type DiscoveryAvailability,
   type DiscoveryCrane,
   type DiscoveryFilters,
-  type RecommendationCrane,
   type RecommendationMode,
   type DistanceSort,
 } from "@/lib/discovery";
@@ -95,7 +94,6 @@ const EMPTY_FILTERS: FilterState = {
 
 /** The fields that live behind "More" — used for the badge on that button. */
 const MORE_FIELDS: Array<keyof FilterState> = [
-  "location",
   "vendorName",
   "yomFrom",
   "yomTo",
@@ -105,7 +103,6 @@ const MORE_FIELDS: Array<keyof FilterState> = [
 
 function toQuery(filters: FilterState): DiscoveryFilters {
   const query: DiscoveryFilters = {};
-  if (filters.location.trim()) query.location = filters.location.trim();
   if (filters.craneType) query.craneType = filters.craneType;
   if (filters.capacityT) query.capacityT = filters.capacityT;
   if (filters.availability) query.availability = filters.availability;
@@ -183,52 +180,6 @@ function searchKeyOf(search: Record<string, unknown>): string {
   const lineId = typeof search.line === "string" && search.line !== "" ? search.line : null;
   const mode: RecommendationMode = search.mode === "distance" ? "distance" : "technical";
   return JSON.stringify(toSearch(fromSearch(search), craneId, lineId, mode));
-}
-
-/**
- * The filters that still apply to an enquiry's recommended cranes. Status and
- * crane type are not here: the server already recommends only AVAILABLE cranes
- * of the exact type on the selected line, so those controls are hidden. The
- * remaining fields narrow the ranked list on the client rather than re-query.
- */
-function lineFilterActive(filters: FilterState): boolean {
-  return Boolean(
-    filters.capacityT.trim() ||
-      filters.vendorName.trim() ||
-      filters.yomFrom.trim() ||
-      filters.yomTo.trim() ||
-      (filters.availableFrom && filters.availableTo),
-  );
-}
-
-function matchesLineFilters(crane: RecommendationCrane, filters: FilterState): boolean {
-  const capacity = Number(filters.capacityT);
-  if (filters.capacityT.trim() && Number.isFinite(capacity)) {
-    if (crane.capacityT < capacity) return false;
-  }
-
-  const vendor = filters.vendorName.trim().toLowerCase();
-  if (vendor && !crane.vendorName.toLowerCase().includes(vendor)) return false;
-
-  const yomFrom = Number(filters.yomFrom);
-  const yomTo = Number(filters.yomTo);
-  if (filters.yomFrom.trim() && Number.isFinite(yomFrom) && (crane.yom === null || crane.yom < yomFrom)) {
-    return false;
-  }
-  if (filters.yomTo.trim() && Number.isFinite(yomTo) && (crane.yom === null || crane.yom > yomTo)) {
-    return false;
-  }
-
-  // Hire window: the crane must already be free by the first day. A crane with
-  // no stated free-from date counts only when it is available right now.
-  if (filters.availableFrom && filters.availableTo) {
-    if (crane.availableFrom) {
-      if (crane.availableFrom.slice(0, 10) > filters.availableFrom) return false;
-    } else if (crane.currentStatus !== "AVAILABLE") {
-      return false;
-    }
-  }
-  return true;
 }
 
 /** Standard crane capacities, in tonnes, offered by the capacity filter. */
@@ -445,7 +396,6 @@ export function DiscoveryPage() {
         true,
         searchText,
       )
-        .filter((crane) => matchesLineFilters(crane, filters))
         .map(toDisplayCrane),
     [recommendations, filters, distanceSort, searchText],
   );
@@ -889,14 +839,6 @@ export function DiscoveryPage() {
     onRetry: () => void raisable.refetch(),
   };
 
-  const lineFilterCount = lineFilterActive(filters);
-  const clearLineFilters = () =>
-    setFilters((prev) => ({
-      ...EMPTY_FILTERS,
-      // Keep what the enquiry itself owns: the pinned site and the From box.
-      siteLocation: prev.siteLocation,
-      location: prev.location,
-    }));
 
   const recommendationPanel = (
     <RecommendationPanel
@@ -920,9 +862,6 @@ export function DiscoveryPage() {
       onToggleChecked={toggleChecked}
       onSetChecked={(ids) => setCheckedIds(() => new Set(ids))}
       onModeChange={changeMode}
-      extraFilter={(crane) => matchesLineFilters(crane, filters)}
-      extraFilterActive={lineFilterCount}
-      onClearFilters={clearLineFilters}
       onClear={clearLine}
       onRetry={() => void recommendationQuery.refetch()}
       showHeader={false}
@@ -943,13 +882,12 @@ export function DiscoveryPage() {
   const sortOption = DISTANCE_SORT_OPTIONS.find((option) => option.value === distanceSort);
   const liveMoreCount = countMore(filters);
   const anyFilter = lineId
-    ? lineFilterCount || filters.location.trim() !== ""
+    ? filters.location.trim() !== ""
     : Boolean(
         filters.craneType || filters.capacityT || filters.availability || liveMoreCount > 0,
       );
   const clearFilters = () => {
     if (lineId) {
-      clearLineFilters();
       set("location", "");
     } else {
       clearAll();
@@ -978,6 +916,7 @@ export function DiscoveryPage() {
         </Dropdown>
       ) : null}
 
+      {!lineId ? (
       <Dropdown
         label="Minimum capacity"
         buttonClassName={filterButtonClass(Boolean(filters.capacityT))}
@@ -1003,6 +942,7 @@ export function DiscoveryPage() {
           />
         )}
       </Dropdown>
+      ) : null}
 
       {!lineId ? (
         <Dropdown
@@ -1057,6 +997,7 @@ export function DiscoveryPage() {
         </Dropdown>
       )}
 
+      {!lineId ? (
       <Dropdown
         label="More filters"
         buttonClassName={filterButtonClass(liveMoreCount > 0)}
@@ -1079,15 +1020,11 @@ export function DiscoveryPage() {
             filters={filters}
             set={set}
             halfWindow={halfWindow}
-            locationHint={
-              lineId
-                ? "Only recommended cranes located here are listed."
-                : "Lists cranes in and near this place, nearest first."
-            }
             onDone={close}
           />
         )}
       </Dropdown>
+      ) : null}
 
       {anyFilter ? (
         <button
@@ -1605,27 +1542,16 @@ function MoreFilterFields({
   filters,
   set,
   halfWindow,
-  locationHint,
   onDone,
 }: {
   filters: FilterState;
   set: <K extends keyof FilterState>(key: K, value: FilterState[K]) => void;
   halfWindow: boolean;
-  locationHint: string;
   onDone: () => void;
 }) {
   return (
     <>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-        <Field label="Crane location" htmlFor="more-crane-location" hint={locationHint}>
-          <TextInput
-            id="more-crane-location"
-            value={filters.location}
-            onChange={(value) => set("location", value)}
-            placeholder="e.g. Pune"
-          />
-        </Field>
-
         <div>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Free from" htmlFor="more-from">
