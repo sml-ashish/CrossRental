@@ -18,6 +18,10 @@ COPY . .
 # referrer and limited to the Maps JavaScript API.
 ARG VITE_GOOGLE_MAPS_BROWSER_KEY=
 ENV VITE_GOOGLE_MAPS_BROWSER_KEY=$VITE_GOOGLE_MAPS_BROWSER_KEY
+# The cloud map style (Map ID) the crane map renders with. Not a secret, but it
+# is also inlined at build time. Without it the map falls back to Google's demo ID.
+ARG VITE_GOOGLE_MAP_ID=
+ENV VITE_GOOGLE_MAP_ID=$VITE_GOOGLE_MAP_ID
 
 RUN npm run build
 
