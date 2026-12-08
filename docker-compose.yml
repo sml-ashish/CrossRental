@@ -108,6 +108,7 @@ services:
         # Vite inlines this at build time. Use a browser key restricted by
         # HTTP referrer, never the server key.
         VITE_GOOGLE_MAPS_BROWSER_KEY: ${VITE_GOOGLE_MAPS_BROWSER_KEY:-}
+        VITE_GOOGLE_MAP_ID: ${VITE_GOOGLE_MAP_ID:-}
     ports:
       - "5174:80"
     depends_on:
