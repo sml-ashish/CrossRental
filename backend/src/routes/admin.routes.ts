@@ -29,7 +29,4 @@ router.post("/replies/:id/convert", inbound.convert);
 router.post("/replies/:id/retry", inbound.retry);
 router.post("/replies/:id/dismiss", inbound.dismiss);
 
-router.post("/vendors/:id/suspend", admin.suspend);
-router.post("/vendors/:id/reinstate", admin.reinstate);
-
 export default router;

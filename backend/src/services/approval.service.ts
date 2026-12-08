@@ -26,37 +26,9 @@ import { assertSubmittable } from "./onboarding.service";
  * and resubmit.
  */
 
-export interface OfficeUseReview {
-  // The VR form's two "checked on portal" ticks.
-  gstr1CheckedOnPortal?: boolean | null;
-  lowerTdsCheckedOnPortal?: boolean | null;
-  // Office-use master-list picks (phase D3), from admin-editable lists.
-  vendorOrigin?: string | null;
-  vendorType?: string | null;
-  purchaseOrg?: string | null;
-  paymentTerm?: string | null;
-  withholdingTaxType?: string | null;
-  legalForm?: string | null;
-}
-
-function officeUseFields(office: OfficeUseReview) {
-  return {
-    gstr1CheckedOnPortal: office.gstr1CheckedOnPortal ?? null,
-    lowerTdsCheckedOnPortal: office.lowerTdsCheckedOnPortal ?? null,
-    vendorOrigin: office.vendorOrigin?.trim() || null,
-    vendorType: office.vendorType?.trim() || null,
-    purchaseOrg: office.purchaseOrg?.trim() || null,
-    paymentTerm: office.paymentTerm?.trim() || null,
-    withholdingTaxType: office.withholdingTaxType?.trim() || null,
-    legalForm: office.legalForm?.trim() || null,
-  };
-}
-
 export interface ApproveInput {
   vendorId: string;
-  sapVendorCode?: string | null;
   adminRemarks?: string | null;
-  officeUse?: OfficeUseReview;
 }
 
 export interface ApproveResult {
@@ -78,7 +50,6 @@ export async function approveVendor(
       name: true,
       email: true,
       onboardingStatus: true,
-      sapVendorCode: true,
       contacts: {
         where: { isPrimary: true },
         select: { id: true, name: true, email: true, mobile: true },
@@ -96,15 +67,6 @@ export async function approveVendor(
     throw AppError.conflict(
       `Only a submitted registration can be approved. This one is ${vendor.onboardingStatus.toLowerCase()}.`,
     );
-  }
-
-  // Brief 5.1 makes the SAP code optional, but if given it must be free.
-  if (input.sapVendorCode) {
-    const clash = await prisma.vendor.findFirst({
-      where: { sapVendorCode: input.sapVendorCode, NOT: { id: vendor.id } },
-      select: { id: true },
-    });
-    if (clash) throw AppError.conflict("That SAP vendor code is already assigned to another vendor.");
   }
 
   // Belt and braces: an APPROVED vendor must be complete. This re-runs the same
@@ -138,8 +100,6 @@ export async function approveVendor(
   }
 
   const result = await prisma.$transaction(async (tx) => {
-    const office = input.officeUse ?? {};
-
     const user = existingUser
       ? await tx.user.update({
           where: { id: existingUser.id },
@@ -177,8 +137,6 @@ export async function approveVendor(
         approvedById: actor.id,
         approvedAt: new Date(),
         adminRemarks: input.adminRemarks || null,
-        sapVendorCode: input.sapVendorCode?.trim() || vendor.sapVendorCode || null,
-        ...officeUseFields(office),
       },
     });
 
@@ -200,7 +158,6 @@ export async function approveVendor(
     template: "onboarding_approved",
     vars: {
       vendorName: vendor.name ?? "",
-      sapVendorCode: input.sapVendorCode || vendor.sapVendorCode || "not yet assigned",
       activationTtlHours: String(env.auth.activationTokenTtlHours),
       activationUrl: portalUrl(`/auth/activate?token=${encodeURIComponent(token)}`),
     },
@@ -215,7 +172,6 @@ export async function approveVendor(
     oldValue: { onboardingStatus: "SUBMITTED" },
     newValue: {
       onboardingStatus: "APPROVED",
-      sapVendorCode: input.sapVendorCode || vendor.sapVendorCode || null,
       userId: result.userId,
       activationEmailSent: mail.sent,
     },
@@ -244,7 +200,6 @@ export interface RejectInput {
   vendorId: string;
   /** Mandatory on rejection (brief 7.3). */
   remarks: string;
-  officeUse?: OfficeUseReview;
 }
 
 export interface RejectResult {
@@ -289,15 +244,12 @@ export async function rejectVendor(
     );
   }
 
-  const office = input.officeUse ?? {};
-
   await prisma.$transaction(async (tx) => {
     await tx.vendor.update({
       where: { id: vendor.id },
       data: {
         onboardingStatus: "REJECTED",
         adminRemarks: remarks,
-        ...officeUseFields(office),
       },
     });
     await tx.vendorDecision.create({
@@ -431,7 +383,6 @@ export async function resendActivation(
       id: true,
       name: true,
       onboardingStatus: true,
-      sapVendorCode: true,
       users: {
         where: { role: "vendor_user" },
         select: { id: true, email: true, activatedAt: true, fullName: true },
@@ -464,7 +415,6 @@ export async function resendActivation(
     template: "onboarding_approved",
     vars: {
       vendorName: vendor.name ?? "",
-      sapVendorCode: vendor.sapVendorCode ?? "not yet assigned",
       activationTtlHours: String(env.auth.activationTokenTtlHours),
       activationUrl: portalUrl(`/auth/activate?token=${encodeURIComponent(token)}`),
     },
@@ -481,58 +431,4 @@ export async function resendActivation(
   });
 
   return { sent: mail.sent };
-}
-
-/**
- * Edits the SML-only office-use block of an approved vendor: the vendor code,
- * the SAP picks and the two "checked on portal" ticks. Approval records them
- * first; this is for corrections and for details that arrive later. The whole
- * block is sent, so a blank field clears it.
- */
-export async function updateOfficeUse(
-  input: { vendorId: string; sapVendorCode: string | null; officeUse: OfficeUseReview },
-  actor: AuthedRequest["user"],
-): Promise<void> {
-  const vendor = await prisma.vendor.findUnique({
-    where: { id: input.vendorId },
-    select: {
-      id: true,
-      onboardingStatus: true,
-      sapVendorCode: true,
-      gstr1CheckedOnPortal: true,
-      lowerTdsCheckedOnPortal: true,
-      vendorOrigin: true,
-      vendorType: true,
-      purchaseOrg: true,
-      paymentTerm: true,
-      withholdingTaxType: true,
-      legalForm: true,
-    },
-  });
-  if (!vendor) throw AppError.notFound("Vendor not found");
-  if (vendor.onboardingStatus !== "APPROVED") {
-    throw AppError.conflict("Office-use details are recorded when the registration is approved.");
-  }
-
-  const sapVendorCode = input.sapVendorCode?.trim() || null;
-  if (sapVendorCode && sapVendorCode !== vendor.sapVendorCode) {
-    const clash = await prisma.vendor.findFirst({
-      where: { sapVendorCode, NOT: { id: vendor.id } },
-      select: { id: true },
-    });
-    if (clash) throw AppError.conflict("That SAP vendor code is already assigned to another vendor.");
-  }
-
-  const next = { sapVendorCode, ...officeUseFields(input.officeUse) };
-  await prisma.vendor.update({ where: { id: vendor.id }, data: next });
-
-  const { id: _id, onboardingStatus: _status, ...previous } = vendor;
-  await recordAudit({
-    entity: "vendor",
-    entityId: vendor.id,
-    action: "office_use_updated",
-    oldValue: previous,
-    newValue: next,
-    actor,
-  });
 }

@@ -36,7 +36,6 @@ export interface VendorInsights {
   vendor: {
     id: string;
     name: string | null;
-    sapVendorCode: string | null;
     natureOfCompany: string | null;
     city: string | null;
     district: string | null;
@@ -45,7 +44,6 @@ export interface VendorInsights {
     totalFleetSize: number;
     onboardingStatus: string;
     approvedAt: string | null;
-    suspendedAt: string | null;
   };
   contacts: VendorInsightContact[];
   categories: Array<{ code: string; name: string }>;

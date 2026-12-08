@@ -115,7 +115,7 @@ export async function loginWithPassword(
       passwordHash: true,
       isActive: true,
       activationToken: true,
-      vendor: { select: { name: true, onboardingStatus: true, suspendedAt: true } },
+      vendor: { select: { name: true, onboardingStatus: true } },
     },
   });
 
@@ -132,17 +132,6 @@ export async function loginWithPassword(
     // Internal users are OTP-only. Saying so here would confirm the address
     // exists, so the generic failure stands.
     throw new AppError(GENERIC_LOGIN_FAILURE, 401, "INVALID_CREDENTIALS");
-  }
-
-  // P0 B2: a suspended vendor's users are deactivated, which would otherwise
-  // surface as the generic credentials failure. Checked before the isActive
-  // gate so a correct password gets the truthful reason instead of a puzzle.
-  if (user.vendor?.suspendedAt) {
-    throw new AppError(
-      "Your account has been suspended. Please contact SML.",
-      403,
-      "VENDOR_SUSPENDED",
-    );
   }
 
   if (!user.isActive) {
@@ -456,7 +445,7 @@ export async function describeUser(userId: string) {
       vendorId: true,
       isActive: true,
       activatedAt: true,
-      vendor: { select: { id: true, name: true, onboardingStatus: true, sapVendorCode: true } },
+      vendor: { select: { id: true, name: true, onboardingStatus: true } },
     },
   });
   if (!user) throw AppError.unauthorized();

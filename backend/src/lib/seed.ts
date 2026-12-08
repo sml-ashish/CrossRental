@@ -67,6 +67,11 @@ async function seedEmailTemplates() {
   if (stored.some((row) => row.key === "onboarding_rejected" && row.bodyHtml.includes("submit again"))) {
     htmlKeys.push("onboarding_rejected");
   }
+  // The vendor code is no longer collected, so a stored approval email that
+  // still prints it would show the raw placeholder.
+  if (stored.some((row) => row.key === "onboarding_approved" && row.bodyHtml.includes("sapVendorCode"))) {
+    htmlKeys.push("onboarding_approved");
+  }
 
   const reset = process.env["EMAIL_TEMPLATE_RESET"] === "1";
   for (const template of DEFAULT_EMAIL_TEMPLATES) {
@@ -80,28 +85,6 @@ async function seedEmailTemplates() {
     });
   }
   console.log(`  email templates: ${DEFAULT_EMAIL_TEMPLATES.length}`);
-}
-
-/**
- * SAP office-use lists from the "Std Fields" sheet of the vendor registration
- * form, for the three office-use fields picked from a list (payment term,
- * withholding tax type and legal form are typed). Only lists nobody has saved
- * yet are filled in; an admin's edits stay.
- */
-const SAP_MASTER_LISTS: Record<string, string[]> = {
-  VENDOR_ORIGIN: ["DOM - Domestic", "IMPORT - Import"],
-  VENDOR_TYPE: ["OEM", "OTHERS"],
-  PURCHASE_ORG: ["1000 - Sanghvi Movers Ltd", "2000 - Sangreen Future Renewables Private Limited"],
-};
-
-async function seedSapMasterLists() {
-  await prisma.appSetting.createMany({
-    data: Object.entries(SAP_MASTER_LISTS).map(([name, values]) => ({
-      key: `MASTER_LIST_${name}`,
-      value: JSON.stringify(values),
-    })),
-    skipDuplicates: true,
-  });
 }
 
 async function seedInternalUsers() {
@@ -141,7 +124,6 @@ async function seedDemoVendors() {
 
   const vendors = [
     {
-      sapVendorCode: "10000001",
       name: "M K Hiring (demo)",
       natureOfCompany: "PROPRIETORSHIP" as const,
       registeredAddress: "Plot 14, MIDC Industrial Area, Panvel, Maharashtra 410206",
@@ -160,7 +142,6 @@ async function seedDemoVendors() {
       declaration: { name: "M K Hiring", designation: "Proprietor" },
     },
     {
-      sapVendorCode: "10000002",
       name: "VJ Cranes (demo)",
       natureOfCompany: "PRIVATE_LTD" as const,
       registeredAddress: "Survey 88, Mundra Port Road, Mundra, Gujarat 370410",
@@ -182,7 +163,6 @@ async function seedDemoVendors() {
     // across the west, south and east so the heat layer has real clusters and
     // real empty space between them. Fabricated like the rest.
     {
-      sapVendorCode: "10000003",
       name: "Sanghvi Heavy Lift (demo)",
       natureOfCompany: "PRIVATE_LTD" as const,
       registeredAddress: "B/h GIDC Estate, Vatva, Ahmedabad, Gujarat 382445",
@@ -201,7 +181,6 @@ async function seedDemoVendors() {
       declaration: { name: "A Demo", designation: "Director" },
     },
     {
-      sapVendorCode: "10000004",
       name: "Southline Crane Services (demo)",
       natureOfCompany: "PRIVATE_LTD" as const,
       registeredAddress: "Plot 9, Jeedimetla Industrial Area, Hyderabad, Telangana 500055",
@@ -220,7 +199,6 @@ async function seedDemoVendors() {
       declaration: { name: "S Demo", designation: "Director" },
     },
     {
-      sapVendorCode: "10000005",
       name: "Eastern Lifters (demo)",
       natureOfCompany: "PARTNERSHIP" as const,
       registeredAddress: "12 Strand Road, Kolkata, West Bengal 700001",
@@ -252,11 +230,8 @@ async function seedDemoVendors() {
 
     const created = await prisma.vendor.create({
       data: {
-        sapVendorCode: vendor.sapVendorCode,
         name: vendor.name,
         natureOfCompany: vendor.natureOfCompany,
-        // The street is the part before the first comma (SAP allows 35 characters).
-        street: vendor.registeredAddress.split(",")[0]!.trim(),
         country: "India",
         // Digits only, no leading 0, as the VR form asks.
         telephone: vendor.telephone.replace(/^\+91\s*/, "").replace(/\s+/g, ""),
@@ -784,7 +759,6 @@ async function main() {
   await seedReferenceData();
   await seedEmailTemplates();
   await seedSettings();
-  await seedSapMasterLists();
   await seedInternalUsers();
   // Demo vendors and cranes exist for local testing. A production deployment
   // sets SEED_DEMO_DATA=false so known demo credentials never reach a server.

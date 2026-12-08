@@ -229,7 +229,7 @@ export async function getInboundReply(
   // active cranes. Empty until a vendor is chosen; the screen says so.
   const [vendorOptions, rfqOptions, craneOptions] = await Promise.all([
     prisma.vendor.findMany({
-      where: { onboardingStatus: "APPROVED", suspendedAt: null },
+      where: { onboardingStatus: "APPROVED" },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
       take: 500,

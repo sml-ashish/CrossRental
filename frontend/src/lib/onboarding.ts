@@ -32,7 +32,6 @@ export interface OnboardingForm {
   name: string;
   natureOfCompany: string;
   houseNumber: string;
-  street: string;
   city: string;
   district: string;
   stateCode: string;
@@ -113,7 +112,6 @@ const EMPTY_FORM: OnboardingForm = {
   name: "",
   natureOfCompany: "",
   houseNumber: "",
-  street: "",
   city: "",
   district: "",
   stateCode: "",
@@ -196,6 +194,20 @@ export function initialForm(
       // of contact; fill it only where the vendor has not already typed one.
       merged.contacts[0] = { ...merged.contacts[0], mobile: prefill.contactNumber };
     }
+  }
+
+  // A contact is required, so the form opens with one to fill in rather than
+  // an empty list and an "add" button.
+  if (merged.contacts.length === 0) {
+    merged.contacts = [
+      {
+        name: "",
+        mobile: prefill?.contactNumber ?? "",
+        telephone: "",
+        email: prefill?.email ?? "",
+        isPrimary: true,
+      },
+    ];
   }
 
   return merged;
@@ -322,13 +334,11 @@ export interface QueueVendor {
   email: string | null;
   pan: string | null;
   gstn: string | null;
-  sapVendorCode: string | null;
   onboardingStatus: string;
   adminRemarks: string | null;
   approvedAt: string | null;
   totalFleetSize: number;
   houseNumber: string | null;
-  street: string | null;
   city: string | null;
   district: string | null;
   stateCode: string | null;
@@ -354,11 +364,9 @@ export interface VendorDecision {
 
 export interface VendorDetail {
   id: string;
-  sapVendorCode: string | null;
   name: string | null;
   natureOfCompany: string | null;
   houseNumber: string | null;
-  street: string | null;
   city: string | null;
   district: string | null;
   stateCode: string | null;
@@ -394,16 +402,6 @@ export interface VendorDetail {
   onboardingStatus: string;
   adminRemarks: string | null;
   approvedAt: string | null;
-  suspendedAt: string | null;
-  suspendReason: string | null;
-  gstr1CheckedOnPortal: boolean | null;
-  lowerTdsCheckedOnPortal: boolean | null;
-  vendorOrigin: string | null;
-  vendorType: string | null;
-  purchaseOrg: string | null;
-  paymentTerm: string | null;
-  withholdingTaxType: string | null;
-  legalForm: string | null;
   totalFleetSize: number;
   createdAt: string;
   updatedAt: string;
@@ -438,35 +436,16 @@ export function loadVendorDetail(vendorId: string) {
   return api<VendorDetailResponse>(`/vendors/${encodeURIComponent(vendorId)}`);
 }
 
-/** The SML-only block of the VR form, recorded at approval. */
-export interface OfficeUse {
-  gstr1CheckedOnPortal?: boolean;
-  lowerTdsCheckedOnPortal?: boolean;
-  vendorOrigin?: string;
-  vendorType?: string;
-  purchaseOrg?: string;
-  paymentTerm?: string;
-  withholdingTaxType?: string;
-  legalForm?: string;
-}
-
 export function approveVendor(
   vendorId: string,
   body: {
-    sapVendorCode?: string;
     adminRemarks?: string;
-    officeUse?: OfficeUse;
   },
 ) {
   return api<{ vendorId: string; userId: string; activationEmailSent: boolean }>(
     `/vendors/${encodeURIComponent(vendorId)}/approve`,
     { method: "POST", body },
   );
-}
-
-/** Corrects the office-use block of an approved vendor. The whole block is sent. */
-export function updateOfficeUse(vendorId: string, body: { sapVendorCode: string; officeUse: OfficeUse }) {
-  return api<{ ok: true }>(`/vendors/${encodeURIComponent(vendorId)}/office-use`, { method: "PATCH", body });
 }
 
 export function sendBackVendor(vendorId: string, body: { remarks: string }) {

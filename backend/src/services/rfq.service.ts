@@ -1283,8 +1283,6 @@ export async function listApprovedVendors(rawQuery: unknown, actor: Actor) {
   return prisma.vendor.findMany({
     where: {
       onboardingStatus: OnboardingStatus.APPROVED,
-      // P0 B2: a suspended vendor is not a candidate for a new enquiry.
-      suspendedAt: null,
       ...(query.search
         ? {
             OR: [
@@ -1318,7 +1316,7 @@ export async function listApprovedVendors(rawQuery: unknown, actor: Actor) {
  *
  * Approved status and an active user are re-checked here rather than trusted
  * from the picker: between rendering the candidate list and pressing send, a
- * vendor can be suspended. A vendor with no active user is refused with a reason
+ * vendor can lose approval. A vendor with no active user is refused with a reason
  * rather than silently skipped, because "nobody was emailed" is otherwise
  * indistinguishable from "the send failed".
  */
@@ -1334,7 +1332,6 @@ async function resolveRecipients(
       id: true,
       name: true,
       onboardingStatus: true,
-      suspendedAt: true,
       users: {
         where: { role: "vendor_user", isActive: true },
         select: { email: true },
@@ -1356,11 +1353,6 @@ async function resolveRecipients(
     }
     if (vendor.onboardingStatus !== OnboardingStatus.APPROVED) {
       refused.push(`${vendor.name ?? "A vendor"} is no longer approved`);
-      return [];
-    }
-    // P0 B2: a suspended vendor must not receive new enquiries.
-    if (vendor.suspendedAt) {
-      refused.push(`${vendor.name ?? "A vendor"} is suspended`);
       return [];
     }
 

@@ -43,11 +43,9 @@ export const getMyVendor = asyncHandler(async (req: Request, res: Response) => {
     where: { id: user.vendorId },
     select: {
       id: true,
-      sapVendorCode: true,
       name: true,
       natureOfCompany: true,
       houseNumber: true,
-      street: true,
       city: true,
       district: true,
       stateCode: true,

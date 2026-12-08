@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Ban, Download, FileText, Pencil, Plus, RotateCcw, Send, ShieldCheck, Undo2 } from "lucide-react";
+import { ArrowRight, Download, FileText, Pencil, Plus, Send, ShieldCheck, Undo2 } from "lucide-react";
 import {
   approveVendor,
   DOCUMENT_LABELS,
@@ -11,14 +11,10 @@ import {
   rejectVendor,
   sendBackVendor,
   resendActivation,
-  updateOfficeUse,
-  type OfficeUse,
 } from "@/lib/onboarding";
-import { loadMasterLists, MASTER_LIST_LABELS, SAP_MASTER_LIST_KEYS, type SapMasterListKey } from "@/lib/settings";
 import { listCranes } from "@/lib/fleet";
 import { craneStatusLabel, craneStatusPillTone } from "@/lib/craneStatus";
 import { getVendorInsights } from "@/lib/vendorInsights";
-import { reinstateVendor, suspendVendor } from "@/lib/admin";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
@@ -42,19 +38,6 @@ import { useTheme } from "@/lib/theme";
  * The SAP creation sheet has been removed — review notes stay on this screen.
  */
 
-/** The vendor column each SAP office-use list fills, as on the VR form. */
-const OFFICE_USE_FIELDS: Record<SapMasterListKey, keyof OfficeUse> = {
-  VENDOR_ORIGIN: "vendorOrigin",
-  VENDOR_TYPE: "vendorType",
-  PURCHASE_ORG: "purchaseOrg",
-  PAYMENT_TERM: "paymentTerm",
-  WITHHOLDING_TAX_TYPE: "withholdingTaxType",
-  LEGAL_FORM: "legalForm",
-};
-
-/** Free text on the VR form, so typed here rather than picked from a list. */
-const OFFICE_USE_TEXT: ReadonlySet<SapMasterListKey> = new Set(["PAYMENT_TERM", "WITHHOLDING_TAX_TYPE", "LEGAL_FORM"]);
-
 type Notice = { tone: "success" | "error"; title: string; text: string };
 
 /** Each decision's result is a toast; a failure stays up until it is closed. */
@@ -68,14 +51,8 @@ export function VendorDetailPage() {
   const { vendorId } = useParams({ from: "/app/vendors/$vendorId" });
 
   const [decision, setDecision] = useState<"approve" | "sendBack" | "reject" | null>(null);
-  const [suspendOpen, setSuspendOpen] = useState(false);
-  const [sapVendorCode, setSapVendorCode] = useState("");
   const [adminRemarks, setAdminRemarks] = useState("");
   const [rejectionRemarks, setRejectionRemarks] = useState("");
-  // Only what the reviewer changed; the rest falls back to the stored value.
-  const [officeEdits, setOfficeEdits] = useState<OfficeUse>({});
-  const [suspendReason, setSuspendReason] = useState("");
-  const [officeOpen, setOfficeOpen] = useState(false);
   const [tab, setTab] = useState<"overview" | "documents" | "fleet" | "activity">("overview");
 
   const queryClient = useQueryClient();
@@ -97,31 +74,10 @@ export function VendorDetailPage() {
     queryFn: () => getVendorInsights(vendorId),
   });
 
-  const masterLists = useQuery({
-    queryKey: ["settings", "master-lists"],
-    queryFn: loadMasterLists,
-    enabled: detail.data?.canApprove === true,
-  });
-
-  const stored = detail.data?.vendor;
-  const officeUse: OfficeUse = {
-    gstr1CheckedOnPortal: stored?.gstr1CheckedOnPortal ?? undefined,
-    lowerTdsCheckedOnPortal: stored?.lowerTdsCheckedOnPortal ?? undefined,
-    vendorOrigin: stored?.vendorOrigin ?? undefined,
-    vendorType: stored?.vendorType ?? undefined,
-    purchaseOrg: stored?.purchaseOrg ?? undefined,
-    paymentTerm: stored?.paymentTerm ?? undefined,
-    withholdingTaxType: stored?.withholdingTaxType ?? undefined,
-    legalForm: stored?.legalForm ?? undefined,
-    ...officeEdits,
-  };
-
   const approve = useMutation({
     mutationFn: () =>
       approveVendor(vendorId, {
-        sapVendorCode: sapVendorCode.trim(),
         adminRemarks: adminRemarks.trim(),
-        officeUse,
       }),
     onSuccess: async (result) => {
       setDecision(null);
@@ -198,42 +154,6 @@ export function VendorDetailPage() {
     },
   });
 
-  const suspend = useMutation({
-    mutationFn: () => suspendVendor(vendorId, suspendReason.trim()),
-    onSuccess: async () => {
-      setSuspendReason("");
-      setSuspendOpen(false);
-      await queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      showNotice({
-        tone: "success",
-        title: "Vendor suspended",
-        text: "Sign-in and RFQ invitations are blocked until the vendor is reinstated.",
-      });
-    },
-  });
-
-  const reinstate = useMutation({
-    mutationFn: () => reinstateVendor(vendorId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      showNotice({
-        tone: "success",
-        title: "Vendor reinstated",
-        text: "The vendor can sign in and receive RFQs again.",
-      });
-    },
-  });
-
-  const saveOffice = useMutation({
-    mutationFn: () => updateOfficeUse(vendorId, { sapVendorCode: sapVendorCode.trim(), officeUse }),
-    onSuccess: async () => {
-      setOfficeOpen(false);
-      setOfficeEdits({});
-      await queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      showNotice({ tone: "success", title: "Office-use details saved", text: "The changes are recorded in the audit trail." });
-    },
-  });
-
   if (detail.isLoading) {
     return (
       <div className={enquiryPageClass(theme)}>
@@ -277,71 +197,6 @@ export function VendorDetailPage() {
     { value: "fleet" as const, label: "Fleet", count: cranes.length },
     { value: "activity" as const, label: "Activity", count: vendor.decisions.length },
   ];
-  const officeUseFields = (
-    <>
-            <div>
-              <p className="enq-label mb-2">For office use</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-1">
-                  <span className="enq-label">Vendor code</span>
-                  <input
-                    value={sapVendorCode}
-                    onChange={(event) => setSapVendorCode(event.target.value)}
-                    placeholder="e.g. 10004567"
-                    className="field-input h-9 px-2 font-mono text-[14px]"
-                  />
-                  <span className="text-[13px] text-slate-500">Optional. Must be unique.</span>
-                </label>
-                {SAP_MASTER_LIST_KEYS.map((key) => {
-                  const field = OFFICE_USE_FIELDS[key];
-                  const value = (officeUse[field] as string | undefined) ?? "";
-                  const onChange = (next: string) => setOfficeEdits((prev) => ({ ...prev, [field]: next }));
-                  if (OFFICE_USE_TEXT.has(key)) {
-                    return (
-                      <label key={key} className="flex flex-col gap-1">
-                        <span className="enq-label">{MASTER_LIST_LABELS[key]}</span>
-                        <input value={value} onChange={(event) => onChange(event.target.value)} className="field-input h-9 px-2 text-[14px]" />
-                      </label>
-                    );
-                  }
-                  const options = masterLists.data?.[key] ?? [];
-                  return (
-                    <label key={key} className="flex flex-col gap-1">
-                      <span className="enq-label">{MASTER_LIST_LABELS[key]}</span>
-                      <select value={value} onChange={(event) => onChange(event.target.value)} className="field-input h-9 px-2 text-[14px]">
-                        <option value="">Not set</option>
-                        {value && !options.includes(value) ? <option value={value}>{value}</option> : null}
-                        {options.map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  );
-                })}
-              </div>
-              <div className="mt-4 flex flex-col gap-2">
-                <label className="flex items-center gap-2 text-[14px] text-neutral-300">
-                  <input
-                    type="checkbox"
-                    checked={officeUse.gstr1CheckedOnPortal === true}
-                    onChange={(event) => setOfficeEdits((prev) => ({ ...prev, gstr1CheckedOnPortal: event.target.checked }))}
-                  />
-                  GSTR-1 filing checked on the GST portal
-                </label>
-                <label className="flex items-center gap-2 text-[14px] text-neutral-300">
-                  <input
-                    type="checkbox"
-                    checked={officeUse.lowerTdsCheckedOnPortal === true}
-                    onChange={(event) => setOfficeEdits((prev) => ({ ...prev, lowerTdsCheckedOnPortal: event.target.checked }))}
-                  />
-                  Lower TDS certificate checked on TRACES
-                </label>
-              </div>
-            </div>
-    </>
-  );
   const documentPath = (docType: string) => `/vendors/${vendorId}/documents/${docType}`;
   const documentFailed = (error: unknown) =>
     showNotice({ tone: "error", title: "Could not open the document", text: (error as Error).message });
@@ -397,26 +252,6 @@ export function VendorDetailPage() {
                     {resend.isPending ? <Spinner /> : <Send className="size-4" aria-hidden />}
                     Resend activation
                   </button>
-                  {vendor.suspendedAt ? (
-                    <button
-                      type="button"
-                      className="btn-primary !py-1.5 !text-[14px]"
-                      onClick={() => reinstate.mutate()}
-                      disabled={reinstate.isPending}
-                    >
-                      {reinstate.isPending ? <Spinner /> : <RotateCcw className="size-4" aria-hidden />}
-                      Reinstate
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn-secondary !py-1.5 !text-[14px]"
-                      onClick={() => setSuspendOpen(true)}
-                    >
-                      <Ban className="size-4" aria-hidden />
-                      Suspend
-                    </button>
-                  )}
                 </>
               ) : null}
               {vendor.onboardingStatus === "SUBMITTED" ? (
@@ -444,7 +279,7 @@ export function VendorDetailPage() {
                     title={missingDocuments.length > 0 ? "Waiting on required documents" : undefined}
                   >
                     <ShieldCheck className="size-4" aria-hidden />
-                    Review &amp; approve
+                    Approve
                   </button>
                 </>
               ) : null}
@@ -465,13 +300,10 @@ export function VendorDetailPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill tone={vendor.suspendedAt ? "red" : onboardingTone(vendor.onboardingStatus)}>
-              {vendor.suspendedAt ? "Suspended" : onboardingLabel(vendor.onboardingStatus)}
-            </StatusPill>
-            <span className="font-mono text-[14px] text-slate-500">
-              {vendor.sapVendorCode ? `Code ${vendor.sapVendorCode}` : "No vendor code"}
-              {vendor.approvedAt ? ` · Approved ${shortDate(vendor.approvedAt)}` : ""}
-            </span>
+            <StatusPill tone={onboardingTone(vendor.onboardingStatus)}>{onboardingLabel(vendor.onboardingStatus)}</StatusPill>
+            {vendor.approvedAt ? (
+              <span className="text-[14px] text-slate-500">Approved {shortDate(vendor.approvedAt)}</span>
+            ) : null}
           </div>
         </div>
       </header>
@@ -482,12 +314,6 @@ export function VendorDetailPage() {
           <Alert tone="info" title="Required documents outstanding">
             {missingDocuments.map((docType) => DOCUMENT_LABELS[docType] ?? docType).join(", ")}. The
             registration cannot be approved until they are uploaded.
-          </Alert>
-        ) : null}
-        {vendor.suspendedAt ? (
-          <Alert tone="error" title={`Suspended on ${shortDate(vendor.suspendedAt)}`}>
-            <p>This vendor cannot sign in or receive RFQs until reinstated.</p>
-            {vendor.suspendReason ? <p className="mt-1 whitespace-pre-wrap">{vendor.suspendReason}</p> : null}
           </Alert>
         ) : null}
         {vendor.onboardingStatus === "CORRECTION_REQUESTED" && vendor.adminRemarks ? (
@@ -511,17 +337,6 @@ export function VendorDetailPage() {
             {(anyDecisionError as Error).message}
           </Alert>
         ) : null}
-        {suspend.isError ? (
-          <Alert tone="error" title="Suspension failed">
-            {(suspend.error as Error).message}
-          </Alert>
-        ) : null}
-        {reinstate.isError ? (
-          <Alert tone="error" title="Reinstatement failed">
-            {(reinstate.error as Error).message}
-          </Alert>
-        ) : null}
-
         {/* ---------------------------------------------------- metrics */}
         {/* Only an approved vendor can have RFQs, quotes or cranes to count. */}
         {vendor.onboardingStatus === "APPROVED" ? (
@@ -552,7 +367,7 @@ export function VendorDetailPage() {
                   label="Address"
                   span
                   value={[
-                    [vendor.houseNumber, vendor.street].filter(Boolean).join(" "),
+                    vendor.houseNumber,
                     [vendor.city, vendor.district, vendor.addressState?.name, vendor.pincode].filter(Boolean).join(" "),
                     vendor.country,
                   ]
@@ -637,41 +452,6 @@ export function VendorDetailPage() {
               </Facts>
             </Panel>
 
-            {canApprove ? (
-              <Panel
-                title="For office use"
-                className="lg:col-span-2"
-                actions={
-                  vendor.onboardingStatus === "APPROVED" ? (
-                    <button
-                      type="button"
-                      className="btn-secondary !py-1.5 !text-[14px]"
-                      onClick={() => {
-                        setSapVendorCode(vendor.sapVendorCode ?? "");
-                        setOfficeEdits({});
-                        saveOffice.reset();
-                        setOfficeOpen(true);
-                      }}
-                    >
-                      <Pencil className="size-3.5" aria-hidden />
-                      Edit
-                    </button>
-                  ) : null
-                }
-              >
-                <Facts cols={3}>
-                  <Fact label="Vendor code" value={vendor.sapVendorCode} mono />
-                  {SAP_MASTER_LIST_KEYS.map((key) => (
-                    <Fact key={key} label={MASTER_LIST_LABELS[key]} value={vendor[OFFICE_USE_FIELDS[key]] as string | null} />
-                  ))}
-                  <Fact label="GSTR-1 checked on GST portal" value={yesNo(vendor.gstr1CheckedOnPortal)} />
-                  <Fact label="Lower TDS checked on TRACES" value={yesNo(vendor.lowerTdsCheckedOnPortal)} />
-                </Facts>
-                {vendor.onboardingStatus === "SUBMITTED" ? (
-                  <p className="mt-3 text-[13px] text-slate-500">Filled in when you approve the registration.</p>
-                ) : null}
-              </Panel>
-            ) : null}
           </div>
         ) : null}
 
@@ -871,7 +651,6 @@ export function VendorDetailPage() {
           }
         >
           <div className="space-y-5">
-            {officeUseFields}
             <label className="flex flex-col gap-1">
               <span className="enq-label">Remarks</span>
               <textarea
@@ -883,38 +662,6 @@ export function VendorDetailPage() {
               />
               <span className="text-[13px] text-slate-500">Optional. Kept in the history.</span>
             </label>
-          </div>
-        </Dialog>
-      ) : null}
-
-      {officeOpen ? (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setOfficeOpen(false);
-          }}
-          title="Edit office-use details"
-          description="Changes are saved to the vendor record and recorded in the audit trail."
-          className="sm:max-w-[720px]"
-          footer={
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-secondary !py-1.5 !text-[14px]" onClick={() => setOfficeOpen(false)} disabled={saveOffice.isPending}>
-                Cancel
-              </button>
-              <button type="button" className="btn-primary !py-1.5 !text-[14px]" onClick={() => saveOffice.mutate()} disabled={saveOffice.isPending}>
-                {saveOffice.isPending ? <Spinner /> : null}
-                Save changes
-              </button>
-            </div>
-          }
-        >
-          <div className="space-y-4">
-            {saveOffice.isError ? (
-              <Alert tone="error" title="Not saved">
-                {(saveOffice.error as Error).message}
-              </Alert>
-            ) : null}
-            {officeUseFields}
           </div>
         </Dialog>
       ) : null}
@@ -1002,48 +749,6 @@ export function VendorDetailPage() {
         </Dialog>
       ) : null}
 
-      <Dialog
-        open={suspendOpen}
-        onOpenChange={(open) => {
-          if (!open) setSuspendOpen(false);
-        }}
-        title="Suspend vendor"
-        description="They cannot sign in or receive RFQs until reinstated."
-        footer={
-          <div className="flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              className="btn-secondary !py-1.5 !text-[14px]"
-              onClick={() => setSuspendOpen(false)}
-              disabled={suspend.isPending}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="btn-primary !py-1.5 !text-[14px]"
-              onClick={() => suspend.mutate()}
-              disabled={suspend.isPending}
-            >
-              {suspend.isPending ? <Spinner /> : null}
-              Confirm suspension
-            </button>
-          </div>
-        }
-      >
-        <label className="flex flex-col gap-1">
-          <span className="enq-label">Reason</span>
-          <textarea
-            value={suspendReason}
-            onChange={(event) => setSuspendReason(event.target.value)}
-            rows={3}
-            className="field-input px-2 py-2 text-[14px]"
-          />
-          <span className="text-[13px] text-slate-500">
-            Optional. Recorded in the audit trail and shown while suspended.
-          </span>
-        </label>
-      </Dialog>
     </div>
   );
 }
@@ -1168,8 +873,6 @@ function onboardingLabel(status: string): string {
       return "Approved";
     case "REJECTED":
       return "Rejected";
-    case "SUSPENDED":
-      return "Suspended";
     default:
       return titleWords(status);
   }
@@ -1184,7 +887,6 @@ function onboardingTone(status: string): StatusPillTone {
     case "APPROVED":
       return "emerald";
     case "REJECTED":
-    case "SUSPENDED":
       return "red";
     default:
       return "neutral";

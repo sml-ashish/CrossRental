@@ -34,7 +34,7 @@ import { STATE_CENTRES } from "../lib/referenceData";
  * search returns vendor cranes only — SML has no fleet (open item 2).
  *
  * Eligibility mirrors the candidate picker where it matters — an approved,
- * unsuspended vendor and an approved crane — but it is deliberately looser
+ * vendor and an approved crane — but it is deliberately looser
  * about availability, because discovery is a browse tool: the user chooses
  * whether to include reserved or under-maintenance cranes, and the status is
  * shown on every row. Distance is produced only when the user supplies a site
@@ -360,7 +360,6 @@ function discoveryWhere(query: DiscoveryQuery, opts: { skipLocationText?: boolea
       : {}),
     vendor: {
       onboardingStatus: "APPROVED",
-      suspendedAt: null,
       ...(query.vendorName
         ? { name: { contains: query.vendorName, mode: "insensitive" } }
         : {}),

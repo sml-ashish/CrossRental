@@ -38,7 +38,7 @@ export function Dialog({
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-[1px]" />
+        <BaseDialog.Backdrop className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-[1px] transition-opacity duration-200 ease-out-strong data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <BaseDialog.Viewport
           className={cn(
             "fixed inset-0 z-[81] flex items-end justify-center overflow-y-auto sm:items-center sm:p-4",
@@ -49,6 +49,10 @@ export function Dialog({
             className={cn(
               "relative flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden border-ink-800 bg-ink-900 text-neutral-200 shadow-2xl outline-none",
               "sm:h-auto sm:max-h-[88vh] sm:max-w-[720px] sm:rounded-2xl sm:border",
+              "transition-[opacity,scale,translate] duration-200 ease-out-strong data-[ending-style]:duration-150",
+              "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+              "sm:data-[ending-style]:scale-[0.99] sm:data-[starting-style]:scale-[0.98]",
+              "max-sm:data-[ending-style]:translate-y-6 max-sm:data-[starting-style]:translate-y-6",
               className,
             )}
           >

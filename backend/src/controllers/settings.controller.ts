@@ -89,11 +89,7 @@ const masterListSchema = z.object({
   values: z.array(z.string()),
 });
 
-/**
- * Admin-editable master lists for the SAP office-use block (phase D3). Reading
- * is admin-only too: these lists only ever feed the office-use form and the
- * creation sheet, both of which are admin surfaces.
- */
+/** Admin-editable master lists. Reading is admin-only too. */
 export const showMasterLists = asyncHandler(async (_req: Request, res: Response) => {
   res.json({ masterLists: await getMasterLists() });
 });

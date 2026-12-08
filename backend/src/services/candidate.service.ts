@@ -304,10 +304,8 @@ export async function candidatesForRfq(
         : mode === "distance"
           ? undefined
           : { gte: required },
-      // P0 B2: a suspended vendor's cranes leave the candidate set entirely.
       vendor: {
         onboardingStatus: OnboardingStatus.APPROVED,
-        suspendedAt: null,
       },
       // Recommendations offer only AVAILABLE cranes. The fall-back path (a
       // caller that opts out of `availableOnly`) also carries informational
