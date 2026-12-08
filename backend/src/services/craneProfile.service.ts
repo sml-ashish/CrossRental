@@ -140,7 +140,7 @@ export async function craneProfile(actor: Actor, craneId: string): Promise<Crane
     maintenanceFlags.push({
       code: "LOCATION_UNVERIFIED",
       label: "Location unverified",
-      detail: "No coordinates, so it cannot be distance-sorted",
+      detail: "No saved pin, so its distance is estimated from the place name",
     });
   }
   if (crane.approvalStatus === "PENDING") {

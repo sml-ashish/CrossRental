@@ -1,7 +1,10 @@
 import { prisma } from "../lib/database";
+import { env } from "../config/env";
 import {
   straightLineKm,
+  tryGeocode,
   tryRoadDistance,
+  tryRoadRoutes,
   type DistanceMethod,
   type GeoPoint,
 } from "../lib/geo";
@@ -204,6 +207,81 @@ export async function distancesFrom(
     }
   };
   const lanes = Math.max(1, Math.min(concurrency, destinations.length));
+  await Promise.all(Array.from({ length: lanes }, () => worker()));
+  return out;
+}
+
+/** A crane's place as typed, for a crane that has no saved pin. */
+export interface UnpinnedPlace {
+  location: string;
+  state: string | null;
+  pincode?: string | null;
+}
+
+const PLACE_TTL_MS = 10 * 60 * 1000;
+const placeCache = new Map<string, { distance: Distance | null; storedAt: number }>();
+
+/**
+ * Distance from a job site to a crane that was saved without a pin.
+ *
+ * The same two steps the route card takes when such a crane is clicked: look
+ * the place up and measure to that point, and if the geocoder cannot place it,
+ * let the router resolve the place name. Nothing is written back, so the crane
+ * stays "unverified"; the figure is always marked approximate because the pin
+ * is only an estimate. Answers, including "could not measure", are kept for ten
+ * minutes so reopening a list does not repeat the Google calls.
+ */
+export async function distanceToPlace(
+  origin: GeoPoint,
+  place: UnpinnedPlace,
+): Promise<Distance | null> {
+  const name = [place.location, place.state ?? "", place.pincode ?? ""]
+    .map((part) => part.trim().toLowerCase())
+    .join("|");
+  const key = `${origin.lat.toFixed(PRECISION)},${origin.lng.toFixed(PRECISION)}|${name}`;
+  const hit = placeCache.get(key);
+  if (hit && Date.now() - hit.storedAt < PLACE_TTL_MS) return hit.distance;
+
+  const remember = (distance: Distance | null) => {
+    placeCache.set(key, { distance, storedAt: Date.now() });
+    return distance;
+  };
+
+  const geocoded = await tryGeocode({
+    location: place.location,
+    state: place.state ?? "",
+    pincode: place.pincode ?? null,
+  });
+  if (geocoded.ok) {
+    const measured = await distanceBetween(origin, geocoded.point);
+    return remember(measured ? { ...measured, approximate: true } : null);
+  }
+
+  if (!env.route.polyline) return remember(null);
+  const address = [place.location.trim(), place.state?.trim() ?? "", "India"]
+    .filter(Boolean)
+    .join(", ");
+  const road = await tryRoadRoutes(origin, { address });
+  const km = road.ok ? road.routes[0]?.km : undefined;
+  if (!road.ok || km === undefined) return remember(null);
+  return remember({ km, method: "road", approximate: true, provider: road.provider ?? "google", cached: false });
+}
+
+/** `distanceToPlace` for many cranes, with the same bounded concurrency as `distancesFrom`. */
+export async function distancesToPlaces(
+  origin: GeoPoint,
+  places: UnpinnedPlace[],
+  concurrency = 4,
+): Promise<Array<Distance | null>> {
+  const out: Array<Distance | null> = new Array(places.length).fill(null);
+  let next = 0;
+  const worker = async () => {
+    while (next < places.length) {
+      const index = next++;
+      out[index] = await distanceToPlace(origin, places[index] as UnpinnedPlace);
+    }
+  };
+  const lanes = Math.max(1, Math.min(concurrency, places.length));
   await Promise.all(Array.from({ length: lanes }, () => worker()));
   return out;
 }

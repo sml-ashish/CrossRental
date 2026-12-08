@@ -5,7 +5,7 @@ import {
   BUSY_STATUSES,
   isBusyStatus,
 } from "../lib/craneStatus";
-import { distancesFrom, type Distance } from "./distance.service";
+import { distancesFrom, distancesToPlaces, type Distance } from "./distance.service";
 import { resolveSiteAnchor } from "./site-anchor.service";
 import { getSettings } from "../utils/settings";
 import { reservationWindowForRfq } from "./reservations.service";
@@ -468,10 +468,18 @@ export async function candidatesForRfq(
     return a.distanceKm - b.distanceKm;
   });
 
-  const unverifiedCranes: CandidateCrane[] = unverified.map((row) => {
+  // A crane with no saved pin is measured from its place name, like the route
+  // card does when it is clicked. It stays flagged unverified.
+  const estimated = siteUnverified
+    ? []
+    : await distancesToPlaces(
+        { lat: siteLat as number, lng: siteLng as number },
+        unverified.map((row) => ({ location: row.currentLocation, state: row.state.name })),
+      );
+  const unverifiedCranes: CandidateCrane[] = unverified.map((row, index) => {
     const days = daysSince(row.statusUpdatedAt);
     return {
-      ...shape(row, null),
+      ...shape(row, estimated[index] ?? null),
       locationUnverified: true,
       stale: days >= settings.staleFlagDays,
       daysSinceUpdate: days,

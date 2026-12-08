@@ -15,7 +15,7 @@ import {
   pickRate,
   type RateRow,
 } from "./mobilisationCost.service";
-import { distancesFrom, type Distance } from "./distance.service";
+import { distancesFrom, distancesToPlaces, type Distance, type UnpinnedPlace } from "./distance.service";
 import { resolveSiteAnchor, type SiteAnchorRfq } from "./site-anchor.service";
 import { CraneStatus, DurationUnit, OwnershipType } from "../generated/prisma/client";
 import type { Actor } from "./rfq.service";
@@ -716,13 +716,33 @@ async function withLiveDistances(result: RecommendationResult): Promise<Recommen
 
   const rows = (await prisma.crane.findMany({
     where: { id: { in: cranes.map((crane) => crane.craneId) } },
-    select: { id: true, latitude: true, longitude: true },
-  })) as Array<{ id: string; latitude: unknown; longitude: unknown }>;
+    select: {
+      id: true,
+      latitude: true,
+      longitude: true,
+      currentLocation: true,
+      pincode: true,
+      state: { select: { name: true } },
+    },
+  })) as Array<{
+    id: string;
+    latitude: unknown;
+    longitude: unknown;
+    currentLocation: string;
+    pincode: string | null;
+    state: { name: string } | null;
+  }>;
   const pins = new Map<string, { lat: number; lng: number }>();
+  const unpinned: Array<{ id: string; place: UnpinnedPlace }> = [];
   for (const row of rows) {
     const lat = num(row.latitude);
     const lng = num(row.longitude);
     if (lat !== null && lng !== null) pins.set(row.id, { lat, lng });
+    else
+      unpinned.push({
+        id: row.id,
+        place: { location: row.currentLocation, state: row.state?.name ?? null, pincode: row.pincode },
+      });
   }
 
   const located = cranes.filter((crane) => pins.has(crane.craneId));
@@ -732,6 +752,16 @@ async function withLiveDistances(result: RecommendationResult): Promise<Recommen
   );
   const measuredById = new Map<string, Distance | null>();
   located.forEach((crane, index) => measuredById.set(crane.craneId, measured[index] ?? null));
+
+  // A crane saved without a pin is measured from its place name, the way the
+  // route card does when it is clicked, so the list agrees with the click.
+  const estimated = await distancesToPlaces(
+    anchor.point,
+    unpinned.map((crane) => crane.place),
+  );
+  unpinned.forEach((crane, index) => {
+    if (estimated[index]) measuredById.set(crane.id, estimated[index]);
+  });
 
   const rates = await loadRateTable();
   const apply = (crane: RecommendedCrane): RecommendedCrane => {
@@ -797,7 +827,7 @@ async function withLiveDistances(result: RecommendationResult): Promise<Recommen
       longitude: anchor.point.lng,
       locationUnverified: anchor.approximate,
     },
-    distancesAvailable: measured.some((distance) => distance !== null),
+    distancesAvailable: [...measuredById.values()].some((distance) => distance !== null),
     sml: { ...result.sml, cranes: result.sml.cranes.map(apply) },
     vendor: {
       ...result.vendor,
