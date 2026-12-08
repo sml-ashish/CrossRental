@@ -1,5 +1,7 @@
+import { toast } from "sonner";
+import { toastSendResult } from "@/lib/rfqToasts";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
 import { Dialog } from "@/components/ui/dialog";
@@ -91,23 +93,20 @@ function RaiseRfqDialog({
   onRaised,
 }: SendRfqDialogProps & { onRaised: () => void }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const vendors = useMemo(() => groupByVendor(cranes), [cranes]);
   /** Email every approved vendor instead of only the vendors of the ticked cranes. */
   const [allApproved, setAllApproved] = useState(false);
   /** Tag the ticked cranes against the RFQ. Off, and ignored, for "all approved vendors". */
   const [tagCranes, setTagCranes] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   /** Set once the RFQ exists, so a failed send is retried without a duplicate. */
   const [rfq, setRfq] = useState<{ id: string; rfqNumber: string } | null>(null);
-  const [result, setResult] = useState<SendResult | null>(null);
 
   // A fresh dialog is a fresh RFQ.
   useEffect(() => {
     if (!open) return;
-    setError(null);
     setRfq(null);
-    setResult(null);
     // Every approved vendor is always an explicit opt-in, never the default.
     setAllApproved(false);
     setTagCranes(true);
@@ -116,9 +115,8 @@ function RaiseRfqDialog({
   async function submit(fieldKeys?: RfqLineFieldKey[], remark?: string) {
     if (!rfq && !fieldKeys) return;
     setBusy(true);
-    setError(null);
+    let target = rfq;
     try {
-      let target = rfq;
       if (!target) {
         const created = await createRfqFromLine(lineId, fieldKeys, remark);
         target = { id: created.rfq.id, rfqNumber: created.rfq.rfqNumber };
@@ -134,11 +132,20 @@ function RaiseRfqDialog({
       // cranes' vendors tags those cranes when the box is on.
       const craneIds = !allApproved && tagCranes ? cranes.map((crane) => crane.craneId) : undefined;
       const sent = await sendRfq(target.id, vendorIds, ["EMAIL"], craneIds);
-      setResult(sent.result);
       await queryClient.invalidateQueries({ queryKey: ["enquiries"] });
       onSent();
+      const sentRfqId = target.id;
+      toastSendResult({
+        rfqNumber: target.rfqNumber,
+        sent: sent.result.sent,
+        onOpen: () => void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: sentRfqId } }),
+      });
+      onOpenChange(false);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not send the RFQ.");
+      toast.error(target ? `${target.rfqNumber} was created but not sent` : "The RFQ was not sent", {
+        description: err instanceof ApiError ? err.message : "Could not send the RFQ.",
+        duration: Infinity,
+      });
       // Someone else may have raised the line's RFQ meanwhile (409): refetching
       // the coverage switches this dialog to adding to it.
       if (err instanceof ApiError && err.status === 409) {
@@ -148,8 +155,6 @@ function RaiseRfqDialog({
       setBusy(false);
     }
   }
-
-  const done = result !== null;
 
   const sectionTitle = "enq-form-section-title";
   const optionBox =
@@ -179,8 +184,6 @@ function RaiseRfqDialog({
       pending={busy}
       locked={Boolean(rfq)}
       confirmDisabled={!allApproved && vendors.length === 0}
-      error={error}
-      errorTitle={rfq ? `${rfq.rfqNumber} was created but not sent` : "Could not send"}
       onConfirm={(keys, remark) => void submit(keys, remark)}
       onClose={() => onOpenChange(false)}
       extra={
@@ -248,38 +251,6 @@ function RaiseRfqDialog({
             </div>
           ) : null}
         </section>
-      }
-      outcome={
-        done ? (
-          <Alert
-            tone={result.sent > 0 ? "success" : "error"}
-            title={`${rfq?.rfqNumber ?? "RFQ"}: sent to ${result.sent} vendor${result.sent === 1 ? "" : "s"}`}
-          >
-            {result.sent > 0
-              ? "The vendors have been emailed and can quote from their portal."
-              : "No vendor could be emailed. Check the vendor contact details and retry."}
-          </Alert>
-        ) : undefined
-      }
-      outcomeFooter={
-        <div className="flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="btn-secondary !py-2 !text-[14px]"
-          >
-            Close
-          </button>
-          {rfq ? (
-            <Link
-              to="/app/rfqs/$rfqId"
-              params={{ rfqId: rfq.id }}
-              className="btn-primary !py-2 !text-[14px]"
-            >
-              Open {rfq.rfqNumber}
-            </Link>
-          ) : null}
-        </div>
       }
     />
   );
@@ -410,18 +381,17 @@ function AddToRfqDialog({
   rfq,
 }: SendRfqDialogProps & { coverage: LineRfqCoverage; rfq: NonNullable<LineRfqCoverage["rfq"]> }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const livePlan = useMemo(() => planAdd(cranes, coverage), [cranes, coverage]);
   /** Also invite every approved vendor not yet on the RFQ, untagged. */
   const [allApproved, setAllApproved] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   /** The plan as sent: the coverage refetch afterwards must not rewrite the outcome. */
   const [sentPlan, setSentPlan] = useState<{ plan: AddPlan; extra: number; result: SendResult } | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setAllApproved(false);
-    setError(null);
     setSentPlan(null);
   }, [open, lineId]);
 
@@ -447,7 +417,6 @@ function AddToRfqDialog({
 
   async function submit() {
     setBusy(true);
-    setError(null);
     try {
       const onRfq = new Set(coverage.recipients.map((row) => row.vendorId));
       const vendorIds = new Set(sendableVendors.map((group) => group.vendorId));
@@ -465,11 +434,20 @@ function AddToRfqDialog({
       // The new cranes are always tagged: tagging is what puts a crane on the RFQ.
       const craneIds = sendableVendors.flatMap((group) => group.cranes.map((crane) => crane.craneId));
       const sent = await sendRfq(rfq.id, [...vendorIds], ["EMAIL"], craneIds);
-      setSentPlan({ plan: livePlan, extra, result: sent.result });
       await queryClient.invalidateQueries({ queryKey: ["enquiries"] });
       onSent();
+      toastSendResult({
+        rfqNumber: rfq.rfqNumber,
+        sent: sent.result.sent,
+        note: extra > 0 ? ` ${extra} more approved vendor${extra === 1 ? " was" : "s were"} invited.` : "",
+        onOpen: () => void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: rfq.id } }),
+      });
+      onOpenChange(false);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not add to the RFQ.");
+      toast.error("The RFQ was not sent", {
+        description: err instanceof ApiError ? err.message : "Could not add to the RFQ.",
+        duration: Infinity,
+      });
     } finally {
       setBusy(false);
     }
@@ -556,25 +534,9 @@ function AddToRfqDialog({
       }
     >
       <div className="space-y-4">
-        {sentPlan ? (
-          <Alert
-            tone={sentPlan.result.sent > 0 ? "success" : "error"}
-            title={`${rfq.rfqNumber}: emailed ${sentPlan.result.sent} vendor${sentPlan.result.sent === 1 ? "" : "s"}`}
-          >
-            {sentPlan.result.sent > 0
-              ? "The new cranes are on the RFQ and the vendors can quote for them from their portal."
-              : "No vendor could be emailed. Check the vendor contact details and retry from the RFQ."}
-            {sentPlan.extra > 0
-              ? ` ${sentPlan.extra} more approved vendor${sentPlan.extra === 1 ? " was" : "s were"} invited.`
-              : ""}
-          </Alert>
-        ) : !canSend ? (
+        {!canSend ? (
           <Alert tone="error" title={`${rfq.rfqNumber} is ${rfq.status.toLowerCase()}`}>
             Cranes can only be added while the RFQ is Draft or Open. Nothing will be sent.
-          </Alert>
-        ) : error ? (
-          <Alert tone="error" title="Could not add to the RFQ">
-            {error}
           </Alert>
         ) : null}
 

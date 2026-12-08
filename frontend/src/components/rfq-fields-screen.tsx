@@ -51,9 +51,6 @@ export interface RfqFieldsScreenProps {
   confirmLabel?: string;
   pendingLabel?: string;
   pending?: boolean;
-  error?: string | null;
-  /** Heading for `error`; defaults to "The RFQ was not created". */
-  errorTitle?: string;
   /** Extra settings above the note, in the left pane (e.g. who it goes to). */
   extra?: ReactNode;
   /** Freezes every input once the RFQ exists, so a retry cannot change it. */
@@ -107,8 +104,6 @@ export function RfqFieldsScreen({
   confirmLabel = "Create RFQ",
   pendingLabel = "Creating…",
   pending = false,
-  error = null,
-  errorTitle = "The RFQ was not created",
   extra,
   locked = false,
   confirmDisabled = false,
@@ -236,8 +231,6 @@ export function RfqFieldsScreen({
         /* Left rail: the RFQ's own settings. Right: the fields being copied. */
         <div className="grid lg:h-full lg:grid-cols-[320px_minmax(0,1fr)]">
           <div className="space-y-5 border-b border-ink-800 bg-ink-950 px-4 py-4 sm:px-5 lg:overflow-y-auto lg:border-r lg:border-b-0">
-            {error ? <Alert title={errorTitle}>{error}</Alert> : null}
-
             {extra ? <div className="border-b border-ink-800 pb-4">{extra}</div> : null}
 
             {hideNote ? (

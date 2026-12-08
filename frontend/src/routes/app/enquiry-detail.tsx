@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -129,7 +130,6 @@ export function EnquiryDetailPage() {
     queryFn: () => listRfqs({}),
   });
 
-  const [error, setError] = useState<string | null>(null);
   const [cancelFor, setCancelFor] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [lostOpen, setLostOpen] = useState(false);
@@ -151,13 +151,15 @@ export function EnquiryDetailPage() {
 
   async function raiseRfq(lineId: string, fields: RfqLineFieldKey[], remark?: string) {
     setBusy(true);
-    setError(null);
     try {
       const created = await createRfqFromLine(lineId, fields, remark);
       await refresh();
       void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: created.rfq.id } });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not raise the RFQ.");
+      toast.error("The RFQ was not created", {
+        description: err instanceof ApiError ? err.message : "Could not raise the RFQ.",
+        duration: Infinity,
+      });
     } finally {
       setBusy(false);
     }
@@ -165,7 +167,6 @@ export function EnquiryDetailPage() {
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
-    setError(null);
     try {
       await action();
       await refresh();
@@ -174,7 +175,10 @@ export function EnquiryDetailPage() {
       setLostOpen(false);
       setLostReason("");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "That action failed.");
+      toast.error("That action failed", {
+        description: err instanceof ApiError ? err.message : "Please try again.",
+        duration: Infinity,
+      });
     } finally {
       setBusy(false);
     }
@@ -302,8 +306,6 @@ export function EnquiryDetailPage() {
       </header>
 
       <div className="mx-auto w-full max-w-[1400px] space-y-4">
-        {error ? <Alert tone="error">{error}</Alert> : null}
-
         {/* ================================ enquiry overview (above the lines) */}
         <EnquiryOverviewCard enquiry={data} overview={overview} />
 
@@ -688,7 +690,6 @@ export function EnquiryDetailPage() {
                         title="Raise RFQ"
                         lineLabel={lineShort(line)}
                         pending={busy}
-                        error={rfqFor === line.id ? error : null}
                         onConfirm={(keys, remark) => void raiseRfq(line.id, keys, remark)}
                         onClose={() => setRfqFor(null)}
                       />

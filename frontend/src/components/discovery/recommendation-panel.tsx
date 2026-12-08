@@ -107,10 +107,6 @@ export interface RecommendationPanelProps {
   onToggleChecked: (craneId: string) => void;
   onSetChecked: (craneIds: string[]) => void;
   onModeChange: (mode: RecommendationMode) => void;
-  /** Extra client-side filter (type, capacity, status, YOM, vendor, window). */
-  extraFilter?: (crane: RecommendationCrane) => boolean;
-  extraFilterActive?: boolean;
-  onClearFilters?: () => void;
   onClear: () => void;
   onRetry: () => void;
   /**
@@ -141,9 +137,6 @@ export function RecommendationPanel({
   onToggleChecked,
   onSetChecked,
   onModeChange,
-  extraFilter,
-  extraFilterActive = false,
-  onClearFilters,
   onClear,
   onRetry,
   showHeader = true,
@@ -169,16 +162,12 @@ export function RecommendationPanel({
   const [shown, setShown] = useState(RECOMMENDED_PAGE_SIZE);
   const sortCopy = RECOMMENDATION_COPY.sorts[distanceSort];
   const allCranes = orderedRecommendationCranes(recommendations, distanceSort);
-  const matching = filterRecommended(
-    cranesLocatedIn(allCranes, fromText),
-    true,
-    searchText,
-  ).filter((crane) => (extraFilter ? extraFilter(crane) : true));
+  const matching = filterRecommended(cranesLocatedIn(allCranes, fromText), true, searchText);
   const cranes = matching.slice(0, shown);
   const total = cranes.length;
   const matchCount = matching.length;
   const hiddenCount = matchCount - total;
-  const filteredOut = allCranes.length > 0 && matchCount === 0 && (Boolean(fromText.trim()) || Boolean(searchText.trim()) || extraFilterActive);
+  const filteredOut = allCranes.length > 0 && matchCount === 0 && (Boolean(fromText.trim()) || Boolean(searchText.trim()));
   // Only ticks that are still on the visible list count: a crane filtered out by
   // "From" must not silently receive an RFQ.
   const checkedCranes = matching.filter((crane) => checkedIds.has(crane.craneId));
@@ -344,11 +333,10 @@ export function RecommendationPanel({
                     type="button"
                     onClick={() => {
                       onFromChange("");
-                      onClearFilters?.();
                     }}
                     className="rounded-lg border border-ink-700 px-3 py-1.5 text-[14px] font-medium text-neutral-300 transition-colors hover:bg-ink-850 hover:text-white"
                   >
-                    {fromText.trim() && !extraFilterActive ? "Clear From" : "Clear filters"}
+                    {fromText.trim() ? "Clear From" : "Clear search"}
                   </button>
                 }
               />

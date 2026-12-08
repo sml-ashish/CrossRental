@@ -155,7 +155,6 @@ export function SendBar({
   canSend,
   blockReason,
   pending,
-  error,
   contacted,
   onClear,
   onSend,
@@ -164,7 +163,6 @@ export function SendBar({
   canSend: boolean;
   blockReason: string | null;
   pending: boolean;
-  error: string | null;
   /** Names of ticked vendors that were already sent this enquiry line. */
   contacted: string[];
   onClear: () => void;
@@ -175,12 +173,6 @@ export function SendBar({
 
   return (
     <div className="sticky bottom-4 z-30">
-      {error ? (
-        <div className="mb-2">
-          <Alert title="The RFQ was not sent">{error}</Alert>
-        </div>
-      ) : null}
-
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-ink-800 bg-ink-900 px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="text-[17px] 2xl:text-[18px] font-semibold text-slate-900 tabular-nums">

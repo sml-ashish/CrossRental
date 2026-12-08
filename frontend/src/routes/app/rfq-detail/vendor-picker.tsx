@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -148,6 +149,12 @@ export function VendorPickerSection({
       void queryClient.invalidateQueries({ queryKey: ["rfq", rfq.id] });
       void queryClient.invalidateQueries({ queryKey: ["rfqs"] });
       void queryClient.invalidateQueries({ queryKey: ["rfq-candidates", rfq.id] });
+    },
+    onError: (error) => {
+      toast.error("The RFQ was not sent", {
+        description: error instanceof Error ? error.message : "The RFQ could not be sent.",
+        duration: Infinity,
+      });
     },
   });
 
@@ -470,7 +477,6 @@ export function VendorPickerSection({
         canSend={canSend}
         blockReason={blockReason}
         pending={send.isPending}
-        error={send.isError ? (send.error as Error).message : null}
         contacted={contactedSelected}
         onClear={clearSelection}
         onSend={() => send.mutate()}

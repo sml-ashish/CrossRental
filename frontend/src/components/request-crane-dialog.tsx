@@ -7,9 +7,7 @@ import {
   ArrowUpRight,
   Check,
   ChevronRight,
-  Clock3,
   Mail,
-  MapPin,
   Plus,
   Sparkles,
 } from "lucide-react";
@@ -163,7 +161,7 @@ function ReasonList({ match }: { match: CraneMatch }) {
             <summary className="list-none text-[13px] text-slate-500 transition-colors hover:text-white [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-1.5">
                 <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
-                {rest.length} more check{rest.length === 1 ? "" : "s"}
+                {moreChecksLabel(rest.length)}
               </span>
             </summary>
             <ul className="mt-1.5 space-y-1.5 border-l border-ink-800 pl-3">
@@ -182,9 +180,16 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="enq-label">{label}</dt>
-      <dd className="enq-value truncate">{value}</dd>
+      <dd className="enq-value truncate" title={value}>
+        {value}
+      </dd>
     </div>
   );
+}
+
+/** "1 more check" / "3 more checks", with the locale's own plural rule. */
+function moreChecksLabel(count: number): string {
+  return new Intl.PluralRules("en").select(count) === "one" ? `${count} more check` : `${count} more checks`;
 }
 
 function distanceFact(distance?: RequirementDistance): string {
@@ -217,9 +222,7 @@ function RfqCard({
   vendorBlocked,
   sendPending,
   sentNumber,
-  error,
   distance,
-  onOpen,
   onSend,
 }: {
   row: RfqRow;
@@ -227,17 +230,15 @@ function RfqCard({
   vendorBlocked: boolean;
   sendPending: boolean;
   sentNumber?: string;
-  error?: string;
   distance?: RequirementDistance;
-  onOpen: () => void;
   onSend: () => void;
 }) {
   const { rfq, match } = row;
   const disabledReason = vendorBlocked
     ? "This vendor is not approved or is inactive."
     : rfq.status === "DRAFT"
-      ? "Open the draft with this vendor in the recipient list."
-      : `Send this RFQ to ${vendorName}.`;
+      ? `Send ${rfq.rfqNumber} to ${vendorName} with this crane tagged. The vendor is added to the draft.`
+      : `Send ${rfq.rfqNumber} to ${vendorName} with this crane tagged.`;
 
   return (
     <RowShell
@@ -260,7 +261,7 @@ function RfqCard({
       <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-5">
         <Fact
           label="Crane"
-          value={`${craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} · ${rfq.capacityT} t`}
+          value={`${craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} · ${rfq.capacityT} t`}
         />
         <Fact label="Site" value={siteLabel(rfq)} />
         <Fact
@@ -273,28 +274,10 @@ function RfqCard({
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {sentNumber ? (
-          <div className="flex flex-wrap items-center gap-2 text-[14px] text-slate-600">
-            <Check className="size-3.5 shrink-0 text-emerald-600" aria-hidden />
-            <span>Sent</span>
-            <Link
-              to="/app/rfqs/$rfqId"
-              params={{ rfqId: rfq.id }}
-              search={{ tab: "vendors" }}
-              className="font-medium text-accent-400 hover:text-accent-500"
-            >
-              Open {sentNumber}
-            </Link>
-          </div>
-        ) : rfq.status === "DRAFT" ? (
-          <button
-            type="button"
-            className="btn-primary !py-2 !text-[14px]"
-            onClick={onOpen}
-            disabled={vendorBlocked}
-            title={disabledReason}
-          >
-            <Plus className="size-3.5" aria-hidden />
-            Add vendor and open RFQ
+          // The toast has said what was sent; the card only stops a second send.
+          <button type="button" className="btn-secondary !py-2 !text-[14px]" disabled>
+            <Check className="size-3.5" aria-hidden />
+            Sent to {vendorName}
           </button>
         ) : (
           <button
@@ -305,16 +288,10 @@ function RfqCard({
             title={disabledReason}
           >
             {sendPending ? <Spinner /> : <Mail className="size-3.5" aria-hidden />}
-            {sendPending ? "Sending…" : `Send to ${vendorName}`}
+            {sendPending ? "Sending…" : `Send RFQ to ${vendorName}`}
           </button>
         )}
       </div>
-
-      {error ? (
-        <div className="mt-2">
-          <Alert title="The RFQ was not sent">{error}</Alert>
-        </div>
-      ) : null}
     </RowShell>
   );
 }
@@ -322,22 +299,24 @@ function RfqCard({
 function LineCard({
   row,
   vendorName,
+  craneLine,
   vendorBlocked,
   pending,
-  error,
   distance,
   onCreate,
 }: {
   row: LineRow;
   vendorName: string;
+  craneLine: string;
   vendorBlocked: boolean;
   pending: boolean;
-  error?: string;
   distance?: RequirementDistance;
-  onCreate: (fields: RfqLineFieldKey[], remark?: string) => void;
+  onCreate: (fields: RfqLineFieldKey[], remark: string | undefined, tagCrane: boolean) => void;
 }) {
   const { line, match } = row;
   const [fieldsOpen, setFieldsOpen] = useState(false);
+  // Ticked again each time the window opens, as the field list is.
+  const [tagCrane, setTagCrane] = useState(true);
 
   return (
     <RowShell
@@ -364,7 +343,7 @@ function LineCard({
       <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-5">
         <Fact
           label="Crane"
-          value={`${craneTypeLabel(line.craneTypeName)} · ${line.capacityT === null ? "—" : `${line.capacityT} t`}`}
+          value={`${craneTypeLabel(line.craneTypeName)} · ${line.capacityT === null ? "—" : `${line.capacityT} t`}`}
         />
         <Fact
           label="Site"
@@ -397,7 +376,7 @@ function LineCard({
           title={
             vendorBlocked
               ? "This vendor is not approved or is inactive."
-              : "Choose the line fields, then create the RFQ with this vendor in the recipient list."
+              : "Choose the line fields and whether to tag this crane. The RFQ is created and emailed to this vendor."
           }
         >
           {pending ? <Spinner /> : <Plus className="size-3.5" aria-hidden />}
@@ -405,27 +384,42 @@ function LineCard({
         </button>
       </div>
 
-      {error ? (
-        <div className="mt-2">
-          <Alert title="The RFQ was not created">{error}</Alert>
-        </div>
-      ) : null}
 
       <RfqFieldsScreen
         open={fieldsOpen}
         lineId={line.id}
         title={`Create RFQ and invite ${vendorName}`}
         lineLabel={`${line.enquiryNo} · line ${line.lineNo} · ${craneTypeLabel(line.craneTypeName)}${
-          line.capacityT === null ? "" : ` · ${line.capacityT} t`
+          line.capacityT === null ? "" : ` · ${line.capacityT} t`
         }`}
         confirmLabel="Create RFQ and invite"
         pending={pending}
-        error={error ?? null}
+        extra={
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-ink-800 bg-ink-900 px-3 py-2.5 text-[14px] text-slate-700">
+            <input
+              type="checkbox"
+              checked={tagCrane}
+              disabled={pending}
+              onChange={(event) => setTagCrane(event.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-accent-500"
+            />
+            <span>
+              <span className="font-semibold">Tag this crane</span>
+              <span className="mt-0.5 block text-[14px] text-slate-700">{craneLine}</span>
+              <span className="mt-0.5 block text-[13px] text-slate-600">
+                {vendorName} sees its tagged crane first. Untick to send without tagging.
+              </span>
+            </span>
+          </label>
+        }
         onConfirm={(keys, remark) => {
           setFieldsOpen(false);
-          onCreate(keys, remark);
+          onCreate(keys, remark, tagCrane);
         }}
-        onClose={() => setFieldsOpen(false)}
+        onClose={() => {
+          setFieldsOpen(false);
+          setTagCrane(true);
+        }}
       />
     </RowShell>
   );
@@ -505,16 +499,12 @@ export function RequestCraneDialog({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [sentByRfq, setSentByRfq] = useState<Record<string, string>>({});
-  const [sendError, setSendError] = useState<Record<string, string>>({});
-  const [createError, setCreateError] = useState<Record<string, string>>({});
 
   // The discovery card is reused when a different crane is selected, so no
   // transient state may follow the window from one crane to the next: a "Sent"
   // confirmation belongs to the vendor it was sent to.
   useEffect(() => {
     setSentByRfq({});
-    setSendError({});
-    setCreateError({});
   }, [crane.craneId, crane.vendorId]);
 
   // The same unfiltered read the tracking screen and the vendor picker use, so
@@ -682,80 +672,106 @@ export function RequestCraneDialog({
     [availabilityByRow, crane, distanceByRow, freeWindow, rows],
   );
 
+  // Every result of sending is a toast: it never moves the user off this window, and a
+  // failure stays up until it is closed.
+  const openRfqAction = (rfqId: string) => ({
+    label: "Open",
+    onClick: () => void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId } }),
+  });
+  const failToast = (title: string, text: string, rfqId?: string) =>
+    toast.error(title, {
+      description: text,
+      duration: Infinity,
+      ...(rfqId ? { action: openRfqAction(rfqId) } : {}),
+    });
+
   const send = useMutation({
     mutationFn: (rfq: RfqListRow) =>
       sendRfq(rfq.id, [crane.vendorId], ["EMAIL"], [crane.craneId]),
     onSuccess: (response, rfq) => {
-      const result = response.result;
-      if (result.sent > 0) {
+      if (response.result.sent > 0) {
         setSentByRfq((previous) => ({ ...previous, [rfq.id]: rfq.rfqNumber }));
-        toast.success(`Sent to ${crane.vendorName} on ${rfq.rfqNumber}`, {
-          action: {
-            label: "Open",
-            onClick: () =>
-              void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: rfq.id }, search: { tab: "vendors" } }),
-          },
-        });
-        setSendError((previous) => {
-          const next = { ...previous };
-          delete next[rfq.id];
-          return next;
+        toast.success(`${rfq.rfqNumber} sent to ${crane.vendorName}`, {
+          description: `${rfq.enquiryNo} · line ${rfq.lineNo} · ${craneRef} tagged`,
+          action: openRfqAction(rfq.id),
         });
       } else {
-        setSendError((previous) => ({
-          ...previous,
-          [rfq.id]: "The message could not be delivered. Check the vendor's email address.",
-        }));
+        failToast(
+          `${rfq.rfqNumber} was not sent to ${crane.vendorName}`,
+          "The message could not be delivered. Check the vendor’s email address.",
+          rfq.id,
+        );
       }
       void queryClient.invalidateQueries({ queryKey: ["rfqs"] });
       void queryClient.invalidateQueries({ queryKey: ["raisable-lines"] });
     },
     onError: (error, rfq) => {
-      setSendError((previous) => ({
-        ...previous,
-        [rfq.id]: error instanceof Error ? error.message : "The RFQ could not be sent.",
-      }));
+      failToast(
+        `${rfq.rfqNumber} was not sent to ${crane.vendorName}`,
+        error instanceof Error ? error.message : "The RFQ could not be sent.",
+        rfq.id,
+      );
     },
   });
 
   const raise = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       line,
       fields,
       remark,
+      tagCrane,
     }: {
       line: RaisableLine;
       fields: RfqLineFieldKey[];
       remark?: string;
-    }) => createRfqFromLine(line.id, fields, remark),
-    onSuccess: (created) => {
+      tagCrane: boolean;
+    }) => {
+      const created = await createRfqFromLine(line.id, fields, remark);
+      // Floated straight away to this crane's vendor, with the crane tagged. If
+      // the send fails the RFQ already exists, so it is kept as a draft.
+      try {
+        const { result } = await sendRfq(
+          created.rfq.id,
+          [crane.vendorId],
+          ["EMAIL"],
+          tagCrane ? [crane.craneId] : undefined,
+        );
+        return { created, delivered: result.sent > 0, failure: null as string | null, line, tagCrane };
+      } catch (error) {
+        return {
+          created,
+          delivered: false,
+          failure: error instanceof Error ? error.message : "The RFQ could not be sent.",
+          line,
+          tagCrane,
+        };
+      }
+    },
+    onSuccess: ({ created, delivered, failure, line, tagCrane }) => {
       void queryClient.invalidateQueries({ queryKey: ["rfqs"] });
       void queryClient.invalidateQueries({ queryKey: ["raisable-lines"] });
       void queryClient.invalidateQueries({ queryKey: ["enquiries"] });
-      onOpenChange(false);
-      void navigate({
-        to: "/app/rfqs/$rfqId",
-        params: { rfqId: created.rfq.id },
-        search: { vendor: crane.vendorId },
-      });
+      const rfqId = created.rfq.id;
+      const rfqNumber = created.rfq.rfqNumber;
+      const forLine = `${line.enquiryNo} · line ${line.lineNo}`;
+      if (delivered) {
+        setSentByRfq((previous) => ({ ...previous, [rfqId]: rfqNumber }));
+        toast.success(`${rfqNumber} sent to ${crane.vendorName}`, {
+          description: `${forLine} · ${tagCrane ? `${craneRef} tagged` : "no crane tagged"}`,
+          action: openRfqAction(rfqId),
+        });
+        return;
+      }
+      failToast(
+        `${rfqNumber} was created but not sent to ${crane.vendorName}`,
+        `${failure ?? "The message could not be delivered. Check the vendor’s email address."} It is saved as a draft for ${forLine}.`,
+        rfqId,
+      );
     },
-    onError: (error, variables) => {
-      setCreateError((previous) => ({
-        ...previous,
-        [variables.line.id]:
-          error instanceof Error ? error.message : "The RFQ could not be created.",
-      }));
+    onError: (error) => {
+      failToast("The RFQ was not created", error instanceof Error ? error.message : "The RFQ could not be created.");
     },
   });
-
-  function openDraft(rfqId: string) {
-    onOpenChange(false);
-    void navigate({
-      to: "/app/rfqs/$rfqId",
-      params: { rfqId },
-      search: { vendor: crane.vendorId },
-    });
-  }
 
   const loading = rfqsQuery.isLoading || linesQuery.isLoading;
   const nothingToDo =
@@ -768,6 +784,28 @@ export function RequestCraneDialog({
     : null;
 
   const headerAvailability = availabilityText(crane, freeWindow, availabilityNote);
+  // The crane this window is about, as the first thing in it.
+  const where = [crane.currentLocation, crane.stateName].filter(Boolean).join(", ");
+  const capacityText = Number.isInteger(crane.capacityT) ? String(crane.capacityT) : crane.capacityT.toFixed(1);
+  // One line: who and which unit first, then what it is and where, with availability last,
+  // so a narrow window cuts that off first.
+  const headerLine = [
+    crane.vendorName,
+    crane.equipmentNumber,
+    `${crane.typeOfCraneName} · ${capacityText}\u00a0t`,
+    where,
+    headerAvailability,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  // The crane named in a confirmation.
+  const craneRef = [crane.equipmentNumber, `${crane.typeOfCraneName} ${capacityText}\u00a0t`].filter(Boolean).join(" · ");
+  // Which crane a tag refers to, in the words the window header uses.
+  const craneLine = [
+    `${crane.typeOfCraneName} · ${Number.isInteger(crane.capacityT) ? crane.capacityT : crane.capacityT.toFixed(1)} t`,
+    `Equipment no. ${crane.equipmentNumber || "not recorded"}`,
+    `${crane.currentLocation}, ${crane.stateName}`,
+  ].join(" · ");
 
   const footer = (
     <div className="flex flex-wrap items-center justify-end gap-2">
@@ -788,37 +826,16 @@ export function RequestCraneDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={
-        <span className="block">
-          <span className="block font-mono text-[13px] font-medium tracking-[0.12em] text-slate-500 uppercase">
-            Start an RFQ
-          </span>
-          <span className="enq-serif mt-1 block text-[24px] leading-tight font-semibold text-white">
-            {crane.typeOfCraneName} ·{" "}
-            {Number.isInteger(crane.capacityT) ? crane.capacityT : crane.capacityT.toFixed(1)} t
-          </span>
+        <span className="font-mono text-[13px] font-medium tracking-[0.12em] text-slate-500 uppercase">
+          Start an RFQ
         </span>
       }
       description={
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
-          <span>{crane.vendorName}</span>
-          <span aria-hidden>·</span>
-          <span className="font-mono text-[13px] font-medium text-slate-500">
-            Equipment no. {crane.equipmentNumber || "Not recorded"}
-          </span>
-          <span aria-hidden>·</span>
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="size-3.5" aria-hidden />
-            {crane.currentLocation}, {crane.stateName}
-          </span>
-          {headerAvailability ? (
-            <>
-              <span aria-hidden>·</span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock3 className="size-3.5" aria-hidden />
-                {headerAvailability}
-              </span>
-            </>
-          ) : null}
+        <span
+          className="mt-1 block truncate text-[18px] leading-snug font-semibold text-white"
+          title={headerLine}
+        >
+          {headerLine}
         </span>
       }
       className="sm:max-w-[900px]"
@@ -850,7 +867,7 @@ export function RequestCraneDialog({
           <EmptyState
             icon={<Mail className="size-5" aria-hidden />}
             title="Nothing to send this crane to yet"
-            description="There are no open RFQs and no enquiry lines waiting for an RFQ. Open the crane's own screen instead."
+            description="There are no open RFQs and no enquiry lines waiting for an RFQ. Open the crane’s own screen instead."
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Link
@@ -873,7 +890,7 @@ export function RequestCraneDialog({
                 title="Open RFQs"
                 count={visibleRows.openRfqs.length}
               >
-                Drafts you can add this vendor to, and sent RFQs you can add them to.
+                Sending an RFQ here emails {crane.vendorName} straight away and tags this crane.
               </SectionHeading>
               <div className="mt-4">
                 {visibleRows.openRfqs.length === 0 ? (
@@ -889,9 +906,7 @@ export function RequestCraneDialog({
                       vendorBlocked={vendorBlocked}
                       sendPending={send.isPending && send.variables?.id === row.rfq.id}
                       sentNumber={sentByRfq[row.rfq.id]}
-                      error={sendError[row.rfq.id]}
                       distance={distanceByRow.get(row.key)}
-                      onOpen={() => openDraft(row.rfq.id)}
                       onSend={() => send.mutate(row.rfq)}
                     />
                   ))
@@ -905,8 +920,7 @@ export function RequestCraneDialog({
                 title="Lines that need an RFQ"
                 count={visibleRows.lines.length}
               >
-                Raising a draft does not email the vendor; you send it from the RFQ. The draft opens
-                with this vendor already in the recipient list.
+                Creating an RFQ here emails it to {crane.vendorName} straight away. You choose whether to tag this crane.
               </SectionHeading>
               <div className="mt-4">
                 {visibleRows.lines.length === 0 ? (
@@ -919,11 +933,11 @@ export function RequestCraneDialog({
                       key={row.key}
                       row={row}
                       vendorName={crane.vendorName}
+                      craneLine={craneLine}
                       vendorBlocked={vendorBlocked}
                       pending={raise.isPending && raise.variables?.line.id === row.line.id}
-                      error={createError[row.line.id]}
                       distance={distanceByRow.get(row.key)}
-                      onCreate={(fields, remark) => raise.mutate({ line: row.line, fields, remark })}
+                      onCreate={(fields, remark, tagCrane) => raise.mutate({ line: row.line, fields, remark, tagCrane })}
                     />
                   ))
                 )}
