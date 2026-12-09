@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Copy, Inbox, Search, UserPlus, X } from "lucide-react";
 import { inviteVendor, listVendors, type QueueVendor } from "@/lib/onboarding";
 import { Alert } from "@/components/ui/alert";
+import { ApiError } from "@/lib/api";
 import { Dialog } from "@/components/ui/dialog";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
@@ -333,14 +334,17 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
   const [link, setLink] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const invite = useMutation({
-    mutationFn: () =>
-      inviteVendor({
+    mutationFn: () => {
+      setFieldErrors({});
+      return inviteVendor({
         name: name.trim(),
         email: email.trim(),
         contactNumber: contactNumber.trim(),
-      }),
+      });
+    },
     onSuccess: (result) => {
       // Matches the link the backend emails, so a pasted copy behaves identically.
       setLink(`${window.location.origin}/onboarding/start?token=${encodeURIComponent(result.token)}`);
@@ -351,12 +355,19 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
       setContactNumber("");
     },
     onError: (error) => {
+      // A message about one box goes under that box; anything else stays a toast.
+      const named = error instanceof ApiError ? error.details.filter((detail) => detail.path) : [];
+      if (named.length > 0) {
+        setFieldErrors(Object.fromEntries(named.map((detail) => [detail.path as string, detail.message])));
+        return;
+      }
       toast.error("The invitation was not sent", { description: error.message, duration: Infinity });
     },
   });
 
   const close = () => {
     setLink(null);
+    setFieldErrors({});
     invite.reset();
     onClose();
   };
@@ -385,12 +396,22 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
           <input
             id="invite-name"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              setFieldErrors(({ name: _cleared, ...rest }) => rest);
+            }}
+            aria-invalid={Boolean(fieldErrors["name"])}
+            aria-describedby={fieldErrors["name"] ? "invite-name-error" : undefined}
             placeholder="Registered company name"
             className="field-input h-9 px-2 text-base sm:text-[14px]"
             minLength={2}
             required
           />
+          {fieldErrors["name"] ? (
+            <p id="invite-name-error" className="text-[13px] leading-5 text-red-600">
+              {fieldErrors["name"]}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="invite-email" className="enq-label">
@@ -400,11 +421,21 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
             id="invite-email"
             type="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setFieldErrors(({ email: _cleared, ...rest }) => rest);
+            }}
+            aria-invalid={Boolean(fieldErrors["email"])}
+            aria-describedby={fieldErrors["email"] ? "invite-email-error" : undefined}
             placeholder="vendor@example.com"
             className="field-input h-9 px-2 text-base sm:text-[14px]"
             required
           />
+          {fieldErrors["email"] ? (
+            <p id="invite-email-error" className="text-[13px] leading-5 text-red-600">
+              {fieldErrors["email"]}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="invite-contact-number" className="enq-label">
@@ -414,11 +445,21 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
             id="invite-contact-number"
             type="tel"
             value={contactNumber}
-            onChange={(event) => setContactNumber(event.target.value)}
+            onChange={(event) => {
+              setContactNumber(event.target.value);
+              setFieldErrors(({ contactNumber: _cleared, ...rest }) => rest);
+            }}
+            aria-invalid={Boolean(fieldErrors["contactNumber"])}
+            aria-describedby={fieldErrors["contactNumber"] ? "invite-contact-number-error" : undefined}
             placeholder="9876543210"
             className="field-input h-9 px-2 text-base sm:text-[14px]"
             required
           />
+          {fieldErrors["contactNumber"] ? (
+            <p id="invite-contact-number-error" className="text-[13px] leading-5 text-red-600">
+              {fieldErrors["contactNumber"]}
+            </p>
+          ) : null}
           <p className="text-[13px] leading-5 text-slate-500">
             A 10-digit mobile number. +91 or a leading 0 is removed.
           </p>
