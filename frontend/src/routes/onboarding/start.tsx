@@ -263,7 +263,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
       setFieldErrors((current) => {
         const kept = Object.entries(current).filter(([path]) => !inStep.has(path.split(".")[0] ?? path));
         const shown = Object.entries(found).filter(
-          ([path]) => left.has(path.split(".")[0] ?? path) || path in current,
+          ([path]) => left.has(path) || left.has(path.split(".")[0] ?? path) || path in current,
         );
         return Object.fromEntries([...kept, ...shown]);
       });
@@ -282,6 +282,8 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
   const setContacts: ContactsUpdater = (update) => {
     setForm((current) => (current ? { ...current, contacts: update(current.contacts) } : current));
     setTouched((current) => new Set(current).add("contacts"));
+    // Retyping a contact box clears its message; it is checked again when they leave it.
+    setFieldErrors((current) => Object.fromEntries(Object.entries(current).filter(([path]) => !path.startsWith("contacts."))));
   };
 
   const uploadMutation = useMutation({
@@ -438,8 +440,13 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
     if (readOnly || !(target instanceof HTMLElement) || !target.id) return;
     if (target instanceof HTMLInputElement && (target.type === "file" || target.type === "radio" || target.type === "checkbox")) return;
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
-    if (!(STEPS[step]!.fields as readonly string[]).includes(target.id)) return;
-    const left = new Set(leftFields).add(target.id);
+    const contactInput = /^contact-(name|mobile|tel|email)-(\d+)$/.exec(target.id);
+    // A contact's inputs are checked under their path, so only the box just left shows a message.
+    const leftKey = contactInput
+      ? `contacts.${contactInput[2]}.${contactInput[1] === "tel" ? "telephone" : contactInput[1]}`
+      : target.id;
+    if (!contactInput && !(STEPS[step]!.fields as readonly string[]).includes(target.id)) return;
+    const left = new Set(leftFields).add(leftKey);
     setLeftFields(left);
     fieldCheck.mutate({ epoch: checkEpoch.current, stepIndex: step, left });
   }
@@ -664,29 +671,32 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
           {form.contacts.map((contact, index) => (
             <div key={index} className="rounded-xl border border-ink-800 bg-ink-900 p-4">
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Name" htmlFor={`contact-name-${index}`} required>
+                <Field label="Name" htmlFor={`contact-name-${index}`} required error={fieldErrors[`contacts.${index}.name`]}>
                   <TextInput
                     id={`contact-name-${index}`}
                     value={contact.name}
                     onChange={(v) => updateContact(setContacts, index, { name: v })}
                     disabled={readOnly}
+                    invalid={Boolean(fieldErrors[`contacts.${index}.name`])}
                   />
                 </Field>
-                <Field label="Mobile" htmlFor={`contact-mobile-${index}`} required>
+                <Field label="Mobile" htmlFor={`contact-mobile-${index}`} required hint="10 digits. +91 or a leading 0 is removed." error={fieldErrors[`contacts.${index}.mobile`]}>
                   <TextInput
                     id={`contact-mobile-${index}`}
                     value={contact.mobile}
                     onChange={(v) => updateContact(setContacts, index, { mobile: v })}
                     inputMode="tel"
                     disabled={readOnly}
+                    invalid={Boolean(fieldErrors[`contacts.${index}.mobile`])}
                   />
                 </Field>
-                <Field label="Telephone" htmlFor={`contact-tel-${index}`}>
+                <Field label="Telephone" htmlFor={`contact-tel-${index}`} error={fieldErrors[`contacts.${index}.telephone`]}>
                   <TextInput
                     id={`contact-tel-${index}`}
                     value={contact.telephone}
                     onChange={(v) => updateContact(setContacts, index, { telephone: v })}
                     disabled={readOnly}
+                    invalid={Boolean(fieldErrors[`contacts.${index}.telephone`])}
                   />
                 </Field>
                 <Field
@@ -694,6 +704,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                   htmlFor={`contact-email-${index}`}
                   required={contact.isPrimary}
                   hint={contact.isPrimary ? "Used to sign in to the portal." : "Optional."}
+                  error={fieldErrors[`contacts.${index}.email`]}
                 >
                   <TextInput
                     id={`contact-email-${index}`}
@@ -702,6 +713,7 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
                     onChange={(v) => updateContact(setContacts, index, { email: v })}
                     inputMode="email"
                     disabled={readOnly}
+                    invalid={Boolean(fieldErrors[`contacts.${index}.email`])}
                   />
                 </Field>
               </div>
