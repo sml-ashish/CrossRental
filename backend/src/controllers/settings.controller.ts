@@ -19,6 +19,7 @@ import {
   updateMobilisationRate,
   updateStateRegion,
 } from "../services/configuration.service";
+import { createApiKey, listApiKeys, revokeApiKey, setApiKeyActive } from "../services/apiKey.service";
 
 function actorOf(req: Request): Actor {
   const user = (req as AuthedRequest).user;
@@ -167,4 +168,27 @@ export const updateState = asyncHandler(async (req: Request, res: Response) => {
   const body = stateRegionSchema.parse(req.body);
   const state = await updateStateRegion(req.params.code ?? "", body.region, actorOf(req));
   res.json({ state });
+});
+
+// --- API keys for other systems --------------------------------------------
+
+export const showApiKeys = asyncHandler(async (_req: Request, res: Response) => {
+  res.json({ keys: await listApiKeys() });
+});
+
+export const createKey = asyncHandler(async (req: Request, res: Response) => {
+  const created = await createApiKey((req.body as { name?: unknown } | undefined)?.name, actorOf(req));
+  res.status(201).json(created);
+});
+
+const keyUpdateSchema = z.object({ isActive: z.boolean() });
+
+export const updateKey = asyncHandler(async (req: Request, res: Response) => {
+  const { isActive } = keyUpdateSchema.parse(req.body);
+  res.json({ key: await setApiKeyActive(req.params.id ?? "", isActive, actorOf(req)) });
+});
+
+export const deleteKey = asyncHandler(async (req: Request, res: Response) => {
+  await revokeApiKey(req.params.id ?? "", actorOf(req));
+  res.json({ ok: true });
 });

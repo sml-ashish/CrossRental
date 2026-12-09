@@ -217,3 +217,10 @@ export type RecommendationSnapshot = Prisma.RecommendationSnapshotModel
  *  * type wins over a null row for that crane.
  */
 export type MobilisationRate = Prisma.MobilisationRateModel
+/**
+ * Model ApiKey
+ * A credential for another system that pushes vendor invitations to us. Only a
+ * hash of the key is stored; the key itself is shown once, when it is created.
+ * Invitations pushed with a key are recorded as sent by the admin who made it.
+ */
+export type ApiKey = Prisma.ApiKeyModel

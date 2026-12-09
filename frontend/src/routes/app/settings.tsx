@@ -12,6 +12,7 @@ import { AlertsSection } from "@/components/settings/alerts-section";
 import { EmailTemplatesSection } from "@/components/settings/email-templates-section";
 import { RetentionSection } from "@/components/settings/retention-section";
 import { AccessSection } from "@/components/settings/access-section";
+import { IntegrationsSection } from "@/components/settings/integrations-section";
 import { cn } from "@/lib/cn";
 import { useTheme } from "@/lib/theme";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
@@ -36,6 +37,7 @@ const SECTIONS = [
   { id: "alerts", label: "Alerts and notifications" },
   { id: "email-templates", label: "Email templates" },
   { id: "retention", label: "Data and retention" },
+  { id: "integrations", label: "Integrations" },
   { id: "access", label: "Access" },
 ] as const satisfies readonly { id: SettingSectionId; label: string }[];
 
@@ -44,6 +46,7 @@ const NO_DIRTY: Record<SettingSectionId, boolean> = {
   alerts: false,
   "email-templates": false,
   retention: false,
+  integrations: false,
   access: false,
 };
 
@@ -209,6 +212,7 @@ export function SettingsPage() {
             <AlertsSection query={settings} />
             <EmailTemplatesSection />
             <RetentionSection query={settings} />
+            <IntegrationsSection />
             <AccessSection />
           </div>
         </div>

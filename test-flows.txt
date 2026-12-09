@@ -233,3 +233,12 @@ SHARED PIECES TO TEST IN EVERY SCREEN THAT USES THEM
    user is redirected, not shown the page.
  - Narrow screens: the vendor form, Approvals table, Find cranes and the
    RFQ detail page on a phone-width window.
+
+
+VENDOR REGISTRATION STATUS NAMES (as shown on screen)
+-----------------------------------------------------
+  Pending with vendor   sent to the vendor, not yet submitted by them
+  Under review          submitted; waiting for SML to approve, send back or reject
+  Needs correction      sent back to the vendor to fix and resubmit
+  Approved              approved; the vendor can activate and sign in
+  Rejected              rejected; the registration is closed

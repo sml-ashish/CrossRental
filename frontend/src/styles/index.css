@@ -1179,3 +1179,68 @@
   }
 }
 
+/* The waves behind the "Registration submitted" screen. Each strip is twice the page
+   wide and repeats every half, so sliding it by half its width loops seamlessly. */
+@keyframes wave-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.wave-drift-slow {
+  animation: wave-drift 32s linear infinite;
+}
+
+.wave-drift-fast {
+  animation: wave-drift 20s linear infinite reverse;
+}
+
+/* The waves also rise and fall a little, out of step, so the flow never looks mechanical. */
+@keyframes wave-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-14px);
+  }
+}
+
+.wave-bob-slow {
+  animation: wave-bob 9s ease-in-out infinite alternate;
+}
+
+.wave-bob-fast {
+  animation: wave-bob 6.5s ease-in-out infinite alternate-reverse;
+}
+
+/* The cranes drifting in the landing page hero. Slow, out of step, transform only. */
+@keyframes landing-float-a {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-20px) rotate(2deg);
+  }
+}
+
+@keyframes landing-float-b {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(20px) rotate(-2deg);
+  }
+}
+
+.landing-float-a {
+  animation: landing-float-a 12s ease-in-out infinite;
+}
+
+.landing-float-b {
+  animation: landing-float-b 14s ease-in-out infinite;
+}

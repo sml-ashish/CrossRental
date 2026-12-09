@@ -7,6 +7,7 @@ import { randomToken } from "../utils/crypto";
 import { recordAudit } from "./audit.service";
 import { sendTemplate } from "./email.service";
 import { assertSubmittable } from "./onboarding.service";
+import { onboardingStatusLabel } from "../utils/onboardingStatus";
 
 /**
  * Admin decisions on a submitted onboarding form (brief 7.3).
@@ -65,7 +66,7 @@ export async function approveVendor(
   }
   if (vendor.onboardingStatus !== "SUBMITTED") {
     throw AppError.conflict(
-      `Only a submitted registration can be approved. This one is ${vendor.onboardingStatus.toLowerCase()}.`,
+      `Only a registration that is under review can be approved. This one is ${onboardingStatusLabel(vendor.onboardingStatus).toLowerCase()}.`,
     );
   }
 
@@ -240,7 +241,7 @@ export async function rejectVendor(
   }
   if (vendor.onboardingStatus !== "SUBMITTED") {
     throw AppError.conflict(
-      `Only a submitted registration can be rejected. This one is ${vendor.onboardingStatus.toLowerCase()}.`,
+      `Only a registration that is under review can be rejected. This one is ${onboardingStatusLabel(vendor.onboardingStatus).toLowerCase()}.`,
     );
   }
 
@@ -323,7 +324,7 @@ export async function requestCorrection(
   if (!vendor) throw AppError.notFound("Vendor not found");
   if (vendor.onboardingStatus !== "SUBMITTED") {
     throw AppError.conflict(
-      `Only a submitted registration can be sent back. This one is ${vendor.onboardingStatus.toLowerCase().replace("_", " ")}.`,
+      `Only a registration that is under review can be sent back. This one is ${onboardingStatusLabel(vendor.onboardingStatus).toLowerCase()}.`,
     );
   }
 

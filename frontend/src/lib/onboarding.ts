@@ -362,6 +362,15 @@ export interface VendorDecision {
   decidedBy: { fullName: string | null; email: string } | null;
 }
 
+/** One thing that happened to a registration, from the invitation onwards. */
+export interface ActivityEvent {
+  at: string;
+  kind: "invitation" | "vendor" | "document" | "decision" | "account";
+  title: string;
+  detail: string | null;
+  by: string | null;
+}
+
 export interface VendorDetail {
   id: string;
   name: string | null;
@@ -408,6 +417,7 @@ export interface VendorDetail {
   contacts: OnboardingContact[];
   documents: OnboardingDocument[];
   decisions: VendorDecision[];
+  activity: ActivityEvent[];
   users: { id: string; email: string; fullName: string | null; activatedAt: string | null }[];
   approvedBy: { id: string; fullName: string | null; email: string } | null;
   /** Present only for an admin. Absent entirely for sales. */

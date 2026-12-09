@@ -5,6 +5,7 @@ import { PageHeader, Panel } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { VendorPage } from "@/components/vendor/vendor-page";
 import { api } from "@/lib/api";
+import { onboardingLabel } from "@/lib/onboardingStatus";
 
 interface ReferenceData {
   states: { code: string; name: string }[];
@@ -92,7 +93,7 @@ function VendorProfile() {
     <div className="space-y-5">
       <PageHeader
         title={data.name}
-        meta={<Badge tone="neutral">{data.onboardingStatus}</Badge>}
+        meta={<Badge tone="neutral">{onboardingLabel(data.onboardingStatus)}</Badge>}
       />
 
       <Panel title="Registration">

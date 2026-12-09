@@ -176,3 +176,36 @@ export async function updateStateRegion(
   });
   return res.state;
 }
+
+/** A credential another system uses to push vendor invitations to us. */
+export interface ApiKeyRow {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  isActive: boolean;
+  createdAt: string;
+  createdByEmail: string;
+  lastUsedAt: string | null;
+  requestCount: number;
+}
+
+export async function loadApiKeys(): Promise<ApiKeyRow[]> {
+  const res = await api<{ keys: ApiKeyRow[] }>("/settings/api-keys");
+  return res.keys;
+}
+
+/** The secret comes back once, here, and is never stored in readable form. */
+export function createApiKey(name: string) {
+  return api<{ key: ApiKeyRow; secret: string }>("/settings/api-keys", { method: "POST", body: { name } });
+}
+
+export function setApiKeyActive(id: string, isActive: boolean) {
+  return api<{ key: ApiKeyRow }>(`/settings/api-keys/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: { isActive },
+  });
+}
+
+export function revokeApiKey(id: string) {
+  return api<{ ok: true }>(`/settings/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" });
+}

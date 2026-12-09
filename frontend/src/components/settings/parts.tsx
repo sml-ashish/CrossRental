@@ -29,6 +29,7 @@ export type SettingSectionId =
   | "alerts"
   | "email-templates"
   | "retention"
+  | "integrations"
   | "access";
 
 export type SettingsQuery = UseQueryResult<{ settings: PortalSettings }, Error>;

@@ -14,6 +14,7 @@ import {
   requestLoginOtp,
   requestPasswordReset,
   resetPassword,
+  verifyPasswordResetCode,
   verifyLoginOtp,
   verifyPassword,
 } from "../services/auth.service";
@@ -121,11 +122,15 @@ export const verifyOtp = asyncHandler(async (req: Request, res: Response) => {
 
 export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
   const { email } = forgotPasswordSchema.parse(req.body);
-  await requestPasswordReset(email);
+  await requestPasswordReset(email, req.ip);
   res.json({
-    message:
-      "If that email address belongs to a vendor account, a password reset link has been sent.",
+    message: "If that email address belongs to a vendor account, a 6-digit code has been sent to it.",
   });
+});
+
+export const verifyResetCode = asyncHandler(async (req: Request, res: Response) => {
+  const { email, code } = otpVerifySchema.parse(req.body);
+  res.json({ resetToken: await verifyPasswordResetCode(email, code) });
 });
 
 export const checkActivation = asyncHandler(async (req: Request, res: Response) => {

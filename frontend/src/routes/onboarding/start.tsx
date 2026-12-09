@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, FileCheck2, Upload, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Upload, XCircle } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import {
   DOCUMENT_LABELS,
@@ -19,6 +19,8 @@ import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { Checkbox, Field, Select, TextInput } from "@/components/ui/form";
 import { FormMeta, FormSection, FormTabs, type FormStep } from "@/components/ui/form-sheet";
+import { CraneMascot } from "@/components/crane-mascot";
+import { WaveGlow } from "@/components/wave-glow";
 import { cn } from "@/lib/cn";
 import { INDIAN_BANKS } from "@/lib/indianBanks";
 import { useTheme } from "@/lib/theme";
@@ -361,47 +363,21 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
   }
 
   if (submitted && state.status === "SUBMITTED") {
-    return (
-      <Shell>
-        <div className="py-4 text-center">
-          <FileCheck2 className="mx-auto size-10 text-emerald-600" aria-hidden />
-          <h1 className="enq-serif mt-3 text-[26px] font-semibold text-white">Registration submitted</h1>
-          <p className="mx-auto mt-2 max-w-md text-[15px] text-slate-500">
-            Thank you. Your registration is with the SML team for review. You will receive an email
-            when it has been approved, and it will contain a link to set up your portal login.
-          </p>
-          {warnings.length > 0 ? (
-            <div className="mt-5 text-left">
-              <Alert tone="info" title="A note from your submission">
-                <ul className="list-disc space-y-1 pl-4">
-                  {warnings.map((warning) => (
-                    <li key={warning}>{warning}</li>
-                  ))}
-                </ul>
-              </Alert>
-            </div>
-          ) : null}
-        </div>
-      </Shell>
-    );
+    return <SubmittedScreen warnings={warnings} />;
   }
 
   // An approved or rejected registration is final, so there is nothing to show but the outcome.
   if (state.status === "APPROVED") {
     return (
-      <Shell>
-        <div className="py-4 text-center">
-          <FileCheck2 className="mx-auto size-10 text-emerald-600" aria-hidden />
-          <h1 className="enq-serif mt-3 text-[26px] font-semibold text-white">Your registration is approved</h1>
-          <p className="mx-auto mt-2 max-w-md text-[15px] text-slate-500">
-            Use the activation link in your approval email to set up your portal login, then sign in.
-          </p>
-          <a href="/auth/login" className="btn-primary mt-6 inline-flex !py-2">
-            Sign in
-            <ArrowRight className="size-4" aria-hidden />
-          </a>
-        </div>
-      </Shell>
+      <StatusScreen
+        title="Your registration is approved"
+        message="Use the activation link in your approval email to set up your portal login, then sign in."
+      >
+        <a href="/auth/login" className="btn-primary mt-8 inline-flex !py-2">
+          Sign in
+          <ArrowRight className="size-4" aria-hidden />
+        </a>
+      </StatusScreen>
     );
   }
 
@@ -1432,6 +1408,59 @@ function Page({ children }: { children: React.ReactNode }) {
     >
       {children}
     </div>
+  );
+}
+
+/**
+ * A full-page outcome: the crane mascot, a heading and a short message, centred on a
+ * page with a waving glow along the bottom. Used when a registration is submitted
+ * and when it has been approved.
+ */
+function StatusScreen({
+  title,
+  message,
+  children,
+}: {
+  title: string;
+  message: string;
+  children?: React.ReactNode;
+}) {
+  const { theme } = useTheme();
+  return (
+    <Page>
+      <WaveGlow dim={theme !== "light"} />
+      <div className="relative mx-auto flex min-h-[calc(100dvh-5rem)] max-w-[560px] items-center">
+        <div className="w-full pb-48 text-center">
+          <CraneMascot className="mx-auto w-[220px] sm:w-[260px]" />
+          <h1 className="enq-serif mt-6 text-[28px] leading-tight font-semibold text-white sm:text-[32px]">{title}</h1>
+          <p className="mx-auto mt-3 max-w-md text-pretty text-[16px] leading-7 text-neutral-300">{message}</p>
+          {children}
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+/** Shown right after a registration is submitted. */
+function SubmittedScreen({ warnings }: { warnings: string[] }) {
+  return (
+    <StatusScreen
+      title="Registration submitted"
+      message="Thank you. Your registration is with the SML team for review. You will receive an email once it is approved, with a link to set up your portal login."
+    >
+      {warnings.length > 0 ? (
+        <div className="mt-6 text-left">
+          <Alert tone="info" title="A note from your submission">
+            <ul className="list-disc space-y-1 pl-4">
+              {warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          </Alert>
+        </div>
+      ) : null}
+      <p className="mt-8 text-[14px] font-medium text-neutral-300">You can close this page.</p>
+    </StatusScreen>
   );
 }
 

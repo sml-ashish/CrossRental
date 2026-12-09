@@ -57,16 +57,12 @@ export function LoginPage() {
     setError(null);
     setNotice(null);
     try {
-      const res = await api<{ message: string }>("/auth/forgot-password", {
-        method: "POST",
-        body: { email },
-        anonymous: true,
-      });
-      // Always the same sentence, whether or not the address is registered.
-      setNotice(res.message);
+      await api("/auth/forgot-password", { method: "POST", body: { email }, anonymous: true });
     } catch {
-      setNotice("If that email address belongs to a vendor account, a password reset link has been sent.");
+      // Whatever happened, the next screen says the same thing: nothing here may
+      // reveal whether the address belongs to a vendor.
     }
+    await navigate({ to: "/auth/reset-password", search: { email: email.trim() } });
   }
 
   return (

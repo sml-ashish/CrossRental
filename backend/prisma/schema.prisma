@@ -245,6 +245,7 @@ enum EmailLogStatus {
 
 enum OtpPurpose {
   LOGIN
+  PASSWORD_RESET
 }
 
 enum AttachmentKind {
@@ -557,6 +558,7 @@ model User {
 
   approvedVendors         Vendor[]                 @relation("VendorApprovedBy")
   sentInvitations         VendorInvitation[]       @relation("InvitationCreatedBy")
+  apiKeys                 ApiKey[]                 @relation("ApiKeyCreatedBy")
   vendorDecisions         VendorDecision[]         @relation("DecisionBy")
   otps                    LoginOtp[]
   createdRfqs             Rfq[]                    @relation("RfqCreatedBy")
@@ -1399,4 +1401,25 @@ model MobilisationRate {
 
   @@index([craneTypeCode])
   @@map("mobilisation_rates")
+}
+
+/// A credential for another system that pushes vendor invitations to us. Only a
+/// hash of the key is stored; the key itself is shown once, when it is created.
+/// Invitations pushed with a key are recorded as sent by the admin who made it.
+model ApiKey {
+  id           String    @id @default(uuid())
+  name         String
+  /// The first characters of the key, so an admin can tell keys apart.
+  keyPrefix    String
+  keyHash      String    @unique
+  /// An admin can pause a key without losing it.
+  isActive     Boolean   @default(true)
+  createdById  String
+  createdBy    User      @relation("ApiKeyCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+  requestCount Int       @default(0)
+  revokedAt    DateTime?
+
+  @@map("api_keys")
 }
