@@ -19,6 +19,10 @@ export const INTERNAL_ROLES: UserRole[] = ["admin_user", "sales_user"];
 
 export type Capability =
   | "vendor:approve"
+  // Deciding a registration: approve, send back, reject, resend the activation
+  // link. Held by both internal roles; `vendor:approve` stays the admin-only gate
+  // for settings, staff and API keys.
+  | "vendor:decide"
   | "vendor:view_bank"
   | "vendor:view_all"
   | "vendor:invite"
@@ -58,6 +62,7 @@ const CAPABILITIES: Record<UserRole, Capability[]> = {
   // Admin sees everything, sees bank details, approves vendors, runs award.
   admin_user: [
     "vendor:approve",
+    "vendor:decide",
     "vendor:view_bank",
     "vendor:view_all",
     "vendor:invite",
@@ -88,6 +93,7 @@ const CAPABILITIES: Record<UserRole, Capability[]> = {
   // still cannot see bank details.
   sales_user: [
     "vendor:view_all",
+    "vendor:decide",
     "vendor:invite",
     "rfq:create",
     "rfq:dispatch",

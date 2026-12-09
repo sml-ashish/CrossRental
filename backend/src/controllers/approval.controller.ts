@@ -10,7 +10,7 @@ import {
   REQUIRED_DOCUMENT_LABELS,
   requiredDocumentsFor,
 } from "../services/onboarding.service";
-import { approveVendor, rejectVendor, requestCorrection, resendActivation } from "../services/approval.service";
+import { approveVendor, rejectVendor, requestCorrection, resendActivation, resendRegistrationLink } from "../services/approval.service";
 import { readOnboardingDocument } from "../services/documents.service";
 import * as bulkInvites from "../services/bulkInvite.service";
 import { validateSpreadsheet, uploadedFile, XLSX_MIME } from "../middleware/upload";
@@ -239,6 +239,10 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
       declarationName: true,
       declarationDesignation: true,
       declarationDate: true,
+      bankAccountHolderName: true,
+      bankName: true,
+      bankBranch: true,
+      bankAccountType: true,
       bankMicr: true,
       bankIban: true,
       bankSwift: true,
@@ -314,6 +318,7 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
     },
     missingDocuments: requiredDocumentsFor(vendor.gstRegistered === true, vendor.msmeRegistered === true).filter((d) => !uploaded.has(d)),
     canApprove: can(user.role, "vendor:approve"),
+    canDecide: can(user.role, "vendor:decide"),
   });
 });
 
@@ -357,6 +362,11 @@ export const reject = asyncHandler(async (req: Request, res: Response) => {
   );
 
   res.json(result);
+});
+
+export const resendRegistrationLinkHandler = asyncHandler(async (req: Request, res: Response) => {
+  const result = await resendRegistrationLink(param(req, "vendorId"), actorOf(req));
+  res.json({ sent: result.sent, link: result.link, expiresAt: result.expiresAt.toISOString() });
 });
 
 export const resendActivationEmail = asyncHandler(async (req: Request, res: Response) => {

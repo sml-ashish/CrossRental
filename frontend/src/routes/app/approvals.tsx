@@ -1,9 +1,9 @@
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Copy, Inbox, Search, Send, UserPlus, X } from "lucide-react";
-import { inviteVendor, listVendors, resendActivation, type QueueVendor } from "@/lib/onboarding";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Copy, Inbox, Search, UserPlus, X } from "lucide-react";
+import { inviteVendor, listVendors, type QueueVendor } from "@/lib/onboarding";
 import { Alert } from "@/components/ui/alert";
 import { Dialog } from "@/components/ui/dialog";
 import { PageBackButton } from "@/components/ui/page-back-button";
@@ -12,7 +12,6 @@ import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
 import { onboardingLabel, ONBOARDING_STATUS_LABELS as STATUS } from "@/lib/onboardingStatus";
 import { BulkInviteUpload } from "@/components/vendor-bulk-invite";
-import { useAuth } from "@/lib/auth";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { useTheme } from "@/lib/theme";
 
@@ -40,15 +39,11 @@ const TD = "px-3 py-3.5 whitespace-nowrap text-neutral-300";
 
 export function ApprovalQueuePage() {
   const { theme } = useTheme();
-  const { user } = useAuth();
-  const isAdmin = user?.role === "admin_user";
 
   const [status, setStatus] = useState<StatusTab>("SUBMITTED");
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
-
-  const queryClient = useQueryClient();
 
   const queue = useQuery({
     queryKey: ["vendors", "queue", status, search],
@@ -61,17 +56,6 @@ export function ApprovalQueuePage() {
     const timer = window.setTimeout(() => setSearch(searchInput.trim()), 220);
     return () => window.clearTimeout(timer);
   }, [searchInput, search]);
-
-  const resend = useMutation({
-    mutationFn: (vendorId: string) => resendActivation(vendorId),
-    onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      void queryClient.invalidateQueries({ queryKey: ["onboarding"] });
-      if (result.sent) toast.success("A fresh activation link has been emailed.");
-      else toast.error("Could not send the activation email. Try again in a moment.");
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
 
   const clearSearch = () => {
     setSearchInput("");
@@ -217,25 +201,17 @@ export function ApprovalQueuePage() {
                 <thead className="border-b border-ink-800">
                   <tr>
                     <th scope="col" className={cn(TH, "pl-5 sm:pl-6")}>Vendor</th>
-                    <th scope="col" className={cn(TH, "hidden md:table-cell")}>PAN / GSTIN</th>
+                    <th scope="col" className={cn(TH, "hidden md:table-cell")}>Primary contact</th>
                     <th scope="col" className={cn(TH, "hidden md:table-cell")}>Location</th>
                     <th scope="col" className={cn(TH, "hidden text-right sm:table-cell")}>Docs</th>
-                    <th scope="col" className={cn(TH, "hidden sm:table-cell")}>Updated</th>
-                    <th scope="col" className={TH}>Status</th>
-                    <th scope="col" className={cn(TH, "pr-5 sm:pr-6")}>
-                      <span className="sr-only">Actions</span>
-                    </th>
+                    <th scope="col" className={cn(TH, "hidden text-right sm:table-cell")}>Fleet</th>
+                    <th scope="col" className={cn(TH, "hidden lg:table-cell")}>Admin remarks</th>
+                    <th scope="col" className={cn(TH, "pr-5 sm:pr-6")}>Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ink-800">
                   {vendors.map((vendor) => (
-                    <QueueRow
-                      key={vendor.id}
-                      vendor={vendor}
-                      isAdmin={isAdmin}
-                      onResend={() => resend.mutate(vendor.id)}
-                      resending={resend.isPending && resend.variables === vendor.id}
-                    />
+                    <QueueRow key={vendor.id} vendor={vendor} />
                   ))}
                 </tbody>
               </table>
@@ -249,17 +225,7 @@ export function ApprovalQueuePage() {
   );
 }
 
-function QueueRow({
-  vendor,
-  isAdmin,
-  onResend,
-  resending,
-}: {
-  vendor: QueueVendor;
-  isAdmin: boolean;
-  onResend: () => void;
-  resending: boolean;
-}) {
+function QueueRow({ vendor }: { vendor: QueueVendor }) {
   const navigate = useNavigate();
   const primary = vendor.contacts[0];
   const open = () => void navigate({ to: "/app/vendors/$vendorId", params: { vendorId: vendor.id } });
@@ -291,58 +257,23 @@ function QueueRow({
           </div>
         </div>
       </td>
-      <td className={cn(TD, "hidden font-mono text-[13px] tabular-nums md:table-cell")}>
-        <span className="block">{vendor.pan ?? "—"}</span>
-        <span className="block text-slate-500">{vendor.gstn ?? "—"}</span>
+      <td className={cn(TD, "hidden md:table-cell")}>
+        <span className="block max-w-[200px] truncate">{primary?.name ?? "—"}</span>
+        <span className="block text-[13px] text-slate-500 tabular-nums">{primary?.mobile ?? "—"}</span>
       </td>
       <td className={cn(TD, "hidden md:table-cell")}>{[vendor.city, vendor.stateCode].filter(Boolean).join(", ") || "—"}</td>
       <td className={cn(TD, "hidden text-right tabular-nums sm:table-cell")}>{vendor.documents.length}</td>
-      <td className={cn(TD, "hidden sm:table-cell")}>
-        <time dateTime={vendor.updatedAt} title={shortDate(vendor.updatedAt)}>
-          {ago(vendor.updatedAt)}
-        </time>
+      <td className={cn(TD, "hidden text-right tabular-nums sm:table-cell")}>{vendor.totalFleetSize || "—"}</td>
+      <td className="hidden px-3 py-3.5 text-[14px] lg:table-cell">
+        <span className="block max-w-[260px] truncate text-neutral-400" title={vendor.adminRemarks ?? undefined}>
+          {vendor.adminRemarks || "—"}
+        </span>
       </td>
-      <td className="px-3 py-3.5 whitespace-nowrap">
+      <td className="py-3.5 pr-5 pl-3 whitespace-nowrap sm:pr-6">
         <StatusPill tone={onboardingTone(vendor.onboardingStatus)}>{onboardingLabel(vendor.onboardingStatus)}</StatusPill>
-      </td>
-      <td className="py-3.5 pr-5 pl-3 sm:pr-6">
-        <div className="flex items-center justify-end gap-1">
-          {isAdmin && vendor.onboardingStatus === "APPROVED" ? (
-            <button
-              type="button"
-              className="rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-ink-800 hover:text-white disabled:opacity-50"
-              onClick={(event) => {
-                event.stopPropagation();
-                onResend();
-              }}
-              disabled={resending}
-              title="Resend activation link"
-              aria-label={`Resend activation link to ${vendor.name ?? "this vendor"}`}
-            >
-              {resending ? <Spinner /> : <Send className="size-4" aria-hidden />}
-            </button>
-          ) : null}
-          {needsReview && isAdmin ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-accent-500/15 px-2.5 py-1 text-[13px] font-medium text-accent-400">
-              Review <ArrowRight className="size-3.5" aria-hidden />
-            </span>
-          ) : (
-            <ArrowRight className="size-4 text-slate-600 transition-colors group-hover:text-neutral-300" aria-hidden />
-          )}
-        </div>
       </td>
     </tr>
   );
-}
-
-function ago(value: string): string {
-  const time = new Date(value).getTime();
-  if (Number.isNaN(time)) return "—";
-  const days = Math.floor((Date.now() - time) / 86_400_000);
-  if (days < 1) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days} days ago`;
-  return shortDate(value);
 }
 
 function initials(name: string): string {
@@ -385,12 +316,6 @@ function onboardingTone(status: string): StatusPillTone {
     default:
       return "neutral";
   }
-}
-
-function shortDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 /**

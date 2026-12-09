@@ -54,6 +54,7 @@ export interface CommunicationHistory {
 const TEMPLATE_LABELS: Record<string, string> = {
   vendor_invitation: "Registration invitation",
   onboarding_submitted: "Registration submitted",
+  onboarding_correction_submitted: "Corrections submitted",
   onboarding_approved: "Vendor approved",
   onboarding_rejected: "Vendor rejected",
   password_reset: "Password reset",

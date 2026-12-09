@@ -6,7 +6,7 @@ import { portalUrl } from "../utils/jwt";
 import { randomToken } from "../utils/crypto";
 import { recordAudit } from "./audit.service";
 import { sendTemplate } from "./email.service";
-import { assertSubmittable } from "./onboarding.service";
+import { assertSubmittable, hashToken } from "./onboarding.service";
 import { onboardingStatusLabel } from "../utils/onboardingStatus";
 
 /**
@@ -329,6 +329,10 @@ export async function requestCorrection(
   }
 
   const linkExpiresAt = new Date(Date.now() + env.onboarding.resubmitWindowDays * 24 * 60 * 60 * 1000);
+  // The invitation token is stored only as a hash, so the original link cannot be
+  // rebuilt for the email. A fresh token goes in the email instead, and the old
+  // link stops working: the vendor has one link, the one in this message.
+  const token = randomToken(32);
   await prisma.$transaction(async (tx) => {
     await tx.vendor.update({
       where: { id: vendor.id },
@@ -341,7 +345,7 @@ export async function requestCorrection(
     if (invitation) {
       await tx.vendorInvitation.update({
         where: { id: invitation.id },
-        data: { submittedAt: null, expiresAt: linkExpiresAt },
+        data: { submittedAt: null, expiresAt: linkExpiresAt, tokenHash: hashToken(token) },
       });
     }
   });
@@ -352,7 +356,12 @@ export async function requestCorrection(
     mail = await sendTemplate({
       to: contactEmail,
       template: "onboarding_correction_requested",
-      vars: { vendorName: vendor.name ?? "", adminRemarks: remarks },
+      vars: {
+        vendorName: vendor.name ?? "",
+        adminRemarks: remarks,
+        onboardingUrl: portalUrl(`/onboarding/start?token=${encodeURIComponent(token)}`),
+        linkExpiresOn: linkExpiresAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }),
+      },
       entity: "vendor",
       entityId: vendor.id,
     });
@@ -374,6 +383,92 @@ export async function requestCorrection(
  * Re-sends the activation email for an approved vendor whose link never
  * arrived. Creates a fresh token, so it also invalidates the previous link.
  */
+/**
+ * Sends a vendor a working registration link again.
+ *
+ * Invitation tokens are stored only as a hash, so an old link cannot be re-sent:
+ * a fresh token replaces it (the earlier link stops working) and goes out by
+ * email. Used when the vendor lost the link, or a correction request replaced it.
+ * The link is also returned so the sender can pass it on by another channel if
+ * the email does not arrive.
+ */
+export async function resendRegistrationLink(
+  vendorId: string,
+  actor: AuthedRequest["user"],
+): Promise<{ sent: boolean; link: string; expiresAt: Date }> {
+  const vendor = await prisma.vendor.findUnique({
+    where: { id: vendorId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      onboardingStatus: true,
+      adminRemarks: true,
+      contacts: { where: { isPrimary: true }, select: { email: true }, take: 1 },
+      invitations: {
+        where: { revokedAt: null },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, email: true },
+        take: 1,
+      },
+    },
+  });
+  if (!vendor) throw AppError.notFound("Vendor not found");
+  if (vendor.onboardingStatus !== "DRAFT" && vendor.onboardingStatus !== "CORRECTION_REQUESTED") {
+    throw AppError.conflict(
+      `A registration link can only be re-sent while the vendor still has the form to fill in. This one is ${onboardingStatusLabel(vendor.onboardingStatus).toLowerCase()}.`,
+    );
+  }
+  const invitation = vendor.invitations[0];
+  if (!invitation) throw AppError.notFound("This vendor has no invitation to re-send.");
+
+  const correcting = vendor.onboardingStatus === "CORRECTION_REQUESTED";
+  const days = correcting ? env.onboarding.resubmitWindowDays : env.onboarding.invitationTtlDays;
+  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  const token = randomToken(32);
+  await prisma.vendorInvitation.update({
+    where: { id: invitation.id },
+    data: { tokenHash: hashToken(token), expiresAt },
+  });
+
+  const link = portalUrl(`/onboarding/start?token=${encodeURIComponent(token)}`);
+  const to = invitation.email ?? vendor.contacts[0]?.email ?? vendor.email;
+  let sent = false;
+  if (to) {
+    const mail = correcting
+      ? await sendTemplate({
+          to,
+          template: "onboarding_correction_requested",
+          vars: {
+            vendorName: vendor.name ?? "",
+            adminRemarks: vendor.adminRemarks ?? "",
+            onboardingUrl: link,
+            linkExpiresOn: expiresAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }),
+          },
+          entity: "vendor",
+          entityId: vendor.id,
+        })
+      : await sendTemplate({
+          to,
+          template: "vendor_invitation",
+          vars: { onboardingUrl: link },
+          entity: "vendor",
+          entityId: vendor.id,
+        });
+    sent = mail.sent;
+  }
+
+  await recordAudit({
+    entity: "vendor",
+    entityId: vendor.id,
+    action: "registration_link_resent",
+    newValue: { sent, expiresAt: expiresAt.toISOString() },
+    actor,
+  });
+
+  return { sent, link, expiresAt };
+}
+
 export async function resendActivation(
   vendorId: string,
   actor: AuthedRequest["user"],

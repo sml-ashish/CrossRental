@@ -72,6 +72,11 @@ async function seedEmailTemplates() {
   if (stored.some((row) => row.key === "onboarding_approved" && row.bodyHtml.includes("sapVendorCode"))) {
     htmlKeys.push("onboarding_approved");
   }
+  // A correction email now carries the form link; a stored copy without it would
+  // still tell the vendor to dig out the original invitation.
+  if (stored.some((row) => row.key === "onboarding_correction_requested" && !row.bodyHtml.includes("onboardingUrl"))) {
+    htmlKeys.push("onboarding_correction_requested");
+  }
   // A password reset now sends a code, not a link, so a stored copy that still
   // points at {{resetUrl}} would send an email with nothing to click.
   if (stored.some((row) => row.key === "password_reset" && row.bodyHtml.includes("resetUrl"))) {
