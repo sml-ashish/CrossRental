@@ -70,12 +70,17 @@ function assertCanInvite(actor: Actor): void {
 /** Turns zod issues into a sentence a sales user can map back to a column. */
 function describeIssues(
   issues: ReadonlyArray<{ path: readonly PropertyKey[]; message: string }>,
+  values: Record<string, string>,
 ): string {
   return issues
     .slice(0, 3)
     .map((issue) => {
       const field = String(issue.path[0] ?? "");
-      return `${FIELD_LABELS.get(field) ?? field}: ${issue.message}`;
+      // What the sheet held, so the row can be fixed without hunting for the cell.
+      const entered = (values[field] ?? "").trim();
+      const shown = entered.length > 40 ? `${entered.slice(0, 40)}…` : entered;
+      const suffix = shown ? ` (you entered “${shown}”)` : " (the cell is empty)";
+      return `${FIELD_LABELS.get(field) ?? field}: ${issue.message}${suffix}`;
     })
     .join(" · ");
 }
@@ -126,7 +131,7 @@ export async function importInvitations(input: {
 
     if (!parsed.success) {
       failed += 1;
-      push("failed", describeIssues(parsed.error.issues));
+      push("failed", describeIssues(parsed.error.issues, row.values));
       continue;
     }
 
