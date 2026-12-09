@@ -105,6 +105,9 @@ export async function loadVendorActivity(vendorId: string): Promise<ActivityEven
       case "onboarding_reopened":
         events.push({ at, kind: "vendor", title: "Reopened for a new invitation", detail: null, by: row.actorName });
         break;
+      case "registration_link_resent":
+        events.push({ at, kind: "vendor", title: "Registration link sent again", detail: null, by: row.actorName });
+        break;
       case "activation_resent":
         events.push({ at, kind: "account", title: "Activation email sent again", detail: null, by: row.actorName });
         break;

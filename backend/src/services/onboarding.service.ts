@@ -1202,6 +1202,30 @@ export async function saveDraft(params: {
     entityId: vendorId,
   });
 
+  // A resubmission after a correction request also goes to the person who asked
+  // for the correction, so they know it is back without watching the queue.
+  if (existing.onboardingStatus === "CORRECTION_REQUESTED") {
+    const request = await prisma.vendorDecision.findFirst({
+      where: { vendorId, outcome: "CORRECTION_REQUESTED" },
+      orderBy: { createdAt: "desc" },
+      select: { remarks: true, decidedBy: { select: { email: true, fullName: true, isActive: true } } },
+    });
+    if (request?.decidedBy?.isActive) {
+      await sendTemplate({
+        to: request.decidedBy.email,
+        template: "onboarding_correction_submitted",
+        vars: {
+          requesterName: request.decidedBy.fullName ?? "",
+          vendorName: vendor.name ?? "(name not given)",
+          adminRemarks: request.remarks ?? "",
+          reviewUrl: portalUrl(`/app/vendors/${vendorId}`),
+        },
+        entity: "vendor",
+        entityId: vendorId,
+      });
+    }
+  }
+
   await recordAudit({
     entity: "vendor",
     entityId: vendorId,

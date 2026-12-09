@@ -11,6 +11,7 @@ import {
   rejectVendor,
   sendBackVendor,
   resendActivation,
+  resendRegistrationLink,
 } from "@/lib/onboarding";
 import { onboardingLabel } from "@/lib/onboardingStatus";
 import { listCranes } from "@/lib/fleet";
@@ -135,6 +136,30 @@ export function VendorDetailPage() {
     },
   });
 
+  const resendLink = useMutation({
+    mutationFn: () => resendRegistrationLink(vendorId),
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: ["vendors"] });
+      const copy = {
+        label: "Copy link",
+        onClick: () => void navigator.clipboard?.writeText(result.link),
+      };
+      if (result.sent) {
+        toast.success("Registration link sent", {
+          description: "A new link has been emailed to the vendor. The earlier link no longer works.",
+          action: copy,
+        });
+      } else {
+        toast.error("The email could not be sent", {
+          description: "Copy the new link and send it to the vendor yourself. The earlier link no longer works.",
+          action: copy,
+          duration: Infinity,
+        });
+      }
+    },
+    onError: (error: Error) => toast.error(error.message, { duration: Infinity }),
+  });
+
   const resend = useMutation({
     mutationFn: () => resendActivation(vendorId),
     onSuccess: async (result) => {
@@ -184,7 +209,7 @@ export function VendorDetailPage() {
 
   if (!detail.data) return null;
 
-  const { vendor, missingDocuments, canApprove } = detail.data;
+  const { vendor, missingDocuments, canApprove, canDecide } = detail.data;
   const anyDecisionError = approve.error ?? sendBack.error ?? reject.error;
   const deciding = approve.isPending || sendBack.isPending || reject.isPending;
 
@@ -240,7 +265,7 @@ export function VendorDetailPage() {
       <header className="pb-4">
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <PageBackButton className="text-neutral-400 hover:text-white" />
-          {canApprove ? (
+          {canDecide ? (
             <div className="flex flex-wrap items-center gap-2">
               {vendor.onboardingStatus === "APPROVED" ? (
                 <>
@@ -254,6 +279,17 @@ export function VendorDetailPage() {
                     Resend activation
                   </button>
                 </>
+              ) : null}
+              {vendor.onboardingStatus === "DRAFT" || vendor.onboardingStatus === "CORRECTION_REQUESTED" ? (
+                <button
+                  type="button"
+                  className="btn-secondary !py-1.5 !text-[14px]"
+                  onClick={() => resendLink.mutate()}
+                  disabled={resendLink.isPending}
+                >
+                  {resendLink.isPending ? <Spinner /> : <Send className="size-4" aria-hidden />}
+                  Resend registration link
+                </button>
               ) : null}
               {vendor.onboardingStatus === "SUBMITTED" ? (
                 <>

@@ -105,14 +105,24 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "",
       "{{adminRemarks}}",
       "",
-      "Open the registration link in your original invitation email, make the changes",
-      "and submit again. The link is active again — no new email is needed.",
+      "Use the link below to open your registration form, make the changes and submit",
+      "it again. The link works until {{linkExpiresOn}}.",
+      ...link("Open your registration form", "{{onboardingUrl}}"),
+    ),
+  },
+  {
+    key: "onboarding_correction_submitted",
+    subject: "Corrections submitted — {{vendorName}}",
+    bodyHtml: plain(
+      "Corrections submitted",
       "",
-      "If you no longer have that email, reply to the SML user who invited you and they",
-      "can send a fresh invitation.",
-      // Deliberately no call-to-action. The vendor has no account yet, so a link
-      // to the sign-in page would dead-end them. The raw invitation token is
-      // only stored as a hash and cannot be rebuilt here.
+      "Hello {{requesterName}},",
+      "",
+      "{{vendorName}} has made the changes you asked for and submitted the registration again.",
+      "",
+      "What you asked them to correct:",
+      "{{adminRemarks}}",
+      ...link("Review registration", "{{reviewUrl}}"),
     ),
   },
   {

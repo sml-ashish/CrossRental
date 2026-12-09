@@ -105,33 +105,40 @@ router.get(
   approval.downloadDocument,
 );
 
-// --- decisions (admin only) ---
+// --- decisions (admin and sales) ---
 router.post(
   "/:vendorId/approve",
   apiLimiter,
   requireAuth,
-  requireCapability("vendor:approve"),
+  requireCapability("vendor:decide"),
   approval.approve,
 );
 router.post(
   "/:vendorId/send-back",
   apiLimiter,
   requireAuth,
-  requireCapability("vendor:approve"),
+  requireCapability("vendor:decide"),
   approval.sendBack,
 );
 router.post(
   "/:vendorId/reject",
   apiLimiter,
   requireAuth,
-  requireCapability("vendor:approve"),
+  requireCapability("vendor:decide"),
   approval.reject,
+);
+router.post(
+  "/:vendorId/resend-registration-link",
+  apiLimiter,
+  requireAuth,
+  requireCapability("vendor:decide"),
+  approval.resendRegistrationLinkHandler,
 );
 router.post(
   "/:vendorId/resend-activation",
   apiLimiter,
   requireAuth,
-  requireCapability("vendor:approve"),
+  requireCapability("vendor:decide"),
   approval.resendActivationEmail,
 );
 

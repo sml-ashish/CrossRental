@@ -434,6 +434,7 @@ export interface VendorDetailResponse {
   vendor: VendorDetail;
   missingDocuments: string[];
   canApprove: boolean;
+  canDecide: boolean;
 }
 
 export function listVendors(status: string, search: string) {
@@ -469,6 +470,13 @@ export function rejectVendor(vendorId: string, body: { remarks: string }) {
   return api<{ vendorId: string; rejectionEmailSent: boolean }>(
     `/vendors/${encodeURIComponent(vendorId)}/reject`,
     { method: "POST", body },
+  );
+}
+
+export function resendRegistrationLink(vendorId: string) {
+  return api<{ sent: boolean; link: string; expiresAt: string }>(
+    `/vendors/${encodeURIComponent(vendorId)}/resend-registration-link`,
+    { method: "POST" },
   );
 }
 
