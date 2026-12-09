@@ -104,7 +104,6 @@ export const env = Object.freeze({
     jwtExpiresIn: str("JWT_EXPIRES_IN", "12h"),
     vendorPasswordMinLength: num("VENDOR_PASSWORD_MIN_LENGTH", 10),
     activationTokenTtlHours: num("ACTIVATION_TOKEN_TTL_HOURS", 24),
-    passwordResetTtlHours: num("PASSWORD_RESET_TTL_HOURS", 1),
     loginOtpTtlMinutes: num("LOGIN_OTP_TTL_MINUTES", 10),
     loginOtpMaxAttempts: num("LOGIN_OTP_MAX_ATTEMPTS", 5),
     // UAT only: return the code in the request response so testers do not need

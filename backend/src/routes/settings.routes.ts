@@ -49,6 +49,12 @@ router.put(
   settings.updateTemplate,
 );
 
+// API keys for other systems that push vendor invitations.
+router.get("/api-keys", requireCapability("vendor:approve"), settings.showApiKeys);
+router.post("/api-keys", requireCapability("vendor:approve"), settings.createKey);
+router.patch("/api-keys/:id", requireCapability("vendor:approve"), settings.updateKey);
+router.delete("/api-keys/:id", requireCapability("vendor:approve"), settings.deleteKey);
+
 router.get("/states", requireCapability("vendor:approve"), settings.showStateRegions);
 router.patch("/states/:code", requireCapability("vendor:approve"), settings.updateState);
 

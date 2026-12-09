@@ -12,6 +12,7 @@ import {
   sendBackVendor,
   resendActivation,
 } from "@/lib/onboarding";
+import { onboardingLabel } from "@/lib/onboardingStatus";
 import { listCranes } from "@/lib/fleet";
 import { craneStatusLabel, craneStatusPillTone } from "@/lib/craneStatus";
 import { getVendorInsights } from "@/lib/vendorInsights";
@@ -195,7 +196,7 @@ export function VendorDetailPage() {
     { value: "overview" as const, label: "Overview" },
     { value: "documents" as const, label: "Documents", count: vendor.documents.length },
     { value: "fleet" as const, label: "Fleet", count: cranes.length },
-    { value: "activity" as const, label: "Activity", count: vendor.decisions.length },
+    { value: "activity" as const, label: "Activity", count: vendor.activity.length },
   ];
   const documentPath = (docType: string) => `/vendors/${vendorId}/documents/${docType}`;
   const documentFailed = (error: unknown) =>
@@ -317,7 +318,7 @@ export function VendorDetailPage() {
           </Alert>
         ) : null}
         {vendor.onboardingStatus === "CORRECTION_REQUESTED" && vendor.adminRemarks ? (
-          <Alert tone="info" title="Sent back for correction">
+          <Alert tone="info" title={onboardingLabel("CORRECTION_REQUESTED")}>
             <p className="whitespace-pre-wrap">{vendor.adminRemarks}</p>
             <p className="mt-1 text-[13px] text-slate-500">
               Waiting for the vendor to correct and resubmit through their original invitation link.
@@ -325,7 +326,7 @@ export function VendorDetailPage() {
           </Alert>
         ) : null}
         {vendor.onboardingStatus === "REJECTED" && vendor.adminRemarks ? (
-          <Alert title="Rejected">
+          <Alert title={onboardingLabel("REJECTED")}>
             <p className="whitespace-pre-wrap">{vendor.adminRemarks}</p>
             <p className="mt-1 text-[13px] text-slate-500">
               This registration is closed. A new invitation to the same email reopens it.
@@ -586,34 +587,35 @@ export function VendorDetailPage() {
 
         {activeTab === "activity" ? (
           <div role="tabpanel" id="vendor-tab-panel-activity" aria-labelledby="vendor-tab-activity">
-            <Panel title="Decision history">
-              {vendor.decisions.length === 0 ? (
-                <p className="text-[14px] text-slate-500">No decisions recorded yet.</p>
+            <Panel title="Everything that has happened">
+              {vendor.activity.length === 0 ? (
+                <p className="text-[14px] text-slate-500">Nothing has been recorded yet.</p>
               ) : (
-                <ol className="space-y-4">
-                  {vendor.decisions.map((item) => (
-                    <li key={item.id} className="relative pl-5">
+                <ol className="space-y-5">
+                  {vendor.activity.map((event, index) => (
+                    <li key={`${event.at}-${index}`} className="relative pl-5">
                       <span
                         className={cn(
                           "absolute top-1.5 left-0 size-2 rounded-full",
-                          item.outcome === "APPROVED"
-                            ? "bg-emerald-500"
-                            : item.outcome === "CORRECTION_REQUESTED"
-                              ? "bg-blue-500"
-                              : "bg-red-500",
+                          event.kind === "decision"
+                            ? event.title === "Approved"
+                              ? "bg-emerald-500"
+                              : event.title === "Rejected"
+                                ? "bg-red-500"
+                                : "bg-blue-500"
+                            : event.kind === "vendor" || event.kind === "document"
+                              ? "bg-amber-400"
+                              : "bg-slate-500",
                         )}
                         aria-hidden
                       />
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <Badge tone={item.outcome === "APPROVED" ? "emerald" : item.outcome === "CORRECTION_REQUESTED" ? "blue" : "red"}>
-                          {item.outcome === "CORRECTION_REQUESTED" ? "Sent back" : titleWords(item.outcome)}
-                        </Badge>
-                        <span className="text-[13px] text-slate-500">
-                          {dateTime(item.createdAt)} · {item.decidedBy?.fullName ?? item.decidedBy?.email ?? "Unknown"}
-                        </span>
-                      </div>
-                      {item.remarks ? (
-                        <p className="mt-1 text-[14px] leading-6 whitespace-pre-wrap text-neutral-300">{item.remarks}</p>
+                      <p className="text-[15px] font-medium text-white">{event.title}</p>
+                      <p className="text-[13px] text-slate-500">
+                        {dateTime(event.at)}
+                        {event.by ? ` · ${event.by}` : ""}
+                      </p>
+                      {event.detail ? (
+                        <p className="mt-1 text-[14px] leading-6 whitespace-pre-wrap text-neutral-300">{event.detail}</p>
                       ) : null}
                     </li>
                   ))}
@@ -859,23 +861,6 @@ function initials(name: string): string {
     .slice(0, 2)
     .map((part) => part[0]!.toUpperCase())
     .join("");
-}
-
-function onboardingLabel(status: string): string {
-  switch (status) {
-    case "DRAFT":
-      return "In progress";
-    case "SUBMITTED":
-      return "Awaiting review";
-    case "CORRECTION_REQUESTED":
-      return "Correction requested";
-    case "APPROVED":
-      return "Approved";
-    case "REJECTED":
-      return "Rejected";
-    default:
-      return titleWords(status);
-  }
 }
 
 function onboardingTone(status: string): StatusPillTone {

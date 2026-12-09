@@ -39,8 +39,6 @@ const SAMPLES: Record<string, string> = {
   activationUrl: "https://portal.example/activate/sample-token",
   activationTtlHours: "48",
   adminRemarks: "The PAN and GSTIN did not match the documents uploaded.",
-  resetUrl: "https://portal.example/reset/sample-token",
-  resetTtlHours: "1",
   loginUrl: "https://portal.example/auth/login",
   fullName: " Priya Nair",
   otpCode: "482913",

@@ -79,7 +79,8 @@ export const ModelName = {
   RfqSequence: 'RfqSequence',
   EmailTemplate: 'EmailTemplate',
   RecommendationSnapshot: 'RecommendationSnapshot',
-  MobilisationRate: 'MobilisationRate'
+  MobilisationRate: 'MobilisationRate',
+  ApiKey: 'ApiKey'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -710,6 +711,22 @@ export const MobilisationRateScalarFieldEnum = {
 } as const
 
 export type MobilisationRateScalarFieldEnum = (typeof MobilisationRateScalarFieldEnum)[keyof typeof MobilisationRateScalarFieldEnum]
+
+
+export const ApiKeyScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  keyPrefix: 'keyPrefix',
+  keyHash: 'keyHash',
+  isActive: 'isActive',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  lastUsedAt: 'lastUsedAt',
+  requestCount: 'requestCount',
+  revokedAt: 'revokedAt'
+} as const
+
+export type ApiKeyScalarFieldEnum = (typeof ApiKeyScalarFieldEnum)[keyof typeof ApiKeyScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -10,6 +10,7 @@ import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
+import { onboardingLabel, ONBOARDING_STATUS_LABELS as STATUS } from "@/lib/onboardingStatus";
 import { BulkInviteUpload } from "@/components/vendor-bulk-invite";
 import { useAuth } from "@/lib/auth";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
@@ -24,11 +25,11 @@ import { useTheme } from "@/lib/theme";
  */
 
 const STATUS_TABS = [
-  { value: "SUBMITTED", label: "Awaiting review", dot: "bg-amber-400" },
-  { value: "CORRECTION_REQUESTED", label: "Sent back", dot: "bg-sky-400" },
-  { value: "DRAFT", label: "In progress", dot: "bg-neutral-500" },
+  { value: "SUBMITTED", label: STATUS.SUBMITTED!, dot: "bg-amber-400" },
+  { value: "CORRECTION_REQUESTED", label: STATUS.CORRECTION_REQUESTED!, dot: "bg-sky-400" },
+  { value: "DRAFT", label: STATUS.DRAFT!, dot: "bg-neutral-500" },
   { value: "APPROVED", label: "Approved", dot: "bg-emerald-400" },
-  { value: "REJECTED", label: "Rejected", dot: "bg-red-400" },
+  { value: "REJECTED", label: STATUS.REJECTED!, dot: "bg-red-400" },
   { value: "ALL", label: "All", dot: "bg-transparent" },
 ] as const;
 
@@ -358,35 +359,18 @@ const EMPTY_BODIES: Record<StatusTab, string> = {
   CORRECTION_REQUESTED: "Registrations you send back for correction appear here.",
   REJECTED: "Rejected registrations appear here.",
   APPROVED: "Approved vendors appear here.",
-  DRAFT: "Vendors who have started but not submitted appear here.",
+  DRAFT: "Registrations sent to a vendor that the vendor has not yet submitted appear here.",
   ALL: "Invite a vendor to start a registration.",
 };
 
 const EMPTY_TITLES: Record<StatusTab, string> = {
-  SUBMITTED: "Nothing awaiting review",
-  CORRECTION_REQUESTED: "Nothing sent back",
+  SUBMITTED: "Nothing under review",
+  CORRECTION_REQUESTED: "Nothing needs correction",
   REJECTED: "No rejected registrations",
   APPROVED: "No approved vendors yet",
-  DRAFT: "No registrations in progress",
+  DRAFT: "Nothing pending with vendors",
   ALL: "No registrations yet",
 };
-
-function onboardingLabel(status: string): string {
-  switch (status) {
-    case "DRAFT":
-      return "In progress";
-    case "SUBMITTED":
-      return "Awaiting review";
-    case "CORRECTION_REQUESTED":
-      return "Correction requested";
-    case "APPROVED":
-      return "Approved";
-    case "REJECTED":
-      return "Rejected";
-    default:
-      return status.replaceAll("_", " ").toLowerCase();
-  }
-}
 
 function onboardingTone(status: string): StatusPillTone {
   switch (status) {

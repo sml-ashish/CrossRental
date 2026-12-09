@@ -288,7 +288,8 @@ export type EmailLogStatus = (typeof EmailLogStatus)[keyof typeof EmailLogStatus
 
 
 export const OtpPurpose = {
-  LOGIN: 'LOGIN'
+  LOGIN: 'LOGIN',
+  PASSWORD_RESET: 'PASSWORD_RESET'
 } as const
 
 export type OtpPurpose = (typeof OtpPurpose)[keyof typeof OtpPurpose]

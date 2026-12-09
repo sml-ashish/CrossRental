@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
-import { getCrane } from "@/lib/fleet";
+import { ArrowUpRight, FileText, Pencil } from "lucide-react";
+import { getCrane, openLoadChart } from "@/lib/fleet";
 import { craneStatusDot, craneStatusLabel } from "@/lib/craneStatus";
 import { formatCalendarDate } from "@/lib/format";
 import { getVendorCraneQuotes, VENDOR_CRANE_QUOTES_KEY } from "@/lib/vendorCraneQuotes";
@@ -29,6 +29,20 @@ export function VendorCraneDetailPage() {
   const crane = useQuery({ queryKey: ["fleet", "crane", craneId], queryFn: () => getCrane(craneId) });
   const quotes = useQuery({ queryKey: VENDOR_CRANE_QUOTES_KEY, queryFn: getVendorCraneQuotes });
   const entry = quotes.data?.cranes.find((row) => row.crane.id === craneId);
+  const [openingChart, setOpeningChart] = useState(false);
+  const [chartError, setChartError] = useState<string | null>(null);
+
+  async function viewChart() {
+    setChartError(null);
+    setOpeningChart(true);
+    try {
+      await openLoadChart(craneId);
+    } catch (error) {
+      setChartError(error instanceof Error ? error.message : "The load chart could not be opened.");
+    } finally {
+      setOpeningChart(false);
+    }
+  }
 
   if (crane.isPending) {
     return (
@@ -89,7 +103,24 @@ export function VendorCraneDetailPage() {
             <Fact label="Year of manufacture">{c.yom}</Fact>
             <Fact label="Main boom">{c.mainBoomM ? `${c.mainBoomM} m` : "—"}</Fact>
             <Fact label="Jib">{jibs.length > 0 ? jibs.join(" · ") : "—"}</Fact>
-            <Fact label="Load chart">{c.loadChart ? "On file" : "Missing"}</Fact>
+            <Fact label="Load chart">
+              {c.loadChart ? (
+                <button
+                  type="button"
+                  onClick={() => void viewChart()}
+                  disabled={openingChart}
+                  title={c.loadChart.fileName}
+                  className="inline-flex max-w-full items-center gap-1.5 text-left text-[15px] font-medium text-accent-400 hover:text-accent-500 disabled:opacity-60"
+                >
+                  <FileText className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">{openingChart ? "Opening…" : c.loadChart.fileName}</span>
+                  <ArrowUpRight className="size-3 shrink-0" aria-hidden />
+                </button>
+              ) : (
+                "Missing"
+              )}
+              {chartError ? <span className="block text-[13px] text-red-700">{chartError}</span> : null}
+            </Fact>
             <Fact label="Location">
               {c.currentLocation}
               {c.state ? `, ${c.state.name}` : ""}

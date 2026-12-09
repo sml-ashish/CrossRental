@@ -297,8 +297,8 @@ export interface InviteResult {
 /**
  * The duplicate guard, shared by the single invite and the bulk upload.
  *
- * Only an email that already has an account is refused. The check for an
- * already-outstanding invitation is disabled for now: re-sending to an address
+ * An email that already has an account, or is already the primary contact of
+ * another vendor, is refused. The check for an already-outstanding invitation is disabled for now: re-sending to an address
  * with a live invitation must be possible. Keeping the remaining check here
  * means the bulk report and the single form cannot disagree.
  */
@@ -306,6 +306,23 @@ export async function assertInvitable(email: string): Promise<void> {
   const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
   if (existingUser) {
     throw AppError.conflict("An account already exists for that email address.");
+  }
+
+  // An address that is already the primary contact of a vendor this address was not
+  // invited for would fail at submit ("already used by another vendor"), after the
+  // vendor had filled the whole form, and the primary contact is who signs in. Refuse
+  // it here instead. A vendor invited at this very address is the same registrant, so
+  // re-inviting stays possible.
+  const usedElsewhere = await prisma.vendorContact.findFirst({
+    where: {
+      email: { equals: email, mode: "insensitive" },
+      isPrimary: true,
+      vendor: { invitations: { none: { email: { equals: email, mode: "insensitive" } } } },
+    },
+    select: { id: true },
+  });
+  if (usedElsewhere) {
+    throw AppError.conflict("That email address is already the primary contact of another vendor.");
   }
 
   // TEMPORARY: the live-invitation guard was removed so invitations can be

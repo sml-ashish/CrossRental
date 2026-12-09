@@ -94,7 +94,9 @@ export async function parseInviteSheet(buffer: Buffer): Promise<ParsedInviteRow[
     await workbook.xlsx.load(
       buffer as unknown as Parameters<typeof workbook.xlsx.load>[0],
     );
-  } catch {
+  } catch (error) {
+    // The caller only gets the plain message; the real reason is kept for the logs.
+    console.error("[invite-sheet] could not read the workbook", error instanceof Error ? error.message : error);
     throw AppError.badRequest(
       "That file could not be read as an .xlsx workbook. Download the template and try again.",
     );

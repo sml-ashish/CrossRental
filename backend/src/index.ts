@@ -10,6 +10,7 @@ import { seedSettings } from "./utils/settings";
 import authRoutes from "./routes/auth.routes";
 import vendorRoutes from "./routes/vendor.routes";
 import onboardingRoutes from "./routes/onboarding.routes";
+import integrationRoutes from "./routes/integration.routes";
 import craneRoutes from "./routes/crane.routes";
 import rfqRoutes from "./routes/rfq.routes";
 import enquiryRoutes from "./routes/enquiry.routes";
@@ -76,6 +77,7 @@ export function createApp() {
   app.use("/api/auth", authRoutes);
   app.use("/api/vendors", vendorRoutes);
   app.use("/api/onboarding", onboardingRoutes);
+  app.use("/api/integrations", integrationRoutes);
   app.use("/api/cranes", craneRoutes);
   app.use("/api/rfqs", rfqRoutes);
   app.use("/api/enquiries", enquiryRoutes);

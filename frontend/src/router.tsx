@@ -127,6 +127,11 @@ const activateRoute = createRoute({
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/auth/reset-password",
+  // The sign-in page sends the code first and passes the address along, so the
+  // reset page can open on the step where the code is entered.
+  validateSearch: (search: Record<string, unknown>): { email?: string } => ({
+    email: typeof search.email === "string" && search.email.trim() ? search.email : undefined,
+  }),
   component: ResetPasswordPage,
 });
 

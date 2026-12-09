@@ -14,6 +14,7 @@ import { approveVendor, rejectVendor, requestCorrection, resendActivation } from
 import { readOnboardingDocument } from "../services/documents.service";
 import * as bulkInvites from "../services/bulkInvite.service";
 import { validateSpreadsheet, uploadedFile, XLSX_MIME } from "../middleware/upload";
+import { loadVendorActivity } from "../services/vendorActivity.service";
 
 /**
  * Admin and sales onboarding screens (brief 7.3).
@@ -299,6 +300,7 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
         uploadedAt: d.uploadedAt.toISOString(),
       })),
       decisions: vendor.decisions.map((d) => ({ ...d, createdAt: d.createdAt.toISOString() })),
+      activity: await loadVendorActivity(vendor.id),
       // Decrypted here and nowhere else. For a sales user the encrypted columns
       // above are dropped by the destructure and `bankVisible` is false, so the
       // account number never leaves the server.

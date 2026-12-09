@@ -158,37 +158,94 @@ export async function loginWithPassword(
   return toAuthResult(user, user.vendor?.name);
 }
 
-export async function requestPasswordReset(email: string): Promise<void> {
+/** How long the reset page may stay open after the code is accepted. */
+const RESET_AFTER_CODE_MINUTES = 15;
+
+/**
+ * Step 1 of a forgotten password: email a one-time code.
+ *
+ * Always reports success to the caller, so the endpoint cannot be used to find
+ * out which addresses have a vendor account. Only the newest code works.
+ */
+export async function requestPasswordReset(email: string, ipAddress?: string): Promise<void> {
   const normalised = email.trim().toLowerCase();
 
   const user = await prisma.user.findFirst({
     where: { email: normalised, role: "vendor_user", isActive: true },
-    select: { id: true, email: true, fullName: true, vendorId: true },
+    select: { id: true, email: true },
   });
+  if (!user) return;
 
-  if (!user) {
-    // Still report success so the endpoint cannot enumerate accounts.
-    return;
-  }
-
-  const token = randomToken();
-  const expiresAt = new Date(Date.now() + env.auth.passwordResetTtlHours * 60 * 60 * 1000);
-
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { resetToken: token, resetTokenExpiresAt: expiresAt },
+  const code = generateOtpCode();
+  await prisma.loginOtp.updateMany({
+    where: { userId: user.id, purpose: OtpPurpose.PASSWORD_RESET, consumedAt: null },
+    data: { consumedAt: new Date() },
+  });
+  await prisma.loginOtp.create({
+    data: {
+      userId: user.id,
+      purpose: OtpPurpose.PASSWORD_RESET,
+      codeHash: await hashPassword(code),
+      expiresAt: new Date(Date.now() + env.auth.loginOtpTtlMinutes * 60 * 1000),
+      ipAddress: ipAddress ?? null,
+    },
   });
 
   await sendTemplate({
     to: user.email,
     template: "password_reset",
-    vars: {
-      resetUrl: portalUrl(`/reset-password?token=${encodeURIComponent(token)}`),
-      resetTtlHours: env.auth.passwordResetTtlHours,
-    },
+    vars: { otpCode: code, otpTtlMinutes: env.auth.loginOtpTtlMinutes },
     entity: "User",
     entityId: user.id,
   });
+}
+
+/**
+ * Step 2: check the code. On success it is used up and a short-lived reset token
+ * is returned, which step 3 (`resetPassword`) then needs to set the new password.
+ */
+export async function verifyPasswordResetCode(email: string, code: string): Promise<string> {
+  const normalised = email.trim().toLowerCase();
+
+  const user = await prisma.user.findFirst({
+    where: { email: normalised, role: "vendor_user", isActive: true },
+    select: {
+      id: true,
+      otps: {
+        where: { purpose: OtpPurpose.PASSWORD_RESET, consumedAt: null },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { id: true, codeHash: true, expiresAt: true, attempts: true },
+      },
+    },
+  });
+
+  const otp = user?.otps[0];
+  if (!user || !otp || otp.expiresAt < new Date()) {
+    throw new AppError(GENERIC_OTP_FAILURE, 401, "INVALID_OTP");
+  }
+  if (otp.attempts >= env.auth.loginOtpMaxAttempts) {
+    throw new AppError("Too many incorrect attempts. Please request a new code.", 429, "OTP_LOCKED");
+  }
+
+  const ok = await verifyPassword(code, otp.codeHash);
+  if (!ok) {
+    await prisma.loginOtp.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
+    throw new AppError(GENERIC_OTP_FAILURE, 401, "INVALID_OTP");
+  }
+
+  const token = randomToken();
+  await prisma.$transaction([
+    prisma.loginOtp.update({ where: { id: otp.id }, data: { consumedAt: new Date() } }),
+    prisma.user.update({
+      where: { id: user.id },
+      data: {
+        resetToken: token,
+        resetTokenExpiresAt: new Date(Date.now() + RESET_AFTER_CODE_MINUTES * 60 * 1000),
+      },
+    }),
+  ]);
+  return token;
 }
 
 export interface TokenValidity {
@@ -265,12 +322,12 @@ export async function resetPassword(token: string, password: string): Promise<vo
     },
   });
 
-  if (!user) throw new AppError("This reset link is not valid.", 400, "INVALID_TOKEN");
+  if (!user) throw new AppError("This reset session is not valid. Start again from the sign-in page.", 400, "INVALID_TOKEN");
   if (user.role !== "vendor_user") {
-    throw new AppError("This reset link is not valid.", 400, "INVALID_TOKEN");
+    throw new AppError("This reset session is not valid. Start again from the sign-in page.", 400, "INVALID_TOKEN");
   }
   if (!user.resetTokenExpiresAt || user.resetTokenExpiresAt < new Date()) {
-    throw new AppError("This reset link has expired. Please request a new one.", 400, "TOKEN_EXPIRED");
+    throw new AppError("This reset session has expired. Please request a new code.", 400, "TOKEN_EXPIRED");
   }
 
   await prisma.user.update({

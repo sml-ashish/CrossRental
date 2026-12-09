@@ -36,6 +36,7 @@ router.post("/sso/callback", otpVerifyLimiter, sso.callback);
 
 // Password reset (vendor).
 router.post("/forgot-password", resetLimiter, auth.forgotPassword);
+router.post("/forgot-password/verify", otpVerifyLimiter, auth.verifyResetCode);
 router.post("/reset-password", activationLimiter, auth.resetPasswordHandler);
 
 // First-time activation (vendor), reached from the emailed link.

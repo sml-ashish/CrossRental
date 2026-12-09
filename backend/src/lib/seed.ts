@@ -72,6 +72,11 @@ async function seedEmailTemplates() {
   if (stored.some((row) => row.key === "onboarding_approved" && row.bodyHtml.includes("sapVendorCode"))) {
     htmlKeys.push("onboarding_approved");
   }
+  // A password reset now sends a code, not a link, so a stored copy that still
+  // points at {{resetUrl}} would send an email with nothing to click.
+  if (stored.some((row) => row.key === "password_reset" && row.bodyHtml.includes("resetUrl"))) {
+    htmlKeys.push("password_reset");
+  }
 
   const reset = process.env["EMAIL_TEMPLATE_RESET"] === "1";
   for (const template of DEFAULT_EMAIL_TEMPLATES) {
