@@ -7,6 +7,7 @@ import { readMapsCell } from "../lib/googleMapsLink";
 import { parseCraneSheet, SHEET_COLUMNS } from "../lib/craneSheet";
 import { buildCraneTemplate } from "../lib/craneTemplate";
 import { createCraneSchema } from "../validation/craneFields";
+import { findListedCity } from "../lib/cityList";
 import { createCrane, resolveImportTarget, type Actor } from "./crane.service";
 import { recordAudit } from "./audit.service";
 import {
@@ -198,6 +199,15 @@ export async function importCranes(input: {
       continue;
     }
 
+    // The city has to be a town listed for that state, as on the crane form.
+    const city = findListedCity(stateCode, values["currentLocation"]);
+    if (!city) {
+      fail(
+        `City: “${values["currentLocation"] ?? ""}” is not a town on the city list for that state. Use the nearest listed town`,
+      );
+      continue;
+    }
+
     // All five statuses are vendor-settable; Booked and Hired are badges derived
     // from reservations and are not accepted here.
     let status: CraneStatus | undefined;
@@ -211,8 +221,8 @@ export async function importCranes(input: {
     }
 
     // --- location ---------------------------------------------------------
-    // Coordinates in the Maps cell win; then its place name; then the pincode
-    // fallback, which `createCrane` performs from location + state + pincode.
+    // Coordinates in the Maps cell win; then its place name; then the city,
+    // which `createCrane` places from location + state + pincode.
     let latitude: number | undefined;
     let longitude: number | undefined;
     const maps = await readMapsCell(values["googleMapsLocation"] ?? "");
@@ -231,11 +241,11 @@ export async function importCranes(input: {
         warnings.push("Located from the Google Maps cell");
       } else {
         warnings.push(
-          `The Google Maps location could not be resolved (${lookup.reason}); the pincode was used instead`,
+          `The Google Maps location could not be resolved (${lookup.reason}); the city was used instead`,
         );
       }
     } else if (maps.note) {
-      warnings.push(`${maps.note}; the pincode was used instead`);
+      warnings.push(`${maps.note}; the city was used instead`);
     }
 
     const candidate = {
@@ -243,7 +253,7 @@ export async function importCranes(input: {
       serialRegistrationNo: values["serialRegistrationNo"] ?? "",
       typeOfCraneCode: typeCode,
       capacityT: values["capacityT"],
-      currentLocation: values["currentLocation"],
+      currentLocation: city.name,
       stateCode,
       pincode: values["pincode"],
       make: values["make"],
@@ -290,15 +300,12 @@ export async function importCranes(input: {
 
     if (dryRun) {
       valid += 1;
-      if (latitude === undefined || longitude === undefined) unlocated += 1;
+      // A listed city always has coordinates, so every valid row gets a pin.
       results.push({
         row: row.rowNumber,
         serial,
         status: "valid",
-        message:
-          latitude === undefined
-            ? "No usable location — it will be added as location unverified"
-            : null,
+        message: null,
         warnings,
       });
       continue;

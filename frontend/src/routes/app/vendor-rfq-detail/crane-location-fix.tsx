@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
 import { Field, Select, TextInput } from "@/components/ui/form";
+import { CitySelect } from "@/components/city-select";
 import { ApiError } from "@/lib/api";
 import { todayKey } from "@/lib/availability";
 import {
@@ -263,20 +264,6 @@ export function CraneLocationFix({
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field
-              label="City"
-              htmlFor="location-fix-city"
-              required
-              error={error?.fieldError("currentLocation")}
-            >
-              <TextInput
-                id="location-fix-city"
-                value={currentLocation}
-                onChange={setCurrentLocation}
-                placeholder="e.g. Indore"
-                invalid={Boolean(error?.fieldError("currentLocation"))}
-              />
-            </Field>
-            <Field
               label="State"
               htmlFor="location-fix-state"
               required
@@ -285,10 +272,28 @@ export function CraneLocationFix({
               <Select
                 id="location-fix-state"
                 value={stateCode}
-                onChange={setStateCode}
+                onChange={(value) => {
+                  // The city list depends on the state, so a new state needs a new city.
+                  setStateCode(value);
+                  setCurrentLocation("");
+                }}
                 options={states}
                 placeholder="Select a state"
                 invalid={Boolean(error?.fieldError("stateCode"))}
+              />
+            </Field>
+            <Field
+              label="City"
+              htmlFor="location-fix-city"
+              required
+              error={error?.fieldError("currentLocation")}
+            >
+              <CitySelect
+                id="location-fix-city"
+                stateCode={stateCode}
+                value={currentLocation}
+                onChange={setCurrentLocation}
+                invalid={Boolean(error?.fieldError("currentLocation"))}
               />
             </Field>
             <Field

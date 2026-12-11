@@ -6,6 +6,7 @@ import { storage } from "../lib/storage";
 import { recordAudit, diff } from "./audit.service";
 import { getSettings, type PortalSettings } from "../utils/settings";
 import { isInsideIndia, tryGeocode, type GeoPoint } from "../lib/geo";
+import { findListedCity } from "../lib/cityList";
 import { startOfUtcDay, todayUtcMidnight } from "../lib/dates";
 import { invalidateDistancesFrom } from "./distance.service";
 import {
@@ -390,6 +391,33 @@ async function loadScoped(actor: Actor, craneId: string) {
 // Reference lookups and shared rules
 // ---------------------------------------------------------------------------
 
+/**
+ * The city must be a town on the city list for the chosen state, and is saved
+ * with the list's spelling. An edit that keeps the crane's current city and
+ * state is let through, so an older crane saved with free text, or a deployed
+ * crane standing at an RFQ site, can still be edited without being moved.
+ */
+function assertListedCity(
+  input: { currentLocation: string; stateCode: string },
+  existing: { currentLocation: string; stateCode: string } | null,
+): void {
+  if (
+    existing &&
+    input.currentLocation === existing.currentLocation &&
+    input.stateCode === existing.stateCode
+  ) {
+    return;
+  }
+  const city = findListedCity(input.stateCode, input.currentLocation);
+  if (!city) {
+    const message = "Choose a city from the list for the selected state";
+    throw new AppError(message, 400, "VALIDATION_ERROR", [
+      { path: "currentLocation", message },
+    ]);
+  }
+  input.currentLocation = city.name;
+}
+
 /** Rejects a crane type or state that is not in the reference tables. */
 async function assertReferences(input: {
   typeOfCraneCode: string;
@@ -688,6 +716,7 @@ export async function createCrane(
     );
   }
   await assertReferences(input);
+  assertListedCity(input, null);
   await assertNoDuplicate(vendorId, input.serialRegistrationNo);
 
   const coordinates = await resolveCoordinates(null, input);
@@ -984,6 +1013,7 @@ export async function updateCrane(
   if (input.currentStatus) assertVendorStatus(input.currentStatus);
 
   await assertReferences(input);
+  assertListedCity(input, existing);
   await assertNoDuplicate(
     existing.vendorId,
     input.serialRegistrationNo,

@@ -64,7 +64,7 @@ export const SHEET_COLUMNS: SheetColumn[] = [
     label: "Current location",
     aliases: ["currentlocation", "location", "sitelocation", "presentlocation"],
     required: true,
-    help: "Where the crane is now — city or site. At least 3 characters.",
+    help: "The town where the crane is now, exactly as listed for its state on the Cities sheet. Not listed? Use the nearest listed town.",
   },
   {
     key: "stateCode",
