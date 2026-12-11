@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { INDIAN_CITIES } from "./indianCities";
 import {
   CRANE_SHEET_NAME,
   MAX_BULK_ROWS,
@@ -76,13 +77,13 @@ export async function buildCraneTemplate(
   });
 
   const firstType = input.craneTypes[0]?.name ?? "Crawler Crane";
-  const firstState = input.states[0]?.name ?? "Gujarat";
+  const exampleState = input.states.find((s) => s.code === "GJ")?.name ?? "Gujarat";
   sheet.addRow({
     serialRegistrationNo: "DEMO-CRANE-0001",
     typeOfCraneCode: firstType,
     capacityT: 250,
-    currentLocation: "Vadodara, Gujarat",
-    stateCode: firstState,
+    currentLocation: "Vadodara",
+    stateCode: exampleState,
     pincode: "390010",
     make: "Demag",
     model: "CC 2500",
@@ -130,6 +131,22 @@ export async function buildCraneTemplate(
     };
   }
 
+  // --- Cities ----------------------------------------------------------------
+  // Visible, so a vendor can filter by state and copy a town's exact name. A
+  // per-state dropdown would need a named range per state, so the import checks
+  // the name instead.
+  const stateNames = new Map(input.states.map((state) => [state.code, state.name]));
+  const cities = workbook.addWorksheet("Cities", { views: [{ state: "frozen", ySplit: 1 }] });
+  cities.columns = [
+    { header: "State", key: "state", width: 30 },
+    { header: "City", key: "city", width: 30 },
+  ];
+  styleHeader(cities.getRow(1));
+  for (const [code, name] of INDIAN_CITIES) {
+    cities.addRow({ state: stateNames.get(code) ?? code, city: name });
+  }
+  cities.autoFilter = { from: "A1", to: "B1" };
+
   // --- Instructions --------------------------------------------------------
   const instructions = workbook.addWorksheet("Instructions");
   instructions.columns = [
@@ -153,7 +170,7 @@ export async function buildCraneTemplate(
     ["One vendor", "Every crane in the file is added to the vendor you chose in the portal — there is no vendor column."],
     [
       "Location",
-      "A Google Maps cell with coordinates wins. Otherwise its place name is looked up. With no usable Maps cell, the pincode (plus current location and state) is used.",
+      "Current location must be a town listed for the crane's state on the Cities sheet. A Google Maps cell with coordinates gives the exact pin; otherwise the town (with the pincode) places the crane.",
     ],
     ["Duplicates", "A serial number already on this vendor's active fleet is skipped and listed in the result."],
     ["Not in the sheet", "Load charts are attached to the crane after the import."],

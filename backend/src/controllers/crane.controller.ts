@@ -1,3 +1,4 @@
+import { cityNamesForState } from "../lib/cityList";
 import { Request, Response } from "express";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { AppError } from "../middleware/errorHandler";
@@ -128,6 +129,11 @@ export const locationPreview = asyncHandler(async (req: Request, res: Response) 
   const link = typeof req.body?.link === "string" ? (req.body.link as string) : "";
   res.json({ location: await previewCraneLocation(link) });
 });
+
+export const cities = (req: Request, res: Response): void => {
+  const state = typeof req.query["state"] === "string" ? req.query["state"].trim().toUpperCase() : "";
+  res.json({ cities: cityNamesForState(state) });
+};
 
 export const update = asyncHandler(async (req: Request, res: Response) => {
   res.json({

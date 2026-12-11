@@ -375,6 +375,14 @@ export interface LocationSuggestion {
  * Asks the backend to read a Google Maps link. A preview only — the crane is
  * saved by the normal create/update call after the vendor reviews the values.
  */
+/** Towns on the city list for one state, for the crane City dropdown. */
+export async function fetchCities(stateCode: string): Promise<string[]> {
+  const { cities } = await api<{ cities: string[] }>(
+    `/cranes/cities?state=${encodeURIComponent(stateCode)}`,
+  );
+  return cities;
+}
+
 export function previewLocationFromLink(
   link: string,
 ): Promise<{ location: LocationSuggestion }> {

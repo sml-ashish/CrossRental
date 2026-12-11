@@ -44,6 +44,7 @@ import { BulkCraneUpload } from "@/components/crane-bulk-upload";
 import { BulkLoadCharts } from "@/components/bulk-load-charts";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Select, TextInput } from "@/components/ui/form";
+import { CitySelect } from "@/components/city-select";
 import { Menu, type MenuItem as MenuItemSpec } from "@/components/ui/menu";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
@@ -1181,22 +1182,26 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
               </p>
             ) : null}
 
-            <Field label="City / location" htmlFor={`loc-city-${crane.id}`} required>
-              <TextInput
-                id={`loc-city-${crane.id}`}
-                value={city}
-                onChange={setCity}
-                placeholder="e.g. Indore"
-              />
-            </Field>
-
             <Field label="State" htmlFor={`loc-state-${crane.id}`} required>
               <Select
                 id={`loc-state-${crane.id}`}
                 value={stateCode}
-                onChange={setStateCode}
+                onChange={(value) => {
+                  // The city list depends on the state, so a new state needs a new city.
+                  setStateCode(value);
+                  setCity("");
+                }}
                 options={states}
                 placeholder="Select a state"
+              />
+            </Field>
+
+            <Field label="City" htmlFor={`loc-city-${crane.id}`} required>
+              <CitySelect
+                id={`loc-city-${crane.id}`}
+                stateCode={stateCode}
+                value={city}
+                onChange={setCity}
               />
             </Field>
 

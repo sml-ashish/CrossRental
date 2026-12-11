@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/form-sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { Field, Select, TextArea, TextInput } from "@/components/ui/form";
+import { CitySelect } from "@/components/city-select";
 
 /**
  * Add and edit a crane (brief 5.2, 6.1-6.3).
@@ -425,7 +426,11 @@ export function CraneFormPage() {
             <Select
               id="stateCode"
               value={form.stateCode}
-              onChange={(v) => set("stateCode", v)}
+              onChange={(v) => {
+                // The city list depends on the state, so a new state needs a new city.
+                set("stateCode", v);
+                set("currentLocation", "");
+              }}
               options={stateOptions}
               placeholder="Select a state"
               invalid={Boolean(fieldErrors.stateCode)}
@@ -437,13 +442,13 @@ export function CraneFormPage() {
             htmlFor="currentLocation"
             required
             error={fieldErrors.currentLocation}
-            hint="City where this crane is based."
+            hint="Town where this crane is based. Not listed? Choose the nearest town."
           >
-            <TextInput
+            <CitySelect
               id="currentLocation"
+              stateCode={form.stateCode}
               value={form.currentLocation}
               onChange={(v) => set("currentLocation", v)}
-              placeholder="e.g. Ahmedabad"
               invalid={Boolean(fieldErrors.currentLocation)}
             />
           </Field>

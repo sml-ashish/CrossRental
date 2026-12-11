@@ -1,4 +1,5 @@
 import { env } from "../config/env";
+import { findListedCity, toStateCode } from "./cityList";
 
 /**
  * Geocoding and distance, behind an interface (brief 6.8).
@@ -755,17 +756,25 @@ export async function tryGeocode(input: {
   state: string;
   pincode?: string | null;
 }): Promise<GeocodeResult> {
+  let result: GeocodeResult;
   try {
-    const result = await getGeoProvider().geocode(input);
+    result = await getGeoProvider().geocode(input);
     if (result.ok && !isInsideIndia(result.point)) {
-      return { ok: false, reason: "The lookup returned a point outside India" };
+      result = { ok: false, reason: "The lookup returned a point outside India" };
     }
-    return result;
   } catch (err) {
     // A provider outage must not lose the vendor's data entry.
     console.error("[geo] geocode failed", err);
-    return { ok: false, reason: "Location lookup failed. Drop a pin to confirm it by hand." };
+    result = { ok: false, reason: "Location lookup failed. Drop a pin to confirm it by hand." };
   }
+  if (result.ok) return result;
+
+  // When the provider cannot answer (no key, billing off, an outage), a town on
+  // the city list still has known coordinates, so the place gets a pin anyway.
+  const stateCode = toStateCode(input.state);
+  const listed = stateCode ? findListedCity(stateCode, input.location) : null;
+  if (listed) return { ok: true, point: listed.point, provider: "city-list" };
+  return result;
 }
 
 export async function tryRoadDistance(

@@ -59,6 +59,9 @@ router.post(
  */
 router.post("/location-preview", canWriteFleet, crane.locationPreview);
 
+/** Towns for the crane form's City dropdown, for one state (`?state=AP`). */
+router.get("/cities", canWriteFleet, crane.cities);
+
 // --- reads ---
 router.get("/", canReadFleet, crane.list);
 /** The Fleet screen (SML): every approved crane with live-quote, award and job counts. */

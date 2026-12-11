@@ -1,3 +1,4 @@
+import { findListedCity, nearestListedCity } from "../lib/cityList";
 import { prisma } from "../lib/database";
 import { readMapsCell } from "../lib/googleMapsLink";
 import { tryGeocode, tryReverseGeocode, type GeoPoint } from "../lib/geo";
@@ -171,6 +172,23 @@ export async function previewCraneLocation(raw: string): Promise<LocationSuggest
       }
       pincode = pincode ?? reverse.address.pincode;
     }
+  }
+
+  // The crane's city is a choice from the city list, so the suggestion names a
+  // listed town: the one the link names, else the one nearest the pin. With no
+  // state from the link (the reverse lookup can be down), the nearest town also
+  // gives the state.
+  const listed =
+    (stateCode ? findListedCity(stateCode, currentLocation) : null) ??
+    (point ? nearestListedCity(stateCode, point) : null);
+  if (listed) {
+    currentLocation = listed.name;
+    if (!stateCode) {
+      stateCode = listed.stateCode;
+      stateName = states.find((state) => state.code === listed.stateCode)?.name ?? null;
+    }
+  } else if (stateCode) {
+    currentLocation = null;
   }
 
   if (!point) {
