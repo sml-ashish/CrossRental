@@ -46,6 +46,7 @@ import { SendBar, type SelectedVendor } from "./send-rail";
 
 export interface SendOutcome {
   sent: number;
+  skipped?: number;
 }
 
 function PickerSkeleton() {
@@ -142,7 +143,7 @@ export function VendorPickerSection({
     // Email is the only channel RFQs go out on.
     mutationFn: () => sendRfq(rfq.id, selected, ["EMAIL"], selectedCranes),
     onSuccess: (result) => {
-      onSent({ sent: result.result.sent });
+      onSent({ sent: result.result.sent, skipped: result.result.skipped });
       setSelected([]);
       setSelectedCranes([]);
       setTouched(true);

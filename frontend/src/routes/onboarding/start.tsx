@@ -850,13 +850,14 @@ export function OnboardingStartPage({ token: tokenProp }: { token?: string }) {
             </div>
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="CIN" htmlFor="cin" hint="Only for a company.">
+            <Field label="CIN" htmlFor="cin" hint="Only for a company. 21 characters, e.g. U12345MH2020PTC123456." error={fieldErrors["cin"]}>
               <TextInput
                 id="cin"
                 value={form.cin}
                 onChange={(v) => set("cin", v.toUpperCase())}
                 className="font-mono uppercase"
                 disabled={readOnly}
+                invalid={Boolean(fieldErrors["cin"])}
               />
             </Field>
           </div>

@@ -550,6 +550,8 @@ export function listApprovedVendors(search = ""): Promise<{ vendors: ApprovedVen
 export interface SendResult {
   /** Vendors whose selected channels all accepted the message on this attempt. */
   sent: number;
+  /** Vendors left out because this RFQ had already reached them. */
+  skipped?: number;
 }
 
 /** A vendor can be reminded once per this many hours on one RFQ (the server enforces it). */

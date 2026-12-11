@@ -1538,6 +1538,13 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
   if (rfq.status === RfqStatus.CANCELLED) {
     throw AppError.conflict("This RFQ was cancelled and cannot be sent");
   }
+  // Awarded means sourcing is finished: more vendors would be invited to quote on
+  // something that can no longer take a quote.
+  if (rfq.status === RfqStatus.AWARDED) {
+    throw AppError.conflict(
+      "SML has awarded this RFQ, so it can no longer be sent to more vendors",
+    );
+  }
 
   const channels = input.channels as MessageChannel[];
   if (channels.includes(MessageChannel.WHATSAPP) && !isWhatsAppConfigured()) {
@@ -1558,8 +1565,53 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
     craneIds: string[];
   }> = [];
   let sent = 0;
+  let skipped = 0;
+
+  // Vendors this RFQ already reached by email, so a second send to a wider list
+  // does not mail them again. A vendor whose earlier email failed is not in here,
+  // which is what lets "Retry sending" reach it.
+  const delivered = new Set(
+    (
+      await prisma.emailLog.findMany({
+        where: {
+          entity: "rfq",
+          entityId: rfqId,
+          template: "rfq_invitation",
+          status: "SENT",
+          direction: "OUTBOUND",
+        },
+        select: { toEmail: true },
+      })
+    ).map((row) => row.toEmail.toLowerCase()),
+  );
+  const earlier = new Map(
+    (
+      await prisma.rfqVendorRecipient.findMany({
+        where: { rfqId, vendorId: { in: recipients.map((r) => r.vendorId) } },
+        select: { vendorId: true, candidateSnapshot: true },
+      })
+    ).map((row) => [row.vendorId, row.candidateSnapshot] as const),
+  );
 
   for (const recipient of recipients) {
+    // Already invited, already reached, and nothing new asked of it: skip it.
+    // Tagging a crane it was not asked about before is new, so that goes out.
+    if (earlier.has(recipient.vendorId) && recipient.emails.some((a) => delivered.has(a.toLowerCase()))) {
+      const askedBefore = new Set(taggedCraneIdsOf(earlier.get(recipient.vendorId)));
+      const newlyTagged = (input.craneIds ?? []).length
+        ? await prisma.crane
+            .findMany({
+              where: { id: { in: input.craneIds }, vendorId: recipient.vendorId },
+              select: { id: true },
+            })
+            .then((rows: Array<{ id: string }>) => rows.filter((row) => !askedBefore.has(row.id)))
+        : [];
+      if (newlyTagged.length === 0) {
+        skipped += 1;
+        continue;
+      }
+    }
+
     let reached = true;
     if (channels.includes(MessageChannel.EMAIL)) {
       for (const address of recipient.emails) {
@@ -1657,8 +1709,7 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
     data: {
       // A re-send after an award must not reopen a settled RFQ. An open RFQ
       // stays open; thread statuses carry whose turn it is.
-      status:
-        rfq.status === RfqStatus.AWARDED ? RfqStatus.AWARDED : RfqStatus.OPEN,
+      status: RfqStatus.OPEN,
       sentAt: new Date(),
       channels,
     },
@@ -1674,6 +1725,7 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
       vendors: sentTo,
       channels,
       recipients: sentTo.length,
+      alreadyInvited: skipped,
     },
     actor: auditActor(actor),
   });
@@ -1684,7 +1736,7 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
     await onRfqSent(rfq.enquiryLineId, actor);
   }
 
-  return { sent };
+  return { sent, skipped };
 }
 
 /** Candidate picker for an unsaved or saved RFQ (brief 7.9). */

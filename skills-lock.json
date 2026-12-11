@@ -96,6 +96,12 @@
       "sourceType": "github",
       "skillPath": "skills/variant/SKILL.md",
       "computedHash": "3e9b11b5aed2f94c8635078b02adc2e5beb8cb60d73a4680c6798b8230e40f2e"
+    },
+    "webapp-testing": {
+      "source": "davepoon/buildwithclaude",
+      "sourceType": "github",
+      "skillPath": "plugins/all-skills/skills/webapp-testing/SKILL.md",
+      "computedHash": "aa5fd827188a0f511d8280bcd743aa46fd5ac038dc768f4cb381d95d62678b72"
     }
   }
 }

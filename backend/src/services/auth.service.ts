@@ -54,9 +54,23 @@ export function assertPasswordStrength(password: string): void {
   if (!hasLetter || !hasDigit) {
     throw AppError.badRequest("Password must contain both letters and numbers");
   }
-  if (/^(password|welcome|crane|sanghvi|\d+)$/i.test(password)) {
+  if (isTooCommon(password)) {
     throw AppError.badRequest("That password is too common. Please choose another.");
   }
+}
+
+/** Words that, alone or followed only by digits and symbols, make a password easy to guess. */
+const COMMON_PASSWORD_BASES = new Set([
+  "password", "passw0rd", "welcome", "qwerty", "qwertyuiop", "admin", "administrator",
+  "letmein", "iloveyou", "changeme", "abc", "monkey", "dragon", "login",
+  "crane", "cranes", "sanghvi", "sml", "vendor", "portal", "test", "user",
+]);
+
+function isTooCommon(password: string): boolean {
+  if (/^\d+$/.test(password)) return true;
+  // "Password123", "Welcome@2026", "Qwerty12345!" all reduce to a common word.
+  const base = password.toLowerCase().replace(/[\d!@#$%^&*._+=\-]+$/, "");
+  return COMMON_PASSWORD_BASES.has(base);
 }
 
 export interface AuthResult {

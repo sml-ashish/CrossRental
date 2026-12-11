@@ -78,6 +78,8 @@ export function EnquiryFormPage() {
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState(0);
   const [activeLine, setActiveLine] = useState(0);
+  /** Field messages. Header fields by name; line fields as "<line index>.<field>". */
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   if (editing && existing.data && !loaded) {
     const active = existing.data.enquiry.lines.filter((line) => !line.cancelledAt);
@@ -88,8 +90,65 @@ export function EnquiryFormPage() {
     setLoaded(true);
   }
 
-  const set = <K extends keyof EnquiryForm>(key: K, value: EnquiryForm[K]) =>
+  const set = <K extends keyof EnquiryForm>(key: K, value: EnquiryForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    clearErrors([key]);
+  };
+
+  function clearErrors(keys: string[]) {
+    setErrors((prev) => {
+      if (!keys.some((key) => key in prev)) return prev;
+      const next = { ...prev };
+      for (const key of keys) delete next[key];
+      return next;
+    });
+  }
+
+  /**
+   * Checks the given steps. A line already saved and left untouched is skipped
+   * when editing, so an older enquiry with a gap in it can still be saved.
+   * `step` and `line` say where the first problem is.
+   */
+  function check(ids: EnquiryStep[]) {
+    const found: Record<string, string> = {};
+    let failStep: number | null = null;
+    let failLine = 0;
+    for (const id of ids) {
+      const index = ENQUIRY_STEPS.indexOf(id);
+      if (id === "site") {
+        const own = siteErrors(form);
+        Object.assign(found, own);
+        if (failStep === null && Object.keys(own).length > 0) failStep = index;
+      } else if (id === "crane" || id === "schedule") {
+        lines.forEach((line, i) => {
+          if (editing && lineIds[i] && sameLineForm(originalLines[i], line)) return;
+          const own = lineErrors(line, id);
+          for (const [key, message] of Object.entries(own)) found[`${i}.${key}`] = message;
+          if (failStep === null && Object.keys(own).length > 0) {
+            failStep = index;
+            failLine = i;
+          }
+        });
+      }
+    }
+    return { found, failStep, failLine };
+  }
+
+  /** Moves to `target`; going forward on a new enquiry stops at the first earlier step with a problem (a line added later can leave a gap behind). */
+  function goTo(target: number) {
+    if (editing || target <= step) {
+      setStep(target);
+      return;
+    }
+    const result = check(ENQUIRY_STEPS.slice(0, target) as unknown as EnquiryStep[]);
+    if (result.failStep === null) {
+      setStep(target);
+      return;
+    }
+    setErrors((prev) => ({ ...prev, ...result.found }));
+    setStep(result.failStep);
+    setActiveLine(result.failLine);
+  }
 
   const lastStep = ENQUIRY_STEPS.length - 1;
 
@@ -97,10 +156,18 @@ export function EnquiryFormPage() {
     event.preventDefault();
     // Enter in a field on an earlier tab moves on rather than creating the enquiry.
     if (!editing && step < lastStep) {
-      setStep(step + 1);
+      goTo(step + 1);
       return;
     }
     setError(null);
+    const result = check(["site", "crane", "schedule"]);
+    if (result.failStep !== null) {
+      setErrors(result.found);
+      setStep(result.failStep);
+      setActiveLine(result.failLine);
+      setError("Some required details are missing or not valid. They are marked below.");
+      return;
+    }
     setSaving(true);
     try {
       if (editing) {
@@ -139,7 +206,18 @@ export function EnquiryFormPage() {
         });
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not save the enquiry.");
+      if (err instanceof ApiError && err.details.length > 0) {
+        // Put each server message under its field when it names one.
+        const mapped: Record<string, string> = {};
+        for (const detail of err.details) {
+          const match = /^lines(?:\.|\[)(\d+)(?:\]\.?|\.)(\w+)$/.exec(detail.path);
+          mapped[match ? `${match[1]}.${match[2]}` : detail.path] = detail.message;
+        }
+        setErrors(mapped);
+        setError(`${err.message}: ${err.details.map((d) => d.message).join(" · ")}`);
+      } else {
+        setError(err instanceof ApiError ? err.message : "Could not save the enquiry.");
+      }
     } finally {
       setSaving(false);
     }
@@ -248,6 +326,7 @@ export function EnquiryFormPage() {
     setLineIds((prev) => prev.filter((_, i) => i !== index));
     setOriginalLines((prev) => prev.filter((_, i) => i !== index));
     setActiveLine((prev) => Math.max(0, prev > index ? prev - 1 : Math.min(prev, lines.length - 2)));
+    setErrors({});
   }
 
   const lineChips = (
@@ -300,7 +379,11 @@ export function EnquiryFormPage() {
         key={`${lineIds[lineIndex] ?? `new-${lineIndex}`}-${group}`}
         idPrefix={`line-${lineIndex}`}
         value={activeLineForm}
-        onChange={(next) => setLines((prev) => prev.map((l, i) => (i === lineIndex ? next : l)))}
+        onChange={(next) => {
+          setLines((prev) => prev.map((l, i) => (i === lineIndex ? next : l)));
+          clearErrors((Object.keys(next) as Array<keyof EnquiryLineForm>).filter((k) => next[k] !== activeLineForm[k]).map((k) => `${lineIndex}.${k}`));
+        }}
+        errors={Object.fromEntries(Object.entries(errors).filter(([k]) => k.startsWith(`${lineIndex}.`)).map(([k, v]) => [k.slice(String(lineIndex).length + 1), v]))}
         craneTypes={craneTypes}
         title={`Line ${lineIndex + 1}`}
         group={group}
@@ -323,7 +406,7 @@ export function EnquiryFormPage() {
         <button
           type="button"
           className={editing ? "btn-secondary !py-2" : "btn-primary btn-gradient !py-2"}
-          onClick={() => setStep(step + 1)}
+          onClick={() => goTo(step + 1)}
         >
           Next: {steps[step + 1]?.label}
           <ArrowRight className="size-4" aria-hidden />
@@ -357,7 +440,7 @@ export function EnquiryFormPage() {
           </FormMeta>
         </>
       }
-      tabs={<FormTabs steps={steps} active={step} onChange={setStep} />}
+      tabs={<FormTabs steps={steps} active={step} onChange={goTo} />}
       error={error}
       onSubmit={onSubmit}
       submitLabel={editing ? "Save enquiry" : "Create enquiry"}
@@ -371,16 +454,17 @@ export function EnquiryFormPage() {
             <Field label="Enquiry date" htmlFor="enquiryDate">
               <TextInput id="enquiryDate" type="date" {...u("enquiryDate")} />
             </Field>
-            <Field label="State" htmlFor="siteStateCode" required>
+            <Field label="State" htmlFor="siteStateCode" required error={errors["siteStateCode"]}>
               <Select
                 id="siteStateCode"
+                invalid={Boolean(errors["siteStateCode"])}
                 value={form.siteStateCode}
                 onChange={(value) => set("siteStateCode", value)}
                 options={states.map((s: ReferenceOption) => ({ value: s.code, label: s.name }))}
               />
             </Field>
-            <Field label="City" htmlFor="shipToCity" required>
-              <TextInput id="shipToCity" {...u("shipToCity")} />
+            <Field label="City" htmlFor="shipToCity" required error={errors["shipToCity"]}>
+              <TextInput id="shipToCity" invalid={Boolean(errors["shipToCity"])} {...u("shipToCity")} />
             </Field>
           </div>
         </FormSection>
@@ -467,6 +551,34 @@ const TERM_KEYS: Array<keyof EnquiryLineForm> = [
 
 /** All line fields are strings after `lineToForm`, so a shallow compare is enough. */
 /** The schedule fields are all required on a line. */
+/** Same wording as the server, so a message reads the same wherever it comes from. */
+function siteErrors(form: EnquiryForm): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!form.siteStateCode) out["siteStateCode"] = "Choose the state";
+  if (form.shipToCity.trim().length < 2) out["shipToCity"] = "Enter the delivery city";
+  return out;
+}
+
+function lineErrors(line: EnquiryLineForm, group: "crane" | "schedule"): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (group === "crane") {
+    if (!line.craneTypeCode) out["craneTypeCode"] = "Choose the crane type";
+    if (!line.capacityT.trim()) out["capacityT"] = "Enter the required capacity in tonnes";
+    else if (!(Number(line.capacityT) > 0)) out["capacityT"] = "Required capacity must be greater than 0";
+  } else {
+    if (!line.requiredStartDate) out["requiredStartDate"] = "Enter the required start date";
+    if (!line.durationValue.trim()) out["durationValue"] = "Enter the duration";
+    else if (!(Number(line.durationValue) > 0)) out["durationValue"] = "Duration must be greater than 0";
+    if (!line.durationUnit) out["durationUnit"] = "Choose Days or Months";
+    const days = line.workingDaysPerMonth.trim();
+    if (!days) out["workingDaysPerMonth"] = "Enter the working days per month";
+    else if (!Number.isInteger(Number(days))) out["workingDaysPerMonth"] = "Working days per month must be a whole number";
+    else if (Number(days) < 1) out["workingDaysPerMonth"] = "Working days per month cannot be below 1";
+    else if (Number(days) > 31) out["workingDaysPerMonth"] = "Working days per month cannot exceed 31";
+  }
+  return out;
+}
+
 function scheduleReady(line: EnquiryLineForm): boolean {
   return Boolean(
     line.requiredStartDate && line.durationValue.trim() && line.durationUnit && line.workingDaysPerMonth.trim(),
@@ -633,6 +745,7 @@ function LineFields({
   onRemove,
   craneTypes,
   group,
+  errors = {},
 }: {
   idPrefix: string;
   title: string;
@@ -642,6 +755,8 @@ function LineFields({
   craneTypes: ReferenceOption[];
   /** Show one group only (tabbed forms); all three when left out. */
   group?: LineGroupKey;
+  /** Messages for this line's fields, by field name. */
+  errors?: Record<string, string>;
 }) {
   const set = <K extends keyof EnquiryLineForm>(key: K, v: EnquiryLineForm[K]) =>
     onChange({ ...value, [key]: v });
@@ -673,9 +788,10 @@ function LineFields({
       {show("crane") ? (
         wrap("Crane & lift", <>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Crane type" htmlFor={`${idPrefix}-type`} required>
+            <Field label="Crane type" htmlFor={`${idPrefix}-type`} required error={errors["craneTypeCode"]}>
               <Select
                 id={`${idPrefix}-type`}
+                invalid={Boolean(errors["craneTypeCode"])}
                 value={value.craneTypeCode}
                 onChange={(v) => set("craneTypeCode", v)}
                 options={craneOptions}
@@ -687,8 +803,8 @@ function LineFields({
             <Field label="YOM" htmlFor={`${idPrefix}-yom`}>
               <TextInput id={`${idPrefix}-yom`} inputMode="numeric" {...t("yom")} />
             </Field>
-            <Field label="Capacity (t)" htmlFor={`${idPrefix}-capacity`} required>
-              <TextInput id={`${idPrefix}-capacity`} inputMode="decimal" {...t("capacityT")} />
+            <Field label="Capacity (t)" htmlFor={`${idPrefix}-capacity`} required error={errors["capacityT"]}>
+              <TextInput id={`${idPrefix}-capacity`} invalid={Boolean(errors["capacityT"])} inputMode="decimal" {...t("capacityT")} />
             </Field>
             <Field label="Weight to be lifted (t)" htmlFor={`${idPrefix}-lift`}>
               <TextInput id={`${idPrefix}-lift`} inputMode="decimal" {...t("liftLoadT")} />
@@ -711,15 +827,16 @@ function LineFields({
       {show("schedule") ? (
         wrap("Schedule", <>
           <div className="grid gap-4 sm:grid-cols-4">
-            <Field label="Required start" htmlFor={`${idPrefix}-start`} required>
-              <TextInput id={`${idPrefix}-start`} type="date" {...t("requiredStartDate")} />
+            <Field label="Required start" htmlFor={`${idPrefix}-start`} required error={errors["requiredStartDate"]}>
+              <TextInput id={`${idPrefix}-start`} invalid={Boolean(errors["requiredStartDate"])} type="date" {...t("requiredStartDate")} />
             </Field>
-            <Field label="Duration" htmlFor={`${idPrefix}-dur`} required>
-              <TextInput id={`${idPrefix}-dur`} inputMode="decimal" {...t("durationValue")} />
+            <Field label="Duration" htmlFor={`${idPrefix}-dur`} required error={errors["durationValue"]}>
+              <TextInput id={`${idPrefix}-dur`} invalid={Boolean(errors["durationValue"])} inputMode="decimal" {...t("durationValue")} />
             </Field>
-            <Field label="Duration unit" htmlFor={`${idPrefix}-unit`} required>
+            <Field label="Duration unit" htmlFor={`${idPrefix}-unit`} required error={errors["durationUnit"]}>
               <Select
                 id={`${idPrefix}-unit`}
+                invalid={Boolean(errors["durationUnit"])}
                 value={value.durationUnit}
                 onChange={(v) => set("durationUnit", v as EnquiryLineForm["durationUnit"])}
                 options={[
@@ -729,8 +846,8 @@ function LineFields({
                 placeholder="Choose unit"
               />
             </Field>
-            <Field label="Working days / month" htmlFor={`${idPrefix}-wdm`} required>
-              <TextInput id={`${idPrefix}-wdm`} inputMode="numeric" {...t("workingDaysPerMonth")} />
+            <Field label="Working days / month" htmlFor={`${idPrefix}-wdm`} required error={errors["workingDaysPerMonth"]}>
+              <TextInput id={`${idPrefix}-wdm`} invalid={Boolean(errors["workingDaysPerMonth"])} inputMode="numeric" {...t("workingDaysPerMonth")} />
             </Field>
           </div>
         </>)

@@ -32,16 +32,19 @@ import {
 import { Raw, sendTemplate, type TemplateVars } from "./email.service";
 import { replyAddressFor } from "./replyAddress.service";
 import { recordAudit } from "./audit.service";
+import { onQuotesReceived } from "./enquiryTrail.service";
 import { awardBlocker } from "./awardCheck.service";
 import { taggedCraneIdsOf } from "./rfq-snapshot";
 import { findOverlappingReservation, reservationWindowForRfq } from "./reservations.service";
 import {
+  assertAvailability,
   assertCraneQuotable,
   computeWarnings,
   craneSnapshot,
   dayBasisFor,
   distanceToSite,
   loadCraneForQuote,
+  notifyCreatorOfQuotation,
   type Actor,
   type RecipientRow,
 } from "./quotation.service";
@@ -81,6 +84,8 @@ const THREAD_SELECT = {
       serialRegistrationNo: true,
       capacityT: true,
       currentLocation: true,
+      loadChartFileRef: true,
+      loadChartFileName: true,
     },
   },
   rfq: {
@@ -187,7 +192,8 @@ function allowedActions(thread: ThreadRow, actor: ActorInput): string[] {
   if (actor.role === "vendor_user") {
     if (actor.vendorId !== thread.vendorId) return [];
     if (thread.status === ThreadStatus.WAITING_FOR_VENDOR) {
-      if (!current) return ["send_quote", "withdraw"];
+      // Nothing quoted yet: the vendor can quote, or say it cannot quote this crane.
+      if (!current) return ["send_quote", "decline"];
       return current.offeredBy === OfferParty.SML
         ? ["accept", "counter", "decline"]
         : ["counter", "decline"];
@@ -232,6 +238,8 @@ function threadSummary(thread: ThreadRow, actor: ActorInput) {
     lastActivityAt: (latest?.submittedAt ?? thread.updatedAt).toISOString(),
     distanceToSiteKm: decimal(latest?.distanceToSiteKm),
     allowedActions: allowedActions(thread, actor),
+    /** A vendor quote needs the crane's load chart; the quote form asks for one when this is false. */
+    craneHasLoadChart: Boolean(thread.crane.loadChartFileRef || thread.crane.loadChartFileName),
     /** Why SML's Accept & award would be refused right now; set by `withAwardBlocker`. */
     awardBlocker: null as string | null,
   };
@@ -275,15 +283,24 @@ async function loadThread(id: string, actor: ActorInput): Promise<ThreadRow> {
   return thread;
 }
 
+function assertRfqOpen(status: RfqStatus): void {
+  if (status === RfqStatus.CANCELLED) {
+    fail("SML cancelled this RFQ, so it can no longer be quoted.", "RFQ_CANCELLED");
+  }
+  if (status === RfqStatus.AWARDED) {
+    fail("SML has awarded this RFQ, so quotations can no longer be submitted or changed.", "RFQ_AWARDED");
+  }
+}
+
 function assertLive(thread: ThreadRow): void {
+  // The RFQ's own state is the reason a vendor needs to hear, ahead of the crane
+  // quote having been closed by it.
+  assertRfqOpen(thread.rfq.status);
   if (TERMINAL.includes(thread.status)) {
     fail(
       `This crane quote is ${thread.status.toLowerCase().replace(/_/g, " ")}.`,
       "THREAD_CLOSED",
     );
-  }
-  if (thread.rfq.status === RfqStatus.CANCELLED) {
-    fail("SML cancelled this RFQ, so it can no longer be quoted.", "RFQ_CANCELLED");
   }
 }
 
@@ -654,6 +671,12 @@ export async function previewOffer(threadId: string, actor: ActorInput, raw: unk
   };
 }
 
+/** Refuses with the RFQ's own reason (awarded, cancelled) when it is no longer taking quotes. */
+export async function assertThreadRfqOpen(threadId: string, actor: ActorInput): Promise<void> {
+  const thread = await loadThread(threadId, actor);
+  assertRfqOpen(thread.rfq.status);
+}
+
 export async function appendOffer(
   threadId: string,
   actor: ActorInput,
@@ -662,13 +685,27 @@ export async function appendOffer(
 ): Promise<{ result: { threadId: string; offerId: string; version: number; status: ThreadStatus } }> {
   const input: SubmitOfferInput = offerSchema.parse(raw ?? {});
   const thread = await loadThread(threadId, actor);
+  // Before the version check: an award bumps the version, and the vendor should
+  // hear that the RFQ is awarded, not that the quote "just changed".
+  assertRfqOpen(thread.rfq.status);
   assertVersion(thread, input.expectedVersion);
   assertOfferAction(thread, actor, action);
 
   const offeredBy =
     action === "log_vendor_offer" || !isSml(actor) ? OfferParty.VENDOR : OfferParty.SML;
   const crane = await loadCraneForQuote(thread.craneId);
+  // A quote carries the crane's load chart. The vendor attaches one while quoting
+  // (the form uploads it to the crane first); SML counters need none.
+  if (offeredBy === OfferParty.VENDOR && !crane.loadChartFileRef && !crane.loadChartFileName) {
+    fail(
+      "Upload a load chart for this crane before quoting",
+      "LOAD_CHART_REQUIRED",
+      400,
+    );
+  }
   await assertCraneQuotable(crane, thread.rfq as RecipientRow["rfq"]);
+  // The vendor says the crane is free for the whole requirement (unless the start is TBC).
+  if (offeredBy === OfferParty.VENDOR) assertAvailability(thread.rfq as RecipientRow["rfq"], input);
 
   const dayBasis: DayBasisContext = await dayBasisFor(thread.rfq as RecipientRow["rfq"]);
   const total = calculateTotal({
@@ -700,12 +737,15 @@ export async function appendOffer(
     offeredBy === OfferParty.VENDOR ? ThreadStatus.WAITING_FOR_SML : ThreadStatus.WAITING_FOR_VENDOR;
   const source =
     action === "log_vendor_offer"
-      ? input.source
+      // Typed in by SML, so never "portal"; email and WhatsApp stay as given.
+      ? input.source === QuoteSource.PORTAL
+        ? QuoteSource.MANUAL
+        : input.source
       : isSml(actor)
         ? QuoteSource.MANUAL
         : QuoteSource.PORTAL;
-  const onBehalfOfVendor =
-    action === "log_vendor_offer" ? true : offeredBy === OfferParty.VENDOR ? false : input.onBehalfOfVendor;
+  // Only an offer SML logs for the vendor is "on behalf". A counter is SML's own.
+  const onBehalfOfVendor = action === "log_vendor_offer";
 
   let offerId = "";
   await prisma.$transaction(async (tx) => {
@@ -766,6 +806,27 @@ export async function appendOffer(
     onBehalfOfVendor: onBehalfOfVendor || offeredBy === OfferParty.VENDOR,
   });
 
+  // A vendor's offer (portal quote, revision, or one logged for them) is a quote on
+  // the line. The trail never moves backwards, so a later offer after evaluation or
+  // an award leaves the line where it is.
+  if (offeredBy === OfferParty.VENDOR && thread.rfq.enquiryLineId) {
+    await onQuotesReceived(thread.rfq.enquiryLineId, null);
+  }
+
+  // The RFQ's creator hears about a quote the vendor sent itself. An offer SML
+  // logged was typed in by SML, so it needs no email.
+  if (offeredBy === OfferParty.VENDOR && action !== "log_vendor_offer") {
+    await notifyCreatorOfQuotation(
+      thread.rfq as RecipientRow["rfq"],
+      { vendorId: thread.vendorId },
+      version,
+      crane,
+      total.total,
+      distance,
+      warnings,
+    );
+  }
+
   if (offeredBy === OfferParty.SML) {
     await notify(thread, await emailsForVendor(thread.vendorId, thread.rfqId), "thread_counter_to_vendor", {
       totalQuotedValue: total.total.toFixed(2),
@@ -787,6 +848,7 @@ export async function prepareAccept(
 ): Promise<{ rfqId: string; quotationId: string; expectedVersion: number }> {
   const input = acceptOfferSchema.parse(raw ?? {});
   const thread = await loadThread(threadId, actor);
+  assertRfqOpen(thread.rfq.status);
   assertVersion(thread, input.expectedVersion);
   assertLive(thread);
   assertSml(actor);
@@ -847,6 +909,7 @@ export async function acceptCounter(
   const input = acceptOfferSchema.parse(raw ?? {});
   const vendorId = assertVendor(actor);
   const thread = await loadThread(threadId, actor);
+  assertRfqOpen(thread.rfq.status);
   assertVersion(thread, input.expectedVersion);
   assertLive(thread);
   if (vendorId !== thread.vendorId) fail("That crane quote was not sent to you", "NOT_FOUND", 404);
@@ -929,6 +992,7 @@ export async function closeThread(
 }> {
   const input = closeThreadSchema.parse(raw ?? {});
   const thread = await loadThread(threadId, actor);
+  assertRfqOpen(thread.rfq.status);
   assertVersion(thread, input.expectedVersion);
   assertLive(thread);
   if (!allowedActions(thread, actor).includes(action)) {
@@ -1247,6 +1311,8 @@ function legacyOfferBody(input: {
 export async function submitThroughThread(rfqId: string, raw: unknown, actor: ActorInput) {
   const input = submitQuotationSchema.parse(raw ?? {});
   const vendorId = assertVendor(actor);
+  const rfq = await prisma.rfq.findUnique({ where: { id: rfqId }, select: { status: true } });
+  if (rfq) assertRfqOpen(rfq.status);
   await ensureThreadForCrane(rfqId, vendorId, input.craneId);
   const thread = await prisma.quoteThread.findUnique({
     where: { rfqId_vendorId_craneId: { rfqId, vendorId, craneId: input.craneId } },
@@ -1266,11 +1332,13 @@ export async function reviseThroughThread(quotationId: string, raw: unknown, act
   const input = reviseQuotationSchema.parse(raw ?? {});
   const quotation = await prisma.quotation.findUnique({
     where: { id: quotationId },
-    select: { threadId: true, vendorId: true },
+    select: { threadId: true, vendorId: true, isLatest: true },
   });
   if (!quotation || quotation.vendorId !== actor.vendorId) {
     fail("That quotation was not found", "NOT_FOUND", 404);
   }
+  // Revising an old version would silently branch the history.
+  if (!quotation.isLatest) fail("Only the latest version can be revised", "NOT_LATEST_VERSION");
   const thread = await prisma.quoteThread.findUnique({
     where: { id: quotation.threadId },
     select: { id: true, version: true },

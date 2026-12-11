@@ -138,6 +138,7 @@ function RaiseRfqDialog({
       toastSendResult({
         rfqNumber: target.rfqNumber,
         sent: sent.result.sent,
+        skipped: sent.result.skipped,
         onOpen: () => void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: sentRfqId } }),
       });
       onOpenChange(false);
@@ -439,6 +440,7 @@ function AddToRfqDialog({
       toastSendResult({
         rfqNumber: rfq.rfqNumber,
         sent: sent.result.sent,
+        skipped: sent.result.skipped,
         note: extra > 0 ? ` ${extra} more approved vendor${extra === 1 ? " was" : "s were"} invited.` : "",
         onOpen: () => void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: rfq.id } }),
       });

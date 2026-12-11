@@ -60,18 +60,25 @@ export const preview = asyncHandler(async (req: Request, res: Response) => {
  * the caller's role and the thread's turn, never trusted from the body — except
  * the explicit SML-only `log_vendor_offer` action.
  */
+const OFFER_ACTIONS = ["send_quote", "update_offer", "counter", "edit_counter"];
+
 export const postOffer = asyncHandler(async (req: Request, res: Response) => {
   const id = param(req, "id");
   const actor = actorOf(req);
+  const sml = actor.role === "admin_user" || actor.role === "sales_user";
   const requested = typeof req.body?.action === "string" ? req.body.action : undefined;
-  if (requested === "log_vendor_offer") {
+  // An offer SML types in for the vendor is the vendor's offer, whether it says so
+  // with the explicit action or by flagging it "on behalf of the vendor".
+  if (sml && (requested === "log_vendor_offer" || (requested === undefined && req.body?.onBehalfOfVendor === true))) {
     res.status(201).json(await threads.appendOffer(id, actor, "log_vendor_offer", req.body));
     return;
   }
+  await threads.assertThreadRfqOpen(id, actor);
   const detail = await threads.getThread(id, actor);
   const allowed = detail.thread.allowedActions;
   const current = detail.thread.currentOffer;
-  const sml = actor.role === "admin_user" || actor.role === "sales_user";
+  // With no action named, only the one unambiguous move is assumed. A vendor
+  // whose own offer is with SML has to say it is updating it.
   const fallback = sml
     ? detail.thread.status === "WAITING_FOR_SML"
       ? "counter"
@@ -80,12 +87,16 @@ export const postOffer = asyncHandler(async (req: Request, res: Response) => {
       ? "send_quote"
       : current.offeredBy === "SML"
         ? "counter"
-        : "update_offer";
-  const action = [requested, fallback].find(
-    (candidate): candidate is string => typeof candidate === "string" && allowed.includes(candidate),
-  );
-  if (!action) {
-    res.status(409).json({ error: "This quote just changed, please refresh.", code: "NOT_ALLOWED" });
+        : undefined;
+  const action = requested ?? fallback;
+  if (!action || !OFFER_ACTIONS.includes(action) || !allowed.includes(action)) {
+    // A named action that is not open right now is refused, never swapped for
+    // another one: a vendor "sending" a quote on SML's turn must not become an update.
+    const message =
+      action === "send_quote" && current
+        ? "This crane quote already has an open offer."
+        : "This action is not available on this crane quote.";
+    res.status(409).json({ error: message, code: "NOT_YOUR_TURN" });
     return;
   }
   res.status(201).json(

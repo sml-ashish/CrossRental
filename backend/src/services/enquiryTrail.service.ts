@@ -83,7 +83,9 @@ export function rollupOf(
   if (statuses.every((s) => CLOSED.includes(s))) {
     return EnquiryOverallStatus.LOST;
   }
-  if (statuses.every((s) => DONE.includes(s))) {
+  // Every line has reached an outcome: finalised, or dropped by cancelling it. A
+  // cancelled line is settled, so it does not hold the enquiry at "partially".
+  if (statuses.every((s) => DONE.includes(s) || CLOSED.includes(s))) {
     return EnquiryOverallStatus.FULLY_FINALISED;
   }
   if (statuses.some((s) => DONE.includes(s))) {

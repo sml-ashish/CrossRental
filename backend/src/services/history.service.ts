@@ -111,7 +111,8 @@ export async function enquiryHistory(
 
   const rows = await prisma.auditLog.findMany({
     where: { OR: or },
-    orderBy: { createdAt: "asc" },
+    // Newest first: what just happened is what the reader is looking for.
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       entity: true,

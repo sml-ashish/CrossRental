@@ -347,6 +347,10 @@ export interface QueueVendor {
   contacts: { name: string; email: string | null; mobile: string | null }[];
   documents: { docType: string }[];
   bankVisible: boolean;
+  /** An invitation whose vendor has not opened the link yet: there is no vendor record to open. */
+  invitedOnly?: boolean;
+  invitedAt?: string;
+  inviteExpiresAt?: string;
 }
 
 export interface VendorQueue {

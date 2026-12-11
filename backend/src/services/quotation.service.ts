@@ -1761,9 +1761,9 @@ async function creatorEmailOf(rfqId: string): Promise<string | null> {
   return rfq.createdBy.email;
 }
 
-async function notifyCreatorOfQuotation(
+export async function notifyCreatorOfQuotation(
   rfq: RecipientRow["rfq"],
-  recipient: RecipientRow,
+  recipient: { vendorId: string },
   version: number,
   crane: QuotingCrane,
   total: number,

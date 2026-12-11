@@ -639,9 +639,18 @@ function InternalRfqDetailPage() {
                 {outcome ? (
                   <div className="border-b border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 text-[15px] 2xl:text-[16px] text-emerald-700 sm:px-6">
                     <p className="font-medium">
-                      Sent to {outcome.sent} vendor{outcome.sent === 1 ? "" : "s"}
+                      {outcome.sent === 0 && outcome.skipped
+                        ? "Nobody new to email"
+                        : `Sent to ${outcome.sent} vendor${outcome.sent === 1 ? "" : "s"}`}
                     </p>
-                    <p className="mt-0.5 text-slate-600">The vendors can now quote from their portal.</p>
+                    <p className="mt-0.5 text-slate-600">
+                      {outcome.sent === 0 && outcome.skipped
+                        ? "Every selected vendor already has this RFQ."
+                        : "The vendors can now quote from their portal."}
+                      {outcome.sent > 0 && outcome.skipped
+                        ? ` ${outcome.skipped} vendor${outcome.skipped === 1 ? " already had" : "s already had"} it and ${outcome.skipped === 1 ? "was" : "were"} not emailed again.`
+                        : ""}
+                    </p>
                   </div>
                 ) : null}
               </div>

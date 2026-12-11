@@ -17,6 +17,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { OfferFieldsForm, offerFormFrom, toOfferFields, type OfferFormValues } from "@/components/threads/offer-fields";
 import { OfferPreview, WarningList } from "@/components/threads/preview";
 import { ApiError } from "@/lib/api";
+import { uploadLoadChart } from "@/lib/fleet";
 import { cn } from "@/lib/cn";
 import { VENDOR_RESPONSE_COPY } from "@/lib/vendor-rfq-display";
 import {
@@ -509,6 +510,9 @@ function ThreadOfferForm({
   const [acknowledged, setAcknowledged] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  /** A quote on a crane with no load chart on file carries one; it is saved to the crane. */
+  const [chart, setChart] = useState<File | null>(null);
+  const [chartError, setChartError] = useState<string | null>(null);
 
   const terms = useMemo(() => toOfferFields(values), [values]);
   const canPreview =
@@ -550,11 +554,17 @@ function ThreadOfferForm({
   const needsAck = needsWarningAcknowledgement(warnings);
   const isSmlCounter =
     actor === "SML" && (action === "counter" || action === "edit_counter");
+  const needsChart = !isSmlCounter && !thread.craneHasLoadChart;
 
   const submit = async () => {
+    if (needsChart && !chart) {
+      setChartError("Upload this crane's load chart (PDF, JPG or PNG) before quoting");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
+      if (needsChart && chart) await uploadLoadChart(thread.craneId, chart);
       await postThreadOffer(thread.id, {
         ...terms,
         action,
@@ -598,6 +608,28 @@ function ThreadOfferForm({
           return undefined;
         }}
       />
+
+      {needsChart ? (
+        <Field
+          label="Load chart"
+          htmlFor={`thread-${thread.id}-${action}-chart`}
+          required
+          hint="This crane has no load chart on file. It is saved to the crane and used for this quote."
+          error={chartError}
+        >
+          <input
+            id={`thread-${thread.id}-${action}-chart`}
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            className="block w-full text-[14px] text-slate-600 file:mr-3 file:rounded-md file:border file:border-ink-700 file:bg-ink-900 file:px-3 file:py-1.5 file:text-[14px] file:text-white"
+            aria-invalid={chartError ? true : undefined}
+            onChange={(event) => {
+              setChart(event.target.files?.[0] ?? null);
+              setChartError(null);
+            }}
+          />
+        </Field>
+      ) : null}
 
       <OfferPreview preview={preview} loading={previewing} error={previewError} />
 
