@@ -196,6 +196,26 @@ const AUDITED_MOVE_FIELDS: string[] = [
   "expectedReadyDate",
 ];
 
+/**
+ * The map pin and where it came from, audited alongside every location move so
+ * the history shows each geocode (Google, the city list, or a hand-placed pin).
+ */
+const AUDITED_PIN_FIELDS: string[] = ["latitude", "longitude", "coordinateSource", "geocodedBy"];
+
+function pinOf(row: {
+  latitude: unknown;
+  longitude: unknown;
+  coordinateSource: unknown;
+  geocodedBy: unknown;
+}): Record<string, unknown> {
+  return {
+    latitude: row.latitude === null ? null : Number(row.latitude),
+    longitude: row.longitude === null ? null : Number(row.longitude),
+    coordinateSource: row.coordinateSource ?? null,
+    geocodedBy: row.geocodedBy ?? null,
+  };
+}
+
 export interface CraneFreshness {
   /** Whole days since the status or location data was last confirmed. */
   daysSinceUpdate: number;
@@ -776,6 +796,7 @@ export async function createCrane(
       currentLocation: row.currentLocation,
       stateCode: row.stateCode,
       capacityT: Number(row.capacityT),
+      ...pinOf(row),
     },
     craneId: row.id,
     actor: auditActor(actor),
@@ -1141,6 +1162,7 @@ export async function updateCrane(
       stateCode: existing.stateCode,
       availableFrom: existing.availableFrom,
       expectedReadyDate: existing.expectedReadyDate,
+      ...pinOf(existing),
     },
     {
       currentStatus: row.currentStatus,
@@ -1149,8 +1171,9 @@ export async function updateCrane(
       stateCode: row.stateCode,
       availableFrom: row.availableFrom,
       expectedReadyDate: row.expectedReadyDate,
+      ...pinOf(row),
     },
-    AUDITED_MOVE_FIELDS,
+    [...AUDITED_MOVE_FIELDS, ...AUDITED_PIN_FIELDS],
   );
 
   if (change) {
@@ -1341,9 +1364,34 @@ export async function confirmCraneAccurate(craneId: string, actor: Actor) {
   const onBehalf = onBehalfOf(actor, existing);
   const now = new Date();
 
+  // Confirming a crane that still has no map pin is a chance to place it: the
+  // location text is what the vendor just vouched for.
+  let pin: CoordinateFields | null = null;
+  if (existing.latitude === null || existing.longitude === null) {
+    const lookup = await tryGeocode({
+      location: existing.currentLocation,
+      state: existing.stateCode,
+      pincode: existing.pincode,
+    });
+    if (lookup.ok) {
+      pin = {
+        latitude: lookup.point.lat,
+        longitude: lookup.point.lng,
+        coordinateSource: "auto",
+        geocodedBy: lookup.provider,
+        geocodedAt: now,
+      };
+    }
+  }
+
   const row = await prisma.crane.update({
     where: { id: craneId },
-    data: { statusUpdatedAt: now, updatedOnBehalf: onBehalf, updatedBy: actor.id },
+    data: {
+      statusUpdatedAt: now,
+      updatedOnBehalf: onBehalf,
+      updatedBy: actor.id,
+      ...(pin ?? {}),
+    },
     select: { ...CRANE_SELECT, vendor: { select: { name: true } } },
   });
 
@@ -1351,7 +1399,7 @@ export async function confirmCraneAccurate(craneId: string, actor: Actor) {
     entity: "crane",
     entityId: craneId,
     action: "crane_confirmed_accurate",
-    newValue: { statusUpdatedAt: now.toISOString() },
+    newValue: { statusUpdatedAt: now.toISOString(), ...(pin ? pinOf(row) : {}) },
     craneId,
     actor: auditActor(actor),
     onBehalfOfVendor: onBehalf,
