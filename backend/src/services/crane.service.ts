@@ -25,7 +25,14 @@ import {
   clearsAvailableFrom,
   isBusyStatus,
 } from "../lib/craneStatus";
-import { CraneApprovalStatus, CraneStatus, ReservationStatus } from "../generated/prisma/client";
+import {
+  CraneApprovalStatus,
+  CraneStatus,
+  ReservationStatus,
+  ReservationType,
+  RfqStatus,
+  ThreadStatus,
+} from "../generated/prisma/client";
 import type { ValidatedUpload } from "../middleware/upload";
 
 /**
@@ -1420,6 +1427,39 @@ export async function deactivateCrane(craneId: string, actor: Actor) {
   const existing = await loadScoped(actor, craneId);
   const onBehalf = onBehalfOf(actor, existing);
   if (!existing.isActive) return await toView(existing);
+
+  // A deactivated crane drops out of the fleet, so it must not still be booked
+  // or have a quote in progress: either would be left pointing at a crane
+  // nobody can see.
+  const booking = await prisma.reservation.findFirst({
+    where: {
+      craneId,
+      type: ReservationType.BOOKED,
+      status: ReservationStatus.ACTIVE,
+      endDate: { gte: todayUtcMidnight() },
+    },
+    orderBy: { endDate: "desc" },
+    select: { endDate: true },
+  });
+  if (booking) {
+    throw AppError.conflict(
+      `This crane is booked until ${booking.endDate.toISOString().slice(0, 10)}, so it can't be deactivated yet`,
+    );
+  }
+  const openQuotes = await prisma.quoteThread.count({
+    where: {
+      craneId,
+      status: {
+        in: [ThreadStatus.WAITING_FOR_VENDOR, ThreadStatus.WAITING_FOR_SML, ThreadStatus.VENDOR_ACCEPTED],
+      },
+      rfq: { status: { in: [RfqStatus.DRAFT, RfqStatus.OPEN] } },
+    },
+  });
+  if (openQuotes > 0) {
+    throw AppError.conflict(
+      `This crane has ${openQuotes} quote${openQuotes === 1 ? "" : "s"} in progress, so it can't be deactivated until ${openQuotes === 1 ? "that quote is" : "they are"} closed`,
+    );
+  }
 
   const row = await prisma.crane.update({
     where: { id: craneId },

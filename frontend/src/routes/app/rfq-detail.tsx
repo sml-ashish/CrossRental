@@ -349,7 +349,7 @@ function InternalRfqDetailPage() {
           {rfq ? (
             <RfqHeaderActions
               isDraft={isDraft && Boolean(rfq.enquiryLineId)}
-              isCancelled={isCancelled}
+              canCancel={!isCancelled && rfq.status !== "AWARDED"}
               onEditDraft={openEditFields}
               onCancel={() => setActionForm(actionForm === "cancel" ? null : "cancel")}
             />
@@ -1340,16 +1340,17 @@ function AuditTrailSection({ rfqId, active }: { rfqId: string; active: boolean }
 
 /**
  * The RFQ's page-level actions, each a direct button: edit (drafts only),
- * and cancel (until the RFQ is cancelled). The audit trail is its own tab.
+ * and cancel (until the RFQ is cancelled or awarded: an awarded RFQ has a booked
+ * crane, which cancelling would leave behind). The audit trail is its own tab.
  */
 function RfqHeaderActions({
   isDraft,
-  isCancelled,
+  canCancel,
   onEditDraft,
   onCancel,
 }: {
   isDraft: boolean;
-  isCancelled: boolean;
+  canCancel: boolean;
   onEditDraft: () => void;
   onCancel: () => void;
 }) {
@@ -1365,7 +1366,7 @@ function RfqHeaderActions({
           Edit draft
         </button>
       ) : null}
-      {isCancelled ? null : (
+      {canCancel ? (
         <button
           type="button"
           onClick={onCancel}
@@ -1374,7 +1375,7 @@ function RfqHeaderActions({
           <X className="size-4" aria-hidden />
           Cancel RFQ
         </button>
-      )}
+      ) : null}
     </div>
   );
 }

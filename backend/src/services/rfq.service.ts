@@ -480,7 +480,11 @@ export async function updateRfq(rfqId: string, raw: unknown, actor: Actor) {
   // changing it silently would invalidate quotations already being prepared.
   if (existing.status !== RfqStatus.DRAFT) {
     throw AppError.conflict(
-      `This RFQ has been ${existing.status.toLowerCase()} and can no longer be edited. Cancel it and raise a new one.`,
+      existing.status === RfqStatus.AWARDED
+        ? "This RFQ has been awarded, so it can no longer be edited."
+        : existing.status === RfqStatus.CANCELLED
+          ? "This RFQ is cancelled, so it can no longer be edited."
+          : "This RFQ has been sent to vendors, so it can no longer be edited. Cancel it and raise a new one.",
     );
   }
 

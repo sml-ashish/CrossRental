@@ -301,9 +301,27 @@ export async function updateEnquiry(enquiryId: string, raw: unknown, actor: Acto
 
   const existing = await prisma.enquiry.findUnique({
     where: { id: enquiryId },
-    select: { id: true, shipToCity: true, siteStateCode: true },
+    select: {
+      id: true,
+      shipToCity: true,
+      siteStateCode: true,
+      overallStatus: true,
+      lines: { select: { trailStatus: true } },
+    },
   });
   if (!existing) throw AppError.notFound("That enquiry does not exist");
+  if (existing.overallStatus === EnquiryOverallStatus.LOST) {
+    throw AppError.conflict("This enquiry is lost, so it can no longer be edited");
+  }
+  // A booked crane is going to this site; moving the site would leave it behind.
+  const siteChanged =
+    input.shipToCity.trim() !== existing.shipToCity ||
+    input.siteStateCode !== existing.siteStateCode;
+  if (siteChanged && existing.lines.some((line) => isBookedLine(line.trailStatus))) {
+    throw AppError.conflict(
+      "A crane is already booked for this site, so the site city and state can no longer be changed",
+    );
+  }
   await stateNameOf(input.siteStateCode);
 
   await prisma.enquiry.update({
@@ -474,6 +492,20 @@ const SOURCED_TRAIL_STATUSES: EnquiryLineTrailStatus[] = [
   EnquiryLineTrailStatus.BOOKED,
   EnquiryLineTrailStatus.FULFILLED_INTERNALLY,
 ];
+
+/**
+ * Lines whose crane is settled (the screen reads all of these as "Booked"). A
+ * booked crane and its RFQ depend on the line as it is, so it can no longer be
+ * edited or cancelled, and its enquiry can no longer be marked lost.
+ */
+const BOOKED_TRAIL_STATUSES: EnquiryLineTrailStatus[] = [
+  ...SOURCED_TRAIL_STATUSES,
+  EnquiryLineTrailStatus.CLOSED,
+];
+
+function isBookedLine(status: EnquiryLineTrailStatus): boolean {
+  return BOOKED_TRAIL_STATUSES.includes(status);
+}
 
 /**
  * Progress is measured in lines: the enquiry no longer carries a quantity, so
@@ -935,9 +967,12 @@ export async function addLine(enquiryId: string, raw: unknown, actor: Actor) {
 
   const enquiry = await prisma.enquiry.findUnique({
     where: { id: enquiryId },
-    select: { id: true },
+    select: { id: true, overallStatus: true },
   });
   if (!enquiry) throw AppError.notFound("That enquiry does not exist");
+  if (enquiry.overallStatus === EnquiryOverallStatus.LOST) {
+    throw AppError.conflict("This enquiry is lost, so lines can no longer be added");
+  }
 
   const last = await prisma.enquiryLineItem.findFirst({
     where: { enquiryId },
@@ -964,7 +999,13 @@ export async function addLine(enquiryId: string, raw: unknown, actor: Actor) {
 export async function updateLine(lineId: string, raw: unknown, actor: Actor) {
   assertInternal(actor);
   const input: UpdateLineInput = updateLineSchema.parse(raw);
-  await loadLine(lineId);
+  const line = await loadLine(lineId);
+  if (line.trailStatus === EnquiryLineTrailStatus.CANCELLED) {
+    throw AppError.conflict("This line is cancelled, so it can no longer be edited");
+  }
+  if (isBookedLine(line.trailStatus)) {
+    throw AppError.conflict("A crane is booked on this line, so it can no longer be edited");
+  }
   await assertCraneType(input.craneTypeCode);
 
   const row = await prisma.enquiryLineItem.update({
@@ -985,6 +1026,10 @@ export async function updateLine(lineId: string, raw: unknown, actor: Actor) {
 export async function cancelLine(lineId: string, raw: unknown, actor: Actor) {
   assertInternal(actor);
   const input: CancelLineInput = cancelLineSchema.parse(raw);
+  const line = await loadLine(lineId);
+  if (isBookedLine(line.trailStatus)) {
+    throw AppError.conflict("A crane is booked on this line, so it can no longer be cancelled");
+  }
   await trail.onCancelledLine(lineId, actor, input.reason);
   return toLineView(
     (await prisma.enquiryLineItem.findUnique({ where: { id: lineId }, select: LINE_SELECT })) as LineRow,
@@ -1008,12 +1053,21 @@ export async function markEnquiryLost(enquiryId: string, raw: unknown, actor: Ac
       id: true,
       enquiryNo: true,
       overallStatus: true,
-      lines: { select: { id: true, cancelledAt: true } },
+      lines: { select: { id: true, lineNo: true, cancelledAt: true, trailStatus: true } },
     },
   });
   if (!enquiry) throw AppError.notFound("That enquiry does not exist");
   if (enquiry.overallStatus === EnquiryOverallStatus.LOST) {
     throw AppError.conflict("This enquiry is already lost");
+  }
+  // Losing the enquiry cancels every line and RFQ, which would strand a booked
+  // crane. Lines still open can be cancelled one by one instead.
+  const booked = enquiry.lines.filter((line) => isBookedLine(line.trailStatus));
+  if (booked.length > 0) {
+    const which = booked.map((line) => line.lineNo).join(", ");
+    throw AppError.conflict(
+      `A crane is booked on line ${which}, so this enquiry can't be marked lost. Cancel the lines that are still open instead.`,
+    );
   }
 
   // Match by the native line link and by enquiry number: older RFQs carry only
