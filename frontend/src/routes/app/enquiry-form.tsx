@@ -15,6 +15,7 @@ import {
   updateLine,
   type EnquiryForm,
   type EnquiryLineForm,
+  lineStatusFromTrail,
 } from "@/lib/enquiries";
 import { fetchReferenceData, type ReferenceOption } from "@/lib/fleet";
 import { ApiError } from "@/lib/api";
@@ -89,6 +90,19 @@ export function EnquiryFormPage() {
     setOriginalLines(active.map(lineToForm));
     setLoaded(true);
   }
+
+  // Lines whose crane is booked (they read "Booked"). The server refuses to
+  // change them, or the site their crane is going to, so the form does too.
+  const bookedLineIds = useMemo(
+    () =>
+      new Set(
+        (existing.data?.enquiry.lines ?? [])
+          .filter((line) => lineStatusFromTrail(line.trailStatus) === "Booked")
+          .map((line) => line.id),
+      ),
+    [existing.data],
+  );
+  const siteLocked = editing && bookedLineIds.size > 0;
 
   const set = <K extends keyof EnquiryForm>(key: K, value: EnquiryForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -239,6 +253,14 @@ export function EnquiryFormPage() {
       </FormStatusShell>
     );
   }
+  // Reached by a link: the server refuses to change a lost enquiry.
+  if (editing && existing.data?.enquiry.overallStatus === "LOST") {
+    return (
+      <FormStatusShell>
+        <Alert tone="info">This enquiry is lost, so it can no longer be edited.</Alert>
+      </FormStatusShell>
+    );
+  }
 
   const u = (key: keyof EnquiryForm) => ({
     value: form[key] as string,
@@ -373,8 +395,13 @@ export function EnquiryFormPage() {
   );
 
   const activeLineForm = lines[lineIndex];
+  const activeLineId = lineIds[lineIndex];
   const lineEditor = (group: LineGroupKey) =>
-    activeLineForm ? (
+    activeLineId && bookedLineIds.has(activeLineId) ? (
+      <p className="text-[14px] text-slate-500">
+        A crane is booked on line {lineIndex + 1}, so it can no longer be changed.
+      </p>
+    ) : activeLineForm ? (
       <LineFields
         key={`${lineIds[lineIndex] ?? `new-${lineIndex}`}-${group}`}
         idPrefix={`line-${lineIndex}`}
@@ -461,10 +488,22 @@ export function EnquiryFormPage() {
                 value={form.siteStateCode}
                 onChange={(value) => set("siteStateCode", value)}
                 options={states.map((s: ReferenceOption) => ({ value: s.code, label: s.name }))}
+                disabled={siteLocked}
               />
             </Field>
-            <Field label="City" htmlFor="shipToCity" required error={errors["shipToCity"]}>
-              <TextInput id="shipToCity" invalid={Boolean(errors["shipToCity"])} {...u("shipToCity")} />
+            <Field
+              label="City"
+              htmlFor="shipToCity"
+              required
+              error={errors["shipToCity"]}
+              hint={siteLocked ? "A crane is already booked for this site, so the site can't be changed." : undefined}
+            >
+              <TextInput
+                id="shipToCity"
+                invalid={Boolean(errors["shipToCity"])}
+                disabled={siteLocked}
+                {...u("shipToCity")}
+              />
             </Field>
           </div>
         </FormSection>
@@ -667,6 +706,20 @@ export function EnquiryLineEditorPage() {
     return (
       <FormStatusShell>
         <Alert tone="error">Could not load that line.</Alert>
+      </FormStatusShell>
+    );
+  }
+  // Reached by a link: a booked or cancelled line is not editable (the server
+  // refuses it too), so say so instead of offering a form that cannot save.
+  const loadedLine = existing.data?.line;
+  if (editing && loadedLine && (loadedLine.cancelledAt || lineStatusFromTrail(loadedLine.trailStatus) === "Booked")) {
+    return (
+      <FormStatusShell>
+        <Alert tone="info">
+          {loadedLine.cancelledAt
+            ? "This line is cancelled, so it can no longer be edited."
+            : "A crane is booked on this line, so it can no longer be edited."}
+        </Alert>
       </FormStatusShell>
     );
   }

@@ -28,6 +28,7 @@ import {
   uploadLoadChart,
   type Crane,
   type QuickUpdate,
+  getUpcomingReservations,
 } from "@/lib/fleet";
 import {
   CRANE_STATUS_PILL_TONES,
@@ -1716,23 +1717,44 @@ function DeactivateDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  // A booked crane cannot be deactivated (the server refuses it too), so check
+  // before offering the button.
+  const upcoming = useQuery({
+    queryKey: ["crane", crane.id, "upcoming-reservations"],
+    queryFn: () => getUpcomingReservations(crane.id),
+  });
+  const booking = upcoming.data?.reservations
+    .filter((reservation) => reservation.type === "BOOKED")
+    .sort((a, b) => b.endDate.localeCompare(a.endDate))[0];
+
   return (
     <Dialog
       open
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={`Deactivate ${craneName(crane)}?`}
-      description="It stays in your records and can be reactivated later. SML will stop offering it."
+      title={booking ? `${craneName(crane)} is booked` : `Deactivate ${craneName(crane)}?`}
+      description={
+        booking
+          ? `It is booked until ${formatDate(booking.endDate)}, so it can't be deactivated yet.`
+          : "It stays in your records and can be reactivated later. SML will stop offering it."
+      }
       className="sm:max-w-[480px]"
       footer={
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="btn-secondary !py-1.5 !text-[13px]" onClick={onClose}>
-            Cancel
+            {booking ? "Close" : "Cancel"}
           </button>
-          <button type="button" className="btn-primary !py-1.5 !text-[13px]" onClick={onConfirm}>
-            Deactivate
-          </button>
+          {booking ? null : (
+            <button
+              type="button"
+              className="btn-primary !py-1.5 !text-[13px]"
+              onClick={onConfirm}
+              disabled={upcoming.isPending}
+            >
+              Deactivate
+            </button>
+          )}
         </div>
       }
     >

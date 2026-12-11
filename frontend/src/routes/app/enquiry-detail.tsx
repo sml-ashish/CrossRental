@@ -272,6 +272,10 @@ export function EnquiryDetailPage() {
   const city = siteCity(data);
   const overview = enquiryOverview(data, rfqRows);
   const cancelTarget = data.lines.find((line) => line.id === cancelFor) ?? null;
+  const isLost = data.overallStatus === "LOST";
+  // Losing the enquiry would cancel a booked line's RFQ and strand its crane,
+  // so the server refuses it; the button goes too.
+  const hasBookedLine = data.lines.some((line) => lineStatusOf(line) === "Booked");
 
   return (
     <div className={enquiryPageClass(theme, "enq-detail font-[450]")}>
@@ -280,7 +284,7 @@ export function EnquiryDetailPage() {
         <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-3">
           <PageBackButton className="text-slate-400 hover:text-white" />
           <div className="flex items-center gap-2">
-            {data.overallStatus !== "LOST" ? (
+            {!isLost && !hasBookedLine ? (
               <button
                 type="button"
                 className="btn-secondary !py-1.5 !text-[15px] 2xl:!text-[16px] text-red-600"
@@ -293,14 +297,16 @@ export function EnquiryDetailPage() {
                 {ENQUIRY_LOST_ACTION.button}
               </button>
             ) : null}
-            <Link
-              to="/app/enquiries/$enquiryId/edit"
-              params={{ enquiryId: data.id }}
-              className="btn-secondary !py-1.5 !text-[15px] 2xl:!text-[16px]"
-            >
-              <Pencil className="size-4" aria-hidden />
-              Edit enquiry
-            </Link>
+            {isLost ? null : (
+              <Link
+                to="/app/enquiries/$enquiryId/edit"
+                params={{ enquiryId: data.id }}
+                className="btn-secondary !py-1.5 !text-[15px] 2xl:!text-[16px]"
+              >
+                <Pencil className="size-4" aria-hidden />
+                Edit enquiry
+              </Link>
+            )}
           </div>
         </div>
       </header>
