@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Inbox, Search, UserPlus, X } from "lucide-react";
 import { inviteVendor, listVendors, type QueueVendor } from "@/lib/onboarding";
 import { Alert } from "@/components/ui/alert";
@@ -229,13 +229,21 @@ export function ApprovalQueuePage() {
 function QueueRow({ vendor }: { vendor: QueueVendor }) {
   const navigate = useNavigate();
   const primary = vendor.contacts[0];
-  const open = () => void navigate({ to: "/app/vendors/$vendorId", params: { vendorId: vendor.id } });
+  const invitedOnly = vendor.invitedOnly === true;
+  const open = () => {
+    if (!invitedOnly) void navigate({ to: "/app/vendors/$vendorId", params: { vendorId: vendor.id } });
+  };
   const needsReview = vendor.onboardingStatus === "SUBMITTED";
+  const inviteExpired = invitedOnly && vendor.inviteExpiresAt ? new Date(vendor.inviteExpiresAt).getTime() < Date.now() : false;
 
   return (
     // The name is the real link (keyboard and screen readers); the row click is a mouse shortcut.
     <tr
-      className={cn("group cursor-pointer transition-colors hover:bg-ink-800/40", needsReview && "bg-amber-400/[0.04]")}
+      className={cn(
+        "group transition-colors hover:bg-ink-800/40",
+        invitedOnly ? "cursor-default" : "cursor-pointer",
+        needsReview && "bg-amber-400/[0.04]",
+      )}
       onClick={open}
     >
       <td className="py-3.5 pr-3 pl-5 sm:pl-6">
@@ -244,14 +252,20 @@ function QueueRow({ vendor }: { vendor: QueueVendor }) {
             {initials(vendor.name ?? "?")}
           </span>
           <div className="min-w-0">
-            <Link
-              to="/app/vendors/$vendorId"
-              params={{ vendorId: vendor.id }}
-              onClick={(event) => event.stopPropagation()}
-              className="block max-w-[160px] truncate font-medium sm:max-w-[280px] text-white group-hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
-            >
-              {vendor.name ?? "Name pending"}
-            </Link>
+            {invitedOnly ? (
+              <span className="block max-w-[160px] truncate font-medium text-white sm:max-w-[280px]">
+                {vendor.name ?? "Name pending"}
+              </span>
+            ) : (
+              <Link
+                to="/app/vendors/$vendorId"
+                params={{ vendorId: vendor.id }}
+                onClick={(event) => event.stopPropagation()}
+                className="block max-w-[160px] truncate font-medium sm:max-w-[280px] text-white group-hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+              >
+                {vendor.name ?? "Name pending"}
+              </Link>
+            )}
             <p className="max-w-[160px] truncate text-[13px] text-slate-500 sm:max-w-[280px]">
               {primary?.email ?? vendor.email ?? "No email yet"}
             </p>
@@ -267,7 +281,11 @@ function QueueRow({ vendor }: { vendor: QueueVendor }) {
       <td className={cn(TD, "hidden text-right tabular-nums sm:table-cell")}>{vendor.totalFleetSize || "—"}</td>
       <td className="hidden px-3 py-3.5 text-[14px] lg:table-cell">
         <span className="block max-w-[260px] truncate text-neutral-400" title={vendor.adminRemarks ?? undefined}>
-          {vendor.adminRemarks || "—"}
+          {invitedOnly
+            ? inviteExpired
+              ? "Invited · link expired, not opened"
+              : "Invited · link not opened yet"
+            : vendor.adminRemarks || "—"}
         </span>
       </td>
       <td className="py-3.5 pr-5 pl-3 whitespace-nowrap sm:pr-6">
@@ -335,6 +353,7 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
   const [emailSent, setEmailSent] = useState(true);
   const [copied, setCopied] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const queryClient = useQueryClient();
 
   const invite = useMutation({
     mutationFn: () => {
@@ -346,6 +365,8 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
       });
     },
     onSuccess: (result) => {
+      // The new vendor appears under "Pending with vendor" straight away.
+      void queryClient.invalidateQueries({ queryKey: ["vendors"] });
       // Matches the link the backend emails, so a pasted copy behaves identically.
       setLink(`${window.location.origin}/onboarding/start?token=${encodeURIComponent(result.token)}`);
       setEmailSent(result.emailSent);

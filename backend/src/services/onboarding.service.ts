@@ -141,7 +141,7 @@ export const onboardingSchema = z.object({
   gstn: blankOr(gstnField),
   gstRegistrationType: optionalChoice(["REGULAR", "COMPOSITE", "SEZ", "EOU"]),
   gstr1FilingFrequency: optionalChoice(["MONTHLY", "QUARTERLY", "COMPOSITE"]),
-  cin: optionalTrimmed(21),
+  cin: blankOr(cinField),
 
   // MSME block
   msmeRegistered: z.boolean(),

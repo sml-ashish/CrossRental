@@ -105,6 +105,7 @@ export function CreateRfqWizard({
       toastSendResult({
         rfqNumber: target.rfqNumber,
         sent: sent.result.sent,
+        skipped: sent.result.skipped,
         onOpen: () => void navigate({ to: "/app/rfqs/$rfqId", params: { rfqId: sentRfqId } }),
       });
       onClose();

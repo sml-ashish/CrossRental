@@ -167,16 +167,85 @@ export const listVendors = asyncHandler(async (req: Request, res: Response) => {
 
   const canSeeBank = can(user.role, "vendor:view_bank");
 
+  // An invitation has no vendor record until the vendor opens the link, but the
+  // vendor is already "pending with them", so those show in that list too.
+  const invited = status === "DRAFT" || status === "ALL" ? await invitedOnlyRows(search) : [];
+
   res.json({
-    vendors: vendors.map((v) => ({
-      ...v,
-      // Sales gets a flag instead of the values; admins get them in the detail
-      // endpoint, never in this list.
-      bankVisible: canSeeBank,
-    })),
+    vendors: [
+      ...vendors.map((v) => ({
+        ...v,
+        // Sales gets a flag instead of the values; admins get them in the detail
+        // endpoint, never in this list.
+        bankVisible: canSeeBank,
+        invitedOnly: false as boolean,
+      })),
+      ...invited.map((row) => ({ ...row, bankVisible: canSeeBank, invitedOnly: true as boolean })),
+    ],
     counts: await statusCounts(),
   });
 });
+
+/**
+ * Invitations whose vendor has not opened the link yet, newest first and one per
+ * email address. An address that already belongs to a vendor record (a reopened
+ * rejection, a later re-invite) is left out: that vendor is listed in its own right.
+ */
+async function invitedOnlyRows(search: string) {
+  const [pending, linked, vendorEmails] = await Promise.all([
+    prisma.vendorInvitation.findMany({
+      where: {
+        vendorId: null,
+        revokedAt: null,
+        ...(search
+          ? {
+              OR: [
+                { companyName: { contains: search, mode: "insensitive" } },
+                { email: { contains: search, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: { id: true, email: true, companyName: true, contactName: true, contactNumber: true, createdAt: true, expiresAt: true },
+    }),
+    prisma.vendorInvitation.findMany({ where: { vendorId: { not: null } }, select: { email: true } }),
+    prisma.vendor.findMany({ select: { email: true } }),
+  ]);
+  const taken = new Set(
+    [...linked, ...vendorEmails].map((row) => row.email?.toLowerCase()).filter((e): e is string => Boolean(e)),
+  );
+  const seen = new Set<string>();
+  const rows = [];
+  for (const inv of pending) {
+    const email = inv.email?.toLowerCase() ?? null;
+    if (email && (taken.has(email) || seen.has(email))) continue;
+    if (email) seen.add(email);
+    rows.push({
+      id: `invite:${inv.id}`,
+      name: inv.companyName,
+      email: inv.email,
+      pan: null,
+      gstn: null,
+      onboardingStatus: "DRAFT" as const,
+      adminRemarks: null,
+      approvedAt: null,
+      totalFleetSize: 0,
+      houseNumber: null,
+      city: null,
+      district: null,
+      stateCode: null,
+      pincode: null,
+      updatedAt: inv.createdAt,
+      contacts: [{ name: inv.contactName ?? "", email: inv.email, mobile: inv.contactNumber }],
+      documents: [] as { docType: string }[],
+      invitedAt: inv.createdAt,
+      inviteExpiresAt: inv.expiresAt,
+    });
+  }
+  return rows;
+}
 
 async function statusCounts() {
   const grouped = await prisma.vendor.groupBy({
@@ -191,6 +260,7 @@ async function statusCounts() {
     REJECTED: 0,
   };
   for (const row of grouped) counts[row.onboardingStatus] = row._count._all;
+  counts.DRAFT = (counts.DRAFT ?? 0) + (await invitedOnlyRows("")).length;
   return counts;
 }
 

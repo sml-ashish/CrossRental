@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import {
   Check,
   Clock,
@@ -152,6 +153,8 @@ export function RecommendationPanel({
   });
   const coverage = coverageQuery.data?.coverage ?? null;
   const lineRfq = coverage?.rfq ?? null;
+  /** Sourcing is over once the line's RFQ is awarded: nothing more can be asked on it. */
+  const awarded = lineRfq?.status === "AWARDED";
   const askedState = new Map(coverage?.cranes.map((row) => [row.craneId, row.state]) ?? []);
   /** How many of `list` are not on the line's RFQ yet, for the footer's copy. */
   const newOnRfq = (list: RecommendationCrane[]) =>
@@ -247,7 +250,16 @@ export function RecommendationPanel({
       ) : null}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        {isError ? (
+        {awarded && lineRfq ? (
+          <Alert tone="success" title="RFQ awarded">
+            <p>
+              <Link to="/app/rfqs/$rfqId" params={{ rfqId: lineRfq.id }} className="font-medium underline underline-offset-2">
+                {lineRfq.rfqNumber}
+              </Link>{" "}
+              has been awarded, so sourcing for this line is finished. New cranes cannot be requested on it.
+            </p>
+          </Alert>
+        ) : isError ? (
           <Alert tone="error" title="Could not load recommendations">
             <p>{error?.message}</p>
             <button
@@ -394,7 +406,7 @@ export function RecommendationPanel({
         )}
       </div>
 
-      {checkedCranes.length > 0 ? (
+      {awarded ? null : checkedCranes.length > 0 ? (
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-ink-800 bg-ink-900 px-4 py-2">
           <p className="min-w-0 text-[14px] text-neutral-400">
             <span className="font-semibold text-white tabular-nums">{checkedCranes.length}</span>{" "}

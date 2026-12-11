@@ -112,7 +112,7 @@ export const cinField = z
   .string()
   .trim()
   .transform(normalise)
-  .refine((v) => CIN_PATTERN.test(v), "That is not a valid CIN");
+  .refine((v) => CIN_PATTERN.test(v), "A CIN has 21 characters, for example U12345MH2020PTC123456");
 
 export const phoneField = z
   .string()

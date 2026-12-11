@@ -95,6 +95,8 @@ export interface ThreadSummary {
   lastActivityAt: string;
   distanceToSiteKm: number | null;
   allowedActions: ThreadAction[];
+  /** False when the crane has no load chart on file: the quote form then asks for one. */
+  craneHasLoadChart: boolean;
   /** Why SML's Accept & award would be refused right now, or null. */
   awardBlocker: string | null;
 }
