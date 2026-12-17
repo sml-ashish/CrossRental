@@ -2,6 +2,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { RemindVendorButton } from "@/components/remind-vendor-button";
 import type { RfqDetail, RfqThread } from "@/lib/rfqs";
 import { formatDateTime } from "@/lib/format";
+import { CraneCode } from "@/components/ui/crane-code";
 
 /**
  * The vendors already on the RFQ, each with the cranes it was asked for and
@@ -74,7 +75,7 @@ export function InvitedVendorsSection({
                   return (
                     <li key={thread.threadId} className="flex items-baseline justify-between gap-3 text-[14px]">
                       <span className="min-w-0 truncate text-slate-700">
-                        <span className="font-medium text-white">{thread.craneSerial}</span>
+                        <span className="font-medium text-white"><CraneCode code={thread.craneCode} />{thread.craneSerial}</span>
                         <span className="text-slate-500"> · {thread.craneLabel}</span>
                       </span>
                       <Badge tone={TONE[state]} className="shrink-0 px-2 py-0 text-[12px]">

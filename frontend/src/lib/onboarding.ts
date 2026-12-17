@@ -31,6 +31,7 @@ export interface OnboardingContact {
 export interface OnboardingForm {
   name: string;
   natureOfCompany: string;
+  street: string;
   houseNumber: string;
   city: string;
   district: string;
@@ -41,12 +42,14 @@ export interface OnboardingForm {
   email: string;
   pan: string;
   tan: string;
-  gstRegistered: boolean;
+  /** Null until the vendor answers Yes or No. */
+  gstRegistered: boolean | null;
   gstn: string;
   gstRegistrationType: string;
   gstr1FilingFrequency: string;
   cin: string;
-  msmeRegistered: boolean;
+  /** Null until the vendor answers Yes or No. */
+  msmeRegistered: boolean | null;
   msmeRegNo: string;
   msmeExemptionDate: string;
   tdsLowerDeduction: boolean;
@@ -82,23 +85,21 @@ export interface OnboardingDocument {
 
 export interface OnboardingState {
   vendorId: string | null;
+  vendorCode: string | null;
   status: string;
   rejectionRemarks: string | null;
+  /** The fields SML asked to correct; empty unless a correction is open. */
+  correctionFields: CorrectionField[];
   canEdit: boolean;
   draft: Partial<OnboardingForm> | null;
   documents: OnboardingDocument[];
   missingDocuments: string[];
-}
-
-/** The token-scoped view also carries what the invite knew about the vendor. */
-export interface OnboardingInviteState extends OnboardingState {
-  token: string;
+  /** What SML typed when inviting, for the form's first open. */
   prefill: {
     companyName: string | null;
     contactName: string | null;
     email: string | null;
     contactNumber: string | null;
-    expiresAt: string;
   };
 }
 
@@ -111,6 +112,7 @@ export interface SaveResult {
 const EMPTY_FORM: OnboardingForm = {
   name: "",
   natureOfCompany: "",
+  street: "",
   houseNumber: "",
   city: "",
   district: "",
@@ -121,12 +123,12 @@ const EMPTY_FORM: OnboardingForm = {
   email: "",
   pan: "",
   tan: "",
-  gstRegistered: false,
+  gstRegistered: null,
   gstn: "",
   gstRegistrationType: "",
   gstr1FilingFrequency: "",
   cin: "",
-  msmeRegistered: false,
+  msmeRegistered: null,
   msmeRegNo: "",
   msmeExemptionDate: "",
   tdsLowerDeduction: false,
@@ -171,18 +173,25 @@ export function initialForm(
 
   // A stored draft carries every field, with undefined for "not answered yet" —
   // those must not wipe the defaults above.
-  merged.gstRegistered = merged.gstRegistered === true;
-  merged.msmeRegistered = merged.msmeRegistered === true;
+  // GST and MSME are questions the vendor must answer, so an unanswered one
+  // stays empty rather than reading as "No".
+  merged.gstRegistered = typeof merged.gstRegistered === "boolean" ? merged.gstRegistered : null;
+  merged.msmeRegistered = typeof merged.msmeRegistered === "boolean" ? merged.msmeRegistered : null;
   merged.tdsLowerDeduction = merged.tdsLowerDeduction === true;
   merged.contacts = merged.contacts ?? [];
+  // Registration is for Indian vendors only.
+  merged.country = "India";
 
   if (prefill) {
     if (!merged.name && prefill.companyName) merged.name = prefill.companyName;
     if (!merged.email && prefill.email) merged.email = prefill.email;
-    if (merged.contacts.length === 0 && prefill.contactName) {
+    // The invitation carries no contact name, so the primary contact starts out
+    // under the company's name; the vendor can change it to a person's name.
+    const contactName = prefill.contactName || merged.name;
+    if (merged.contacts.length === 0 && contactName) {
       merged.contacts = [
         {
-          name: prefill.contactName,
+          name: contactName,
           mobile: prefill.contactNumber ?? "",
           telephone: "",
           email: prefill.email ?? "",
@@ -201,7 +210,7 @@ export function initialForm(
   if (merged.contacts.length === 0) {
     merged.contacts = [
       {
-        name: "",
+        name: merged.name,
         mobile: prefill?.contactNumber ?? "",
         telephone: "",
         email: prefill?.email ?? "",
@@ -210,14 +219,16 @@ export function initialForm(
     ];
   }
 
-  return merged;
-}
+  // Primary first, then a secondary to fill in: the form shows one box for each.
+  merged.contacts = [...merged.contacts].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
+  if (merged.contacts.length < 2) {
+    merged.contacts = [
+      ...merged.contacts,
+      { name: "", mobile: "", telephone: "", email: "", isPrimary: false },
+    ];
+  }
 
-export function loadInvite(token: string) {
-  return api<OnboardingInviteState>(
-    `/onboarding/invitation/${encodeURIComponent(token)}`,
-    { anonymous: true },
-  );
+  return merged;
 }
 
 export function loadOwnOnboarding() {
@@ -231,7 +242,6 @@ export function loadOwnOnboarding() {
  * save never blanks the sections they have not reached yet.
  */
 export function saveForm(
-  token: string | null,
   form: OnboardingForm,
   touched: ReadonlySet<keyof OnboardingForm>,
 ) {
@@ -249,10 +259,11 @@ export function saveForm(
   if (!touched.has("bankAccountNo")) delete body["bankAccountNo"];
   if (!touched.has("bankIfsc")) delete body["bankIfsc"];
 
-  // Booleans always travel, even untouched, so a draft save records an
-  // explicit answer rather than leaving the master flags null.
+  // Answered Yes/No questions always travel, even untouched, so a draft save
+  // records the answer; an unanswered GST or MSME question is left out.
   for (const key of ["gstRegistered", "msmeRegistered", "tdsLowerDeduction"] as const) {
-    body[key] ??= form[key];
+    if (form[key] === null) delete body[key];
+    else body[key] ??= form[key];
   }
   // Numeric input arrives as a string from the form; the API expects a number.
   for (const key of ["tdsRatePercent", "tdsExemptionAmount"] as const) {
@@ -262,43 +273,25 @@ export function saveForm(
     }
   }
 
-  return token
-    ? api<SaveResult>(`/onboarding/invitation/${encodeURIComponent(token)}`, {
-        method: "PUT",
-        body,
-        anonymous: true,
-      })
-    : api<SaveResult>("/onboarding", { method: "PUT", body });
+  return api<SaveResult>("/onboarding", { method: "PUT", body });
 }
 
-export function submitForm(token: string | null, form: OnboardingForm) {
-  return token
-    ? api<SaveResult>(`/onboarding/invitation/${encodeURIComponent(token)}/submit`, {
-        method: "POST",
-        body: form,
-        anonymous: true,
-      })
-    : api<SaveResult>("/onboarding/submit", { method: "POST", body: form });
+/** Takes back a submitted registration so it can be changed; it leaves SML's review until submitted again. */
+export function withdrawSubmission() {
+  return api<{ status: "DRAFT" | "CORRECTION_REQUESTED" }>("/onboarding/withdraw", { method: "POST" });
+}
+
+export function submitForm(form: OnboardingForm) {
+  return api<SaveResult>("/onboarding/submit", { method: "POST", body: form });
 }
 
 /** "Next" on the form: the server checks one step with the submit rules and saves nothing. */
-export function checkStep(token: string | null, form: OnboardingForm, step: string) {
-  return token
-    ? api<{ ok: true }>(`/onboarding/invitation/${encodeURIComponent(token)}/check/${step}`, {
-        method: "POST",
-        body: form,
-        anonymous: true,
-      })
-    : api<{ ok: true }>(`/onboarding/check/${step}`, { method: "POST", body: form });
+export function checkStep(form: OnboardingForm, step: string) {
+  return api<{ ok: true }>(`/onboarding/check/${step}`, { method: "POST", body: form });
 }
 
-export function uploadDocument(token: string | null, docType: DocType, file: File) {
-  const path = token
-    ? `/onboarding/invitation/${encodeURIComponent(token)}/documents/${docType}`
-    : `/onboarding/documents/${docType}`;
-  return apiUpload<{ document: OnboardingDocument }>(path, file, {
-    anonymous: Boolean(token),
-  });
+export function uploadDocument(docType: DocType, file: File) {
+  return apiUpload<{ document: OnboardingDocument }>(`/onboarding/documents/${docType}`, file);
 }
 
 /** Streams a stored document back. Fetched rather than linked so it is authenticated. */
@@ -330,6 +323,8 @@ export async function downloadDocument(
 
 export interface QueueVendor {
   id: string;
+  /** VN-000001 onwards; null for vendors registered before codes existed. */
+  vendorCode: string | null;
   name: string | null;
   email: string | null;
   pan: string | null;
@@ -338,6 +333,7 @@ export interface QueueVendor {
   adminRemarks: string | null;
   approvedAt: string | null;
   totalFleetSize: number;
+  street: string | null;
   houseNumber: string | null;
   city: string | null;
   district: string | null;
@@ -347,10 +343,12 @@ export interface QueueVendor {
   contacts: { name: string; email: string | null; mobile: string | null }[];
   documents: { docType: string }[];
   bankVisible: boolean;
-  /** An invitation whose vendor has not opened the link yet: there is no vendor record to open. */
+  /** An invitation from before vendors were created at invite time; its link no longer works. */
   invitedOnly?: boolean;
+  /** Invited and the login not activated yet. */
+  invited?: boolean;
   invitedAt?: string;
-  inviteExpiresAt?: string;
+  inviteExpiresAt?: string | null;
 }
 
 export interface VendorQueue {
@@ -362,9 +360,26 @@ export interface VendorDecision {
   id: string;
   outcome: string;
   remarks: string | null;
+  /** The form fields SML ticked on a correction request, by form field name. */
+  correctionFields: string[];
   createdAt: string;
   decidedBy: { fullName: string | null; email: string } | null;
 }
+
+/** A form field SML can ask a vendor to correct, as the API names it. */
+export interface CorrectionFieldOption {
+  key: string;
+  label: string;
+  step: string;
+}
+
+export interface CorrectionFieldGroup {
+  step: string;
+  label: string;
+  fields: CorrectionFieldOption[];
+}
+
+export type CorrectionField = CorrectionFieldOption;
 
 /** One thing that happened to a registration, from the invitation onwards. */
 export interface ActivityEvent {
@@ -379,6 +394,7 @@ export interface VendorDetail {
   id: string;
   name: string | null;
   natureOfCompany: string | null;
+  street: string | null;
   houseNumber: string | null;
   city: string | null;
   district: string | null;
@@ -422,7 +438,15 @@ export interface VendorDetail {
   documents: OnboardingDocument[];
   decisions: VendorDecision[];
   activity: ActivityEvent[];
-  users: { id: string; email: string; fullName: string | null; activatedAt: string | null }[];
+  vendorCode: string | null;
+  users: {
+    id: string;
+    email: string;
+    fullName: string | null;
+    activatedAt: string | null;
+    activationTokenExpiresAt: string | null;
+    lockedAt: string | null;
+  }[];
   approvedBy: { id: string; fullName: string | null; email: string } | null;
   /** Present only for an admin. Absent entirely for sales. */
   bankVisible: boolean;
@@ -439,6 +463,8 @@ export interface VendorDetailResponse {
   missingDocuments: string[];
   canApprove: boolean;
   canDecide: boolean;
+  /** The fields the send-back dialog offers, grouped as the form is. */
+  correctionFieldGroups: CorrectionFieldGroup[];
 }
 
 export function listVendors(status: string, search: string) {
@@ -463,8 +489,8 @@ export function approveVendor(
   );
 }
 
-export function sendBackVendor(vendorId: string, body: { remarks: string }) {
-  return api<{ vendorId: string; emailSent: boolean; linkExpiresAt: string }>(
+export function sendBackVendor(vendorId: string, body: { remarks: string; fields: string[] }) {
+  return api<{ vendorId: string; emailSent: boolean }>(
     `/vendors/${encodeURIComponent(vendorId)}/send-back`,
     { method: "POST", body },
   );
@@ -478,7 +504,14 @@ export function rejectVendor(vendorId: string, body: { remarks: string }) {
 }
 
 export function resendRegistrationLink(vendorId: string) {
-  return api<{ sent: boolean; link: string; expiresAt: string }>(
+  return api<{
+    sent: boolean;
+    vendorCode: string;
+    expiresAt: string;
+    /** Always when the email failed; also when the server exposes them for testing. */
+    temporaryPassword?: string;
+    activationUrl?: string;
+  }>(
     `/vendors/${encodeURIComponent(vendorId)}/resend-registration-link`,
     { method: "POST" },
   );
@@ -493,9 +526,13 @@ export function resendActivation(vendorId: string) {
 export function inviteVendor(body: { name: string; email: string; contactNumber: string }) {
   return api<{
     invitationId: string;
-    token: string;
+    vendorId: string;
+    vendorCode: string;
     expiresAt: string;
     emailSent: boolean;
+    /** Always when the email failed; also when the server exposes them for testing. */
+    temporaryPassword?: string;
+    activationUrl?: string;
   }>("/vendors/invitations", {
     method: "POST",
     body,

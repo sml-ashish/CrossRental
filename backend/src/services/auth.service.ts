@@ -7,12 +7,17 @@ import { AppError } from "../middleware/errorHandler";
 import { AuthTokenPayload, portalUrl, signAuthToken } from "../utils/jwt";
 import { randomToken } from "../utils/crypto";
 import { sendTemplate } from "./email.service";
+import { recordAudit } from "./audit.service";
+import { ACCOUNT_LOCKED_MESSAGE } from "../middleware/auth";
+import { isVendorCode, MAX_FAILED_LOGINS } from "./vendorAccount.service";
 
 /**
  * Authentication for both audiences in the portal:
  *
- * - vendor_user: email + password, first use via an emailed activation link
- *   where they choose a password.
+ * - vendor_user: vendor code (VN-000001) or email, + password. The invitation
+ *   emails a temporary password and an activation link, where the vendor
+ *   chooses their own password. 5 wrong passwords in a row lock the account
+ *   until a password reset.
  * - admin_user / sales_user: email, then a 6-digit
  *   one-time code sent by email. 10-minute expiry, single use, rate limited.
  *   These accounts never hold a password hash at all.
@@ -21,7 +26,7 @@ import { sendTemplate } from "./email.service";
  * cannot be used to discover which email addresses are registered.
  */
 
-const GENERIC_LOGIN_FAILURE = "Invalid email or password";
+const GENERIC_LOGIN_FAILURE = "Invalid vendor code, email or password";
 const GENERIC_OTP_FAILURE = "That code is not valid. Please request a new one.";
 const GENERIC_RESET_SENT =
   "If that email address belongs to a vendor account, a password reset link has been sent.";
@@ -38,24 +43,31 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
   return bcrypt.compare(plain, hash);
 }
 
+/** The vendor password rule. The activation page shows the same list as a checklist. */
+export const PASSWORD_MIN_LENGTH = 8;
+
+export function passwordRuleProblems(password: string): string[] {
+  const problems: string[] = [];
+  if (password.length < PASSWORD_MIN_LENGTH) problems.push(`at least ${PASSWORD_MIN_LENGTH} characters`);
+  if (!/[A-Z]/.test(password)) problems.push("an upper-case letter");
+  if (!/\d/.test(password)) problems.push("a number");
+  if (!/[^A-Za-z0-9]/.test(password)) problems.push("a special character");
+  return problems;
+}
+
 /**
- * Shared password policy. Deliberately modest — this is a B2B portal where
- * the vendor's contact is often a partner on a phone — but it does reject
- * the trivial passwords that show up in a seeded/imported fleet.
+ * Shared password policy: 8+ characters with an upper-case letter, a number
+ * and a special character, and not a common word with digits on the end.
  */
 export function assertPasswordStrength(password: string): void {
-  if (password.length < env.auth.vendorPasswordMinLength) {
-    throw AppError.badRequest(
-      `Password must be at least ${env.auth.vendorPasswordMinLength} characters`,
-    );
-  }
-  const hasLetter = /[a-zA-Z]/.test(password);
-  const hasDigit = /\d/.test(password);
-  if (!hasLetter || !hasDigit) {
-    throw AppError.badRequest("Password must contain both letters and numbers");
+  const problems = passwordRuleProblems(password);
+  if (problems.length > 0) {
+    const message = `Password needs ${problems.join(", ")}.`;
+    throw new AppError(message, 400, "WEAK_PASSWORD", [{ path: "password", message }]);
   }
   if (isTooCommon(password)) {
-    throw AppError.badRequest("That password is too common. Please choose another.");
+    const message = "That password is too common. Please choose another.";
+    throw new AppError(message, 400, "WEAK_PASSWORD", [{ path: "password", message }]);
   }
 }
 
@@ -105,21 +117,60 @@ function toAuthResult(user: {
 }
 
 async function touchLogin(userId: string): Promise<void> {
-  await prisma.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
+  await prisma.user.update({ where: { id: userId }, data: { lastLoginAt: new Date(), failedLoginCount: 0 } });
 }
 
 // ---------------------------------------------------------------------------
-// Vendor: email + password
+// Vendor: vendor code or email + password
 // ---------------------------------------------------------------------------
 
-export async function loginWithPassword(
-  email: string,
-  password: string,
-): Promise<AuthResult> {
-  const normalised = email.trim().toLowerCase();
+const DUMMY_HASH = "$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinv";
 
-  const user = await prisma.user.findUnique({
-    where: { email: normalised },
+/**
+ * The account a sign-in name points at: a vendor code finds that vendor's
+ * login, anything else is read as an email address.
+ */
+function signInWhere(identifier: string) {
+  const value = identifier.trim();
+  return isVendorCode(value)
+    ? { role: "vendor_user" as const, vendor: { vendorCode: value.toUpperCase() } }
+    : { email: value.toLowerCase() };
+}
+
+/**
+ * Counts a wrong password against a vendor login, and locks it on the fifth in
+ * a row. Returns true when the account is now locked.
+ */
+async function recordWrongPassword(userId: string, ipAddress?: string): Promise<boolean> {
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: { failedLoginCount: { increment: 1 } },
+    select: { failedLoginCount: true, lockedAt: true, email: true, vendorId: true },
+  });
+  if (updated.failedLoginCount < MAX_FAILED_LOGINS || updated.lockedAt) return Boolean(updated.lockedAt);
+
+  await prisma.user.update({ where: { id: userId }, data: { lockedAt: new Date() } });
+  await recordAudit({
+    entity: "User",
+    entityId: userId,
+    action: "ACCOUNT_LOCKED",
+    newValue: { failedAttempts: updated.failedLoginCount },
+    ipAddress,
+  });
+  return true;
+}
+
+function lockedError(): AppError {
+  return new AppError(ACCOUNT_LOCKED_MESSAGE, 423, "ACCOUNT_LOCKED");
+}
+
+export async function loginWithPassword(
+  identifier: string,
+  password: string,
+  ipAddress?: string,
+): Promise<AuthResult> {
+  const user = await prisma.user.findFirst({
+    where: signInWhere(identifier),
     select: {
       id: true,
       email: true,
@@ -129,42 +180,34 @@ export async function loginWithPassword(
       passwordHash: true,
       isActive: true,
       activationToken: true,
-      vendor: { select: { name: true, onboardingStatus: true } },
+      activatedAt: true,
+      lockedAt: true,
+      vendor: { select: { name: true } },
     },
   });
 
   // Compare against a dummy hash when the user is missing so the response
   // time does not reveal whether the address is registered.
-  const hash = user?.passwordHash ?? "$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinv";
-  const passwordOk = await verifyPassword(password, hash);
+  const passwordOk = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
 
-  if (!user || !user.passwordHash || !passwordOk) {
+  // Internal users are OTP-only, and an inactive account cannot sign in. Saying
+  // so would confirm the address exists, so the generic failure stands.
+  if (!user || !user.passwordHash || user.role !== "vendor_user" || !user.isActive) {
     throw new AppError(GENERIC_LOGIN_FAILURE, 401, "INVALID_CREDENTIALS");
   }
 
-  if (user.role !== "vendor_user") {
-    // Internal users are OTP-only. Saying so here would confirm the address
-    // exists, so the generic failure stands.
+  if (user.lockedAt) throw lockedError();
+
+  if (!passwordOk) {
+    if (await recordWrongPassword(user.id, ipAddress)) throw lockedError();
     throw new AppError(GENERIC_LOGIN_FAILURE, 401, "INVALID_CREDENTIALS");
   }
 
-  if (!user.isActive) {
-    throw new AppError(GENERIC_LOGIN_FAILURE, 401, "INVALID_CREDENTIALS");
-  }
-
-  if (user.activationToken) {
+  if (user.activationToken && !user.activatedAt) {
     throw new AppError(
-      "Your account has not been activated yet. Please use the activation link we emailed you.",
+      "Your account is not activated yet. Use the activation link in your invitation email to set your password.",
       403,
       "NOT_ACTIVATED",
-    );
-  }
-
-  if (user.vendor?.onboardingStatus !== "APPROVED") {
-    throw new AppError(
-      "Your vendor registration is not approved yet, so the portal is not available.",
-      403,
-      "VENDOR_NOT_APPROVED",
     );
   }
 
@@ -176,16 +219,16 @@ export async function loginWithPassword(
 const RESET_AFTER_CODE_MINUTES = 15;
 
 /**
- * Step 1 of a forgotten password: email a one-time code.
+ * Step 1 of a forgotten password: email a one-time code to the account's
+ * address. The vendor names the account by vendor code or email. This is also
+ * how a locked account is unlocked.
  *
  * Always reports success to the caller, so the endpoint cannot be used to find
  * out which addresses have a vendor account. Only the newest code works.
  */
-export async function requestPasswordReset(email: string, ipAddress?: string): Promise<void> {
-  const normalised = email.trim().toLowerCase();
-
+export async function requestPasswordReset(identifier: string, ipAddress?: string): Promise<void> {
   const user = await prisma.user.findFirst({
-    where: { email: normalised, role: "vendor_user", isActive: true },
+    where: { ...signInWhere(identifier), role: "vendor_user", isActive: true },
     select: { id: true, email: true },
   });
   if (!user) return;
@@ -218,11 +261,9 @@ export async function requestPasswordReset(email: string, ipAddress?: string): P
  * Step 2: check the code. On success it is used up and a short-lived reset token
  * is returned, which step 3 (`resetPassword`) then needs to set the new password.
  */
-export async function verifyPasswordResetCode(email: string, code: string): Promise<string> {
-  const normalised = email.trim().toLowerCase();
-
+export async function verifyPasswordResetCode(identifier: string, code: string): Promise<string> {
   const user = await prisma.user.findFirst({
-    where: { email: normalised, role: "vendor_user", isActive: true },
+    where: { ...signInWhere(identifier), role: "vendor_user", isActive: true },
     select: {
       id: true,
       otps: {
@@ -264,57 +305,97 @@ export async function verifyPasswordResetCode(email: string, code: string): Prom
 
 export interface TokenValidity {
   valid: boolean;
-  reason?: "NOT_FOUND" | "EXPIRED" | "WRONG_ROLE" | "ALREADY_USED";
+  reason?: "NOT_FOUND" | "EXPIRED" | "WRONG_ROLE" | "ALREADY_USED" | "LOCKED";
   email?: string;
+  vendorCode?: string | null;
+  /** True for a login made at invitation, where the email carried a temporary password. */
+  needsTemporaryPassword?: boolean;
 }
 
+const ACTIVATION_SELECT = {
+  id: true,
+  email: true,
+  fullName: true,
+  role: true,
+  vendorId: true,
+  passwordHash: true,
+  activatedAt: true,
+  lockedAt: true,
+  activationTokenExpiresAt: true,
+  vendor: { select: { name: true, vendorCode: true, onboardingStatus: true } },
+} as const;
+
 export async function checkActivationToken(token: string): Promise<TokenValidity> {
-  const user = await prisma.user.findFirst({
-    where: { activationToken: token },
-    select: { id: true, email: true, role: true, activationTokenExpiresAt: true },
-  });
+  const user = await prisma.user.findFirst({ where: { activationToken: token }, select: ACTIVATION_SELECT });
   if (!user) return { valid: false, reason: "NOT_FOUND" };
   if (user.role !== "vendor_user") return { valid: false, reason: "WRONG_ROLE" };
+  const vendorCode = user.vendor?.vendorCode ?? null;
+  // A used link opens sign-in, so this is checked before the expiry.
+  if (user.activatedAt) return { valid: false, reason: "ALREADY_USED", vendorCode, email: user.email };
   if (!user.activationTokenExpiresAt || user.activationTokenExpiresAt < new Date()) {
     return { valid: false, reason: "EXPIRED" };
   }
-  return { valid: true, email: user.email };
+  if (user.lockedAt) return { valid: false, reason: "LOCKED", vendorCode, email: user.email };
+  return { valid: true, email: user.email, vendorCode, needsTemporaryPassword: Boolean(user.passwordHash) };
 }
 
-export async function activateAccount(token: string, password: string): Promise<AuthResult> {
-  assertPasswordStrength(password);
+export const ACTIVATION_EXPIRED_MESSAGE = "This link has expired, ask your contact to resend.";
 
-  const user = await prisma.user.findFirst({
-    where: { activationToken: token },
-    select: {
-      id: true,
-      email: true,
-      fullName: true,
-      role: true,
-      vendorId: true,
-      activationTokenExpiresAt: true,
-      vendor: { select: { name: true, onboardingStatus: true } },
-    },
-  });
+/**
+ * Activation, from the link in the invitation email: the vendor proves they
+ * hold the temporary password and chooses their own. A wrong temporary
+ * password counts towards the lock like a wrong sign-in.
+ *
+ * Logins made at approval before this flow existed have no temporary
+ * password; for those the link alone is enough, as it always was.
+ */
+export async function activateAccount(
+  token: string,
+  password: string,
+  temporaryPassword: string | undefined,
+  ipAddress?: string,
+): Promise<AuthResult> {
+  const user = await prisma.user.findFirst({ where: { activationToken: token }, select: ACTIVATION_SELECT });
 
-  if (!user) throw new AppError("This activation link is not valid.", 400, "INVALID_TOKEN");
-  if (user.role !== "vendor_user") {
+  if (!user || user.role !== "vendor_user") {
     throw new AppError("This activation link is not valid.", 400, "INVALID_TOKEN");
   }
-  if (!user.activationTokenExpiresAt || user.activationTokenExpiresAt < new Date()) {
-    throw new AppError("This activation link has expired. Please ask us to resend it.", 400, "TOKEN_EXPIRED");
+  if (user.activatedAt) {
+    throw new AppError(
+      "This account is already activated. Sign in with your vendor code and password.",
+      409,
+      "ALREADY_ACTIVATED",
+    );
   }
-  if (user.vendor?.onboardingStatus !== "APPROVED") {
+  if (!user.activationTokenExpiresAt || user.activationTokenExpiresAt < new Date()) {
+    throw new AppError(ACTIVATION_EXPIRED_MESSAGE, 400, "TOKEN_EXPIRED");
+  }
+  if (user.lockedAt) throw lockedError();
+
+  if (user.passwordHash) {
+    const ok = await verifyPassword(temporaryPassword ?? "", user.passwordHash);
+    if (!ok) {
+      if (await recordWrongPassword(user.id, ipAddress)) throw lockedError();
+      const message = "The temporary password is not correct. Copy it from your invitation email.";
+      throw new AppError(message, 401, "INVALID_TEMPORARY_PASSWORD", [{ path: "temporaryPassword", message }]);
+    }
+    if (password === temporaryPassword) {
+      const message = "Choose a new password; it cannot be the temporary one.";
+      throw new AppError(message, 400, "WEAK_PASSWORD", [{ path: "password", message }]);
+    }
+  } else if (user.vendor?.onboardingStatus !== "APPROVED") {
     throw new AppError("Your vendor registration is not approved yet.", 403, "VENDOR_NOT_APPROVED");
   }
+  assertPasswordStrength(password);
 
+  // The token is kept, so opening the link again shows sign-in instead of an
+  // error; activatedAt is what marks it used.
   const updated = await prisma.user.update({
     where: { id: user.id },
     data: {
       passwordHash: await hashPassword(password),
-      activationToken: null,
-      activationTokenExpiresAt: null,
       activatedAt: new Date(),
+      failedLoginCount: 0,
     },
     select: { id: true, email: true, fullName: true, role: true, vendorId: true },
   });
@@ -344,13 +425,28 @@ export async function resetPassword(token: string, password: string): Promise<vo
     throw new AppError("This reset session has expired. Please request a new code.", 400, "TOKEN_EXPIRED");
   }
 
+  // A reset also unlocks the account, and counts as activation for a vendor
+  // who was locked out (or lost the link) before activating.
+  const before = await prisma.user.findUniqueOrThrow({
+    where: { id: user.id },
+    select: { lockedAt: true, activatedAt: true },
+  });
   await prisma.user.update({
     where: { id: user.id },
     data: {
       passwordHash: await hashPassword(password),
       resetToken: null,
       resetTokenExpiresAt: null,
+      failedLoginCount: 0,
+      lockedAt: null,
+      ...(before.activatedAt ? {} : { activatedAt: new Date() }),
     },
+  });
+  await recordAudit({
+    entity: "User",
+    entityId: user.id,
+    action: "PASSWORD_RESET",
+    newValue: { unlocked: Boolean(before.lockedAt), activated: !before.activatedAt },
   });
 }
 
@@ -516,7 +612,7 @@ export async function describeUser(userId: string) {
       vendorId: true,
       isActive: true,
       activatedAt: true,
-      vendor: { select: { id: true, name: true, onboardingStatus: true } },
+      vendor: { select: { id: true, name: true, vendorCode: true, onboardingStatus: true } },
     },
   });
   if (!user) throw AppError.unauthorized();

@@ -102,6 +102,9 @@ export async function loadVendorActivity(vendorId: string): Promise<ActivityEven
       case "onboarding_submitted":
         events.push({ at, kind: "vendor", title: "Registration submitted for review", detail: null, by: "Vendor" });
         break;
+      case "onboarding_withdrawn":
+        events.push({ at, kind: "vendor", title: "Registration withdrawn by the vendor to make changes", detail: null, by: "Vendor" });
+        break;
       case "onboarding_reopened":
         events.push({ at, kind: "vendor", title: "Reopened for a new invitation", detail: null, by: row.actorName });
         break;

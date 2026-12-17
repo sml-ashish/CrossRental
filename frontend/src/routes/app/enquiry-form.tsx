@@ -1,3 +1,4 @@
+import { formatCalendarDate } from "@/lib/format";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -136,7 +137,7 @@ export function EnquiryFormPage() {
       } else if (id === "crane" || id === "schedule") {
         lines.forEach((line, i) => {
           if (editing && lineIds[i] && sameLineForm(originalLines[i], line)) return;
-          const own = lineErrors(line, id);
+          const own = lineErrors(line, id, editing && lineIds[i] ? originalLines[i] : undefined);
           for (const [key, message] of Object.entries(own)) found[`${i}.${key}`] = message;
           if (failStep === null && Object.keys(own).length > 0) {
             failStep = index;
@@ -294,7 +295,7 @@ export function EnquiryFormPage() {
       step: 2,
       note: "",
       rows: [
-        ["Required start", line.requiredStartDate],
+        ["Required start", line.requiredStartDate ? formatCalendarDate(line.requiredStartDate) : ""],
         ["Duration", line.durationValue ? `${line.durationValue} ${line.durationUnit === "MONTHS" ? "months" : "days"}` : ""],
         ["Working days / month", line.workingDaysPerMonth],
       ],
@@ -598,14 +599,42 @@ function siteErrors(form: EnquiryForm): Record<string, string> {
   return out;
 }
 
-function lineErrors(line: EnquiryLineForm, group: "crane" | "schedule"): Record<string, string> {
+/**
+ * The same rules as the server (decided 2026-12-15): a real year no later than
+ * this one, lift weight and height above 0, the lift within the required
+ * capacity, and a new or changed start date of today or later. `original` is
+ * the saved line when editing, so an unchanged past date keeps working.
+ */
+function lineErrors(
+  line: EnquiryLineForm,
+  group: "crane" | "schedule",
+  original?: EnquiryLineForm,
+): Record<string, string> {
   const out: Record<string, string> = {};
   if (group === "crane") {
     if (!line.craneTypeCode) out["craneTypeCode"] = "Choose the crane type";
     if (!line.capacityT.trim()) out["capacityT"] = "Enter the required capacity in tonnes";
     else if (!(Number(line.capacityT) > 0)) out["capacityT"] = "Required capacity must be greater than 0";
+    const yom = line.yom.trim();
+    const thisYear = new Date().getFullYear();
+    if (yom && (!/^\d{4}$/.test(yom) || Number(yom) < 1950 || Number(yom) > thisYear)) {
+      out["yom"] = `Enter a year from 1950 to ${thisYear}`;
+    }
+    const lift = line.liftLoadT.trim();
+    if (lift && !(Number(lift) > 0)) out["liftLoadT"] = "Weight to be lifted must be greater than 0";
+    else if (lift && Number(line.capacityT) > 0 && Number(lift) > Number(line.capacityT)) {
+      out["liftLoadT"] = "Weight to be lifted cannot exceed the required capacity";
+    }
+    const height = line.liftHeightM.trim();
+    if (height && !(Number(height) > 0)) out["liftHeightM"] = "Height to be lifted must be greater than 0";
   } else {
     if (!line.requiredStartDate) out["requiredStartDate"] = "Enter the required start date";
+    else if (
+      line.requiredStartDate !== original?.requiredStartDate &&
+      line.requiredStartDate < new Date().toLocaleDateString("en-CA")
+    ) {
+      out["requiredStartDate"] = "The required start date must be today or later";
+    }
     if (!line.durationValue.trim()) out["durationValue"] = "Enter the duration";
     else if (!(Number(line.durationValue) > 0)) out["durationValue"] = "Duration must be greater than 0";
     if (!line.durationUnit) out["durationUnit"] = "Choose Days or Months";
@@ -853,17 +882,23 @@ function LineFields({
             <Field label="Crane model" htmlFor={`${idPrefix}-model`}>
               <TextInput id={`${idPrefix}-model`} {...t("craneModel")} />
             </Field>
-            <Field label="YOM" htmlFor={`${idPrefix}-yom`}>
-              <TextInput id={`${idPrefix}-yom`} inputMode="numeric" {...t("yom")} />
+            <Field label="YOM" htmlFor={`${idPrefix}-yom`} error={errors["yom"]}>
+              <TextInput
+                id={`${idPrefix}-yom`}
+                inputMode="numeric"
+                invalid={Boolean(errors["yom"])}
+                {...t("yom")}
+                onChange={(v) => set("yom", v.replace(/\D/g, "").slice(0, 4))}
+              />
             </Field>
             <Field label="Capacity (t)" htmlFor={`${idPrefix}-capacity`} required error={errors["capacityT"]}>
               <TextInput id={`${idPrefix}-capacity`} invalid={Boolean(errors["capacityT"])} inputMode="decimal" {...t("capacityT")} />
             </Field>
-            <Field label="Weight to be lifted (t)" htmlFor={`${idPrefix}-lift`}>
-              <TextInput id={`${idPrefix}-lift`} inputMode="decimal" {...t("liftLoadT")} />
+            <Field label="Weight to be lifted (t)" htmlFor={`${idPrefix}-lift`} error={errors["liftLoadT"]}>
+              <TextInput id={`${idPrefix}-lift`} inputMode="decimal" invalid={Boolean(errors["liftLoadT"])} {...t("liftLoadT")} />
             </Field>
-            <Field label="Height to be lifted (m)" htmlFor={`${idPrefix}-lift-height`}>
-              <TextInput id={`${idPrefix}-lift-height`} inputMode="decimal" {...t("liftHeightM")} />
+            <Field label="Height to be lifted (m)" htmlFor={`${idPrefix}-lift-height`} error={errors["liftHeightM"]}>
+              <TextInput id={`${idPrefix}-lift-height`} inputMode="decimal" invalid={Boolean(errors["liftHeightM"])} {...t("liftHeightM")} />
             </Field>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">

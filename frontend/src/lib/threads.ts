@@ -86,6 +86,7 @@ export interface ThreadSummary {
   craneId: string;
   craneLabel: string;
   serialRegistrationNo: string;
+  craneCode: string;
   status: ThreadStatus;
   /** The concurrency token; it can move without a new offer, e.g. acceptance. */
   version: number;
@@ -108,6 +109,8 @@ export interface ThreadRfqSummary {
   capacityT: number;
   siteLocation: string;
   requiredStartDate: string;
+  durationValue: number;
+  durationUnit: string;
   quantity: number;
 }
 
@@ -132,12 +135,31 @@ export interface QuoteCrane {
   vendorName: string;
   isOwn: boolean;
   serialRegistrationNo: string;
+  craneCode: string;
   typeOfCraneCode: string;
   typeOfCraneName: string;
   capacityT: number;
   currentLocation: string;
   make: string | null;
   model: string | null;
+  currentStatus: string;
+  availableFrom: string | null;
+  /** Why it cannot be quoted yet (type, or a status/date problem); empty when it can. */
+  blockers: Array<{ code: string; message: string }>;
+}
+
+/** Whether a thread's crane can be quoted now, by type and status (decided 2026-12-14). */
+export interface CraneQuoteCheck {
+  craneId: string;
+  currentStatus: string;
+  availableFrom: string | null;
+  blockers: Array<{ code: string; message: string }>;
+  /** The vendor's own crane with a status/date problem, which they can fix here. */
+  canFixStatus: boolean;
+}
+
+export function getCraneQuoteCheck(threadId: string) {
+  return api<CraneQuoteCheck>(`/threads/${threadId}/crane-check`);
 }
 
 export interface ThreadPreview {
@@ -209,7 +231,7 @@ export function listRfqThreads(rfqId: string) {
   return api<ThreadList>(`/rfqs/${rfqId}/threads`);
 }
 
-/** Every active crane record a vendor may quote, including other vendors'. */
+/** The vendor's own active cranes it may quote on this RFQ. */
 export function listQuoteCranes(rfqId: string) {
   return api<{ cranes: QuoteCrane[] }>(`/rfqs/${rfqId}/threads/candidates`);
 }

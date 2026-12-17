@@ -56,7 +56,6 @@ export type RecommendationSnapshotCountAggregateOutputType = {
   trigger: number
   provider: number
   site: number
-  smlSet: number
   vendorSet: number
   createdById: number
   createdAt: number
@@ -88,7 +87,6 @@ export type RecommendationSnapshotCountAggregateInputType = {
   trigger?: true
   provider?: true
   site?: true
-  smlSet?: true
   vendorSet?: true
   createdById?: true
   createdAt?: true
@@ -173,7 +171,6 @@ export type RecommendationSnapshotGroupByOutputType = {
   trigger: string
   provider: string | null
   site: runtime.JsonValue
-  smlSet: runtime.JsonValue
   vendorSet: runtime.JsonValue
   createdById: string | null
   createdAt: Date
@@ -206,7 +203,6 @@ export type RecommendationSnapshotWhereInput = {
   trigger?: Prisma.StringFilter<"RecommendationSnapshot"> | string
   provider?: Prisma.StringNullableFilter<"RecommendationSnapshot"> | string | null
   site?: Prisma.JsonFilter<"RecommendationSnapshot">
-  smlSet?: Prisma.JsonFilter<"RecommendationSnapshot">
   vendorSet?: Prisma.JsonFilter<"RecommendationSnapshot">
   createdById?: Prisma.StringNullableFilter<"RecommendationSnapshot"> | string | null
   createdAt?: Prisma.DateTimeFilter<"RecommendationSnapshot"> | Date | string
@@ -220,7 +216,6 @@ export type RecommendationSnapshotOrderByWithRelationInput = {
   trigger?: Prisma.SortOrder
   provider?: Prisma.SortOrderInput | Prisma.SortOrder
   site?: Prisma.SortOrder
-  smlSet?: Prisma.SortOrder
   vendorSet?: Prisma.SortOrder
   createdById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -237,7 +232,6 @@ export type RecommendationSnapshotWhereUniqueInput = Prisma.AtLeast<{
   trigger?: Prisma.StringFilter<"RecommendationSnapshot"> | string
   provider?: Prisma.StringNullableFilter<"RecommendationSnapshot"> | string | null
   site?: Prisma.JsonFilter<"RecommendationSnapshot">
-  smlSet?: Prisma.JsonFilter<"RecommendationSnapshot">
   vendorSet?: Prisma.JsonFilter<"RecommendationSnapshot">
   createdById?: Prisma.StringNullableFilter<"RecommendationSnapshot"> | string | null
   createdAt?: Prisma.DateTimeFilter<"RecommendationSnapshot"> | Date | string
@@ -251,7 +245,6 @@ export type RecommendationSnapshotOrderByWithAggregationInput = {
   trigger?: Prisma.SortOrder
   provider?: Prisma.SortOrderInput | Prisma.SortOrder
   site?: Prisma.SortOrder
-  smlSet?: Prisma.SortOrder
   vendorSet?: Prisma.SortOrder
   createdById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -269,7 +262,6 @@ export type RecommendationSnapshotScalarWhereWithAggregatesInput = {
   trigger?: Prisma.StringWithAggregatesFilter<"RecommendationSnapshot"> | string
   provider?: Prisma.StringNullableWithAggregatesFilter<"RecommendationSnapshot"> | string | null
   site?: Prisma.JsonWithAggregatesFilter<"RecommendationSnapshot">
-  smlSet?: Prisma.JsonWithAggregatesFilter<"RecommendationSnapshot">
   vendorSet?: Prisma.JsonWithAggregatesFilter<"RecommendationSnapshot">
   createdById?: Prisma.StringNullableWithAggregatesFilter<"RecommendationSnapshot"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"RecommendationSnapshot"> | Date | string
@@ -280,7 +272,6 @@ export type RecommendationSnapshotCreateInput = {
   trigger?: string
   provider?: string | null
   site: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   enquiryLine: Prisma.EnquiryLineItemCreateNestedOneWithoutRecommendationsInput
@@ -293,7 +284,6 @@ export type RecommendationSnapshotUncheckedCreateInput = {
   trigger?: string
   provider?: string | null
   site: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdById?: string | null
   createdAt?: Date | string
@@ -304,7 +294,6 @@ export type RecommendationSnapshotUpdateInput = {
   trigger?: Prisma.StringFieldUpdateOperationsInput | string
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   site?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   enquiryLine?: Prisma.EnquiryLineItemUpdateOneRequiredWithoutRecommendationsNestedInput
@@ -317,7 +306,6 @@ export type RecommendationSnapshotUncheckedUpdateInput = {
   trigger?: Prisma.StringFieldUpdateOperationsInput | string
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   site?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -329,7 +317,6 @@ export type RecommendationSnapshotCreateManyInput = {
   trigger?: string
   provider?: string | null
   site: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdById?: string | null
   createdAt?: Date | string
@@ -340,7 +327,6 @@ export type RecommendationSnapshotUpdateManyMutationInput = {
   trigger?: Prisma.StringFieldUpdateOperationsInput | string
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   site?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -351,7 +337,6 @@ export type RecommendationSnapshotUncheckedUpdateManyInput = {
   trigger?: Prisma.StringFieldUpdateOperationsInput | string
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   site?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -373,7 +358,6 @@ export type RecommendationSnapshotCountOrderByAggregateInput = {
   trigger?: Prisma.SortOrder
   provider?: Prisma.SortOrder
   site?: Prisma.SortOrder
-  smlSet?: Prisma.SortOrder
   vendorSet?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -486,7 +470,6 @@ export type RecommendationSnapshotCreateWithoutCreatedByInput = {
   trigger?: string
   provider?: string | null
   site: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   enquiryLine: Prisma.EnquiryLineItemCreateNestedOneWithoutRecommendationsInput
@@ -498,7 +481,6 @@ export type RecommendationSnapshotUncheckedCreateWithoutCreatedByInput = {
   trigger?: string
   provider?: string | null
   site: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
 }
@@ -538,7 +520,6 @@ export type RecommendationSnapshotScalarWhereInput = {
   trigger?: Prisma.StringFilter<"RecommendationSnapshot"> | string
   provider?: Prisma.StringNullableFilter<"RecommendationSnapshot"> | string | null
   site?: Prisma.JsonFilter<"RecommendationSnapshot">
-  smlSet?: Prisma.JsonFilter<"RecommendationSnapshot">
   vendorSet?: Prisma.JsonFilter<"RecommendationSnapshot">
   createdById?: Prisma.StringNullableFilter<"RecommendationSnapshot"> | string | null
   createdAt?: Prisma.DateTimeFilter<"RecommendationSnapshot"> | Date | string
@@ -549,7 +530,6 @@ export type RecommendationSnapshotCreateWithoutEnquiryLineInput = {
   trigger?: string
   provider?: string | null
   site: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   createdBy?: Prisma.UserCreateNestedOneWithoutRecommendationSnapshotsInput
@@ -560,7 +540,6 @@ export type RecommendationSnapshotUncheckedCreateWithoutEnquiryLineInput = {
   trigger?: string
   provider?: string | null
   site: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdById?: string | null
   createdAt?: Date | string
@@ -598,7 +577,6 @@ export type RecommendationSnapshotCreateManyCreatedByInput = {
   trigger?: string
   provider?: string | null
   site: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
 }
@@ -608,7 +586,6 @@ export type RecommendationSnapshotUpdateWithoutCreatedByInput = {
   trigger?: Prisma.StringFieldUpdateOperationsInput | string
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   site?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   enquiryLine?: Prisma.EnquiryLineItemUpdateOneRequiredWithoutRecommendationsNestedInput
@@ -620,7 +597,6 @@ export type RecommendationSnapshotUncheckedUpdateWithoutCreatedByInput = {
   trigger?: Prisma.StringFieldUpdateOperationsInput | string
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   site?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -631,7 +607,6 @@ export type RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByInput = {
   trigger?: Prisma.StringFieldUpdateOperationsInput | string
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   site?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -641,7 +616,6 @@ export type RecommendationSnapshotCreateManyEnquiryLineInput = {
   trigger?: string
   provider?: string | null
   site: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdById?: string | null
   createdAt?: Date | string
@@ -652,7 +626,6 @@ export type RecommendationSnapshotUpdateWithoutEnquiryLineInput = {
   trigger?: Prisma.StringFieldUpdateOperationsInput | string
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   site?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneWithoutRecommendationSnapshotsNestedInput
@@ -663,7 +636,6 @@ export type RecommendationSnapshotUncheckedUpdateWithoutEnquiryLineInput = {
   trigger?: Prisma.StringFieldUpdateOperationsInput | string
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   site?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -674,7 +646,6 @@ export type RecommendationSnapshotUncheckedUpdateManyWithoutEnquiryLineInput = {
   trigger?: Prisma.StringFieldUpdateOperationsInput | string
   provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   site?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  smlSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   vendorSet?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -688,7 +659,6 @@ export type RecommendationSnapshotSelect<ExtArgs extends runtime.Types.Extension
   trigger?: boolean
   provider?: boolean
   site?: boolean
-  smlSet?: boolean
   vendorSet?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -702,7 +672,6 @@ export type RecommendationSnapshotSelectCreateManyAndReturn<ExtArgs extends runt
   trigger?: boolean
   provider?: boolean
   site?: boolean
-  smlSet?: boolean
   vendorSet?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -716,7 +685,6 @@ export type RecommendationSnapshotSelectUpdateManyAndReturn<ExtArgs extends runt
   trigger?: boolean
   provider?: boolean
   site?: boolean
-  smlSet?: boolean
   vendorSet?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -730,13 +698,12 @@ export type RecommendationSnapshotSelectScalar = {
   trigger?: boolean
   provider?: boolean
   site?: boolean
-  smlSet?: boolean
   vendorSet?: boolean
   createdById?: boolean
   createdAt?: boolean
 }
 
-export type RecommendationSnapshotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "enquiryLineId" | "trigger" | "provider" | "site" | "smlSet" | "vendorSet" | "createdById" | "createdAt", ExtArgs["result"]["recommendationSnapshot"]>
+export type RecommendationSnapshotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "enquiryLineId" | "trigger" | "provider" | "site" | "vendorSet" | "createdById" | "createdAt", ExtArgs["result"]["recommendationSnapshot"]>
 export type RecommendationSnapshotInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   enquiryLine?: boolean | Prisma.EnquiryLineItemDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.RecommendationSnapshot$createdByArgs<ExtArgs>
@@ -772,11 +739,6 @@ export type $RecommendationSnapshotPayload<ExtArgs extends runtime.Types.Extensi
      * The job site as it was pinned when this ran; later edits do not rewrite it.
      */
     site: runtime.JsonValue
-    /**
-     * The SML set (empty: there is no SML crane fleet) and the manual internal
-     * check outcome. Kept apart from the vendor set.
-     */
-    smlSet: runtime.JsonValue
     /**
      * The vendor set: grouped cranes, distances, costs, warnings and metrics.
      */
@@ -1213,7 +1175,6 @@ export interface RecommendationSnapshotFieldRefs {
   readonly trigger: Prisma.FieldRef<"RecommendationSnapshot", 'String'>
   readonly provider: Prisma.FieldRef<"RecommendationSnapshot", 'String'>
   readonly site: Prisma.FieldRef<"RecommendationSnapshot", 'Json'>
-  readonly smlSet: Prisma.FieldRef<"RecommendationSnapshot", 'Json'>
   readonly vendorSet: Prisma.FieldRef<"RecommendationSnapshot", 'Json'>
   readonly createdById: Prisma.FieldRef<"RecommendationSnapshot", 'String'>
   readonly createdAt: Prisma.FieldRef<"RecommendationSnapshot", 'DateTime'>

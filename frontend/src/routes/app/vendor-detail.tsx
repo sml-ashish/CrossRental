@@ -20,6 +20,7 @@ import { getVendorInsights } from "@/lib/vendorInsights";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
+import { InviteCredentials, type InviteOutcome } from "@/components/invite-credentials";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs } from "@/components/ui/tabs";
@@ -31,6 +32,7 @@ import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { useTheme } from "@/lib/theme";
+import { CraneCode } from "@/components/ui/crane-code";
 
 /**
  * The registration detail workspace behind an approval decision (brief 7.3).
@@ -55,7 +57,12 @@ export function VendorDetailPage() {
   const [decision, setDecision] = useState<"approve" | "sendBack" | "reject" | null>(null);
   const [adminRemarks, setAdminRemarks] = useState("");
   const [rejectionRemarks, setRejectionRemarks] = useState("");
+  // The form fields ticked on a correction request, by the form's field name.
+  const [correctionFields, setCorrectionFields] = useState<string[]>([]);
   const [tab, setTab] = useState<"overview" | "documents" | "fleet" | "activity">("overview");
+  // The details of a re-sent invitation, shown once (also when the email went
+  // out, in a testing environment).
+  const [inviteDetails, setInviteDetails] = useState<InviteOutcome | null>(null);
 
   const queryClient = useQueryClient();
 
@@ -89,12 +96,12 @@ export function VendorDetailPage() {
           ? {
               tone: "success",
               title: "Vendor approved",
-              text: "The portal login is active and the activation link has been emailed.",
+              text: "The full portal is open to the vendor, and they have been emailed.",
             }
           : {
               tone: "error",
               title: "Approved, but email not sent",
-              text: "The vendor was approved. Use Resend activation link on the approval queue.",
+              text: "The vendor was approved but not emailed. Let them know directly.",
             },
       );
     },
@@ -115,17 +122,18 @@ export function VendorDetailPage() {
   });
 
   const sendBack = useMutation({
-    mutationFn: () => sendBackVendor(vendorId, { remarks: rejectionRemarks.trim() }),
+    mutationFn: () => sendBackVendor(vendorId, { remarks: rejectionRemarks.trim(), fields: correctionFields }),
     onSuccess: async (result) => {
       setDecision(null);
       setRejectionRemarks("");
+      setCorrectionFields([]);
       await queryClient.invalidateQueries({ queryKey: ["vendors"] });
       showNotice(
         result.emailSent
           ? {
               tone: "success",
               title: "Sent back for correction",
-              text: "The vendor has been emailed your notes and can resubmit through their original link.",
+              text: "The vendor can sign in to see the flagged fields and resubmit.",
             }
           : {
               tone: "error",
@@ -140,20 +148,13 @@ export function VendorDetailPage() {
     mutationFn: () => resendRegistrationLink(vendorId),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      const copy = {
-        label: "Copy link",
-        onClick: () => void navigator.clipboard?.writeText(result.link),
-      };
-      if (result.sent) {
-        toast.success("Registration link sent", {
-          description: "A new link has been emailed to the vendor. The earlier link no longer works.",
-          action: copy,
-        });
-      } else {
-        toast.error("The email could not be sent", {
-          description: "Copy the new link and send it to the vendor yourself. The earlier link no longer works.",
-          action: copy,
-          duration: Infinity,
+      // In a testing environment the response carries the details even when
+      // the email went out, so show them on screen instead of a bare toast.
+      if (result.temporaryPassword || result.activationUrl) {
+        setInviteDetails({ ...result, emailSent: result.sent });
+      } else if (result.sent) {
+        toast.success("Invitation re-sent", {
+          description: `A new temporary password and activation link were emailed for ${result.vendorCode}. The earlier ones no longer work.`,
         });
       }
     },
@@ -209,7 +210,14 @@ export function VendorDetailPage() {
 
   if (!detail.data) return null;
 
-  const { vendor, missingDocuments, canApprove, canDecide } = detail.data;
+  const { vendor, missingDocuments, canApprove, canDecide, correctionFieldGroups } = detail.data;
+  // The field names SML ticked on the latest correction request, for the notice.
+  const correctionLabels = (vendor.decisions[0]?.correctionFields ?? []).map(
+    (key) =>
+      (correctionFieldGroups ?? [])
+        .flatMap((group) => group.fields)
+        .find((field) => field.key === key)?.label ?? key,
+  );
   const anyDecisionError = approve.error ?? sendBack.error ?? reject.error;
   const deciding = approve.isPending || sendBack.isPending || reject.isPending;
 
@@ -217,6 +225,13 @@ export function VendorDetailPage() {
   const cranes = fleet.data?.cranes ?? [];
   const location = [vendor.city, vendor.addressState?.name].filter(Boolean).join(", ");
   const primary = vendor.contacts.find((contact) => contact.isPrimary) ?? vendor.contacts[0];
+  const login = vendor.users[0];
+  // Before activation, SML can send a new temporary password and link.
+  const notActivated = !login?.activatedAt;
+  // Shown as "Invited" (as in the vendor list) until the vendor activates.
+  const invited = vendor.onboardingStatus === "DRAFT" && Boolean(login) && notActivated;
+  const inviteExpired =
+    invited && login?.activationTokenExpiresAt ? new Date(login.activationTokenExpiresAt).getTime() < Date.now() : false;
   const tabs = [
     { value: "overview" as const, label: "Overview" },
     { value: "documents" as const, label: "Documents", count: vendor.documents.length },
@@ -267,7 +282,7 @@ export function VendorDetailPage() {
           <PageBackButton className="text-neutral-400 hover:text-white" />
           {canDecide ? (
             <div className="flex flex-wrap items-center gap-2">
-              {vendor.onboardingStatus === "APPROVED" ? (
+              {vendor.onboardingStatus === "APPROVED" && login && notActivated ? (
                 <>
                   <button
                     type="button"
@@ -280,7 +295,7 @@ export function VendorDetailPage() {
                   </button>
                 </>
               ) : null}
-              {vendor.onboardingStatus === "DRAFT" || vendor.onboardingStatus === "CORRECTION_REQUESTED" ? (
+              {(vendor.onboardingStatus === "DRAFT" || vendor.onboardingStatus === "CORRECTION_REQUESTED") && notActivated ? (
                 <button
                   type="button"
                   className="btn-secondary !py-1.5 !text-[14px]"
@@ -288,7 +303,7 @@ export function VendorDetailPage() {
                   disabled={resendLink.isPending}
                 >
                   {resendLink.isPending ? <Spinner /> : <Send className="size-4" aria-hidden />}
-                  Resend registration link
+                  Resend invitation
                 </button>
               ) : null}
               {vendor.onboardingStatus === "SUBMITTED" ? (
@@ -303,7 +318,11 @@ export function VendorDetailPage() {
                   <button
                     type="button"
                     className="btn-secondary !py-1.5 !text-[14px]"
-                    onClick={() => setDecision("sendBack")}
+                    onClick={() => {
+                      setRejectionRemarks("");
+                      setCorrectionFields([]);
+                      setDecision("sendBack");
+                    }}
                   >
                     <Undo2 className="size-4" aria-hidden />
                     Send back for correction
@@ -326,18 +345,29 @@ export function VendorDetailPage() {
 
         <div className="mt-3 flex w-full flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
-            <p className="font-mono text-[14px] tracking-[0.12em] text-slate-500 uppercase">Vendor</p>
+            <p className="font-mono text-[14px] tracking-[0.12em] text-slate-500 uppercase">
+              Vendor{vendor.vendorCode ? ` · ${vendor.vendorCode}` : ""}
+            </p>
             <h1 className="enq-serif mt-1 text-[32px] leading-tight font-semibold text-white">
               {vendor.name ?? "Name pending"}
             </h1>
             <p className="mt-1.5 text-[16px] text-slate-500">
-              {[natureLabel(vendor.natureOfCompany), location, primary ? `${primary.name}` : null]
+              {/* The primary contact is shown unless it is just the company name again. */}
+              {[
+                natureLabel(vendor.natureOfCompany),
+                location,
+                primary && primary.name.trim().toLowerCase() !== (vendor.name ?? "").trim().toLowerCase() ? primary.name : null,
+              ]
                 .filter(Boolean)
                 .join(" · ") || "Registration in progress"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill tone={onboardingTone(vendor.onboardingStatus)}>{onboardingLabel(vendor.onboardingStatus)}</StatusPill>
+            {invited ? (
+              <StatusPill tone="neutral">{inviteExpired ? "Invited · link expired" : "Invited"}</StatusPill>
+            ) : (
+              <StatusPill tone={onboardingTone(vendor.onboardingStatus)}>{onboardingLabel(vendor.onboardingStatus)}</StatusPill>
+            )}
             {vendor.approvedAt ? (
               <span className="text-[14px] text-slate-500">Approved {shortDate(vendor.approvedAt)}</span>
             ) : null}
@@ -356,6 +386,11 @@ export function VendorDetailPage() {
         {vendor.onboardingStatus === "CORRECTION_REQUESTED" && vendor.adminRemarks ? (
           <Alert tone="info" title={onboardingLabel("CORRECTION_REQUESTED")}>
             <p className="whitespace-pre-wrap">{vendor.adminRemarks}</p>
+            {correctionLabels.length > 0 ? (
+              <p className="mt-2 text-[13px] text-slate-500">
+                Fields flagged: {correctionLabels.join(", ")}.
+              </p>
+            ) : null}
             <p className="mt-1 text-[13px] text-slate-500">
               Waiting for the vendor to correct and resubmit through their original invitation link.
             </p>
@@ -396,7 +431,7 @@ export function VendorDetailPage() {
           <div role="tabpanel" id="vendor-tab-panel-overview" aria-labelledby="vendor-tab-overview" className="grid gap-4 lg:grid-cols-2">
             <Panel title="Company">
               <Facts>
-                <Fact label="Name as per PAN / GST" value={vendor.name} span />
+                <Fact label="Company Name as per PAN / GST" value={vendor.name} span />
                 <Fact label="Nature of company" value={natureLabel(vendor.natureOfCompany)} />
                 <Fact label="Telephone" value={vendor.telephone} mono />
                 <Fact label="Email" value={vendor.email} span />
@@ -404,6 +439,7 @@ export function VendorDetailPage() {
                   label="Address"
                   span
                   value={[
+                    vendor.street,
                     vendor.houseNumber,
                     [vendor.city, vendor.district, vendor.addressState?.name, vendor.pincode].filter(Boolean).join(" "),
                     vendor.country,
@@ -445,7 +481,9 @@ export function VendorDetailPage() {
                 <p className="text-[14px] text-slate-500">No contacts on record.</p>
               ) : (
                 <ul className="divide-y divide-ink-800">
-                  {vendor.contacts.map((contact, index) => (
+                  {[...vendor.contacts]
+                    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
+                    .map((contact, index) => (
                     <li key={`${contact.email}-${index}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink-800 text-[13px] font-semibold text-neutral-300">
                         {initials(contact.name)}
@@ -453,7 +491,11 @@ export function VendorDetailPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="truncate text-[15px] font-medium text-white">{contact.name}</p>
-                          {contact.isPrimary ? <Badge tone="blue">Primary</Badge> : null}
+                          {contact.isPrimary ? (
+                            <Badge tone="blue">Primary</Badge>
+                          ) : (
+                            <Badge tone="neutral">{index === 1 ? "Secondary" : "Other"}</Badge>
+                          )}
                         </div>
                         <p className="enq-value-mono truncate text-[13px]">{contact.email || "—"}</p>
                       </div>
@@ -465,12 +507,12 @@ export function VendorDetailPage() {
             </Panel>
 
             {vendor.bankVisible ? (
-              <Panel title="Bank details" description="Decrypted for your review. Never shown to sales users.">
+              <Panel title="Bank details" description="Decrypted for your review.">
                 <Facts>
                   <Fact label="Account holder" value={vendor.bankAccountHolderName} span />
                   <Fact label="Bank" value={vendor.bankName} />
                   <Fact label="Branch" value={vendor.bankBranch} />
-                  <Fact label="Account type" value={titleWords(vendor.bankAccountType)} />
+                  <Fact label="Account type" value={vendor.bankAccountType ? (ACCOUNT_TYPE_LABELS[vendor.bankAccountType] ?? titleWords(vendor.bankAccountType)) : ""} />
                   <Fact label="Account number" value={vendor.bankAccountNo} mono />
                   <Fact label="IFSC" value={vendor.bankIfsc} mono />
                   <Fact label="MICR" value={vendor.bankMicr} mono />
@@ -482,7 +524,7 @@ export function VendorDetailPage() {
 
             <Panel title="Declaration">
               <Facts>
-                <Fact label="Code of conduct" value={vendor.codeOfConductAccepted ? "Accepted" : "Not accepted"} />
+                <Fact label="Declaration" value={vendor.codeOfConductAccepted ? "Accepted" : "Not accepted"} />
                 <Fact label="Date" value={shortDate(vendor.declarationDate)} />
                 <Fact label="Declared by" value={vendor.declarationName} />
                 <Fact label="Designation" value={vendor.declarationDesignation} />
@@ -531,7 +573,7 @@ export function VendorDetailPage() {
                             params={{ craneId: crane.id }}
                             className="font-mono text-[15px] font-medium text-white tabular-nums hover:text-accent-400"
                           >
-                            {crane.serialRegistrationNo}
+                            <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
                           </Link>
                           <StatusPill tone={craneStatusPillTone(crane.currentStatus)}>
                             {craneStatusLabel(crane.currentStatus)}
@@ -662,6 +704,20 @@ export function VendorDetailPage() {
         ) : null}
       </div>
 
+      {inviteDetails ? (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setInviteDetails(null);
+          }}
+          title={inviteDetails.emailSent ? "Invitation re-sent" : "Invitation re-sent, email not sent"}
+          description="The earlier temporary password and activation link no longer work."
+          className="sm:max-w-[520px]"
+        >
+          <InviteCredentials outcome={inviteDetails} />
+        </Dialog>
+      ) : null}
+
       {decision === "approve" ? (
         <Dialog
           open
@@ -669,7 +725,7 @@ export function VendorDetailPage() {
             if (!open) setDecision(null);
           }}
           title="Approve registration"
-          description="Approving creates the vendor's portal login and emails an activation link. It cannot be undone here."
+          description="Approving opens the full portal to the vendor and emails them. It cannot be undone here."
           className="sm:max-w-[720px]"
           footer={
             <div className="flex flex-wrap justify-end gap-2">
@@ -754,10 +810,24 @@ export function VendorDetailPage() {
           onOpenChange={(open) => {
             if (!open) setDecision(null);
           }}
-          title="Send back for correction"
-          description="The vendor is emailed your notes, corrects the form through their original link and resubmits it for review."
+          title={
+            <span className="enq-serif block text-[22px] leading-tight font-semibold text-white">
+              Send back for correction
+            </span>
+          }
+          description="Tick the fields the vendor must fix. They see them marked on their registration form and are emailed as well."
+          // A side panel rather than a centred modal: the long field list reads
+          // top to bottom beside the vendor's details, and the footer actions
+          // stay in reach.
+          viewportClassName="sm:items-stretch sm:justify-end sm:p-0"
+          className="transition-transform duration-200 ease-out data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full motion-reduce:transition-none sm:h-[100dvh] sm:max-h-[100dvh] sm:max-w-[640px] sm:rounded-none sm:border-0 sm:border-l"
           footer={
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <span className="mr-auto text-[13px] text-slate-500">
+                {correctionFields.length > 0
+                  ? `${correctionFields.length} field${correctionFields.length === 1 ? "" : "s"} selected`
+                  : "No fields selected"}
+              </span>
               <button type="button" className="btn-secondary !py-1.5 !text-[14px]" onClick={() => setDecision(null)} disabled={deciding}>
                 Cancel
               </button>
@@ -765,7 +835,7 @@ export function VendorDetailPage() {
                 type="button"
                 className="btn-primary !py-1.5 !text-[14px]"
                 onClick={() => sendBack.mutate()}
-                disabled={deciding || rejectionRemarks.trim() === ""}
+                disabled={deciding || (correctionFields.length === 0 && rejectionRemarks.trim() === "")}
               >
                 {sendBack.isPending ? <Spinner /> : null}
                 Send back
@@ -773,17 +843,68 @@ export function VendorDetailPage() {
             </div>
           }
         >
-          <label className="flex flex-col gap-1">
-            <span className="enq-label">What needs correcting</span>
-            <textarea
-              value={rejectionRemarks}
-              onChange={(event) => setRejectionRemarks(event.target.value)}
-              rows={5}
-              placeholder={"e.g.\n- The bank branch does not match the cancelled cheque.\n- Please upload a clearer PAN copy."}
-              className="field-input px-2 py-2 text-[14px]"
-            />
-            <span className="text-[13px] text-slate-500">Required. Emailed to the vendor, so write it for them to read.</span>
-          </label>
+          <div className="space-y-5">
+            <div>
+              <p className="enq-label">Which fields need correcting?</p>
+              <div className="mt-2 space-y-4">
+                {(correctionFieldGroups ?? []).map((group) => (
+                  <fieldset key={group.label}>
+                    <legend className="text-[12px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
+                      {group.label}
+                    </legend>
+                    <div className="mt-1.5 grid gap-1 sm:grid-cols-2">
+                      {group.fields.map((field) => {
+                        const checked = correctionFields.includes(field.key);
+                        return (
+                          <label
+                            key={field.key}
+                            className={cn(
+                              "flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-[14px] transition-colors",
+                              checked
+                                ? "border-red-500/50 bg-red-500/5 text-white"
+                                : "border-ink-800 text-neutral-300 hover:border-ink-700",
+                            )}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(event) =>
+                                setCorrectionFields((current) =>
+                                  event.target.checked
+                                    ? [...current, field.key]
+                                    : current.filter((key) => key !== field.key),
+                                )
+                              }
+                              className="size-4 shrink-0 rounded border-slate-600 bg-ink-900 text-red-600 focus:ring-red-500"
+                            />
+                            {field.label}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
+              <span className="mt-2 block text-[13px] text-slate-500">
+                Tick at least one field, or write a note below. The vendor cannot miss either. Fields the vendor was
+                never shown are left out.
+              </span>
+            </div>
+
+            <label className="flex flex-col gap-1">
+              <span className="enq-label">
+                Notes <span className="font-normal text-slate-500">(optional)</span>
+              </span>
+              <textarea
+                value={rejectionRemarks}
+                onChange={(event) => setRejectionRemarks(event.target.value)}
+                rows={4}
+                placeholder={"e.g.\nThe bank branch does not match the cancelled cheque.\nPlease upload a clearer PAN copy."}
+                className="field-input px-2 py-2 text-[14px]"
+              />
+              <span className="text-[13px] text-slate-500">Emailed to the vendor along with the ticked fields.</span>
+            </label>
+          </div>
         </Dialog>
       ) : null}
 
@@ -920,10 +1041,15 @@ function yesNo(value: boolean | null | undefined): string {
   return "—";
 }
 
+/** "REGULAR" -> "Regular", "PRIVATE_LTD" -> "Private ltd": a stored code as words, capitalised. */
 function titleWords(value: string | null | undefined): string {
   if (!value) return "";
-  return value.replaceAll("_", " ").toLowerCase();
+  const words = value.replaceAll("_", " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+/** The account type as the vendor's form names it. */
+const ACCOUNT_TYPE_LABELS: Record<string, string> = { SAVING: "Savings", CURRENT: "Current", OTHER: "Other" };
 
 function shortDate(value: string | null | undefined): string {
   if (!value) return "—";

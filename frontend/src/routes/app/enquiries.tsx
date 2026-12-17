@@ -73,7 +73,7 @@ type Range = "all" | "today" | "7d" | "30d" | "month" | "custom";
 const PAGE_SIZE = 20;
 
 const STATUS_LABEL: Record<EnquiryOverallStatus, string> = {
-  RECEIVED_PENDING_SOURCING: "Pending sourcing",
+  RECEIVED_PENDING_SOURCING: "Sourcing pending",
   PARTIALLY_QUOTED: "Partially quoted",
   PARTIALLY_FINALISED: "Partially finalised",
   FULLY_FINALISED: "Fully finalised",

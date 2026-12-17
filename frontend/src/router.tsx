@@ -7,18 +7,16 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ROLE_HOME, useAuth } from "@/lib/auth";
+import { homeOf, useAuth } from "@/lib/auth";
 import { isVendorRfqStatus } from "@/lib/vendor-rfq-display";
 import type { VendorRfqStatus } from "@/lib/quotations";
-import { RedirectIfAuthenticated, RequireAuth } from "@/components/guards";
+import { RequireAuth } from "@/components/guards";
 import { FullPageSpinner } from "@/components/ui/spinner";
-import { LoginPage } from "@/routes/auth/login";
-import { OtpLoginPage } from "@/routes/auth/otp-login";
 import { SsoCallbackPage } from "@/routes/auth/sso";
 import { ActivatePage } from "@/routes/auth/activate";
 import { ResetPasswordPage } from "@/routes/auth/reset-password";
 import { AppLayout, VendorProfilePage } from "@/routes/app/placeholders";
-import { OnboardingStartPage } from "@/routes/onboarding/start";
+import { OnboardingPage, RetiredRegistrationLinkPage } from "@/routes/onboarding/start";
 import { LandingPage } from "@/routes/landing";
 import { ApprovalQueuePage } from "@/routes/app/approvals";
 import { FleetPage } from "@/routes/app/fleet";
@@ -85,31 +83,48 @@ const rootRoute = createRootRoute({
 
 // --- Signed-out ------------------------------------------------------------
 
-/** Public landing page: what crossrental does, with a way in. */
+interface SignInSearch {
+  identifier?: string;
+  activated?: boolean;
+  /** "staff" opens the SML staff tab of the sign-in card. */
+  as?: "staff";
+}
+
+function signInSearch(search: Record<string, unknown>): SignInSearch {
+  return {
+    identifier: typeof search.identifier === "string" && search.identifier.trim() ? search.identifier : undefined,
+    activated: search.activated === true || search.activated === "true" ? true : undefined,
+    as: search.as === "staff" ? "staff" : undefined,
+  };
+}
+
+/** The home page, which is also where everyone signs in. */
 const landingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
+  validateSearch: signInSearch,
   component: LandingPage,
 });
 
+/**
+ * The old sign-in addresses, still in emails people have and in the app's own
+ * links: both open the home page's sign-in card, with the details they carried.
+ */
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/auth/login",
-  component: () => (
-    <RedirectIfAuthenticated>
-      <LoginPage />
-    </RedirectIfAuthenticated>
-  ),
+  validateSearch: signInSearch,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/", search, hash: "sign-in", replace: true });
+  },
 });
 
 const otpLoginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/auth/otp",
-  component: () => (
-    <RedirectIfAuthenticated>
-      <OtpLoginPage />
-    </RedirectIfAuthenticated>
-  ),
+  beforeLoad: () => {
+    throw redirect({ to: "/", search: { as: "staff" }, hash: "sign-in", replace: true });
+  },
 });
 
 const ssoCallbackRoute = createRoute({
@@ -127,25 +142,34 @@ const activateRoute = createRoute({
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/auth/reset-password",
-  // The sign-in page sends the code first and passes the address along, so the
-  // reset page can open on the step where the code is entered.
-  validateSearch: (search: Record<string, unknown>): { email?: string } => ({
-    email: typeof search.email === "string" && search.email.trim() ? search.email : undefined,
+  // The sign-in page sends the code first and passes the vendor code or email
+  // along, so the reset page can open on the step where the code is entered.
+  validateSearch: (search: Record<string, unknown>): { identifier?: string } => ({
+    identifier: typeof search.identifier === "string" && search.identifier.trim() ? search.identifier : undefined,
   }),
   component: ResetPasswordPage,
 });
 
 /**
- * Invitation-gated registration (brief 7.2).
- *
- * Deliberately outside the signed-in tree: the invitee has no account yet. The
- * token in the URL is the only credential, and the backend revalidates it on
- * every request, so there is nothing here to guard.
+ * The registration form (brief 7.2), for a signed-in vendor. Outside the app
+ * layout: a vendor who is not approved yet has no portal navigation, and the
+ * backend refuses them everything else.
  */
-const onboardingStartRoute = createRoute({
+const onboardingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/onboarding",
+  component: () => (
+    <RequireAuth roles={["vendor_user"]} allowPendingVendor>
+      <OnboardingPage />
+    </RequireAuth>
+  ),
+});
+
+/** Old registration links, which worked without an account, now say to ask for a new invitation. */
+const retiredOnboardingLinkRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/onboarding/start",
-  component: OnboardingStartPage,
+  component: RetiredRegistrationLinkPage,
 });
 
 // --- Signed-in -------------------------------------------------------------
@@ -175,7 +199,7 @@ const indexRoute = createRoute({
 
     useEffect(() => {
       if (user) {
-        void navigate({ to: ROLE_HOME[user.role] });
+        void navigate({ to: homeOf(user) });
       }
     }, [user, navigate]);
 
@@ -631,7 +655,8 @@ const routeTree = rootRoute.addChildren([
   ssoCallbackRoute,
   activateRoute,
   resetPasswordRoute,
-  onboardingStartRoute,
+  onboardingRoute,
+  retiredOnboardingLinkRoute,
   appRoute.addChildren([
     indexRoute,
     legacyDashboardRoute,

@@ -1,4 +1,5 @@
 import { prisma } from "../lib/database";
+import { env } from "../config/env";
 import type { Prisma } from "../generated/prisma/client";
 import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
@@ -908,6 +909,7 @@ export interface LineRfqCoverage {
     craneId: string;
     vendorId: string;
     serialRegistrationNo: string;
+    craneCode: string;
     state: LineCraneRfqState;
   }>;
 }
@@ -949,7 +951,7 @@ export async function lineRfqCoverage(lineId: string, actor: Actor): Promise<Lin
     lastRemindedAt: reminded.get(recipient.vendorId)?.toISOString() ?? null,
   }));
 
-  const cranes = new Map<string, Omit<LineRfqCoverage["cranes"][number], "serialRegistrationNo">>();
+  const cranes = new Map<string, Omit<LineRfqCoverage["cranes"][number], "serialRegistrationNo" | "craneCode">>();
   for (const recipient of recipients) {
     for (const craneId of recipient.taggedCraneIds) {
       cranes.set(craneId, { craneId, vendorId: recipient.vendorId, state: "asked" });
@@ -972,9 +974,9 @@ export async function lineRfqCoverage(lineId: string, actor: Actor): Promise<Lin
     (
       await prisma.crane.findMany({
         where: { id: { in: [...cranes.keys()] } },
-        select: { id: true, serialRegistrationNo: true },
+        select: { id: true, craneCode: true, serialRegistrationNo: true },
       })
-    ).map((crane) => [crane.id, crane.serialRegistrationNo]),
+    ).map((crane) => [crane.id, crane]),
   );
 
   return {
@@ -982,7 +984,8 @@ export async function lineRfqCoverage(lineId: string, actor: Actor): Promise<Lin
     recipients,
     cranes: [...cranes.values()].map((crane) => ({
       ...crane,
-      serialRegistrationNo: serials.get(crane.craneId) ?? "Unknown crane",
+      serialRegistrationNo: serials.get(crane.craneId)?.serialRegistrationNo ?? "Unknown crane",
+      craneCode: serials.get(crane.craneId)?.craneCode ?? "",
     })),
   };
 }
@@ -1044,7 +1047,7 @@ export async function remindVendor(
     select: {
       craneId: true,
       crane: {
-        select: { serialRegistrationNo: true, capacityT: true, make: true, model: true },
+        select: { craneCode: true, serialRegistrationNo: true, capacityT: true, make: true, model: true },
       },
     },
     orderBy: { createdAt: "asc" },
@@ -1063,11 +1066,11 @@ export async function remindVendor(
 
   const [target] = await resolveRecipients([vendorId], [MessageChannel.EMAIL]);
   const full = await loadRfqForMail(rfqId);
-  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
+  const portalBase = env.appUrl;
   const craneList = waiting
     .map(({ crane }) => {
       const makeModel = [crane.make, crane.model].filter(Boolean).join(" ");
-      return `- ${crane.serialRegistrationNo} (${Number(crane.capacityT)} t${makeModel ? `, ${makeModel}` : ""})`;
+      return `- ${crane.craneCode} · ${crane.serialRegistrationNo} (${Number(crane.capacityT)} t${makeModel ? `, ${makeModel}` : ""})`;
     })
     .join("\n");
   const vars = {
@@ -1147,6 +1150,7 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
       crane: {
         select: {
           serialRegistrationNo: true,
+          craneCode: true,
           typeOfCraneCode: true,
           capacityT: true,
           currentLocation: true,
@@ -1178,6 +1182,7 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
       vendorName: thread.vendor.name,
       craneId: thread.craneId,
       craneSerial: thread.crane.serialRegistrationNo,
+      craneCode: thread.crane.craneCode,
       craneLabel: `${thread.crane.typeOfCraneCode} · ${Number(thread.crane.capacityT)} t · ${thread.crane.currentLocation}`,
       status: thread.status,
       closedReason: thread.closedReason,
@@ -1464,10 +1469,11 @@ async function loadRfqForMail(rfqId: string) {
 /**
  * Template variables for `rfq_invitation`, built from the stored RFQ.
  *
- * Every commercial term is echoed even when blank, because the enquiry mail
- * mirrors the paper form row for row — a vendor comparing the portal against
- * their inbox should find the same empty boxes, not silently missing ones. A
- * placeholder dash marks "not specified" so it cannot read as a value.
+ * `requirementLines` lists only what was given, including the optional fields
+ * SML chose to send (lift weight and height, working days): blank terms are
+ * left out rather than shown as a dash (decided 2026-12-15). The single-field
+ * placeholders stay for templates an admin has customised. `contactLines` is
+ * the RFQ's SML contact, or the SML user who raised it when none was given.
  */
 function invitationVars(
   rfq: Record<string, unknown>,
@@ -1523,8 +1529,53 @@ function invitationVars(
     smlContactName: orDash(rfq.smlContactName),
     smlContactMobile: orDash(rfq.smlContactMobile),
     smlContactEmail: orDash(rfq.smlContactEmail),
+    requirementLines: requirementLines(rfq),
+    contactLines: contactLines(rfq),
     rfqUrl: `${portalBase}/app/rfqs/${rfqId}`,
   };
+}
+
+/** "Label: value" for each requirement detail that has a value, one per line. */
+function requirementLines(rfq: Record<string, unknown>): string {
+  const text = (v: unknown) => (v === null || v === undefined || String(v).trim() === "" ? null : String(v).trim());
+  const withUnit = (v: unknown, unit: string) => (num(v) === null || num(v) === undefined ? null : `${num(v)} ${unit}`);
+  const rows: Array<[string, string | null]> = [
+    ["RFQ number", String(rfq.rfqNumber)],
+    ["Site", `${String(rfq.siteLocation)}, ${String((rfq.siteState as { name: string }).name)}`],
+    ["Crane requirement", `${String((rfq.craneTypeRef as { name: string }).name)}, ${num(rfq.capacityT) ?? 0} t, quantity ${String(rfq.quantity)}`],
+    ["Weight to be lifted", withUnit(rfq.liftLoadT, "t")],
+    ["Height to be lifted", withUnit(rfq.liftHeightM, "m")],
+    ["Application", text(rfq.applicationDescription)],
+    ["Load", text(rfq.loadDescription)],
+    ["Main boom required", withUnit(rfq.mainBoomM, "m")],
+    ["Jib length required", withUnit(rfq.jibLengthM, "m")],
+    ["Configuration", text(rfq.configuration)],
+    ["Tentative deployment", rfq.startDateTbc === true ? "To be confirmed" : formatDate(rfq.requiredStartDate as Date)],
+    ["Hiring duration", durationText(num(rfq.durationValue) ?? 0, String(rfq.durationUnit))],
+    ["Working days per month", rfq.workingDaysPerMonth ? String(rfq.workingDaysPerMonth) : null],
+    ["OT charges", text(rfq.otCharges)],
+    ["Breakdown charges", text(rfq.breakdownTerms)],
+    ["Diesel scope", text(rfq.dieselScope)],
+    ["Working hours / shift", text(rfq.workingHoursShift)],
+    ["Crane age criteria", rfq.craneAgeCriteriaYears ? `Up to ${String(rfq.craneAgeCriteriaYears)} years old` : null],
+    ["Support crane", text(rfq.supportCrane)],
+    ["Steel mats & ground prep", text(rfq.steelMatsGroundPrep)],
+    ["EHS / HR", text(rfq.ehsHrRequirements)],
+    ["Insurance", text(rfq.insuranceTerms)],
+    ["Payment terms", text(rfq.paymentTerms)],
+    ["Note from SML", text(rfq.notes)],
+  ];
+  return rows.filter(([, v]) => v !== null).map(([label, v]) => `${label}: ${v}`).join("\n");
+}
+
+/** The SML contact for queries: the RFQ's own, else the user who raised it. */
+function contactLines(rfq: Record<string, unknown>): string {
+  const creator = rfq.createdBy as { fullName: string | null; email: string } | null | undefined;
+  const name = (rfq.smlContactName as string | null) || creator?.fullName || null;
+  const mobile = (rfq.smlContactMobile as string | null) || null;
+  const email = (rfq.smlContactEmail as string | null) || creator?.email || null;
+  const first = [name, mobile].filter(Boolean).join(" — ");
+  return [first, email].filter(Boolean).join("\n") || "The SML cross-rental team";
 }
 
 /**
@@ -1560,7 +1611,7 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
   const recipients = await resolveRecipients(input.vendorIds, channels);
   const full = await loadRfqForMail(rfqId);
 
-  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
+  const portalBase = env.appUrl;
   const vars = invitationVars(full, rfqId, portalBase);
   // What the sales user chose, per vendor, kept for the RFQ's audit trail.
   const sentTo: Array<{
@@ -1878,7 +1929,7 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
       createdAt: true,
       closedAt: true,
       closedReason: true,
-      crane: { select: { serialRegistrationNo: true, capacityT: true } },
+      crane: { select: { craneCode: true, serialRegistrationNo: true, capacityT: true } },
     },
   });
   const reservations = await prisma.reservation.findMany({
@@ -1892,7 +1943,7 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
       createdAt: true,
       updatedAt: true,
       quotation: { select: { vendorId: true } },
-      crane: { select: { serialRegistrationNo: true, vendorId: true } },
+      crane: { select: { craneCode: true, serialRegistrationNo: true, vendorId: true } },
       createdBy: { select: { fullName: true, email: true } },
     },
   });
@@ -2078,7 +2129,7 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
 
   for (const thread of threads) {
     const crane = thread.crane
-      ? `${thread.crane.serialRegistrationNo} (${Number(thread.crane.capacityT)} t)`
+      ? `${thread.crane.craneCode} · ${thread.crane.serialRegistrationNo} (${Number(thread.crane.capacityT)} t)`
       : null;
     derived.push(event(`thread-open:${thread.id}`, thread.createdAt, "quote_thread", "opened", thread.vendorId, { crane }));
     // Closures made by an award or a cancel are not logged per thread; the
@@ -2099,7 +2150,7 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
   for (const row of reservations) {
     const vendorId = row.quotation?.vendorId ?? row.crane?.vendorId ?? null;
     const detail = {
-      crane: row.crane?.serialRegistrationNo ?? null,
+      crane: row.crane ? `${row.crane.craneCode} · ${row.crane.serialRegistrationNo}` : null,
       type: row.type,
       startDate: row.startDate,
       endDate: row.endDate,

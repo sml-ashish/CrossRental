@@ -14,6 +14,7 @@ import { CRANE_PATH } from "@/components/crane-glyph";
 import { craneAvailabilityText, craneFill } from "@/lib/craneStatus";
 import { RequestCraneDialog } from "@/components/request-crane-dialog";
 import { cn } from "@/lib/cn";
+import { CraneCode } from "@/components/ui/crane-code";
 
 /**
  * The floating card over the map.
@@ -162,7 +163,7 @@ export function RouteCard({
                 tight ? "text-base" : "text-xl",
               )}
             >
-              {crane.serialRegistrationNo}
+              <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
             </h2>
             <p className="mt-0.5 truncate text-xs text-neutral-400">
               {Math.round(crane.capacityT)} t ·{" "}
@@ -216,10 +217,7 @@ export function RouteCard({
               label="Availability"
               value={craneAvailabilityText(
                 crane.currentStatus,
-                {
-                  availableFrom: crane.availableFrom,
-                  expectedReadyDate: crane.expectedReadyDate,
-                },
+                { availableFrom: crane.availableFrom },
                 shortDate,
               )}
             />

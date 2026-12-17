@@ -1,5 +1,5 @@
 import { prisma } from "../lib/database";
-import { isBusyStatus } from "../validation/craneFields";
+import { statusReminder, type StatusReminder } from "../lib/craneStatus";
 import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
 import { getSettings } from "../utils/settings";
@@ -73,8 +73,10 @@ export interface VendorDashboard {
       currentStatus: string;
       daysSinceUpdate: number;
       locationUnverified: boolean;
-      /** Brief B3: RESERVED but its availability date has passed — confirm it. */
+      /** A dated status whose date has passed — confirm it. */
       availableFromLapsed: boolean;
+      /** Why the status needs confirming, or null when only the freshness clock asks. */
+      reminder: StatusReminder | null;
       statusUpdatedAt: string;
     }>;
     bookings: {
@@ -86,19 +88,6 @@ export interface VendorDashboard {
         statusUpdatedAt: string;
         startDate: string | null;
         endDate: string | null;
-      }>;
-    };
-    /**
-     * Brief D1: cranes whose last change was made by an SML user on the vendor's
-     * behalf, so the vendor notices and can review them.
-     */
-    updatedOnBehalf: {
-      count: number;
-      cranes: Array<{
-        craneId: string;
-        label: string;
-        currentStatus: string;
-        statusUpdatedAt: string;
       }>;
     };
   };
@@ -134,6 +123,7 @@ const CRANES_SELECT = {
   currentStatus: true,
   currentLocation: true,
   serialRegistrationNo: true,
+  craneCode: true,
   capacityT: true,
   typeOfCrane: { select: { name: true } },
   latitude: true,
@@ -141,7 +131,6 @@ const CRANES_SELECT = {
   isActive: true,
   statusUpdatedAt: true,
   availableFrom: true,
-  updatedOnBehalf: true,
 } as const;
 
 function toUtcMidnightMs(date: Date): number {
@@ -170,25 +159,20 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
     typeOfCrane: { name: string } | null;
     capacityT: unknown;
     serialRegistrationNo: string;
+    craneCode: string;
   }) =>
-    `${crane.typeOfCrane?.name ?? "Crane"} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo}`;
+    `${crane.craneCode} · ${crane.typeOfCrane?.name ?? "Crane"} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo}`;
 
-  // Brief B3: a RESERVED crane whose `available_from` has passed is stale by
-  // fact, whatever the freshness clock says — the vendor must confirm it is free
-  // (or was reserved again) rather than leave a lapsed date standing.
-  const availableFromLapsed = (c: {
-    currentStatus: string;
-    availableFrom: Date | null;
-  }) =>
-    isBusyStatus(c.currentStatus) &&
-    c.availableFrom !== null &&
-    c.availableFrom.getTime() < startOfUtcDay(now);
+  // A dated status whose date has passed, or a crane moving for 30 days, is
+  // stale by fact whatever the freshness clock says: the vendor must confirm
+  // where it stands rather than leave the status standing (decided 2026-12-14).
+  const reminderOf = (c: Parameters<typeof statusReminder>[0]) => statusReminder(c, now);
 
   const dueForUpdate = active
     .filter(
       (c) =>
         daysSinceUpdate(c.statusUpdatedAt, now) >= settings.staleDueDays ||
-        availableFromLapsed(c),
+        reminderOf(c) !== null,
     )
     .map((c) => ({
       craneId: c.id,
@@ -196,7 +180,8 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
       currentStatus: c.currentStatus,
       daysSinceUpdate: daysSinceUpdate(c.statusUpdatedAt, now),
       locationUnverified: c.latitude === null || c.longitude === null,
-      availableFromLapsed: availableFromLapsed(c),
+      availableFromLapsed: reminderOf(c) === "date_passed",
+      reminder: reminderOf(c),
       statusUpdatedAt: c.statusUpdatedAt.toISOString(),
     }));
 
@@ -322,23 +307,12 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
       liveOfferCount: liveByThread.get(t.id) ?? 0,
     }));
 
-  // Brief D1: the dashboard notice for changes SML made on the vendor's behalf.
-  const onBehalf = active
-    .filter((c) => c.updatedOnBehalf)
-    .map((c) => ({
-      craneId: c.id,
-      label: label(c),
-      currentStatus: c.currentStatus,
-      statusUpdatedAt: c.statusUpdatedAt.toISOString(),
-    }));
-
   return {
     fleet: {
       totalCranes: active.length,
       byStatus,
       dueForUpdate,
       bookings: { count: bookings.length, cranes: bookings },
-      updatedOnBehalf: { count: onBehalf.length, cranes: onBehalf },
     },
     rfqs: {
       openCount: live.length,

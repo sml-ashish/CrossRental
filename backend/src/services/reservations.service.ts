@@ -18,7 +18,6 @@ import {
 import {
   CraneStatus,
   DurationUnit,
-  OwnershipType,
   ReservationStatus,
   ReservationType,
 } from "../generated/prisma/client";
@@ -35,7 +34,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * `reservations_active_no_overlap` exclusion constraint), transaction or not.
  *
  * There is one vocabulary for what a crane is doing: the five crane statuses
- * (Available, Reserved, Under maintenance, MOB, DEMOB). A booking reads as
+ * (the seven crane statuses). A booking reads as
  * Reserved and an admin's manual hold reads as Under maintenance; nothing else
  * (no Booked, Hired, Blocked or Free) is shown. `isLiveBooking` is the single
  * place that decides whether a booking still commits the crane, so the
@@ -111,6 +110,7 @@ const RESERVATION_SELECT = {
       id: true,
       vendorId: true,
       serialRegistrationNo: true,
+      craneCode: true,
       capacityT: true,
       typeOfCrane: { select: { name: true } },
       vendor: { select: { id: true, name: true, email: true } },
@@ -152,8 +152,9 @@ export function craneLabelOf(crane: {
   typeOfCrane: { name: string } | null;
   capacityT: unknown;
   serialRegistrationNo: string;
+  craneCode: string;
 }): string {
-  return `${crane.typeOfCrane?.name ?? "Crane"} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo}`;
+  return `${crane.craneCode} · ${crane.typeOfCrane?.name ?? "Crane"} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo}`;
 }
 
 function toView(row: ReservationRow): ReservationView {
@@ -302,9 +303,9 @@ export interface CalendarCrane {
   craneLabel: string;
   /** The equipment / serial registration number, for RFQ request dialogs. */
   serialRegistrationNo: string;
+  craneCode: string;
   vendorId: string;
   vendorName: string;
-  ownershipType: OwnershipType;
   craneTypeCode: string;
   craneTypeName: string;
   capacityT: number;
@@ -329,15 +330,16 @@ export interface CalendarView {
  * Reservations win: a booking reads RESERVED and an admin's manual hold
  * (a BLOCKED reservation, used for maintenance windows) reads
  * UNDER_MAINTENANCE. A day no reservation covers reads the vendor's own status
- * from today onward, bounded by the date the status carries: RESERVED until
- * `availableFrom`, UNDER_MAINTENANCE until `expectedReadyDate`. MOB and DEMOB
- * carry no date, so they hold from today on. Past days with no reservation
- * read AVAILABLE, because no record says otherwise.
+ * from today onward, bounded by the date the status carries: Reserved, On Rent,
+ * Under Maintenance and Not Available until `availableFrom`. Not Available
+ * without a date, Mobilization and Demobilization carry no date, so they hold
+ * from today on. Past days with no
+ * reservation read AVAILABLE, because no record says otherwise.
  */
 function dayState(
   dateKey: string,
   reservation: { id: string; type: ReservationType } | undefined,
-  crane: { currentStatus: CraneStatus; availableFrom: Date | null; expectedReadyDate: Date | null },
+  crane: { currentStatus: CraneStatus; availableFrom: Date | null },
   todayKey: string,
 ): CalendarDay {
   if (reservation) {
@@ -352,13 +354,12 @@ function dayState(
   const until = (date: Date | null) => date === null || dateKey < date.toISOString().slice(0, 10);
   switch (crane.currentStatus) {
     case CraneStatus.RESERVED:
-      return until(crane.availableFrom) ? { ...free, state: CraneStatus.RESERVED } : free;
+    case CraneStatus.ON_RENT:
+    case CraneStatus.NOT_AVAILABLE:
     case CraneStatus.UNDER_MAINTENANCE:
-      return until(crane.expectedReadyDate)
-        ? { ...free, state: CraneStatus.UNDER_MAINTENANCE }
-        : free;
-    case CraneStatus.MOB:
-    case CraneStatus.DEMOB:
+      return until(crane.availableFrom) ? { ...free, state: crane.currentStatus } : free;
+    case CraneStatus.MOBILIZATION_IN_PROGRESS:
+    case CraneStatus.DEMOBILIZATION_IN_PROGRESS:
       return { ...free, state: crane.currentStatus };
     default:
       return free;
@@ -367,7 +368,7 @@ function dayState(
 
 /**
  * The booking calendar (BPD 6.17): each crane's status, day by day, over a
- * date range, filtered by ownership, crane type, vendor,
+ * date range, filtered by crane type, vendor,
  * region and location.
  *
  * The Reservation table is the only booking record, so the calendar is a read
@@ -442,7 +443,6 @@ async function buildCalendarView(
     where: {
       isActive: true,
       ...(onlyCraneIds ? { id: { in: onlyCraneIds } } : {}),
-      ...(query.ownershipType ? { ownershipType: query.ownershipType } : {}),
       ...(query.craneType ? { typeOfCraneCode: query.craneType } : {}),
       ...(query.craneId ? { id: query.craneId } : {}),
       // A forced scope (the vendor's own id) always wins over a requested one.
@@ -458,13 +458,12 @@ async function buildCalendarView(
       id: true,
       vendorId: true,
       serialRegistrationNo: true,
+      craneCode: true,
       capacityT: true,
       currentStatus: true,
       availableFrom: true,
-      expectedReadyDate: true,
       currentLocation: true,
       stateCode: true,
-      ownershipType: true,
       typeOfCraneCode: true,
       typeOfCrane: { select: { name: true } },
       state: { select: { name: true } },
@@ -508,9 +507,9 @@ async function buildCalendarView(
       craneId: crane.id,
       craneLabel: craneLabelOf(crane),
       serialRegistrationNo: crane.serialRegistrationNo,
+      craneCode: crane.craneCode,
       vendorId: crane.vendorId,
       vendorName: crane.vendor.name ?? "The vendor",
-      ownershipType: crane.ownershipType,
       craneTypeCode: crane.typeOfCraneCode,
       craneTypeName: crane.typeOfCrane.name,
       capacityT: Number(crane.capacityT),
@@ -621,15 +620,31 @@ export async function releaseReservation(
   }
 
   const releasedAt = new Date();
-  const updated = await prisma.reservation.update({
-    where: { id: reservationId },
-    data: {
-      status: ReservationStatus.RELEASED,
-      releasedById: actor.id,
-      releasedAt,
-      releaseReason: input.reason,
-    },
-    select: RESERVATION_SELECT,
+  // A release frees the crane (decided 2026-12-14): a crane still Reserved goes
+  // back to Available with its dates cleared, in the same transaction. A crane
+  // the vendor has since moved to another status is left as they set it.
+  const [updated, freed] = await prisma.$transaction(async (tx) => {
+    const row = await tx.reservation.update({
+      where: { id: reservationId },
+      data: {
+        status: ReservationStatus.RELEASED,
+        releasedById: actor.id,
+        releasedAt,
+        releaseReason: input.reason,
+      },
+      select: RESERVATION_SELECT,
+    });
+    const crane = await tx.crane.updateMany({
+      where: { id: row.craneId, currentStatus: CraneStatus.RESERVED },
+      data: {
+        currentStatus: CraneStatus.AVAILABLE,
+        availableFrom: null,
+        isDeployed: false,
+        statusUpdatedAt: releasedAt,
+        updatedBy: actor.id,
+      },
+    });
+    return [row, crane.count > 0] as const;
   });
 
   await recordAudit({
@@ -641,6 +656,7 @@ export async function releaseReservation(
       status: ReservationStatus.RELEASED,
       reason: input.reason,
       releasedAt: releasedAt.toISOString(),
+      craneSetAvailable: freed,
     },
     craneId: updated.craneId,
     actor: auditActor(actor),

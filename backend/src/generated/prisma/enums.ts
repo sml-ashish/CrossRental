@@ -82,10 +82,12 @@ export type DocumentType = (typeof DocumentType)[keyof typeof DocumentType]
 
 export const CraneStatus = {
   AVAILABLE: 'AVAILABLE',
+  NOT_AVAILABLE: 'NOT_AVAILABLE',
   RESERVED: 'RESERVED',
   UNDER_MAINTENANCE: 'UNDER_MAINTENANCE',
-  MOB: 'MOB',
-  DEMOB: 'DEMOB'
+  MOBILIZATION_IN_PROGRESS: 'MOBILIZATION_IN_PROGRESS',
+  ON_RENT: 'ON_RENT',
+  DEMOBILIZATION_IN_PROGRESS: 'DEMOBILIZATION_IN_PROGRESS'
 } as const
 
 export type CraneStatus = (typeof CraneStatus)[keyof typeof CraneStatus]
@@ -137,28 +139,12 @@ export const ReservationStatus = {
 export type ReservationStatus = (typeof ReservationStatus)[keyof typeof ReservationStatus]
 
 
-export const OwnershipType = {
-  VENDOR: 'VENDOR',
-  SML: 'SML'
-} as const
-
-export type OwnershipType = (typeof OwnershipType)[keyof typeof OwnershipType]
-
-
 export const CoordinateSource = {
   auto: 'auto',
   manual: 'manual'
 } as const
 
 export type CoordinateSource = (typeof CoordinateSource)[keyof typeof CoordinateSource]
-
-
-export const CraneApprovalStatus = {
-  APPROVED: 'APPROVED',
-  PENDING: 'PENDING'
-} as const
-
-export type CraneApprovalStatus = (typeof CraneApprovalStatus)[keyof typeof CraneApprovalStatus]
 
 
 export const RfqStatus = {

@@ -144,8 +144,8 @@ export async function importInvitations(input: {
     }
     seen.add(normalisedEmail);
 
-    // Same duplicate guard as the single invite: an existing account must not
-    // get another link. A live invitation no longer blocks a re-send.
+    // Same duplicate guard as the single invite: an activated account must not
+    // be invited again. Before activation, inviting again works as a resend.
     try {
       await assertInvitable(normalisedEmail);
     } catch (error) {
@@ -169,9 +169,9 @@ export async function importInvitations(input: {
     imported += 1;
     if (!result.emailSent) {
       emailFailed += 1;
-      warnings.push("The invitation was created but the email could not be sent.");
+      warnings.push("The vendor was invited but the email could not be sent. Use Resend on the vendor's page.");
     }
-    push("imported", "Invitation sent.");
+    push("imported", `Invited as ${result.vendorCode}.`);
   }
 
   if (!dryRun && imported > 0) {

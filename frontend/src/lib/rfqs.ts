@@ -160,6 +160,7 @@ export interface RfqThread {
   vendorName: string;
   craneId: string;
   craneSerial: string;
+  craneCode: string;
   craneLabel: string;
   status: ThreadStatus;
   closedReason: string | null;
@@ -239,6 +240,7 @@ export interface CandidateCrane {
   model: string;
   /** The crane's equipment / serial registration number. */
   serialRegistrationNo: string;
+  craneCode: string;
   yom: number | null;
   currentStatus: string;
   currentLocation: string;
@@ -251,7 +253,6 @@ export interface CandidateCrane {
   fixedJibM: number | null;
   luffingJibM: number | null;
   windJibM: number | null;
-  ownershipType: "VENDOR" | "SML";
   /** Reserved, but released on or before the required start date. */
   availableInTime: boolean;
   locationUnverified: boolean;

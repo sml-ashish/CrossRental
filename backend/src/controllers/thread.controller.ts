@@ -51,6 +51,10 @@ export const get = asyncHandler(async (req: Request, res: Response) => {
   res.json(await threads.getThread(param(req, "id"), actorOf(req)));
 });
 
+export const craneCheck = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await threads.craneQuoteCheck(param(req, "id"), actorOf(req)));
+});
+
 export const preview = asyncHandler(async (req: Request, res: Response) => {
   res.json(await threads.previewOffer(param(req, "id"), actorOf(req), req.body));
 });

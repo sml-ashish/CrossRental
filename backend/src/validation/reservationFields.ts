@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { OwnershipType, ReservationStatus, ReservationType } from "../generated/prisma/client";
+import { ReservationStatus, ReservationType } from "../generated/prisma/client";
 
 /**
  * Reservation field rules (brief 5.3 / 6.1, phase B).
@@ -74,7 +74,6 @@ export const calendarQuerySchema = z
   .object({
     from: dateOnly,
     to: dateOnly,
-    ownershipType: z.nativeEnum(OwnershipType).optional(),
     craneType: z.string().trim().min(1).optional(),
     vendorId: z.string().trim().min(1).optional(),
     region: z.string().trim().min(1).optional(),

@@ -80,14 +80,17 @@ enum DocumentType {
 
 enum CraneStatus {
   AVAILABLE
-  // A crane held for work. It needs an available-from date; this is the only
-  // status that blocks a crane from a new RFQ.
+  // Out of service for a reason other than maintenance. `availableFrom` is optional.
+  NOT_AVAILABLE
+  // Held for SML work (set by an award, or by hand). Needs `availableFrom`; may be Deployed.
   RESERVED
+  // Needs `availableFrom` (the date it is back in service).
   UNDER_MAINTENANCE
-  // Informational movement states: MOB is mobilisation to a site, DEMOB is
-  // demobilisation. Neither holds a date nor affects availability.
-  MOB
-  DEMOB
+  // Moving to a site, or back from one. No date; counts as busy.
+  MOBILIZATION_IN_PROGRESS
+  // On rent for a project outside the portal. Needs `availableFrom`.
+  ON_RENT
+  DEMOBILIZATION_IN_PROGRESS
 }
 
 // How a reservation commits the crane (brief 5.3/6.1). Booked comes from an
@@ -134,22 +137,9 @@ enum ReservationStatus {
   COMPLETED
 }
 
-enum OwnershipType {
-  VENDOR
-  SML
-}
-
 enum CoordinateSource {
   auto
   manual
-}
-
-// Brief 6.4: FLEET_APPROVAL_REQUIRED=false means crane changes are live
-// immediately, which is the default. The column exists so flipping the flag
-// needs no schema change and no deploy; the review UI is deliberately deferred.
-enum CraneApprovalStatus {
-  APPROVED
-  PENDING
 }
 
 enum RfqStatus {
@@ -311,6 +301,7 @@ model Vendor {
   // number (10), district and city (35 each), pincode, state and
   // country. The state relation is named so it does not collide with the
   // operating regions join or the RFQ/crane state relations.
+  street       String?
   houseNumber  String?
   city         String?
   district     String?
@@ -376,6 +367,16 @@ model Vendor {
   // DECLARATION_SCAN document, required at submit.
 
   // Replaces the paper form's "Product range / HSN" block.
+
+  /// The vendor's code, VN-000001 onwards, taken from the vendor_code_seq
+  /// sequence when the vendor is invited. It is also the vendor's sign-in name
+  /// and is never reused. Null for vendors registered before codes existed.
+  vendorCode String? @unique
+
+  /// The vendor's tag at the front of every crane code (e.g. SGC), taken from
+  /// the company name when their first crane gets a code. Never changes, even
+  /// if the vendor is renamed.
+  craneCodeTag String?
 
   onboardingStatus OnboardingStatus @default(DRAFT)
   approvedById     String?
@@ -510,6 +511,10 @@ model VendorDecision {
   outcome DecisionOutcome
   remarks String?
 
+  /// On a correction request: the onboarding form fields SML asked the vendor
+  /// to fix, by the form's field name. Empty for other outcomes.
+  correctionFields String[] @default([])
+
   decidedById String?
   decidedBy   User?   @relation("DecisionBy", fields: [decidedById], references: [id], onDelete: SetNull)
 
@@ -553,6 +558,11 @@ model User {
   // Forgot-password.
   resetToken          String?   @unique
   resetTokenExpiresAt DateTime?
+
+  // Wrong passwords in a row (sign-in and activation). At 5 the account locks,
+  // and only a password reset unlocks it.
+  failedLoginCount Int       @default(0)
+  lockedAt         DateTime?
 
   lastLoginAt DateTime?
 
@@ -606,6 +616,11 @@ model Crane {
   id       String @id @default(uuid())
   vendorId String
 
+  /// The crane's own code, e.g. SGC-000001: the vendor's fixed tag plus a
+  /// number from crane_code_seq that runs across all vendors. Assigned by the
+  /// system on create, never edited and never reused.
+  craneCode String @unique
+
   typeOfCraneCode String
   typeOfCrane     CraneType   @relation(fields: [typeOfCraneCode], references: [code])
   capacityT       Decimal     @db.Decimal(10, 2)
@@ -632,33 +647,20 @@ model Crane {
   geocodedBy       String?
   geocodedAt       DateTime?
 
-  // Required when status is RESERVED, cleared when it goes back to AVAILABLE.
+  // Required for RESERVED, ON_RENT and UNDER_MAINTENANCE, optional for NOT_AVAILABLE,
+  // cleared for every other status.
   availableFrom DateTime?
 
   // Deployed is a flag, not a status: only a RESERVED crane can be deployed.
   // Turning it on moves the crane to the booked enquiry's city and state.
   isDeployed Boolean @default(false)
 
-  // Brief D4: optional, meaningful when status is UNDER_MAINTENANCE.
-  expectedReadyDate DateTime?
-
-  // Brief D1: true when the last change was made by an SML user for the vendor,
-  // as opposed to the vendor themselves. Cleared whenever the vendor next edits
-  // the crane.
-  updatedOnBehalf Boolean @default(false)
-
   loadChartFileRef   String?
   loadChartFileName  String?
   loadChartMimeType  String?
   loadChartSizeBytes Int?
 
-  ownershipType OwnershipType @default(VENDOR)
-  isActive      Boolean       @default(true)
-  remarks       String?
-
-  // APPROVED unless FLEET_APPROVAL_REQUIRED is on, in which case new and edited
-  // cranes arrive as PENDING until an admin releases them.
-  approvalStatus CraneApprovalStatus @default(APPROVED)
+  isActive Boolean @default(true)
 
   // Bumped on any status / location / available_from change. Drives the
   // 30-day "due for update" and 60-day "stale" thresholds.
@@ -1169,9 +1171,7 @@ model AuditLog {
   actorName String?
   ipAddress String?
 
-  // Brief D1: true when an SML user made this change for the vendor. Mirrors
-  // Crane.updatedOnBehalf so the audit trail reads correctly even after the
-  // vendor's next change clears the crane flag.
+  // Brief D1: true when an SML user made this change for the vendor.
   onBehalfOfVendor Boolean @default(false)
 
   craneId String?
@@ -1360,9 +1360,6 @@ model RecommendationSnapshot {
 
   /// The job site as it was pinned when this ran; later edits do not rewrite it.
   site      Json
-  /// The SML set (empty: there is no SML crane fleet) and the manual internal
-  /// check outcome. Kept apart from the vendor set.
-  smlSet    Json
   /// The vendor set: grouped cranes, distances, costs, warnings and metrics.
   vendorSet Json
 
@@ -1379,9 +1376,7 @@ model RecommendationSnapshot {
  * Per-km mobilisation rate by crane category and capacity band (BPD 5.5, P2
  * section 2). The owner supplies the values; until Admin Configuration (P5)
  * they are seeded from src/lib/mobilisationRates.ts.
- * `capacityMaxT` null means "no upper bound". `ownershipType` null means the
- * rate applies regardless of who owns the crane; a row that names an ownership
- * type wins over a null row for that crane.
+ * `capacityMaxT` null means "no upper bound".
  */
 model MobilisationRate {
   id String @id @default(uuid())
@@ -1389,9 +1384,8 @@ model MobilisationRate {
   craneTypeCode String
   craneType     CraneType @relation(fields: [craneTypeCode], references: [code])
 
-  capacityMinT  Decimal        @db.Decimal(10, 2)
-  capacityMaxT  Decimal?       @db.Decimal(10, 2)
-  ownershipType OwnershipType?
+  capacityMinT Decimal  @db.Decimal(10, 2)
+  capacityMaxT Decimal? @db.Decimal(10, 2)
 
   ratePerKm Decimal @db.Decimal(12, 2)
   isActive  Boolean @default(true)

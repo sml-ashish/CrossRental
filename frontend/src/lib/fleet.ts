@@ -17,21 +17,18 @@ export {
   CRANE_STATUS_VALUES as VENDOR_STATUSES,
   CRANE_STATUS_VALUES as NEW_CRANE_STATUSES,
   CRANE_STATUS_LABELS,
-  clearsAvailableFrom,
   craneFill,
   craneStatusCompactLabel,
   craneStatusLabel,
-  isAvailableLikeStatus,
   isAvailableStatus,
-  isBusyStatus,
-  isInformationalStatus,
   isMaintenanceStatus,
+  isReservedStatus,
+  keepsAvailableFrom,
+  needsAvailableFrom,
 } from "./craneStatus";
 
 export type VendorCraneStatus = SharedCraneStatus;
 export type CraneStatus = SharedCraneStatus;
-
-export type CraneApprovalStatus = "APPROVED" | "PENDING";
 
 export interface CraneFreshness {
   daysSinceUpdate: number;
@@ -66,6 +63,7 @@ export interface Crane {
   luffingJibM: number | null;
   windJibM: number | null;
   serialRegistrationNo: string;
+  craneCode: string;
   pincode: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -75,15 +73,8 @@ export interface Crane {
   locationUnverified: boolean;
   freshness: CraneFreshness;
   availableFrom: string | null;
-  /** Brief D4: when an under-maintenance crane is expected back. */
-  expectedReadyDate: string | null;
-  /** Brief D1: last change was made by SML on this vendor's behalf. */
-  updatedOnBehalf: boolean;
   loadChart: LoadChart | null;
-  ownershipType: string;
   isActive: boolean;
-  approvalStatus: CraneApprovalStatus;
-  remarks: string | null;
   statusUpdatedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -119,9 +110,6 @@ export interface CraneForm {
   pincode: string;
   latitude: string;
   longitude: string;
-  remarks: string;
-  /** Only meaningful while UNDER_MAINTENANCE (brief D4). */
-  expectedReadyDate: string;
 }
 
 export const EMPTY_CRANE_FORM: CraneForm = {
@@ -142,8 +130,6 @@ export const EMPTY_CRANE_FORM: CraneForm = {
   pincode: "",
   latitude: "",
   longitude: "",
-  remarks: "",
-  expectedReadyDate: "",
 };
 
 export interface ReferenceOption {
@@ -177,10 +163,6 @@ export function craneToForm(crane: Crane): CraneForm {
     pincode: crane.pincode ?? "",
     latitude: crane.latitude === null ? "" : String(crane.latitude),
     longitude: crane.longitude === null ? "" : String(crane.longitude),
-    remarks: crane.remarks ?? "",
-    expectedReadyDate: crane.expectedReadyDate
-      ? crane.expectedReadyDate.slice(0, 10)
-      : "",
   };
 }
 
@@ -216,13 +198,6 @@ function toPayload(form: CraneForm) {
     pincode: form.pincode.trim() || null,
     latitude: coordinate(form.latitude),
     longitude: coordinate(form.longitude),
-    remarks: form.remarks.trim() || null,
-    // Only meaningful while under maintenance; cleared otherwise so a stale
-    // date does not linger next to an Available crane.
-    expectedReadyDate:
-      form.currentStatus === "UNDER_MAINTENANCE" && form.expectedReadyDate.trim()
-        ? form.expectedReadyDate.trim()
-        : null,
   };
 }
 
@@ -313,7 +288,6 @@ export interface QuickUpdate {
   longitude?: number | null;
   /** Optional pincode, so a location fix can carry the full address. */
   pincode?: string | null;
-  expectedReadyDate?: string | null;
   /** Only accepted while currentStatus is RESERVED. */
   isDeployed?: boolean;
 }
@@ -400,6 +374,8 @@ export interface BulkRowResult {
   /** Excel row number, so a report can point at the line to fix. */
   row: number;
   serial: string | null;
+  /** The crane code the row was given; only on `imported` rows. */
+  craneCode?: string;
   /** `valid` is what `imported` would become — the dry-run wording. */
   status: "imported" | "valid" | "skipped" | "failed";
   message: string | null;

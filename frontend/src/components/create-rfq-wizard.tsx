@@ -22,6 +22,7 @@ import {
 import type { RfqLineFieldKey } from "@/lib/rfqLineFields";
 import { craneTypeLabel } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { CraneCode } from "@/components/ui/crane-code";
 
 /**
  * Create RFQ, in two steps, from an enquiry line.
@@ -289,7 +290,7 @@ function CraneOption({
           <span className="mt-0.5 block truncate text-[14px] text-slate-600">
             {crane.vendorName}
             <span aria-hidden> · </span>
-            <span className="font-mono text-[13px]">{crane.serialRegistrationNo}</span>
+            <span className="font-mono text-[13px]"><CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}</span>
             {crane.make || crane.model ? ` · ${[crane.make, crane.model].filter(Boolean).join(" ")}` : ""}
             {crane.yom ? ` · ${crane.yom}` : ""}
           </span>

@@ -1,0 +1,139 @@
+CrossRental - outbound crane event API (plan, not built yet)
+=============================================================
+
+Purpose
+-------
+Whenever a crane is created or changed in CrossRental, by a vendor or by SML,
+CrossRental sends the crane's full details to the other system through an API
+call. Nothing below is implemented; this is the agreed shape so far plus the
+decisions still open.
+
+
+When an event is sent
+---------------------
+- crane.created      a crane is added (form or bulk upload)
+- crane.updated      any field or the status changes
+- crane.deactivated  a crane is switched off
+- crane.reactivated  a crane is switched back on
+
+
+Payload (example values)
+------------------------
+{
+  "eventId": "6f1c2b9e-4b7a-4d0e-9a51-3c2d8e7f1a20",
+  "eventType": "crane.updated",
+  "occurredAt": "2026-12-15T10:42:18.512Z",
+  "schemaVersion": 1,
+
+  "actor": {
+    "type": "SML",
+    "userId": "b1e7c0d2-5a3f-4c1e-9d2b-7f6a8e4c3b21",
+    "name": "Sales User",
+    "onBehalfOfVendor": true
+  },
+
+  "changes": [
+    { "field": "currentStatus", "from": "AVAILABLE", "to": "RESERVED" },
+    { "field": "availableFrom", "from": null, "to": "2027-01-20" }
+  ],
+
+  "crane": {
+    "id": "c20f8158-e3a9-454a-909a-873a4dec4d8a",
+    "craneCode": "SGC-000435",
+    "serialRegistrationNo": "MH-12-AB-1234",
+
+    "vendor": {
+      "id": "81ead400-becc-42bb-be1a-d232b8f843df",
+      "vendorCode": "VN-000012",
+      "name": "Example Cranes Pvt Ltd"
+    },
+
+    "typeOfCrane": { "code": "ALL_TERRAIN", "name": "All Terrain Crane" },
+    "capacityT": 100,
+    "make": "Liebherr",
+    "model": "LTM 1100-5.2",
+    "yom": 2018,
+
+    "mainBoomM": 52,
+    "fixedJibM": 19,
+    "luffingJibM": null,
+    "windJibM": null,
+
+    "status": {
+      "code": "RESERVED",
+      "label": "Reserved",
+      "availableFrom": "2027-01-20",
+      "isDeployed": false
+    },
+
+    "location": {
+      "city": "Pune",
+      "state": { "code": "MH", "name": "Maharashtra" },
+      "pincode": "411001",
+      "latitude": 18.5204303,
+      "longitude": 73.8567437
+    },
+
+    "loadChart": {
+      "fileName": "LTM1100-load-chart.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 482113,
+      "url": "https://<portal-host>/api/integration/cranes/c20f8158-e3a9-454a-909a-873a4dec4d8a/load-chart"
+    },
+
+    "isActive": true,
+    "createdAt": "2026-11-02T06:15:00.000Z",
+    "statusUpdatedAt": "2026-12-15T10:42:18.512Z"
+  }
+}
+
+
+Field values
+------------
+- eventType:   crane.created | crane.updated | crane.deactivated | crane.reactivated
+- actor.type:  VENDOR | SML | SYSTEM   (SYSTEM = an award or a booking release)
+- changes:     empty list [] on crane.created
+- status.code: AVAILABLE | NOT_AVAILABLE | RESERVED | UNDER_MAINTENANCE |
+               MOBILIZATION_IN_PROGRESS | ON_RENT | DEMOBILIZATION_IN_PROGRESS
+               - availableFrom is required for RESERVED, ON_RENT and
+                 UNDER_MAINTENANCE, optional for NOT_AVAILABLE
+- typeOfCrane.code: CRAWLER | TYRE_MOUNTED | ALL_TERRAIN | ROUGH_TERRAIN |
+               TRUCK_MOUNTED | TRACTOR_MOUNTED | MINI_CRAWLER | TOWER
+               (from CRANE_TYPES in backend/src/lib/referenceData.ts)
+- craneCode:   vendor tag + running number, e.g. SGC-000435; system-generated,
+               never changes
+- loadChart:   null when no chart has been uploaded
+- Nullable:    the fields marked nullable in "Integration fields.xlsx" can be
+               null; everything else is always present
+
+
+Formats
+-------
+- Timestamps (occurredAt, createdAt, statusUpdatedAt): ISO 8601 in UTC,
+  e.g. 2026-12-15T10:42:18.512Z
+- Date-only fields (availableFrom): YYYY-MM-DD
+- IDs: UUID strings
+
+
+Load chart URL - options
+------------------------
+A. (recommended, shown above) An API-key-protected download route:
+   GET /api/integration/cranes/:id/load-chart
+   The receiver calls it with its API key header. Uses the API key system
+   CrossRental already has (services/apiKey.service.ts).
+B. A signed link that expires after a set time. No key needed, but the link
+   stops working after it expires.
+   Only loadChart.url changes between A and B.
+
+
+Decisions still open
+--------------------
+1. Load chart URL: option A or B.
+2. Destination: the receiving system's URL, and how CrossRental proves who it
+   is when calling it (API key header, signed request, etc.).
+3. Edits that change nothing: send an event or skip it.
+4. Confirm-only actions (vendor confirms details without changing them):
+   send an event or not.
+5. Retries: how many times and how far apart if the receiver is down.
+6. Field names: keep CrossRental's names (above) or map to Salesforce names.
+7. Crane type mapping to Salesforce: needs Salesforce's crane type list.

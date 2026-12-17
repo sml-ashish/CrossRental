@@ -2,11 +2,13 @@ import { z } from "zod";
 import { INDIA_BOUNDS } from "../lib/geo";
 import { startOfUtcDay, todayUtcMidnight, parseDateInput } from "../lib/dates";
 import {
-  BUSY_STATUSES,
+  CRANE_STATUS_LABELS,
   CRANE_STATUS_VALUES,
   DEFAULT_CRANE_STATUS,
   VENDOR_SELECTABLE_STATUSES,
-  isBusyStatus,
+  isReservedStatus,
+  keepsAvailableFrom,
+  needsAvailableFrom,
 } from "../lib/craneStatus";
 
 /**
@@ -20,12 +22,53 @@ import {
  * The crane-status values, labels and busy rule are defined once in
  * `lib/craneStatus.ts`; these exports keep existing callers on that definition.
  */
-export {
-  BUSY_STATUSES,
-  CRANE_STATUS_VALUES,
-  VENDOR_SELECTABLE_STATUSES,
-  isBusyStatus,
-} from "../lib/craneStatus";
+export { CRANE_STATUS_VALUES, VENDOR_SELECTABLE_STATUSES } from "../lib/craneStatus";
+
+/**
+ * The date rules each status carries (decided 2026-12-14), shared by the
+ * create, edit and quick-update schemas:
+ * - Reserved, On Rent and Under Maintenance need `availableFrom`; Not
+ *   Available may have one. A given date must be valid and today or later.
+ * - Only a Reserved crane can be marked Deployed.
+ *
+ * `partial` is the edit form, where an omitted status or date means "keep the
+ * stored one": the service checks the merged result instead.
+ */
+function statusDateRules(
+  value: {
+    currentStatus?: string;
+    availableFrom?: Date | null;
+    isDeployed?: boolean;
+  },
+  ctx: z.RefinementCtx,
+  partial: boolean,
+): void {
+  const status = value.currentStatus;
+  if (value.isDeployed === true && status && !isReservedStatus(status)) {
+    ctx.addIssue({ code: "custom", path: ["isDeployed"], message: "Only a reserved crane can be marked deployed" });
+  }
+  if (!status) return;
+  const label = CRANE_STATUS_LABELS[status as keyof typeof CRANE_STATUS_LABELS] ?? status;
+
+  if (keepsAvailableFrom(status)) {
+    const from = value.availableFrom;
+    if (from === undefined && partial) {
+      // Edit without a date: the service checks the stored one.
+    } else if (from === null || from === undefined) {
+      if (needsAvailableFrom(status)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["availableFrom"],
+          message: `A crane that is ${label} needs the date it becomes available`,
+        });
+      }
+    } else if (Number.isNaN(from.getTime())) {
+      ctx.addIssue({ code: "custom", path: ["availableFrom"], message: "Enter a valid date" });
+    } else if (startOfUtcDay(from) < todayUtcMidnight()) {
+      ctx.addIssue({ code: "custom", path: ["availableFrom"], message: "The available-from date must be today or later" });
+    }
+  }
+}
 
 const trimmed = (max: number) => z.string().trim().max(max);
 
@@ -171,7 +214,6 @@ const baseCraneFields = {
   windJibM: optionalLengthField,
   serialRegistrationNo: serialRegistrationField,
   pincode: pincodeField,
-  remarks: trimmed(1000).nullish(),
 };
 
 /**
@@ -203,15 +245,6 @@ export const createCraneSchema = z
         // date" instead of quietly storing a day the vendor never asked for.
         return parseDateInput(v) ?? new Date(NaN);
       }),
-    /** Brief D4: optional, meaningful while the crane is Under Maintenance. */
-    expectedReadyDate: z
-      .union([z.string(), z.date()])
-      .optional()
-      .nullable()
-      .transform((v) => {
-        if (v === undefined || v === null || v === "") return null;
-        return parseDateInput(v) ?? new Date(NaN);
-      }),
     /** Set by the vendor confirming or dragging a pin instead of geocoding. */
     latitude: z.coerce.number().optional().nullable(),
     longitude: z.coerce.number().optional().nullable(),
@@ -220,47 +253,7 @@ export const createCraneSchema = z
   })
   .superRefine((value, ctx) => {
     findUnpairedPin(value, ctx);
-    if (
-      value.expectedReadyDate &&
-      Number.isNaN(value.expectedReadyDate.getTime())
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["expectedReadyDate"],
-        message: "Enter a valid date",
-      });
-    }
-    if (value.isDeployed && !isBusyStatus(value.currentStatus)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["isDeployed"],
-        message: "Only a reserved crane can be marked deployed",
-      });
-    }
-    if (isBusyStatus(value.currentStatus)) {
-      if (!value.availableFrom) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["availableFrom"],
-          message: "Give the date this crane becomes available",
-        });
-        return;
-      }
-      const from = new Date(value.availableFrom);
-      if (Number.isNaN(from.getTime())) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["availableFrom"],
-          message: "Enter a valid date",
-        });
-      } else if (startOfUtcDay(from) < todayUtcMidnight()) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["availableFrom"],
-          message: "available_from must be today or later",
-        });
-      }
-    }
+    statusDateRules(value, ctx, false);
   });
 
 export type CreateCraneInput = z.infer<typeof createCraneSchema>;
@@ -286,66 +279,13 @@ export const updateCraneSchema = z
         // date" instead of quietly storing a day the vendor never asked for.
         return parseDateInput(v) ?? new Date(NaN);
       }),
-    /** Brief D4: optional, meaningful while the crane is Under Maintenance. */
-    expectedReadyDate: z
-      .union([z.string(), z.date()])
-      .optional()
-      .nullable()
-      .transform((v) => {
-        if (v === undefined) return undefined;
-        if (v === null || v === "") return null;
-        return parseDateInput(v) ?? new Date(NaN);
-      }),
     latitude: z.coerce.number().optional().nullable(),
     longitude: z.coerce.number().optional().nullable(),
     isDeployed: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
     findUnpairedPin(value, ctx);
-    if (
-      value.expectedReadyDate &&
-      Number.isNaN(value.expectedReadyDate.getTime())
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["expectedReadyDate"],
-        message: "Enter a valid date",
-      });
-    }
-    if (value.isDeployed === true && value.currentStatus && !isBusyStatus(value.currentStatus)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["isDeployed"],
-        message: "Only a reserved crane can be marked deployed",
-      });
-    }
-    if (
-      isBusyStatus(value.currentStatus) &&
-      value.availableFrom !== undefined
-    ) {
-      if (value.availableFrom === null) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["availableFrom"],
-          message: "Give the date this crane becomes available",
-        });
-      } else if (Number.isNaN(value.availableFrom.getTime())) {
-        // This branch used to skip an unparseable date silently, which let an
-        // Invalid Date reach the column write and fail there instead.
-        ctx.addIssue({
-          code: "custom",
-          path: ["availableFrom"],
-          message: "Enter a valid date",
-        });
-      } else if (startOfUtcDay(value.availableFrom) < todayUtcMidnight()) {
-        // UTC-anchored on both sides — see lib/dates.ts.
-        ctx.addIssue({
-          code: "custom",
-          path: ["availableFrom"],
-          message: "available_from must be today or later",
-        });
-      }
-    }
+    statusDateRules(value, ctx, true);
   });
 
 export type UpdateCraneInput = z.infer<typeof updateCraneSchema>;
@@ -376,64 +316,11 @@ export const quickUpdateSchema = z
         // date" instead of quietly storing a day the vendor never asked for.
         return parseDateInput(v) ?? new Date(NaN);
       }),
-    /** Brief D4: optional, meaningful while the crane is Under Maintenance. */
-    expectedReadyDate: z
-      .union([z.string(), z.date()])
-      .optional()
-      .nullable()
-      .transform((v) => {
-        if (v === undefined) return undefined;
-        if (v === null || v === "") return null;
-        return parseDateInput(v) ?? new Date(NaN);
-      }),
     isDeployed: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
     findUnpairedPin(value, ctx);
-
-    if (
-      value.expectedReadyDate &&
-      Number.isNaN(value.expectedReadyDate.getTime())
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["expectedReadyDate"],
-        message: "Enter a valid date",
-      });
-    }
-
-    if (value.isDeployed === true && !isBusyStatus(value.currentStatus)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["isDeployed"],
-        message: "Only a reserved crane can be marked deployed",
-      });
-      return;
-    }
-
-    if (!isBusyStatus(value.currentStatus)) return;
-    if (value.availableFrom === undefined || value.availableFrom === null) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["availableFrom"],
-        message: "Give the date this crane becomes available",
-      });
-      return;
-    }
-    const from = new Date(value.availableFrom);
-    if (Number.isNaN(from.getTime())) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["availableFrom"],
-        message: "Enter a valid date",
-      });
-    } else if (startOfUtcDay(from) < todayUtcMidnight()) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["availableFrom"],
-        message: "available_from must be today or later",
-      });
-    }
+    statusDateRules(value, ctx, false);
   });
 
 export type QuickUpdateInput = z.infer<typeof quickUpdateSchema>;

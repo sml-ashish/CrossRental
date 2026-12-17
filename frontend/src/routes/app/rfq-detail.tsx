@@ -37,6 +37,7 @@ import { dayMonth } from "./rfq-detail/datetime";
 import { VendorPickerSection, type SendOutcome } from "./rfq-detail/vendor-picker";
 import { InvitedVendorsSection } from "./rfq-detail/invited-vendors";
 import { ThreadComparisonSection } from "@/components/threads/thread-comparison";
+import { craneCodeText } from "@/components/ui/crane-code";
 
 /**
  * One RFQ: pick vendors, dispatch, and track (brief 7.9).
@@ -260,10 +261,6 @@ function InternalRfqDetailPage() {
     queryFn: () => getCandidates(rfqId, mode),
     enabled: showPicker,
   });
-  const candidateCount = new Set([
-    ...(candidates.data?.candidates.located ?? []).map((group) => group.vendorId),
-    ...(candidates.data?.candidates.unverified ?? []).map((crane) => crane.vendorId),
-  ]).size;
 
   // A draft opens on the vendor picker because that is the only thing standing
   // between it and a send; everything else opens on the requirement. The choice
@@ -305,7 +302,8 @@ function InternalRfqDetailPage() {
   const tabCount = (entry: DetailTab): number | undefined => {
     if (!rfq) return undefined;
     if (entry === "vendors") {
-      return isDraft ? candidateCount || undefined : rfq.recipients.length || undefined;
+      // Vendors actually invited; a draft's matching cranes are not invitations.
+      return rfq.recipients.length || undefined;
     }
     if (entry === "quotations") {
       // The tab lists one row per vendor and crane, so its badge counts crane
@@ -1490,7 +1488,7 @@ function InboundRepliesSection({ rfqId }: { rfqId: string }) {
                   />
                   <Fact
                     label="Crane"
-                    value={reply.crane?.serialRegistrationNo ?? "Not matched"}
+                    value={reply.crane ? craneCodeText(reply.crane.craneCode, reply.crane.serialRegistrationNo) : "Not matched"}
                   />
                 </FactGrid>
                 {reply.parseNote ? (

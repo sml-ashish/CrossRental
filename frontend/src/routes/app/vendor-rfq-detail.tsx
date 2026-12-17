@@ -20,6 +20,7 @@ import {
 import { useTheme } from "@/lib/theme";
 import { ThreadComparisonSection } from "@/components/threads/thread-comparison";
 import { FirstQuoteLocationCheck } from "./vendor-rfq-detail/first-quote-location";
+import { CraneStatusCheck } from "./vendor-rfq-detail/crane-status-check";
 import {
   RequirementFull,
   commercialTermCount,
@@ -108,7 +109,9 @@ export function VendorRfqDetailPage() {
   const statusLabel = VENDOR_STATUS_LABELS[rollupStatus];
   const quoteWord = response.threadCount === 1 ? "crane quote" : "crane quotes";
   const message =
-    rollupStatus === "YOUR_TURN"
+    rollupStatus === "YOUR_TURN" && response.threadCount === 0
+      ? "SML has asked you to quote. Open the Quotations tab and quote a crane from your fleet."
+      : rollupStatus === "YOUR_TURN"
       ? response.threadCount === 1
         ? "Your response is needed on this crane quote."
         : `Your response is needed on ${response.awaitingVendorCount} of ${response.threadCount} crane quotes.`
@@ -275,7 +278,10 @@ export function VendorRfqDetailPage() {
                 canQuoteAnother={response.canRespond}
                 taggedCraneIds={rfq.taggedCraneIds ?? []}
                 renderBeforeOffer={(thread) => (
-                  <FirstQuoteLocationCheck thread={thread} onSaved={refresh} />
+                  <>
+                    <CraneStatusCheck thread={thread} onSaved={refresh} />
+                    <FirstQuoteLocationCheck thread={thread} onSaved={refresh} />
+                  </>
                 )}
               />
             </WorkspaceSection>

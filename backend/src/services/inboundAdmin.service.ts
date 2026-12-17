@@ -25,7 +25,7 @@ export interface ReplyListRow {
   receivedAt: Date;
   vendor: { id: string; name: string | null } | null;
   rfq: { id: string; rfqNumber: string } | null;
-  crane: { id: string; serialRegistrationNo: string } | null;
+  crane: { id: string; craneCode: string; serialRegistrationNo: string } | null;
   parsedRentalRate: number | null;
   parsedRateBasis: string | null;
   parseNote: string | null;
@@ -101,7 +101,7 @@ function mapRow(row: {
   parsedRateBasis: string | null;
   vendor: { id: string; name: string | null } | null;
   rfq: { id: string; rfqNumber: string } | null;
-  crane: { id: string; serialRegistrationNo: string } | null;
+  crane: { id: string; craneCode: string; serialRegistrationNo: string } | null;
 }): ReplyListRow {
   return {
     id: row.id,
@@ -137,7 +137,7 @@ const LIST_SELECT = {
   parsedRateBasis: true,
   vendor: { select: { id: true, name: true } },
   rfq: { select: { id: true, rfqNumber: true } },
-  crane: { select: { id: true, serialRegistrationNo: true } },
+  crane: { select: { id: true, craneCode: true, serialRegistrationNo: true } },
 } as const;
 
 export async function listInboundReplies(
@@ -257,6 +257,7 @@ export async function getInboundReply(
           select: {
             id: true,
             serialRegistrationNo: true,
+            craneCode: true,
             make: true,
             model: true,
             typeOfCrane: { select: { name: true } },
@@ -284,7 +285,8 @@ export async function getInboundReply(
       cranes: craneOptions.map((crane) => ({
         id: crane.id,
         serialRegistrationNo: crane.serialRegistrationNo,
-        label: `${crane.typeOfCrane.name} ${crane.make} ${crane.model} — ${crane.serialRegistrationNo}`,
+        craneCode: crane.craneCode,
+        label: `${crane.craneCode} · ${crane.typeOfCrane.name} ${crane.make} ${crane.model} — ${crane.serialRegistrationNo}`,
       })),
     },
   };

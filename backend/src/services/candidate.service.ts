@@ -1,10 +1,5 @@
 import { prisma } from "../lib/database";
-import {
-  AVAILABLE_LIKE_STATUSES,
-  AVAILABLE_ONLY_STATUSES,
-  BUSY_STATUSES,
-  isBusyStatus,
-} from "../lib/craneStatus";
+import { isAvailableStatus, isReservedStatus } from "../lib/craneStatus";
 import { distancesFrom, distancesToPlaces, type Distance } from "./distance.service";
 import { resolveSiteAnchor } from "./site-anchor.service";
 import { getSettings } from "../utils/settings";
@@ -14,7 +9,7 @@ import {
   OnboardingStatus,
   CraneStatus,
 } from "../generated/prisma/client";
-import type { DurationUnit, OwnershipType } from "../generated/prisma/client";
+import type { DurationUnit } from "../generated/prisma/client";
 
 /**
  * The candidate picker (brief 6.9): which vendor cranes could answer this RFQ,
@@ -56,6 +51,7 @@ export interface CandidateCrane {
   model: string;
   /** The crane's equipment / serial registration number. */
   serialRegistrationNo: string;
+  craneCode: string;
   yom: number | null;
   currentStatus: string;
   currentLocation: string;
@@ -69,7 +65,6 @@ export interface CandidateCrane {
   luffingJibM: number | null;
   windJibM: number | null;
   /** P2: drives the mobilisation rate band lookup. */
-  ownershipType: OwnershipType;
   /** True when the crane is RESERVED but free by the required start date. */
   availableInTime: boolean;
   /** The crane's stored pin, when it has one. Additive: route drawing needs it. */
@@ -129,6 +124,7 @@ const CANDIDATE_SELECT = {
   make: true,
   model: true,
   serialRegistrationNo: true,
+  craneCode: true,
   yom: true,
   currentStatus: true,
   currentLocation: true,
@@ -139,7 +135,6 @@ const CANDIDATE_SELECT = {
   fixedJibM: true,
   luffingJibM: true,
   windJibM: true,
-  ownershipType: true,
   latitude: true,
   longitude: true,
   statusUpdatedAt: true,
@@ -157,6 +152,7 @@ type CandidateRow = {
   make: string;
   model: string;
   serialRegistrationNo: string;
+  craneCode: string;
   yom: number | null;
   currentStatus: string;
   currentLocation: string;
@@ -167,7 +163,6 @@ type CandidateRow = {
   fixedJibM: unknown;
   luffingJibM: unknown;
   windJibM: unknown;
-  ownershipType: string;
   latitude: unknown;
   longitude: unknown;
   statusUpdatedAt: Date;
@@ -308,8 +303,10 @@ export async function candidatesForRfq(
         onboardingStatus: OnboardingStatus.APPROVED,
       },
       // Recommendations offer only AVAILABLE cranes. The fall-back path (a
-      // caller that opts out of `availableOnly`) also carries informational
-      // MOB/DEMOB states and RESERVED cranes released before the start date.
+      // caller that opts out of `availableOnly`, such as SML picking by hand)
+      // also carries RESERVED cranes free on or before the required start.
+      // Every other status (Not Available, Under Maintenance, On Rent,
+      // Mobilization, Demobilization) is never offered (decided 2026-12-14).
       //
       // RESERVED with a null available_from is *excluded*, not admitted. The form
       // requires the date (brief 6.1) and the fleet service refuses to write a
@@ -322,20 +319,14 @@ export async function candidatesForRfq(
       // "location unverified" (brief 6.9), and reusing it for an availability
       // problem would mislabel why the crane is unusable.
       OR: [
-        {
-          currentStatus: {
-            in: availableOnly
-              ? [CraneStatus.AVAILABLE]
-              : [...AVAILABLE_LIKE_STATUSES],
-          },
-        },
+        { currentStatus: CraneStatus.AVAILABLE },
         ...(availableOnly
           ? []
           : [
               tbc
-                ? { currentStatus: { in: [...BUSY_STATUSES] } }
+                ? { currentStatus: CraneStatus.RESERVED }
                 : {
-                    currentStatus: { in: [...BUSY_STATUSES] },
+                    currentStatus: CraneStatus.RESERVED,
                     availableFrom: { lte: rfq.requiredStartDate },
                   },
             ]),
@@ -409,6 +400,7 @@ export async function candidatesForRfq(
       make: row.make,
       model: row.model,
       serialRegistrationNo: row.serialRegistrationNo,
+      craneCode: row.craneCode,
       yom: row.yom,
       currentStatus: row.currentStatus,
       currentLocation: row.currentLocation,
@@ -420,11 +412,11 @@ export async function candidatesForRfq(
       fixedJibM: num(row.fixedJibM),
       luffingJibM: num(row.luffingJibM),
       windJibM: num(row.windJibM),
-      ownershipType: row.ownershipType as OwnershipType,
       availableInTime:
         tbc ||
-        !isBusyStatus(row.currentStatus) ||
-        (row.availableFrom !== null &&
+        isAvailableStatus(row.currentStatus) ||
+        (isReservedStatus(row.currentStatus) &&
+          row.availableFrom !== null &&
           row.availableFrom.getTime() <= rfq.requiredStartDate.getTime()),
       latitude: num(row.latitude),
       longitude: num(row.longitude),

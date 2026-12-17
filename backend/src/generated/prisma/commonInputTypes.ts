@@ -420,20 +420,6 @@ export type EnumCoordinateSourceNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumCoordinateSourceNullableFilter<$PrismaModel> | $Enums.CoordinateSource | null
 }
 
-export type EnumOwnershipTypeFilter<$PrismaModel = never> = {
-  equals?: $Enums.OwnershipType | Prisma.EnumOwnershipTypeFieldRefInput<$PrismaModel>
-  in?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel>
-  notIn?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumOwnershipTypeFilter<$PrismaModel> | $Enums.OwnershipType
-}
-
-export type EnumCraneApprovalStatusFilter<$PrismaModel = never> = {
-  equals?: $Enums.CraneApprovalStatus | Prisma.EnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.CraneApprovalStatus[] | Prisma.ListEnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.CraneApprovalStatus[] | Prisma.ListEnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumCraneApprovalStatusFilter<$PrismaModel> | $Enums.CraneApprovalStatus
-}
-
 export type DecimalWithAggregatesFilter<$PrismaModel = never> = {
   equals?: runtime.Decimal | runtime.DecimalJsLike | number | string | Prisma.DecimalFieldRefInput<$PrismaModel>
   in?: runtime.Decimal[] | runtime.DecimalJsLike[] | number[] | string[] | Prisma.ListDecimalFieldRefInput<$PrismaModel>
@@ -468,26 +454,6 @@ export type EnumCoordinateSourceNullableWithAggregatesFilter<$PrismaModel = neve
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedEnumCoordinateSourceNullableFilter<$PrismaModel>
   _max?: Prisma.NestedEnumCoordinateSourceNullableFilter<$PrismaModel>
-}
-
-export type EnumOwnershipTypeWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.OwnershipType | Prisma.EnumOwnershipTypeFieldRefInput<$PrismaModel>
-  in?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel>
-  notIn?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumOwnershipTypeWithAggregatesFilter<$PrismaModel> | $Enums.OwnershipType
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumOwnershipTypeFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumOwnershipTypeFilter<$PrismaModel>
-}
-
-export type EnumCraneApprovalStatusWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.CraneApprovalStatus | Prisma.EnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.CraneApprovalStatus[] | Prisma.ListEnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.CraneApprovalStatus[] | Prisma.ListEnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumCraneApprovalStatusWithAggregatesFilter<$PrismaModel> | $Enums.CraneApprovalStatus
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumCraneApprovalStatusFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumCraneApprovalStatusFilter<$PrismaModel>
 }
 
 export type EnumDurationUnitFilter<$PrismaModel = never> = {
@@ -966,23 +932,6 @@ export type JsonWithAggregatesFilterBase<$PrismaModel = never> = {
   _max?: Prisma.NestedJsonFilter<$PrismaModel>
 }
 
-export type EnumOwnershipTypeNullableFilter<$PrismaModel = never> = {
-  equals?: $Enums.OwnershipType | Prisma.EnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  in?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumOwnershipTypeNullableFilter<$PrismaModel> | $Enums.OwnershipType | null
-}
-
-export type EnumOwnershipTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.OwnershipType | Prisma.EnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  in?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumOwnershipTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.OwnershipType | null
-  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumOwnershipTypeNullableFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumOwnershipTypeNullableFilter<$PrismaModel>
-}
-
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1402,20 +1351,6 @@ export type NestedEnumCoordinateSourceNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumCoordinateSourceNullableFilter<$PrismaModel> | $Enums.CoordinateSource | null
 }
 
-export type NestedEnumOwnershipTypeFilter<$PrismaModel = never> = {
-  equals?: $Enums.OwnershipType | Prisma.EnumOwnershipTypeFieldRefInput<$PrismaModel>
-  in?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel>
-  notIn?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumOwnershipTypeFilter<$PrismaModel> | $Enums.OwnershipType
-}
-
-export type NestedEnumCraneApprovalStatusFilter<$PrismaModel = never> = {
-  equals?: $Enums.CraneApprovalStatus | Prisma.EnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.CraneApprovalStatus[] | Prisma.ListEnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.CraneApprovalStatus[] | Prisma.ListEnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumCraneApprovalStatusFilter<$PrismaModel> | $Enums.CraneApprovalStatus
-}
-
 export type NestedDecimalWithAggregatesFilter<$PrismaModel = never> = {
   equals?: runtime.Decimal | runtime.DecimalJsLike | number | string | Prisma.DecimalFieldRefInput<$PrismaModel>
   in?: runtime.Decimal[] | runtime.DecimalJsLike[] | number[] | string[] | Prisma.ListDecimalFieldRefInput<$PrismaModel>
@@ -1450,26 +1385,6 @@ export type NestedEnumCoordinateSourceNullableWithAggregatesFilter<$PrismaModel 
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedEnumCoordinateSourceNullableFilter<$PrismaModel>
   _max?: Prisma.NestedEnumCoordinateSourceNullableFilter<$PrismaModel>
-}
-
-export type NestedEnumOwnershipTypeWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.OwnershipType | Prisma.EnumOwnershipTypeFieldRefInput<$PrismaModel>
-  in?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel>
-  notIn?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumOwnershipTypeWithAggregatesFilter<$PrismaModel> | $Enums.OwnershipType
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumOwnershipTypeFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumOwnershipTypeFilter<$PrismaModel>
-}
-
-export type NestedEnumCraneApprovalStatusWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.CraneApprovalStatus | Prisma.EnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.CraneApprovalStatus[] | Prisma.ListEnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.CraneApprovalStatus[] | Prisma.ListEnumCraneApprovalStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumCraneApprovalStatusWithAggregatesFilter<$PrismaModel> | $Enums.CraneApprovalStatus
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumCraneApprovalStatusFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumCraneApprovalStatusFilter<$PrismaModel>
 }
 
 export type NestedEnumDurationUnitFilter<$PrismaModel = never> = {
@@ -1892,23 +1807,6 @@ export type NestedJsonFilterBase<$PrismaModel = never> = {
   gt?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   gte?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   not?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel> | Prisma.JsonNullValueFilter
-}
-
-export type NestedEnumOwnershipTypeNullableFilter<$PrismaModel = never> = {
-  equals?: $Enums.OwnershipType | Prisma.EnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  in?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumOwnershipTypeNullableFilter<$PrismaModel> | $Enums.OwnershipType | null
-}
-
-export type NestedEnumOwnershipTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.OwnershipType | Prisma.EnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  in?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  notIn?: $Enums.OwnershipType[] | Prisma.ListEnumOwnershipTypeFieldRefInput<$PrismaModel> | null
-  not?: Prisma.NestedEnumOwnershipTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.OwnershipType | null
-  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumOwnershipTypeNullableFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumOwnershipTypeNullableFilter<$PrismaModel>
 }
 
 

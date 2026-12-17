@@ -17,22 +17,14 @@ import {
 } from "./mobilisationCost.service";
 import { distancesFrom, distancesToPlaces, type Distance, type UnpinnedPlace } from "./distance.service";
 import { resolveSiteAnchor, type SiteAnchorRfq } from "./site-anchor.service";
-import { CraneStatus, DurationUnit, OwnershipType } from "../generated/prisma/client";
+import { CraneStatus, DurationUnit } from "../generated/prisma/client";
 import type { Actor } from "./rfq.service";
 
 /**
  * The recommendation engine (BPD 7.1, P2 section 1).
  *
- * **The SML and vendor sets are never merged.** The overview's hard rule is
- * that they stay separate, and here that is enforced by shape rather than by
- * discipline: the result carries a `sml` object and a `vendor` object, and the
- * snapshot stores them in two columns. A mapper cannot accidentally interleave
- * them because there is nowhere for the interleaving to live.
- *
- * **SML has no crane fleet** (open item 2, resolved by the owner). So the SML
- * set is always empty of cranes; what it carries is the line's manual internal
- * check outcome. The section exists rather than being dropped so the two-set
- * contract survives if an SML fleet ever appears.
+ * Every crane is a vendor crane (the ownership type and the empty "SML set"
+ * were removed 2026-12-15), so the result carries only the vendor set.
  *
  * **Every evaluation is snapshotted.** A result is stored at evaluation time
  * and never recomputed in place: crane locations move, and sales must be able
@@ -102,18 +94,7 @@ export interface RecommendationResult {
   startDateTbc: boolean;
   capacitySummary: string;
   notice: string | null;
-  sml: {
-    ownership: OwnershipType;
-    /** SML has no crane fleet; this is always empty. */
-    cranes: RecommendedCrane[];
-    /** The manual internal availability check recorded on the line, if any. */
-    internalCheck: {
-      trailStatus: string;
-      closureStatus: string | null;
-    } | null;
-  };
   vendor: {
-    ownership: OwnershipType;
     groups: RecommendedGroup[];
     unverified: RecommendedCrane[];
   };
@@ -292,17 +273,6 @@ async function buildRecommendation(
   line: LineForRecommendation,
   options: { mode?: CandidateMode } = {},
 ): Promise<Omit<RecommendationResult, "snapshotId" | "evaluatedAt" | "lineId">> {
-  const smlInternalCheck = {
-    trailStatus: line.trailStatus,
-    closureStatus: line.closureStatus,
-  };
-
-  const emptySml = {
-    ownership: OwnershipType.SML,
-    cranes: [] as RecommendedCrane[],
-    internalCheck: smlInternalCheck,
-  };
-
   const pin = await ensureSitePin(line);
 
   // Without a type and capacity there is nothing to match. Return an empty
@@ -324,8 +294,7 @@ async function buildRecommendation(
       startDateTbc: line.requiredStartDate === null,
       capacitySummary: "Cranes matching this requirement",
       notice: "This line needs a crane type and capacity before candidates can be matched.",
-      sml: emptySml,
-      vendor: { ownership: OwnershipType.VENDOR, groups: [], unverified: [] },
+      vendor: { groups: [], unverified: [] },
     };
   }
 
@@ -354,7 +323,6 @@ async function buildRecommendation(
         : pickRate(rates, {
             craneTypeCode: crane.typeOfCraneCode,
             capacityT: crane.capacityT,
-            ownershipType: crane.ownershipType,
           });
     return {
       ...crane,
@@ -397,9 +365,7 @@ async function buildRecommendation(
     startDateTbc: candidates.startDateTbc,
     capacitySummary: candidates.capacitySummary,
     notice: candidates.notice,
-    sml: emptySml,
     vendor: {
-      ownership: OwnershipType.VENDOR,
       groups: shortlist.groups,
       unverified: shortlist.unverified,
     },
@@ -443,7 +409,6 @@ function fromSnapshot(
     createdAt: Date;
     enquiryLineId: string;
     site: unknown;
-    smlSet: unknown;
     vendorSet: unknown;
   },
   requiredT: number | null,
@@ -455,7 +420,6 @@ function fromSnapshot(
     startDateTbc: boolean;
     notice: string | null;
   };
-  const smlSet = row.smlSet as RecommendationResult["sml"];
   const bestFit = applyBestFitRule(
     vendorSet.groups ?? [],
     vendorSet.unverified ?? [],
@@ -480,9 +444,7 @@ function fromSnapshot(
         ? "Cranes matching this requirement"
         : recommendationCapacitySummary(requiredT),
     notice: vendorSet.notice,
-    sml: smlSet,
     vendor: {
-      ownership: OwnershipType.VENDOR,
       groups: shortlist.groups,
       unverified: shortlist.unverified,
     },
@@ -490,31 +452,34 @@ function fromSnapshot(
 }
 
 /**
- * Older snapshots predate the equipment number on a recommendation. Read it
- * from the crane record so the request window can show the same number for a
- * stored shortlist as for a freshly evaluated one.
+ * Older snapshots predate the equipment number and the crane code on a
+ * recommendation. Read them from the crane record so a stored shortlist shows
+ * the same identifiers as a freshly evaluated one.
  */
 async function withEquipmentNumbers(
   result: RecommendationResult,
 ): Promise<RecommendationResult> {
-  type Row = RecommendedCrane & { serialRegistrationNo?: string | null };
+  type Row = RecommendedCrane & { serialRegistrationNo?: string | null; craneCode?: string | null };
   const cranes = [
-    ...result.sml.cranes,
     ...result.vendor.groups.flatMap((group) => group.cranes),
     ...result.vendor.unverified,
   ] as Row[];
-  const missing = [...new Set(cranes.filter((crane) => !crane.serialRegistrationNo).map((crane) => crane.craneId))];
+  const missing = [
+    ...new Set(
+      cranes.filter((crane) => !crane.serialRegistrationNo || !crane.craneCode).map((crane) => crane.craneId),
+    ),
+  ];
   if (missing.length === 0) return result;
 
   const rows = await prisma.crane.findMany({
     where: { id: { in: missing } },
-    select: { id: true, serialRegistrationNo: true },
+    select: { id: true, craneCode: true, serialRegistrationNo: true },
   });
-  const byId = new Map(rows.map((row) => [row.id, row.serialRegistrationNo]));
+  const byId = new Map(rows.map((row) => [row.id, row]));
   for (const crane of cranes) {
-    if (!crane.serialRegistrationNo) {
-      crane.serialRegistrationNo = byId.get(crane.craneId) ?? "";
-    }
+    const row = byId.get(crane.craneId);
+    if (!crane.serialRegistrationNo) crane.serialRegistrationNo = row?.serialRegistrationNo ?? "";
+    if (!crane.craneCode) crane.craneCode = row?.craneCode ?? "";
   }
   return result;
 }
@@ -534,7 +499,6 @@ export async function getLatestRecommendation(
         createdAt: true,
         enquiryLineId: true,
         site: true,
-        smlSet: true,
         vendorSet: true,
       },
     }),
@@ -627,7 +591,6 @@ export async function evaluateAndStore(
       trigger,
       provider: built.provider,
       site: built.site as unknown as object,
-      smlSet: built.sml as unknown as object,
       vendorSet: {
         groups: built.vendor.groups,
         unverified: built.vendor.unverified,
@@ -644,7 +607,6 @@ export async function evaluateAndStore(
       createdAt: true,
       enquiryLineId: true,
       site: true,
-      smlSet: true,
       vendorSet: true,
     },
   });
@@ -710,7 +672,6 @@ async function withLiveDistances(result: RecommendationResult): Promise<Recommen
   const cranes = [
     ...result.vendor.groups.flatMap((group) => group.cranes),
     ...result.vendor.unverified,
-    ...result.sml.cranes,
   ];
   if (cranes.length === 0) return result;
 
@@ -770,7 +731,6 @@ async function withLiveDistances(result: RecommendationResult): Promise<Recommen
       ? pickRate(rates, {
           craneTypeCode: crane.typeOfCraneCode,
           capacityT: crane.capacityT,
-          ownershipType: crane.ownershipType,
         })
       : null;
     return {
@@ -828,7 +788,6 @@ async function withLiveDistances(result: RecommendationResult): Promise<Recommen
       locationUnverified: anchor.approximate,
     },
     distancesAvailable: [...measuredById.values()].some((distance) => distance !== null),
-    sml: { ...result.sml, cranes: result.sml.cranes.map(apply) },
     vendor: {
       ...result.vendor,
       groups,

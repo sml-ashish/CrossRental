@@ -42,6 +42,7 @@ import { MULTI_COLOURS } from "@/components/google-crane-map";
 import { SendRfqDialog } from "@/components/discovery/send-rfq-dialog";
 import { cn } from "@/lib/cn";
 import { visibleCandidateNotice } from "@/lib/notices";
+import { CraneCode, craneCodeText } from "@/components/ui/crane-code";
 
 /**
  * Panel 2: the cranes recommended for one enquiry line.
@@ -538,7 +539,7 @@ function RecommendationRow({
         role="checkbox"
         aria-checked={checked}
         onClick={() => onToggleChecked(crane.craneId)}
-        aria-label={`Send RFQ to ${crane.vendorName} for ${crane.serialRegistrationNo}`}
+        aria-label={`Send RFQ to ${crane.vendorName} for ${craneCodeText(crane.craneCode, crane.serialRegistrationNo)}`}
         title={checked ? "Remove from the RFQ" : "Add this crane's vendor to the RFQ"}
         className={cn(
           "mt-3 flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-[12px] font-bold text-[#fff]",
@@ -577,7 +578,7 @@ function RecommendationRow({
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 truncate text-[16px] leading-snug font-semibold text-neutral-100">
-                {crane.serialRegistrationNo}
+                <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
               </span>
               <span
                 className={cn(

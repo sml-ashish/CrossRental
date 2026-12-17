@@ -20,7 +20,7 @@ const router = Router();
  *
  * - vendor:invite    admin + sales — may send a registration link.
  * - vendor:view_all  admin + sales — may list and read registrations.
- * - vendor:view_bank admin only       — the detail endpoint's decrypted bank
+ * - vendor:view_bank admin + sales      — the detail endpoint's decrypted bank
  *   block and the document downloads, since these files include cancelled
  *   cheques. `vendorDetail` re-checks this internally so the rule holds even if
  *   a route is mounted too loosely later.

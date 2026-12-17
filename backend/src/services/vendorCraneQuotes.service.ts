@@ -82,6 +82,7 @@ export interface VendorCraneQuotes {
   crane: {
     id: string;
     serialRegistrationNo: string;
+    craneCode: string;
     typeOfCraneCode: string;
     capacityT: number;
     make: string | null;
@@ -119,6 +120,7 @@ export async function vendorCraneQuotes(actor: Actor): Promise<{ cranes: VendorC
           select: {
             id: true,
             serialRegistrationNo: true,
+            craneCode: true,
             typeOfCraneCode: true,
             capacityT: true,
             make: true,
@@ -257,6 +259,7 @@ export async function vendorCraneQuotes(actor: Actor): Promise<{ cranes: VendorC
         crane: {
           id: thread.crane.id,
           serialRegistrationNo: thread.crane.serialRegistrationNo,
+          craneCode: thread.crane.craneCode,
           typeOfCraneCode: thread.crane.typeOfCraneCode,
           capacityT: num(thread.crane.capacityT),
           make: thread.crane.make,

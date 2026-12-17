@@ -49,6 +49,7 @@ export interface VendorCraneQuotes {
   crane: {
     id: string;
     serialRegistrationNo: string;
+    craneCode: string;
     typeOfCraneCode: string;
     capacityT: number;
     make: string | null;

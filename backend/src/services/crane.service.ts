@@ -1,4 +1,5 @@
 import { prisma } from "../lib/database";
+import { nextCraneCode } from "../lib/craneCode";
 import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
 import { can } from "../utils/rbac";
@@ -21,12 +22,13 @@ import {
 } from "../validation/craneFields";
 import {
   CRANE_STATUS_CHOICE_SENTENCE,
+  CRANE_STATUS_LABELS,
   VENDOR_SELECTABLE_STATUSES,
-  clearsAvailableFrom,
-  isBusyStatus,
+  isReservedStatus,
+  keepsAvailableFrom,
+  needsAvailableFrom,
 } from "../lib/craneStatus";
 import {
-  CraneApprovalStatus,
   CraneStatus,
   ReservationStatus,
   ReservationType,
@@ -165,6 +167,7 @@ const CRANE_SELECT = {
   luffingJibM: true,
   windJibM: true,
   serialRegistrationNo: true,
+  craneCode: true,
   pincode: true,
   latitude: true,
   longitude: true,
@@ -172,16 +175,11 @@ const CRANE_SELECT = {
   geocodedBy: true,
   geocodedAt: true,
   availableFrom: true,
-  expectedReadyDate: true,
-  updatedOnBehalf: true,
   loadChartFileRef: true,
   loadChartFileName: true,
   loadChartMimeType: true,
   loadChartSizeBytes: true,
-  ownershipType: true,
   isActive: true,
-  approvalStatus: true,
-  remarks: true,
   statusUpdatedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -200,7 +198,6 @@ const AUDITED_MOVE_FIELDS: string[] = [
   "currentLocation",
   "stateCode",
   "availableFrom",
-  "expectedReadyDate",
 ];
 
 /**
@@ -254,6 +251,7 @@ export interface CraneView {
   luffingJibM: number | null;
   windJibM: number | null;
   serialRegistrationNo: string;
+  craneCode: string;
   pincode: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -269,19 +267,13 @@ export interface CraneView {
    */
   freshness: CraneFreshness;
   availableFrom: string | null;
-  /** Brief D4: shown while the crane is Under Maintenance. */
-  expectedReadyDate: string | null;
   /** Brief D1: the last change was made by an SML user for the vendor. */
-  updatedOnBehalf: boolean;
   loadChart: {
     fileName: string;
     mimeType: string;
     sizeBytes: number | null;
   } | null;
-  ownershipType: string;
   isActive: boolean;
-  approvalStatus: CraneApprovalStatus;
-  remarks: string | null;
   statusUpdatedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -357,6 +349,7 @@ async function toView(row: any): Promise<CraneView> {
     luffingJibM: row.luffingJibM === null ? null : Number(row.luffingJibM),
     windJibM: row.windJibM === null ? null : Number(row.windJibM),
     serialRegistrationNo: row.serialRegistrationNo,
+    craneCode: row.craneCode,
     pincode: row.pincode,
     latitude: row.latitude === null ? null : Number(row.latitude),
     longitude: row.longitude === null ? null : Number(row.longitude),
@@ -366,10 +359,6 @@ async function toView(row: any): Promise<CraneView> {
     locationUnverified: row.latitude === null || row.longitude === null,
     freshness: freshnessOf(row, settings),
     availableFrom: row.availableFrom ? row.availableFrom.toISOString() : null,
-    expectedReadyDate: row.expectedReadyDate
-      ? row.expectedReadyDate.toISOString()
-      : null,
-    updatedOnBehalf: Boolean(row.updatedOnBehalf),
     loadChart: row.loadChartFileName
       ? {
           fileName: row.loadChartFileName,
@@ -377,10 +366,7 @@ async function toView(row: any): Promise<CraneView> {
           sizeBytes: row.loadChartSizeBytes ?? null,
         }
       : null,
-    ownershipType: row.ownershipType,
     isActive: row.isActive,
-    approvalStatus: row.approvalStatus,
-    remarks: row.remarks,
     statusUpdatedAt: row.statusUpdatedAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -500,7 +486,7 @@ async function assertNoDuplicate(
   }
 }
 
-/** A vendor may only ever write one of the five crane statuses. */
+/** A vendor may only ever write one of the seven crane statuses. */
 function assertVendorStatus(status: CraneStatus) {
   if (!VENDOR_SELECTABLE_STATUSES.includes(status as never)) {
     throw AppError.badRequest(`Choose ${CRANE_STATUS_CHOICE_SENTENCE}`);
@@ -510,33 +496,30 @@ function assertVendorStatus(status: CraneStatus) {
 /**
  * Works out `availableFrom` from a requested status and date.
  *
- * RESERVED needs a date of today or later. Going to a free-now state clears
- * it, because those states assert no future availability. Under Maintenance
- * keeps whatever date was there.
+ * Reserved, On Rent and Under Maintenance need a date of today or later; Not
+ * Available may have one. Every other status clears it: Available,
+ * Mobilization and Demobilization assert no date.
  */
 function resolveAvailableFrom(
   status: CraneStatus,
   requested: Date | null | undefined,
   existing: Date | null,
 ): Date | null {
-  if (isBusyStatus(status)) {
-    const value = requested ?? existing;
-    if (!value)
-      throw AppError.badRequest("Give the date this crane becomes available");
-    // UTC-anchored: the vendor picked a calendar day, and truncating that in the
-    // server's local zone stored a different day west of UTC. See lib/dates.ts.
-    const day = startOfUtcDay(value);
-    if (day < todayUtcMidnight()) {
-      throw AppError.badRequest("available_from must be today or later");
+  if (!keepsAvailableFrom(status)) return null;
+  const value = requested === undefined ? existing : requested;
+  if (!value) {
+    if (needsAvailableFrom(status)) {
+      throw AppError.badRequest(`A crane that is ${CRANE_STATUS_LABELS[status]} needs the date it becomes available`);
     }
-    return day;
-  }
-  if (clearsAvailableFrom(status)) {
     return null;
   }
-  // Under Maintenance keeps whatever was there: it is not asserting availability,
-  // and clearing it would lose a date the vendor may still need.
-  return requested === undefined ? existing : requested;
+  // UTC-anchored: the vendor picked a calendar day, and truncating that in the
+  // server's local zone stored a different day west of UTC. See lib/dates.ts.
+  const day = startOfUtcDay(value);
+  if (day < todayUtcMidnight()) {
+    throw AppError.badRequest("The available-from date must be today or later");
+  }
+  return day;
 }
 
 /**
@@ -713,14 +696,6 @@ async function invalidateCachedDistancesIfMoved(
   await invalidateCachedDistances(points);
 }
 
-/** Brief 6.4: with the flag on, new and edited cranes wait for an admin. */
-async function approvalStatusForNewWork(): Promise<CraneApprovalStatus> {
-  const settings = await getSettings();
-  return settings.fleetApprovalRequired
-    ? CraneApprovalStatus.PENDING
-    : CraneApprovalStatus.APPROVED;
-}
-
 // ---------------------------------------------------------------------------
 // Create
 // ---------------------------------------------------------------------------
@@ -760,8 +735,10 @@ export async function createCrane(
     ]);
   }
 
+  const craneCode = await nextCraneCode(vendorId);
   const row = await prisma.crane.create({
     data: {
+      craneCode,
       vendorId,
       typeOfCraneCode: input.typeOfCraneCode,
       capacityT: input.capacityT,
@@ -780,12 +757,7 @@ export async function createCrane(
       pincode: input.pincode,
       ...coordinates,
       availableFrom,
-      expectedReadyDate: input.expectedReadyDate ?? null,
-      updatedOnBehalf: onBehalf,
-      ownershipType: "VENDOR",
       isActive: true,
-      approvalStatus: await approvalStatusForNewWork(),
-      remarks: input.remarks ?? null,
       // A new crane's clock starts now.
       statusUpdatedAt: now,
       updatedBy: actor.id,
@@ -799,6 +771,7 @@ export async function createCrane(
     action: "crane_created",
     newValue: {
       serialRegistrationNo: row.serialRegistrationNo,
+      craneCode: row.craneCode,
       currentStatus: row.currentStatus,
       currentLocation: row.currentLocation,
       stateCode: row.stateCode,
@@ -858,6 +831,7 @@ export async function listCranes(
       ...(query.search
         ? {
             OR: [
+              { craneCode: { contains: query.search, mode: "insensitive" } },
               {
                 serialRegistrationNo: {
                   contains: query.search,
@@ -1052,7 +1026,7 @@ export async function updateCrane(
   // The flag can only be on while the crane is reserved. Leaving RESERVED drops
   // it automatically, even if an older client kept sending the old value.
   const nextDeployed =
-    (input.isDeployed ?? existing.isDeployed) && isBusyStatus(nextStatus);
+    (input.isDeployed ?? existing.isDeployed) && isReservedStatus(nextStatus);
 
   // Deployed means "on site": turning the flag on copies the booked RFQ's site
   // (city, state, pincode) onto the crane, whoever makes the change and whatever
@@ -1105,10 +1079,7 @@ export async function updateCrane(
     (input.pincode ?? null) !== (before.pincode ?? null) ||
     (input.availableFrom !== undefined &&
       (input.availableFrom?.getTime() ?? null) !==
-        (existing.availableFrom?.getTime() ?? null)) ||
-    (input.expectedReadyDate !== undefined &&
-      (input.expectedReadyDate?.getTime() ?? null) !==
-        (existing.expectedReadyDate?.getTime() ?? null));
+        (existing.availableFrom?.getTime() ?? null));
 
   const now = new Date();
 
@@ -1134,19 +1105,8 @@ export async function updateCrane(
       pincode: input.pincode,
       ...coordinates,
       availableFrom,
-      expectedReadyDate:
-        input.expectedReadyDate === undefined
-          ? existing.expectedReadyDate
-          : input.expectedReadyDate,
       // Brief D1: an SML edit marks the crane "updated on behalf"; the vendor's
       // own next edit clears the mark.
-      updatedOnBehalf: onBehalf,
-      remarks: input.remarks ?? null,
-      // Brief 6.4: with the flag on, an edit parks the crane in PENDING; with
-      // it off, changes are live immediately — including clearing a PENDING left
-      // behind by an earlier flag-on period, so nothing can sit unreviewed with
-      // no reviewer left to clear it.
-      approvalStatus: await approvalStatusForNewWork(),
       // Only bumped when something the clock measures actually moved, so a
       // "confirm still accurate" tap and a spec-sheet edit do not reset it.
       ...(statusOrLocationChanged ? { statusUpdatedAt: now } : {}),
@@ -1168,7 +1128,6 @@ export async function updateCrane(
       currentLocation: existing.currentLocation,
       stateCode: existing.stateCode,
       availableFrom: existing.availableFrom,
-      expectedReadyDate: existing.expectedReadyDate,
       ...pinOf(existing),
     },
     {
@@ -1177,7 +1136,6 @@ export async function updateCrane(
       currentLocation: row.currentLocation,
       stateCode: row.stateCode,
       availableFrom: row.availableFrom,
-      expectedReadyDate: row.expectedReadyDate,
       ...pinOf(row),
     },
     [...AUDITED_MOVE_FIELDS, ...AUDITED_PIN_FIELDS],
@@ -1239,15 +1197,14 @@ export async function quickUpdateCrane(
       windJibM:
         existing.windJibM === null ? undefined : Number(existing.windJibM),
       serialRegistrationNo: existing.serialRegistrationNo,
+      craneCode: existing.craneCode,
       pincode: quick.pincode,
       // Undefined rather than null: null would read as "clear the pin" and wipe
       // a good one whenever the vendor only changed the status.
       latitude: quick.latitude ?? undefined,
       longitude: quick.longitude ?? undefined,
-      remarks: existing.remarks ?? undefined,
       currentStatus: quick.currentStatus,
       availableFrom: quick.availableFrom,
-      expectedReadyDate: quick.expectedReadyDate,
       isDeployed: quick.isDeployed,
     },
     actor,
@@ -1280,7 +1237,6 @@ export async function duplicateCranePrefill(actor: Actor, craneId: string) {
     currentLocation: row.currentLocation,
     stateCode: row.stateCode,
     pincode: row.pincode,
-    remarks: row.remarks,
     // Told to the form so it can say the chart will come along; the file itself
     // is copied by `copyLoadChart` once the new crane exists.
     loadChart: row.loadChartFileName
@@ -1395,7 +1351,6 @@ export async function confirmCraneAccurate(craneId: string, actor: Actor) {
     where: { id: craneId },
     data: {
       statusUpdatedAt: now,
-      updatedOnBehalf: onBehalf,
       updatedBy: actor.id,
       ...(pin ?? {}),
     },
@@ -1463,7 +1418,7 @@ export async function deactivateCrane(craneId: string, actor: Actor) {
 
   const row = await prisma.crane.update({
     where: { id: craneId },
-    data: { isActive: false, updatedOnBehalf: onBehalf, updatedBy: actor.id },
+    data: { isActive: false, updatedBy: actor.id },
     select: { ...CRANE_SELECT, vendor: { select: { name: true } } },
   });
 
@@ -1497,7 +1452,7 @@ export async function reactivateCrane(craneId: string, actor: Actor) {
 
   const row = await prisma.crane.update({
     where: { id: craneId },
-    data: { isActive: true, updatedOnBehalf: onBehalf, updatedBy: actor.id },
+    data: { isActive: true, updatedBy: actor.id },
     select: { ...CRANE_SELECT, vendor: { select: { name: true } } },
   });
 
@@ -1588,66 +1543,3 @@ export async function readLoadChart(actor: Actor, craneId: string) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Fleet approval (brief 6.4)
-// ---------------------------------------------------------------------------
-
-/**
- * Releases or holds a crane pending review. Admin only.
- *
- * The review UI is deferred, but the endpoint exists so the code path is real:
- * with FLEET_APPROVAL_REQUIRED on, cranes arrive PENDING and this is what
- * clears them.
- */
-export async function setCraneApproval(
-  craneId: string,
-  rawInput: unknown,
-  actor: Actor,
-): Promise<CraneView> {
-  if (!can(actor.role, "vendor:approve")) {
-    throw AppError.forbidden("Only an administrator can review fleet changes");
-  }
-  const status =
-    rawInput &&
-    typeof rawInput === "object" &&
-    (rawInput as any).approvalStatus === "APPROVED"
-      ? CraneApprovalStatus.APPROVED
-      : rawInput &&
-          typeof rawInput === "object" &&
-          (rawInput as any).approvalStatus === "PENDING"
-        ? CraneApprovalStatus.PENDING
-        : (() => {
-            throw AppError.badRequest(
-              "approvalStatus must be APPROVED or PENDING",
-            );
-          })();
-
-  const existing = await prisma.crane.findUnique({
-    where: { id: craneId },
-    select: { id: true, approvalStatus: true },
-  });
-  if (!existing) throw AppError.notFound("Crane not found");
-
-  const row = await prisma.crane.update({
-    where: { id: craneId },
-    data: { approvalStatus: status, updatedBy: actor.id },
-    select: {
-      ...CRANE_SELECT,
-      vendor: { select: { name: true } },
-      typeOfCrane: { select: { code: true, name: true } },
-      state: { select: { code: true, name: true } },
-    },
-  });
-
-  await recordAudit({
-    entity: "crane",
-    entityId: craneId,
-    action: "crane_approval_changed",
-    oldValue: { approvalStatus: existing.approvalStatus },
-    newValue: { approvalStatus: status },
-    craneId,
-    actor: auditActor(actor),
-  });
-
-  return await toView(row);
-}

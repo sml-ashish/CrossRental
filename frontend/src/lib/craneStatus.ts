@@ -1,16 +1,20 @@
 /**
  * The single definition of a crane status on the client.
  *
- * The server owns the stored enum. Everything the portal draws from it — the
- * words, the colours, the "busy or not" rule and the availability line — is
- * derived here so a list, a map legend and a form can never disagree.
+ * The server owns the stored enum and the rules (backend/src/lib/craneStatus.ts).
+ * Everything the portal draws from it — the words, the colours, which dates a
+ * status carries and the availability line — is derived here so a list, a map
+ * legend and a form can never disagree. The seven statuses were decided on
+ * 2026-12-14; labels are exactly as written there.
  */
 export const CRANE_STATUS_VALUES = [
   "AVAILABLE",
+  "NOT_AVAILABLE",
   "RESERVED",
   "UNDER_MAINTENANCE",
-  "MOB",
-  "DEMOB",
+  "MOBILIZATION_IN_PROGRESS",
+  "ON_RENT",
+  "DEMOBILIZATION_IN_PROGRESS",
 ] as const;
 
 export type CraneStatus = (typeof CRANE_STATUS_VALUES)[number];
@@ -26,6 +30,11 @@ interface CraneStatusStyle {
   fill: string;
 }
 
+/**
+ * Colours grouped by meaning: green is free, blue shades are committed
+ * (Reserved, On Rent), cyan and violet are moving, amber and red are out of
+ * service (Under Maintenance, Not Available).
+ */
 export const CRANE_STATUS_STYLE: Record<CraneStatus, CraneStatusStyle> = {
   AVAILABLE: {
     label: "Available",
@@ -34,30 +43,44 @@ export const CRANE_STATUS_STYLE: Record<CraneStatus, CraneStatusStyle> = {
     dotClass: "bg-emerald-500",
     fill: "#3ecf8e",
   },
+  NOT_AVAILABLE: {
+    label: "Not Available",
+    compactLabel: "Not Available",
+    pillTone: "red",
+    dotClass: "bg-red-500",
+    fill: "#ef4444",
+  },
   RESERVED: {
     label: "Reserved",
     compactLabel: "Reserved",
     pillTone: "blue",
     dotClass: "bg-blue-500",
-    fill: "#f5a623",
+    fill: "#3b82f6",
   },
   UNDER_MAINTENANCE: {
-    label: "Under maintenance",
+    label: "Under Maintenance",
     compactLabel: "Maintenance",
     pillTone: "amber",
     dotClass: "bg-amber-500",
-    fill: "#8a8d94",
+    fill: "#f59e0b",
   },
-  MOB: {
-    label: "MOB",
-    compactLabel: "MOB",
+  MOBILIZATION_IN_PROGRESS: {
+    label: "Mobilization in Progress",
+    compactLabel: "Mobilizing",
     pillTone: "neutral",
     dotClass: "bg-cyan-500",
-    fill: "#5b8def",
+    fill: "#06b6d4",
   },
-  DEMOB: {
-    label: "DEMOB",
-    compactLabel: "DEMOB",
+  ON_RENT: {
+    label: "On Rent",
+    compactLabel: "On Rent",
+    pillTone: "blue",
+    dotClass: "bg-indigo-500",
+    fill: "#6366f1",
+  },
+  DEMOBILIZATION_IN_PROGRESS: {
+    label: "Demobilization in Progress",
+    compactLabel: "Demobilizing",
     pillTone: "muted",
     dotClass: "bg-violet-500",
     fill: "#a78bfa",
@@ -110,85 +133,116 @@ export function craneFill(status: string | null | undefined): string {
   return isKnownCraneStatus(status) ? CRANE_STATUS_FILLS[status] : UNKNOWN_CRANE_STATUS_FILL;
 }
 
-/** Only RESERVED holds a crane for work. MOB and DEMOB are movement states. */
-export const BUSY_STATUSES = ["RESERVED"] as const satisfies readonly CraneStatus[];
-export const INFORMATIONAL_STATUSES = ["MOB", "DEMOB"] as const satisfies readonly CraneStatus[];
-export const AVAILABLE_ONLY_STATUSES = ["AVAILABLE"] as const satisfies readonly CraneStatus[];
-export const AVAILABLE_LIKE_STATUSES = [
-  "AVAILABLE",
-  ...INFORMATIONAL_STATUSES,
-] as const satisfies readonly CraneStatus[];
-export const BROWSE_AVAILABILITY_VALUES = [
-  "AVAILABLE",
+/** Reserved, On Rent and Under Maintenance must say when the crane is free again. */
+export const AVAILABLE_FROM_REQUIRED_STATUSES = [
   "RESERVED",
+  "ON_RENT",
   "UNDER_MAINTENANCE",
-  "ALL",
-] as const;
+] as const satisfies readonly CraneStatus[];
+/** Statuses that carry "Available from" (required or optional). */
+export const AVAILABLE_FROM_STATUSES = [
+  ...AVAILABLE_FROM_REQUIRED_STATUSES,
+  "NOT_AVAILABLE",
+] as const satisfies readonly CraneStatus[];
+export const MOVEMENT_STATUSES = [
+  "MOBILIZATION_IN_PROGRESS",
+  "DEMOBILIZATION_IN_PROGRESS",
+] as const satisfies readonly CraneStatus[];
+
+/** The availability filter: one option per status, plus All. */
+export const BROWSE_AVAILABILITY_VALUES = [...CRANE_STATUS_VALUES, "ALL"] as const;
 
 function hasStatus(status: string | null | undefined, values: readonly string[]): boolean {
   return values.includes(status ?? "");
 }
 
-export function isBusyStatus(status: string | null | undefined): boolean {
-  return hasStatus(status, BUSY_STATUSES);
-}
-
-export function isInformationalStatus(status: string | null | undefined): boolean {
-  return hasStatus(status, INFORMATIONAL_STATUSES);
-}
-
 export function isAvailableStatus(status: string | null | undefined): boolean {
-  return hasStatus(status, AVAILABLE_ONLY_STATUSES);
+  return status === "AVAILABLE";
 }
 
-export function isAvailableLikeStatus(status: string | null | undefined): boolean {
-  return hasStatus(status, AVAILABLE_LIKE_STATUSES);
+export function isReservedStatus(status: string | null | undefined): boolean {
+  return status === "RESERVED";
 }
 
 export function isMaintenanceStatus(status: string | null | undefined): boolean {
   return status === "UNDER_MAINTENANCE";
 }
 
-/** `availableFrom` is cleared for the free-now states, never for RESERVED. */
-export function clearsAvailableFrom(status: string | null | undefined): boolean {
-  return isAvailableLikeStatus(status);
+export function isMovementStatus(status: string | null | undefined): boolean {
+  return hasStatus(status, MOVEMENT_STATUSES);
+}
+
+export function needsAvailableFrom(status: string | null | undefined): boolean {
+  return hasStatus(status, AVAILABLE_FROM_REQUIRED_STATUSES);
+}
+
+export function keepsAvailableFrom(status: string | null | undefined): boolean {
+  return hasStatus(status, AVAILABLE_FROM_STATUSES);
 }
 
 export const CRANE_AVAILABILITY_LABELS = {
   freeNow: "Free now",
-  inMaintenance: "In maintenance",
-  reserved: "Reserved",
-  unknown: "Availability unknown",
-  readyPrefix: "Ready",
   freeFromPrefix: "Free from",
+  onRentPrefix: "On rent · free from",
+  availableFromPrefix: "Available from",
+  notAvailable: "Not available",
+  notAvailableUntilPrefix: "Not available until",
+  unknown: "Availability unknown",
 } as const;
 
 /**
- * One-line availability for discovery cards. Date formatting stays with the
- * caller; the decision about which line to show lives only here.
+ * One-line availability for cards and profiles (decided 2026-12-14). Date
+ * formatting stays with the caller; the decision about which line to show
+ * lives only here.
  */
 export function craneAvailabilityText(
   status: string | null | undefined,
-  dates: { availableFrom?: string | null; expectedReadyDate?: string | null },
+  dates: { availableFrom?: string | null },
   formatDate: (iso: string | null) => string | null,
 ): string {
   if (!isKnownCraneStatus(status)) return CRANE_AVAILABILITY_LABELS.unknown;
-
-  if (isAvailableLikeStatus(status)) {
-    return isInformationalStatus(status)
-      ? `${CRANE_AVAILABILITY_LABELS.freeNow} · ${craneStatusCompactLabel(status)}`
-      : CRANE_AVAILABILITY_LABELS.freeNow;
-  }
-
-  if (isMaintenanceStatus(status)) {
-    const ready = formatDate(dates.expectedReadyDate ?? null);
-    return ready
-      ? `${CRANE_AVAILABILITY_LABELS.readyPrefix} ${ready}`
-      : CRANE_AVAILABILITY_LABELS.inMaintenance;
-  }
-
   const from = formatDate(dates.availableFrom ?? null);
-  return from
-    ? `${CRANE_AVAILABILITY_LABELS.freeFromPrefix} ${from}`
-    : CRANE_AVAILABILITY_LABELS.reserved;
+  switch (status) {
+    case "AVAILABLE":
+      return CRANE_AVAILABILITY_LABELS.freeNow;
+    case "RESERVED":
+      return from ? `${CRANE_AVAILABILITY_LABELS.freeFromPrefix} ${from}` : CRANE_STATUS_LABELS.RESERVED;
+    case "ON_RENT":
+      return from ? `${CRANE_AVAILABILITY_LABELS.onRentPrefix} ${from}` : CRANE_STATUS_LABELS.ON_RENT;
+    case "NOT_AVAILABLE":
+      return from
+        ? `${CRANE_AVAILABILITY_LABELS.notAvailableUntilPrefix} ${from}`
+        : CRANE_AVAILABILITY_LABELS.notAvailable;
+    case "UNDER_MAINTENANCE":
+      return from ? `${CRANE_AVAILABILITY_LABELS.availableFromPrefix} ${from}` : CRANE_STATUS_LABELS.UNDER_MAINTENANCE;
+    default:
+      // Mobilization / Demobilization: the status name only.
+      return CRANE_STATUS_LABELS[status];
+  }
+}
+
+/** Days in a moving status before the vendor is asked to update it. */
+export const MOVEMENT_REMINDER_DAYS = 30;
+
+/**
+ * Why a crane's status needs confirming, or null — the same rule as the server
+ * (backend/src/lib/craneStatus.ts `statusReminder`): a dated status past its
+ * date, or Mobilization/Demobilization for 30 days or more.
+ */
+export function statusReminder(
+  crane: {
+    currentStatus: string;
+    availableFrom: string | null;
+    statusUpdatedAt: string;
+  },
+  todayKey: string,
+): "date_passed" | "moving_too_long" | null {
+  if (keepsAvailableFrom(crane.currentStatus) && crane.availableFrom && crane.availableFrom.slice(0, 10) < todayKey) {
+    return "date_passed";
+  }
+  if (isMovementStatus(crane.currentStatus)) {
+    const days = (Date.parse(`${todayKey}T00:00:00Z`) - Date.parse(crane.statusUpdatedAt)) / 86_400_000;
+    if (days >= MOVEMENT_REMINDER_DAYS) return "moving_too_long";
+  }
+  return null;
 }

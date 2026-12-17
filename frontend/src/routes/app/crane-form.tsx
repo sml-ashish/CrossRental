@@ -21,10 +21,10 @@ import {
 import {
   CRANE_STATUS_VALUES,
   DEFAULT_CRANE_STATUS,
-  clearsAvailableFrom,
   craneStatusLabel,
-  isBusyStatus,
-  isMaintenanceStatus,
+  isReservedStatus,
+  keepsAvailableFrom,
+  needsAvailableFrom as statusNeedsAvailableFrom,
 } from "@/lib/craneStatus";
 import { Alert } from "@/components/ui/alert";
 import {
@@ -35,7 +35,7 @@ import {
   FormStatusShell,
 } from "@/components/ui/form-sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { Field, Select, TextArea, TextInput } from "@/components/ui/form";
+import { Field, Select, TextInput } from "@/components/ui/form";
 import { CitySelect } from "@/components/city-select";
 
 /**
@@ -46,10 +46,10 @@ import { CitySelect } from "@/components/city-select";
  * must not be a separate form: the vendor still reviews every field, and the
  * serial is left blank so the copy cannot silently collide with the original.
  *
- * The status dropdown offers the five vendor-settable values. MOB and DEMOB are
- * informational; RESERVED is the only status that holds a crane for work.
- * Deployed is a flag on a reserved crane — turning it on moves the crane to the
- * booked RFQ's site.
+ * The status dropdown offers the seven statuses (decided 2026-12-14).
+ * Reserved, On Rent and Under Maintenance need "Available from"; Not
+ * Available may have one. Deployed is a flag on a
+ * reserved crane — turning it on moves the crane to the booked RFQ's site.
  *
  * The page is one ruled worksheet, shared with the enquiry form: no nested
  * panels, no stacked cards — just sections on a single sheet.
@@ -57,14 +57,14 @@ import { CitySelect } from "@/components/city-select";
 
 const LENGTH_HINT = "Metres. Leave blank or enter NA if this crane has none.";
 
-/** Only RESERVED asserts a release date, which is what makes availableFrom required. */
+/** Reserved, On Rent and Under Maintenance must give "Available from". */
 function needsAvailableFrom(form: CraneForm): boolean {
-  return isBusyStatus(form.currentStatus);
+  return statusNeedsAvailableFrom(form.currentStatus);
 }
 
-/** Brief D4: the expected-ready date only applies while under maintenance. */
-function needsExpectedReadyDate(form: CraneForm): boolean {
-  return isMaintenanceStatus(form.currentStatus);
+/** Reserved, On Rent, Under Maintenance and Not Available show "Available from" (Not Available: optional). */
+function showsAvailableFrom(form: CraneForm): boolean {
+  return keepsAvailableFrom(form.currentStatus);
 }
 
 function defaultAvailableFrom(): string {
@@ -101,7 +101,7 @@ export function CraneFormPage() {
   };
 
   const [form, setForm] = useState<CraneForm>(EMPTY_CRANE_FORM);
-  const [availableFrom, setAvailableFrom] = useState<string>(defaultAvailableFrom);
+  const [availableFrom, setAvailableFrom] = useState<string>("");
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const reference = useQuery({
@@ -128,6 +128,8 @@ export function CraneFormPage() {
   useEffect(() => {
     if (isEdit && existing.data) {
       setForm(craneToForm(existing.data.crane));
+      // The stored date, so an edit keeps it rather than resetting it.
+      setAvailableFrom(existing.data.crane.availableFrom?.slice(0, 10) ?? "");
     } else if (duplicateOf && duplicate.data) {
       const prefill = duplicate.data.prefill;
       setForm({
@@ -159,7 +161,6 @@ export function CraneFormPage() {
         // Never carried over: a copy needs its own registration number.
         serialRegistrationNo: "",
         pincode: prefill.pincode ?? "",
-        remarks: prefill.remarks ?? "",
       });
     } else if (!isEdit && !duplicateOf) {
       setForm(EMPTY_CRANE_FORM);
@@ -169,13 +170,9 @@ export function CraneFormPage() {
   const save = useMutation({
     mutationFn: () => {
       const payload = withAvailableFrom(form, availableFrom);
-      // Only RESERVED asserts a date. Free-now states clear it; Under
-      // Maintenance omits it so a date already on the crane stays.
-      const editAvailableFrom = isBusyStatus(form.currentStatus)
-        ? availableFrom
-        : clearsAvailableFrom(form.currentStatus)
-          ? null
-          : undefined;
+      // Reserved, On Rent and Not Available carry the date (blank clears it for
+      // Not Available); every other status clears it.
+      const editAvailableFrom = showsAvailableFrom(form) ? availableFrom || null : null;
       if (isEdit) {
         return updateCrane(craneId as string, form, { availableFrom: editAvailableFrom }).then(
           (result) => ({ ...result, chartCopyFailed: false }),
@@ -283,7 +280,10 @@ export function CraneFormPage() {
         <>
           <FormMeta>{isEdit ? "Editing" : duplicateOf ? "Copy" : "New record"}</FormMeta>
           {isEdit && existing.data ? (
-            <FormMeta mono>{existing.data.crane.serialRegistrationNo}</FormMeta>
+            <>
+              <FormMeta mono>{existing.data.crane.craneCode}</FormMeta>
+              <FormMeta mono>{existing.data.crane.serialRegistrationNo}</FormMeta>
+            </>
           ) : null}
           <FormMeta>{craneStatusLabel(form.currentStatus)}</FormMeta>
         </>
@@ -542,7 +542,7 @@ export function CraneFormPage() {
             required
             error={fieldErrors.currentStatus}
             hint={
-              isBusyStatus(form.currentStatus)
+              isReservedStatus(form.currentStatus)
                 ? "Mark Deployed below to move this crane to the booked RFQ's site."
                 : undefined
             }
@@ -550,13 +550,17 @@ export function CraneFormPage() {
             <Select
               id="currentStatus"
               value={form.currentStatus}
-              onChange={(v) => set("currentStatus", v)}
+              onChange={(v) => {
+                set("currentStatus", v);
+                // A status that needs the date starts with tomorrow, as before.
+                if (statusNeedsAvailableFrom(v) && !availableFrom) setAvailableFrom(defaultAvailableFrom());
+              }}
               options={statusOptions}
               invalid={Boolean(fieldErrors.currentStatus)}
             />
           </Field>
 
-          {isBusyStatus(form.currentStatus) ? (
+          {isReservedStatus(form.currentStatus) ? (
             <label className="flex items-start gap-2 self-end pb-2 text-[13px] text-slate-700">
               <input
                 type="checkbox"
@@ -573,13 +577,17 @@ export function CraneFormPage() {
             </label>
           ) : null}
 
-          {needsAvailableFrom(form) ? (
+          {showsAvailableFrom(form) ? (
             <Field
               label="Available from"
               htmlFor="availableFrom"
-              required
+              required={needsAvailableFrom(form)}
               error={fieldErrors.availableFrom}
-              hint="The date this crane becomes free. Today or later."
+              hint={
+                needsAvailableFrom(form)
+                  ? "The date this crane becomes free. Today or later."
+                  : "Optional. The date this crane is back in service, if known. Today or later."
+              }
             >
               <TextInput
                 id="availableFrom"
@@ -591,45 +599,16 @@ export function CraneFormPage() {
             </Field>
           ) : null}
 
-          {needsExpectedReadyDate(form) ? (
-            <Field
-              label="Expected ready date"
-              htmlFor="expectedReadyDate"
-              error={fieldErrors.expectedReadyDate}
-              hint="When this crane is expected back from maintenance. Optional."
-            >
-              <TextInput
-                id="expectedReadyDate"
-                type="date"
-                value={form.expectedReadyDate}
-                onChange={(v) => set("expectedReadyDate", v)}
-                invalid={Boolean(fieldErrors.expectedReadyDate)}
-              />
-            </Field>
-          ) : null}
-
-          <Field
-            label="Remarks"
-            htmlFor="remarks"
-            error={fieldErrors.remarks}
-            className="sm:col-span-2"
-          >
-            <TextArea
-              id="remarks"
-              value={form.remarks}
-              onChange={(v) => set("remarks", v)}
-            />
-          </Field>
         </div>
       </FormSection>
     </FormShell>
   );
 }
 
-/** Builds the payload the backend expects, carrying availableFrom only when RESERVED. */
+/** Builds the payload the backend expects, carrying availableFrom only for the statuses that keep it. */
 function withAvailableFrom(form: CraneForm, availableFrom: string) {
-  return needsAvailableFrom(form)
-    ? { ...form, availableFrom }
+  return showsAvailableFrom(form)
+    ? { ...form, availableFrom: availableFrom || null }
     : { ...form, availableFrom: null };
 }
 

@@ -77,9 +77,11 @@ services:
       GOOGLE_MAPS_TIMEOUT_MS: ${GOOGLE_MAPS_TIMEOUT_MS:-8000}
       # UAT convenience: show the sign-in code on screen. Set false in production.
       EXPOSE_OTP: ${EXPOSE_OTP:-true}
+      # UAT convenience: show an invitation's temporary password and activation
+      # link on screen after it is sent. Set false in production.
+      EXPOSE_INVITE_CREDENTIALS: ${EXPOSE_INVITE_CREDENTIALS:-true}
       RUN_SEED: ${RUN_SEED:-true}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
-      FLEET_APPROVAL_REQUIRED: ${FLEET_APPROVAL_REQUIRED:-false}
     ports:
       - "3004:3004"
     extra_hosts:

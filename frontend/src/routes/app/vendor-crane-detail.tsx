@@ -14,6 +14,7 @@ import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
 import { CraneQuoteComparison } from "@/components/vendor/crane-quote-comparison";
 import { CraneReservationsSection } from "@/components/fleet/crane-reservations";
+import { CraneCode } from "@/components/ui/crane-code";
 
 /**
  * A vendor's own crane: what it is and where it is, and the RFQs it is quoted
@@ -85,7 +86,7 @@ export function VendorCraneDetailPage() {
             <div className="min-w-0">
               <p className="font-mono text-[13px] tracking-[0.12em] text-slate-500 uppercase">Crane</p>
               <h1 className="enq-serif mt-1 text-[30px] leading-tight font-semibold text-white">
-                {c.serialRegistrationNo}
+                <CraneCode code={c.craneCode} />{c.serialRegistrationNo}
               </h1>
               <p className="mt-1.5 text-[15px] text-slate-500">
                 {c.typeOfCrane?.name ?? c.typeOfCraneCode} · {c.capacityT} t · {c.make} {c.model}

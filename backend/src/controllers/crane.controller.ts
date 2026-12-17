@@ -195,12 +195,6 @@ export const downloadChart = asyncHandler(async (req: Request, res: Response) =>
   res.send(file.buffer);
 });
 
-/** Brief 6.4's review path. No UI yet, but the endpoint exists so it is real. */
-export const setApproval = asyncHandler(async (req: Request, res: Response) => {
-  res.json({
-    crane: await cranes.setCraneApproval(param(req, "craneId"), req.body, actorOf(req)),
-  });
-});
 /** The Fleet screen's list: every approved vendor's cranes with their quote counts. */
 export const overview = asyncHandler(async (req: Request, res: Response) => {
   res.json(await fleetOverview(req.query, actorOf(req)));

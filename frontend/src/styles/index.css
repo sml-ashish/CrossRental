@@ -1151,6 +1151,23 @@
   }
 }
 
+/* Vendor onboarding: section headings (GST registration, PAN, TAN and CIN...)
+   carry the structure of a long form, so they are larger and in full-strength
+   ink rather than the small grey caps the other forms use. */
+.onboarding-form .enq-form-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-slate-900);
+}
+
+/* Vendor onboarding: a focused box is outlined in neutral ink, so red only ever
+   means "this needs fixing". A box with a problem keeps its red outline. */
+.onboarding-form .field-input:focus:not([aria-invalid="true"]) {
+  border-color: var(--color-slate-500);
+  --tw-ring-color: rgb(148 163 184 / 0.28);
+}
+
 /* Red left-to-right gradient for the main call to action (New enquiry, form
    Next / Create / Save). Unlayered, so it wins over the flat .btn-primary. */
 .btn-gradient {
@@ -1216,31 +1233,140 @@
   animation: wave-bob 6.5s ease-in-out infinite alternate-reverse;
 }
 
-/* The cranes drifting in the landing page hero. Slow, out of step, transform only. */
-@keyframes landing-float-a {
-  0%,
+/* The sign-in pages are always dark, but the app's light mode re-declares the
+   text greys and the status tints on the page root. Pin the dark values here
+   so labels, typed text, placeholders and alerts stay readable in either mode. */
+.auth-shell {
+  color-scheme: dark;
+
+  --color-neutral-100: #f4f4f5;
+  --color-neutral-200: #e4e4e7;
+  --color-neutral-300: #d4d4d8;
+  --color-neutral-400: #a1a1aa;
+  --color-neutral-500: #8b8b94;
+  --color-neutral-600: #a1a1aa;
+
+  --color-red-50: #2a1514;
+  --color-red-100: #3a1c1a;
+  --color-red-200: #5a2724;
+  --color-red-300: #7f3330;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+
+  --color-emerald-50: #10241c;
+  --color-emerald-100: #163024;
+  --color-emerald-200: #1f4a37;
+  --color-emerald-300: #2a6b4e;
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+
+  --color-blue-50: #101a2e;
+  --color-blue-100: #16233f;
+  --color-blue-200: #1e3a6b;
+  --color-blue-300: #2b4f8f;
+  --color-blue-600: #60a5fa;
+  --color-blue-700: #93c5fd;
+  --color-blue-800: #bfdbfe;
+}
+
+/* ---- Signed-out pages (home, activation, password reset) -----------------
+   The home page's look: always dark, rounded glassy cards, white pill buttons
+   and an orange focus. Unlayered, so these win over the app's components. */
+.auth-shell .card {
+  border-radius: 1.5rem;
+  border-color: rgb(255 255 255 / 0.1);
+  background-color: rgb(17 17 17 / 0.85);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.6);
+}
+.auth-shell .card h1 {
+  font-family: "Playfair Display", serif;
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.auth-shell .field-input {
+  border-radius: 0.75rem;
+  border-color: rgb(255 255 255 / 0.1);
+  background-color: rgb(255 255 255 / 0.04);
+}
+.auth-shell .field-input:focus {
+  border-color: #ff4500;
+  --tw-ring-color: rgb(255 69 0 / 0.25);
+}
+.auth-shell .btn-primary {
+  border-radius: 9999px;
+  background-color: #ffffff;
+  color: #000000;
+}
+@media (hover: hover) {
+  .auth-shell .btn-primary:hover:not(:disabled) {
+    background-color: #e5e5e5;
+  }
+}
+.auth-shell .btn-primary:active:not(:disabled) {
+  background-color: #d4d4d4;
+}
+.auth-shell .btn-secondary {
+  border-radius: 9999px;
+  border-color: rgb(255 255 255 / 0.15);
+  background-color: rgb(255 255 255 / 0.04);
+}
+
+/* The home page hero comes in once, in reading order: 100ms apart, each fading
+   up 12px out of a 4px blur. Set --i on each piece for its place in the order. */
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(12px);
+  }
+}
+
+/* The crane on the home page drives in from the left, brakes, and its nose dips
+   and settles; the hubs turn as far as it travels. Over in about 2.5 seconds. */
+@keyframes crane-drive-in {
+  from {
+    transform: translateX(-130%);
+  }
+}
+@keyframes crane-wheel-turn {
+  from {
+    transform: rotate(-1080deg);
+  }
+}
+@keyframes crane-brake {
+  0% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(1.2deg);
+  }
   100% {
-    transform: translateY(0) rotate(0);
-  }
-  50% {
-    transform: translateY(-20px) rotate(2deg);
+    transform: rotate(0deg);
   }
 }
 
-@keyframes landing-float-b {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0);
-  }
-  50% {
-    transform: translateY(20px) rotate(-2deg);
-  }
+.crane-drive__hub {
+  transform-box: view-box;
 }
 
-.landing-float-a {
-  animation: landing-float-a 12s ease-in-out infinite;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-in {
+    animation: hero-in 300ms ease-out both;
+    animation-delay: calc(var(--i, 0) * 100ms);
+  }
 
-.landing-float-b {
-  animation: landing-float-b 14s ease-in-out infinite;
+  .crane-drive--animate .crane-drive__body {
+    animation: crane-drive-in 1600ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both;
+  }
+  .crane-drive--animate .crane-drive__hub {
+    animation: crane-wheel-turn 1600ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both;
+  }
+  .crane-drive--animate .crane-drive__tilt {
+    transform-origin: 50% 100%;
+    animation: crane-brake 700ms ease-out 1650ms both;
+  }
 }

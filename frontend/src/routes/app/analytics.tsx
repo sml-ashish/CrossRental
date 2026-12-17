@@ -1,37 +1,28 @@
 import { toast } from "sonner";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle,
   ArrowDown,
   ArrowUp,
-  BadgeCheck,
   BarChart3,
   Calendar,
   Check,
   ChevronDown,
   ChevronLeft,
-  Clock,
   Download,
-  IndianRupee,
-  Percent,
   RefreshCw,
-  Send,
   Table2,
   X,
 } from "lucide-react";
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
   CartesianGrid,
   Cell,
   Pie,
   PieChart,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -203,10 +194,6 @@ function bucketKeys(from: string, to: string, granularity: AnalyticsGranularity)
   return keys;
 }
 
-function truncate(text: string, budget: number): string {
-  return text.length > budget ? `${text.slice(0, budget - 1)}…` : text;
-}
-
 // ---------------------------------------------------------------------------
 // primitives
 // ---------------------------------------------------------------------------
@@ -250,65 +237,47 @@ function Delta({
   );
 }
 
-type Tone = "neutral" | "info" | "good" | "warning" | "critical";
-
-function toneStyle(tone: Tone, tokens: ChartTokens): { background: string; color: string } | undefined {
-  switch (tone) {
-    case "info":
-      return { background: `${tokens.primary}1a`, color: tokens.primary };
-    case "good":
-      return { background: `${tokens.successLine}1a`, color: tokens.successLine };
-    case "warning":
-      return { background: `${tokens.warning}1f`, color: tokens.warning };
-    case "critical":
-      return { background: `${tokens.destructive}1a`, color: tokens.destructiveInk };
-    default:
-      return undefined;
-  }
+/** Under a minute still counts as measured: show "< 1 min", not "0 min". */
+function formatTat(hours: number): string {
+  return hours * 60 < 0.5 ? "< 1 min" : formatDuration(hours);
 }
 
-function KpiCard({
-  icon: Icon,
+/** One cell of the KPI strip: label, figure, and a sub-line that is always there. */
+function Kpi({
   label,
   value,
-  tone,
-  tokens,
-  footnote,
+  sub,
   delta,
-  pulse,
+  alert,
   title,
 }: {
-  icon: ComponentType<{ className?: string }>;
   label: string;
   value: string;
-  tone: Tone;
-  tokens: ChartTokens;
-  footnote?: string;
+  sub?: string;
   delta?: ReactNode;
-  pulse?: boolean;
+  alert?: boolean;
   title?: string;
 }) {
   return (
-    <div className={cn(CARD, "relative p-4")} title={title}>
-      {pulse ? <span className="glow-dot absolute top-3 right-3 size-2 rounded-full bg-red-500" aria-hidden /> : null}
-      <span className="grid size-8 place-items-center rounded-lg bg-ink-850 text-slate-800" style={toneStyle(tone, tokens)}>
-        <Icon className="size-4" aria-hidden />
-      </span>
-      <p
-        className={cn(
-          MONO,
-          "mt-3 truncate text-[28px] leading-9 font-semibold tracking-tight text-white 2xl:text-[30px]",
-        )}
-      >
+    <div className="min-w-0 bg-ink-900 px-4 py-4 2xl:px-5" title={title}>
+      <p className="flex items-center gap-1.5 truncate text-[13px] text-slate-500 2xl:text-[14px]">
+        {alert ? <span className="glow-dot size-1.5 shrink-0 rounded-full bg-red-500" aria-hidden /> : null}
+        {label}
+      </p>
+      <p className={cn(MONO, "mt-1.5 truncate text-[28px] leading-9 font-semibold tracking-tight text-white 2xl:text-[30px]")}>
         {value}
       </p>
-      <p className="truncate text-[15px] 2xl:text-[16px] leading-5 font-medium text-slate-700">{label}</p>
-      <div className="mt-2 flex min-h-4 items-center gap-2">
+      <div className="mt-1 flex min-h-5 min-w-0 items-center gap-2 text-[13px] text-slate-500 2xl:text-[14px]">
         {delta}
-        {footnote ? <span className="truncate text-[13px] 2xl:text-[14px] text-slate-600">{footnote}</span> : null}
+        {sub ? <span className="truncate">{sub}</span> : null}
       </div>
     </div>
   );
+}
+
+/** A labelled band of cards, so the page reads as a few groups. */
+function SectionHeading({ children }: { children: ReactNode }) {
+  return <h2 className={cn(EYEBROW, "mt-8 mb-3")}>{children}</h2>;
 }
 
 function SectionCard({
@@ -333,7 +302,7 @@ function SectionCard({
         </div>
         {right ? <div className="flex flex-wrap items-center gap-1.5">{right}</div> : null}
       </header>
-      <div className="min-w-0">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </section>
   );
 }
@@ -481,75 +450,53 @@ interface CategoryRow {
   value: number;
 }
 
-/** Horizontal bars: the default for any ranked category list. */
-function HBarChart({
+/**
+ * A ranked list: the full name (wrapping, never cut off), a thin bar scaled to
+ * the largest value, and the figure. Used for every top-10 list.
+ */
+function RankedList({
   data,
   color,
-  tokens,
   format,
-  axisFormat,
-  reference,
-  integer,
+  colorOf,
+  numbered = true,
 }: {
   data: CategoryRow[];
   color: string;
-  tokens: ChartTokens;
   format: (value: number) => string;
-  axisFormat?: (value: number) => string;
-  reference?: { value: number; label: string };
-  integer?: boolean;
+  colorOf?: (row: CategoryRow) => string | undefined;
+  numbered?: boolean;
 }) {
-  const height = Math.max(160, Math.min(10, data.length) * 26 + 40);
+  const max = Math.max(0, ...data.map((row) => row.value));
   return (
-    <div style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 0 }}>
-          <CartesianGrid horizontal={false} stroke={tokens.grid} strokeDasharray="3 3" />
-          <XAxis
-            type="number"
-            tickLine={false}
-            axisLine={false}
-            tick={{ fill: tokens.tick, fontSize: 13, fontWeight: 500 }}
-            tickFormatter={axisFormat}
-            allowDecimals={!integer}
-          />
-          <YAxis
-            type="category"
-            dataKey="name"
-            width={150}
-            tickLine={false}
-            axisLine={false}
-            interval={0}
-            tick={(props: { x?: number | string; y?: number | string; payload?: { value?: unknown } }) => {
-              const full = String(props.payload?.value ?? "");
-              return (
-                <text x={Number(props.x)} y={Number(props.y)} dy={4} textAnchor="end" fill={tokens.label} fontSize={13} fontWeight={500}>
-                  <title>{full}</title>
-                  {truncate(full, 18)}
-                </text>
-              );
-            }}
-          />
-          <Tooltip
-            cursor={{ fill: tokens.cursor }}
-            content={(props) => {
-              const row = props.active ? (props.payload?.[0]?.payload as CategoryRow | undefined) : undefined;
-              if (!row) return null;
-              return <ChartTooltipBox title={row.name} rows={[{ label: "Value", value: format(row.value), color }]} />;
-            }}
-          />
-          {reference ? (
-            <ReferenceLine
-              x={reference.value}
-              stroke={tokens.tick}
-              strokeDasharray="3 3"
-              label={{ value: reference.label, position: "insideTopRight", fill: tokens.tick, fontSize: 12, fontWeight: 500 }}
-            />
-          ) : null}
-          <Bar dataKey="value" fill={color} radius={[0, 4, 4, 0]} maxBarSize={16} />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+    <ol className="space-y-3.5">
+      {data.map((row, index) => {
+        const width = max > 0 ? Math.max(row.value > 0 ? 2 : 0, (row.value / max) * 100) : 0;
+        return (
+          <li
+            key={`${row.name}-${index}`}
+            className={cn(
+              "grid items-start gap-x-3",
+              numbered ? "grid-cols-[1.25rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]",
+            )}
+          >
+            {numbered ? <span className={cn(MONO, "pt-px text-[13px] text-slate-500 2xl:text-[14px]")}>{index + 1}</span> : null}
+            <div className="min-w-0">
+              <p className="text-[14px] leading-5 break-words text-slate-800 2xl:text-[15px]">{row.name}</p>
+              <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-ink-850">
+                <span
+                  className="block h-full rounded-full"
+                  style={{ width: `${width}%`, background: colorOf?.(row) ?? color }}
+                />
+              </span>
+            </div>
+            <span className={cn(MONO, "pt-px text-right text-[14px] font-semibold whitespace-nowrap text-white 2xl:text-[15px]")}>
+              {format(row.value)}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -565,7 +512,7 @@ function TrendChart({ data, tokens }: { data: TrendPoint[]; tokens: ChartTokens 
   return (
     <div style={{ height: 220 }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
+        <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id={`sent-${id}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor={tokens.primary} stopOpacity={0.25} />
@@ -585,7 +532,7 @@ function TrendChart({ data, tokens }: { data: TrendPoint[]; tokens: ChartTokens 
             minTickGap={24}
             interval="preserveStartEnd"
           />
-          <YAxis tickLine={false} axisLine={false} tick={{ fill: tokens.tick, fontSize: 13, fontWeight: 500 }} allowDecimals={false} width={40} />
+          <YAxis tickLine={false} axisLine={false} tick={{ fill: tokens.tick, fontSize: 13, fontWeight: 500 }} allowDecimals={false} width={44} />
           <Tooltip
             cursor={{ stroke: tokens.tick, strokeDasharray: "3 3" }}
             content={(props) => {
@@ -602,8 +549,8 @@ function TrendChart({ data, tokens }: { data: TrendPoint[]; tokens: ChartTokens 
               );
             }}
           />
-          <Area type="monotone" dataKey="sent" stroke={tokens.primary} strokeWidth={2} fill={`url(#sent-${id})`} />
-          <Area type="monotone" dataKey="awarded" stroke={tokens.successLine} strokeWidth={2} fill={`url(#awarded-${id})`} />
+          <Area type="linear" dataKey="sent" stroke={tokens.primary} strokeWidth={2} fill={`url(#sent-${id})`} dot={{ r: 3, fill: tokens.primary, strokeWidth: 0 }} />
+          <Area type="linear" dataKey="awarded" stroke={tokens.successLine} strokeWidth={2} fill={`url(#awarded-${id})`} dot={{ r: 3, fill: tokens.successLine, strokeWidth: 0 }} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -696,7 +643,7 @@ function DonutChart({
   const total = data.reduce((sum, row) => sum + row.count, 0);
   const share = (count: number) => (total ? Math.round((count / total) * 100) : 0);
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row">
+    <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row sm:gap-10">
       <div className="relative h-[220px] w-full sm:w-[220px] sm:shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -737,7 +684,7 @@ function DonutChart({
           </div>
         </div>
       </div>
-      <ul className={cn(MONO, "w-full space-y-2 text-[14px] 2xl:text-[15px]")}>
+      <ul className={cn(MONO, "w-full max-w-md space-y-3 text-[14px] 2xl:text-[15px]")}>
         {data.map((row) => (
           <li key={row.status} className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-slate-800">
@@ -1292,20 +1239,10 @@ export function AnalyticsPage() {
   });
 
   const agingTotal = aging.reduce((sum, row) => sum + row.value, 0);
-  const agingTable: TableSpec = {
-    columns: ["Age", "Open RFQs", "Share"],
-    rows: [
-      ...aging.map((row) => [
-        row.name,
-        formatNumber(row.value),
-        agingTotal > 0 ? `${Math.round((row.value / agingTotal) * 100)}%` : "—",
-      ]),
-      ["Total", formatNumber(agingTotal), agingTotal > 0 ? "100%" : "—"],
-    ],
-    emphasis: 1,
-  };
 
   const avgTat = summary?.kpis.avgTatHours.value ?? null;
+  // Timed means at least one vendor quote was measured, so 0 is a real "< 1 min".
+  const avgTatTimed = avgTat !== null && (tat ? tat.overall.count > 0 : true);
   const tatOverSla = Boolean(tat && avgTat !== null && avgTat > tat.slaHours);
 
   return (
@@ -1411,11 +1348,7 @@ export function AnalyticsPage() {
         </div>
       ) : summaryQuery.isPending || !summary ? (
         <div className="mt-6 space-y-6" aria-busy="true" aria-label="Loading analytics">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
-            {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className={cn(CARD, "h-[138px] animate-pulse")} />
-            ))}
-          </div>
+          <div className={cn(CARD, "h-[118px] animate-pulse")} />
           <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
             <div className={cn(CARD, "h-[300px] animate-pulse")} />
             <div className={cn(CARD, "h-[300px] animate-pulse")} />
@@ -1430,32 +1363,29 @@ export function AnalyticsPage() {
               <span className="tracking-normal normal-case"> · vs {formatRange(previous.from, previous.to)}</span>
             ) : null}
           </p>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
-            <KpiCard
-              icon={Send}
+          <div
+            className={cn(
+              CARD,
+              "mt-3 grid grid-cols-2 gap-px overflow-hidden bg-ink-800 md:grid-cols-3 xl:grid-cols-6",
+            )}
+          >
+            <Kpi
               label="Total RFQs"
               value={formatNumber(summary.counts.created)}
-              tone="neutral"
-              tokens={tokens}
-              footnote={`${formatNumber(summary.counts.sent)} sent${summary.counts.cancelled ? ` · ${formatNumber(summary.counts.cancelled)} cancelled` : ""}`}
+              sub={`${formatNumber(summary.counts.sent)} sent${summary.counts.cancelled ? ` · ${formatNumber(summary.counts.cancelled)} cancelled` : ""}`}
               title="Every RFQ created in the period, cancelled ones included."
             />
-            <KpiCard
-              icon={BadgeCheck}
+            <Kpi
               label="Awarded"
               value={formatNumber(conversion?.overall.awarded ?? summary.counts.awarded)}
-              tone="good"
-              tokens={tokens}
               delta={
                 <Delta current={conversion?.overall.awarded} previous={prevConversion?.overall.awarded} better="higher" />
               }
+              sub={`of ${formatNumber(summary.counts.sent)} sent`}
             />
-            <KpiCard
-              icon={Percent}
+            <Kpi
               label="Conversion rate"
               value={formatPercent2(summary.kpis.conversionRate.value)}
-              tone="info"
-              tokens={tokens}
               delta={
                 <Delta
                   current={summary.kpis.conversionRate.value}
@@ -1464,25 +1394,20 @@ export function AnalyticsPage() {
                   kind="pts"
                 />
               }
-              footnote={`${formatNumber(summary.counts.awarded)} of ${formatNumber(summary.counts.created)} created`}
+              sub={`${formatNumber(summary.counts.awarded)} of ${formatNumber(summary.counts.created)} created`}
               title="Awarded RFQs divided by every RFQ created in the period, cancelled ones included."
             />
-            <KpiCard
-              icon={Clock}
+            <Kpi
               label="Avg response time"
-              value={formatDuration(avgTat)}
-              tone={tatOverSla ? "critical" : "neutral"}
-              tokens={tokens}
-              pulse={tatOverSla}
-              delta={<Delta current={avgTat} previous={summary.kpis.avgTatHours.previous} better="lower" />}
+              value={avgTatTimed ? formatTat(avgTat as number) : "—"}
+              alert={tatOverSla}
+              delta={avgTatTimed ? <Delta current={avgTat} previous={summary.kpis.avgTatHours.previous} better="lower" /> : null}
+              sub={avgTatTimed ? (tat ? `SLA ${formatDuration(tat.slaHours)}` : undefined) : "No vendor responses timed yet"}
               title="Average time from sending an RFQ to the first vendor quote."
             />
-            <KpiCard
-              icon={IndianRupee}
+            <Kpi
               label="Awarded value"
               value={summary.kpis.awardedValue.value === null ? "—" : compactMoney(summary.kpis.awardedValue.value)}
-              tone="neutral"
-              tokens={tokens}
               delta={
                 <Delta
                   current={summary.kpis.awardedValue.value}
@@ -1490,15 +1415,12 @@ export function AnalyticsPage() {
                   better="higher"
                 />
               }
-              footnote={summary.kpis.savings.value ? `${compactMoney(summary.kpis.savings.value)} saved` : undefined}
+              sub={summary.kpis.savings.value ? `${compactMoney(summary.kpis.savings.value)} saved` : "No negotiated savings"}
               title={formatMoney(summary.kpis.awardedValue.value)}
             />
-            <KpiCard
-              icon={AlertTriangle}
+            <Kpi
               label="Lost rate"
               value={formatPercent2(summary.kpis.lostRate.value)}
-              tone="warning"
-              tokens={tokens}
               delta={
                 <Delta
                   current={summary.kpis.lostRate.value}
@@ -1507,7 +1429,7 @@ export function AnalyticsPage() {
                   kind="pts"
                 />
               }
-              footnote={`${formatNumber(summary.counts.lost)} lost${summary.counts.cancelled ? ` · ${formatNumber(summary.counts.cancelled)} cancelled` : ""}`}
+              sub={`${formatNumber(summary.counts.lost)} lost${summary.counts.cancelled ? ` · ${formatNumber(summary.counts.cancelled)} cancelled` : ""}`}
               title="Closed RFQs that were not awarded (cancelled, or open 30+ days with no award), as a share of every closed RFQ."
             />
           </div>
@@ -1521,7 +1443,8 @@ export function AnalyticsPage() {
             </div>
           ) : (
             <>
-              <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
+              <SectionHeading>Pipeline</SectionHeading>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
                 <SectionCard
                   title="RFQ volume"
                   subtitle={`RFQs sent and awarded ${scope}`}
@@ -1571,9 +1494,26 @@ export function AnalyticsPage() {
                   {aging.every((row) => row.value === 0) ? (
                     <Empty text="No open RFQs waiting on vendors" />
                   ) : (
-                    <DataTable spec={agingTable} />
+                    <>
+                      <RankedList
+                        data={aging}
+                        color={tokens.primary}
+                        colorOf={(row) => (row === aging[aging.length - 1] && row.value > 0 ? tokens.destructive : undefined)}
+                        numbered={false}
+                        format={(value) =>
+                          `${formatNumber(value)} · ${agingTotal > 0 ? Math.round((value / agingTotal) * 100) : 0}%`
+                        }
+                      />
+                      <p className={cn(MONO, "mt-auto border-t border-ink-800 pt-3 text-[14px] text-slate-500 2xl:text-[15px]")}>
+                        {formatNumber(agingTotal)} open RFQs in total
+                      </p>
+                    </>
                   )}
                 </SectionCard>
+              </div>
+
+              <SectionHeading>Vendors</SectionHeading>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6 2xl:grid-cols-3">
 
                 <SectionCard title="RFQs awarded by vendor" subtitle="Top 10" right={tableToggle("vendorValue")}>
                   {!vendors ? (
@@ -1583,19 +1523,13 @@ export function AnalyticsPage() {
                   ) : vendorValue.length === 0 ? (
                     <Empty text="No awards in this period" />
                   ) : (
-                    <HBarChart
-                      data={vendorValue}
-                      color={tokens.primaryDeep}
-                      tokens={tokens}
-                      format={(value) => formatNumber(value)}
-                      integer
-                    />
+                    <RankedList data={vendorValue} color={tokens.primaryDeep} format={(value) => formatNumber(value)} />
                   )}
                 </SectionCard>
 
                 <SectionCard
-                  title="Average TAT analysis"
-                  subtitle="Time to first quote by vendor · Top 10 slowest"
+                  title="Time to first quote"
+                  subtitle={tat ? `By vendor · Top 10 slowest · SLA ${formatDuration(tat.slaHours)}` : "By vendor · Top 10 slowest"}
                   right={tableToggle("tat")}
                 >
                   {!tat ? (
@@ -1606,55 +1540,35 @@ export function AnalyticsPage() {
                         <div>
                           <p className={EYEBROW}>Overall avg</p>
                           <p
-                            className={cn(MONO, "text-[24px] leading-8 font-semibold")}
-                            style={{ color: tokens.destructiveInk }}
+                            className={cn(MONO, "text-[24px] leading-8 font-semibold text-white")}
+                            style={tatOverSla ? { color: tokens.destructiveInk } : undefined}
                           >
-                            {formatDuration(tat.overall.avgHours)}
+                            {tat.overall.count > 0 && tat.overall.avgHours !== null ? formatTat(tat.overall.avgHours) : "—"}
                           </p>
                         </div>
                         <div>
                           <p className={EYEBROW}>Median</p>
                           <p className={cn(MONO, "text-[24px] leading-8 font-semibold text-white")}>
-                            {formatDuration(tat.overall.medianHours)}
+                            {tat.overall.count > 0 && tat.overall.medianHours !== null ? formatTat(tat.overall.medianHours) : "—"}
                           </p>
                         </div>
                       </div>
                       {showTable("tat") ? (
                         <DataTable
-                          spec={categoryTable(vendorTat, ["Vendor", "Avg TAT"], (value) => formatDuration(value), true)}
+                          spec={categoryTable(vendorTat, ["Vendor", "Avg TAT"], (value) => formatTat(value), true)}
                           emphasisColor={tokens.destructiveInk}
                         />
                       ) : vendorTat.length === 0 ? (
-                        <Empty text="No vendor quotes in this period" height={160} />
+                        <Empty text="No vendor responses timed yet" height={160} />
                       ) : (
-                        <HBarChart
+                        <RankedList
                           data={vendorTat}
-                          color={tokens.destructive}
-                          tokens={tokens}
-                          format={(value) => formatDuration(value)}
-                          axisFormat={(value) => formatDuration(value)}
-                          reference={{ value: tat.slaHours, label: "SLA" }}
+                          color={tokens.primary}
+                          colorOf={(row) => (row.value > tat.slaHours ? tokens.destructive : undefined)}
+                          format={(value) => formatTat(value)}
                         />
                       )}
                     </>
-                  )}
-                </SectionCard>
-
-                <SectionCard title="Why RFQs are lost" subtitle={`Lost RFQs by reason ${scope}`} right={tableToggle("lost")}>
-                  {!lost ? (
-                    <Pending />
-                  ) : showTable("lost") ? (
-                    <DataTable spec={categoryTable(lostReasons, ["Reason", "RFQs"], (value) => formatNumber(value))} />
-                  ) : lostReasons.length === 0 ? (
-                    <Empty text="No lost RFQs in this period" />
-                  ) : (
-                    <HBarChart
-                      data={lostReasons}
-                      color={tokens.warning}
-                      tokens={tokens}
-                      format={(value) => formatNumber(value)}
-                      integer
-                    />
                   )}
                 </SectionCard>
 
@@ -1674,18 +1588,24 @@ export function AnalyticsPage() {
                   ) : savings.length === 0 ? (
                     <Empty text="No negotiated savings in this period" />
                   ) : (
-                    <HBarChart
-                      data={savings}
-                      color={tokens.success}
-                      tokens={tokens}
-                      format={(value) => formatMoney(value)}
-                      axisFormat={compactMoney}
-                    />
+                    <RankedList data={savings} color={tokens.success} format={(value) => formatMoney(value)} />
                   )}
                 </SectionCard>
               </div>
 
-              <div className="mt-4 lg:mt-6">
+              <SectionHeading>Losses and demand</SectionHeading>
+              <div className="grid grid-cols-1 gap-4 lg:gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <SectionCard title="Why RFQs are lost" subtitle={`Lost RFQs by reason ${scope}`} right={tableToggle("lost")}>
+                  {!lost ? (
+                    <Pending />
+                  ) : showTable("lost") ? (
+                    <DataTable spec={categoryTable(lostReasons, ["Reason", "RFQs"], (value) => formatNumber(value))} />
+                  ) : lostReasons.length === 0 ? (
+                    <Empty text="No lost RFQs in this period" />
+                  ) : (
+                    <RankedList data={lostReasons} color={tokens.warning} format={(value) => formatNumber(value)} />
+                  )}
+                </SectionCard>
                 {coverageQuery.data ? (
                   <SupplyCoverage rows={coverageQuery.data.categories} />
                 ) : (

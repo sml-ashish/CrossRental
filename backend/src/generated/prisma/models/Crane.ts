@@ -53,6 +53,7 @@ export type CraneSumAggregateOutputType = {
 export type CraneMinAggregateOutputType = {
   id: string | null
   vendorId: string | null
+  craneCode: string | null
   typeOfCraneCode: string | null
   capacityT: runtime.Decimal | null
   currentStatus: $Enums.CraneStatus | null
@@ -74,16 +75,11 @@ export type CraneMinAggregateOutputType = {
   geocodedAt: Date | null
   availableFrom: Date | null
   isDeployed: boolean | null
-  expectedReadyDate: Date | null
-  updatedOnBehalf: boolean | null
   loadChartFileRef: string | null
   loadChartFileName: string | null
   loadChartMimeType: string | null
   loadChartSizeBytes: number | null
-  ownershipType: $Enums.OwnershipType | null
   isActive: boolean | null
-  remarks: string | null
-  approvalStatus: $Enums.CraneApprovalStatus | null
   statusUpdatedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -93,6 +89,7 @@ export type CraneMinAggregateOutputType = {
 export type CraneMaxAggregateOutputType = {
   id: string | null
   vendorId: string | null
+  craneCode: string | null
   typeOfCraneCode: string | null
   capacityT: runtime.Decimal | null
   currentStatus: $Enums.CraneStatus | null
@@ -114,16 +111,11 @@ export type CraneMaxAggregateOutputType = {
   geocodedAt: Date | null
   availableFrom: Date | null
   isDeployed: boolean | null
-  expectedReadyDate: Date | null
-  updatedOnBehalf: boolean | null
   loadChartFileRef: string | null
   loadChartFileName: string | null
   loadChartMimeType: string | null
   loadChartSizeBytes: number | null
-  ownershipType: $Enums.OwnershipType | null
   isActive: boolean | null
-  remarks: string | null
-  approvalStatus: $Enums.CraneApprovalStatus | null
   statusUpdatedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -133,6 +125,7 @@ export type CraneMaxAggregateOutputType = {
 export type CraneCountAggregateOutputType = {
   id: number
   vendorId: number
+  craneCode: number
   typeOfCraneCode: number
   capacityT: number
   currentStatus: number
@@ -154,16 +147,11 @@ export type CraneCountAggregateOutputType = {
   geocodedAt: number
   availableFrom: number
   isDeployed: number
-  expectedReadyDate: number
-  updatedOnBehalf: number
   loadChartFileRef: number
   loadChartFileName: number
   loadChartMimeType: number
   loadChartSizeBytes: number
-  ownershipType: number
   isActive: number
-  remarks: number
-  approvalStatus: number
   statusUpdatedAt: number
   createdAt: number
   updatedAt: number
@@ -199,6 +187,7 @@ export type CraneSumAggregateInputType = {
 export type CraneMinAggregateInputType = {
   id?: true
   vendorId?: true
+  craneCode?: true
   typeOfCraneCode?: true
   capacityT?: true
   currentStatus?: true
@@ -220,16 +209,11 @@ export type CraneMinAggregateInputType = {
   geocodedAt?: true
   availableFrom?: true
   isDeployed?: true
-  expectedReadyDate?: true
-  updatedOnBehalf?: true
   loadChartFileRef?: true
   loadChartFileName?: true
   loadChartMimeType?: true
   loadChartSizeBytes?: true
-  ownershipType?: true
   isActive?: true
-  remarks?: true
-  approvalStatus?: true
   statusUpdatedAt?: true
   createdAt?: true
   updatedAt?: true
@@ -239,6 +223,7 @@ export type CraneMinAggregateInputType = {
 export type CraneMaxAggregateInputType = {
   id?: true
   vendorId?: true
+  craneCode?: true
   typeOfCraneCode?: true
   capacityT?: true
   currentStatus?: true
@@ -260,16 +245,11 @@ export type CraneMaxAggregateInputType = {
   geocodedAt?: true
   availableFrom?: true
   isDeployed?: true
-  expectedReadyDate?: true
-  updatedOnBehalf?: true
   loadChartFileRef?: true
   loadChartFileName?: true
   loadChartMimeType?: true
   loadChartSizeBytes?: true
-  ownershipType?: true
   isActive?: true
-  remarks?: true
-  approvalStatus?: true
   statusUpdatedAt?: true
   createdAt?: true
   updatedAt?: true
@@ -279,6 +259,7 @@ export type CraneMaxAggregateInputType = {
 export type CraneCountAggregateInputType = {
   id?: true
   vendorId?: true
+  craneCode?: true
   typeOfCraneCode?: true
   capacityT?: true
   currentStatus?: true
@@ -300,16 +281,11 @@ export type CraneCountAggregateInputType = {
   geocodedAt?: true
   availableFrom?: true
   isDeployed?: true
-  expectedReadyDate?: true
-  updatedOnBehalf?: true
   loadChartFileRef?: true
   loadChartFileName?: true
   loadChartMimeType?: true
   loadChartSizeBytes?: true
-  ownershipType?: true
   isActive?: true
-  remarks?: true
-  approvalStatus?: true
   statusUpdatedAt?: true
   createdAt?: true
   updatedAt?: true
@@ -406,6 +382,7 @@ export type CraneGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 export type CraneGroupByOutputType = {
   id: string
   vendorId: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal
   currentStatus: $Enums.CraneStatus
@@ -427,16 +404,11 @@ export type CraneGroupByOutputType = {
   geocodedAt: Date | null
   availableFrom: Date | null
   isDeployed: boolean
-  expectedReadyDate: Date | null
-  updatedOnBehalf: boolean
   loadChartFileRef: string | null
   loadChartFileName: string | null
   loadChartMimeType: string | null
   loadChartSizeBytes: number | null
-  ownershipType: $Enums.OwnershipType
   isActive: boolean
-  remarks: string | null
-  approvalStatus: $Enums.CraneApprovalStatus
   statusUpdatedAt: Date
   createdAt: Date
   updatedAt: Date
@@ -469,6 +441,7 @@ export type CraneWhereInput = {
   NOT?: Prisma.CraneWhereInput | Prisma.CraneWhereInput[]
   id?: Prisma.StringFilter<"Crane"> | string
   vendorId?: Prisma.StringFilter<"Crane"> | string
+  craneCode?: Prisma.StringFilter<"Crane"> | string
   typeOfCraneCode?: Prisma.StringFilter<"Crane"> | string
   capacityT?: Prisma.DecimalFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFilter<"Crane"> | $Enums.CraneStatus
@@ -490,16 +463,11 @@ export type CraneWhereInput = {
   geocodedAt?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   availableFrom?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   isDeployed?: Prisma.BoolFilter<"Crane"> | boolean
-  expectedReadyDate?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartFileName?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartMimeType?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartSizeBytes?: Prisma.IntNullableFilter<"Crane"> | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFilter<"Crane"> | $Enums.OwnershipType
   isActive?: Prisma.BoolFilter<"Crane"> | boolean
-  remarks?: Prisma.StringNullableFilter<"Crane"> | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFilter<"Crane"> | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFilter<"Crane"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"Crane"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Crane"> | Date | string
@@ -517,6 +485,7 @@ export type CraneWhereInput = {
 export type CraneOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
+  craneCode?: Prisma.SortOrder
   typeOfCraneCode?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   currentStatus?: Prisma.SortOrder
@@ -538,16 +507,11 @@ export type CraneOrderByWithRelationInput = {
   geocodedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   availableFrom?: Prisma.SortOrderInput | Prisma.SortOrder
   isDeployed?: Prisma.SortOrder
-  expectedReadyDate?: Prisma.SortOrderInput | Prisma.SortOrder
-  updatedOnBehalf?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrderInput | Prisma.SortOrder
   loadChartFileName?: Prisma.SortOrderInput | Prisma.SortOrder
   loadChartMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
   loadChartSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
-  ownershipType?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
-  remarks?: Prisma.SortOrderInput | Prisma.SortOrder
-  approvalStatus?: Prisma.SortOrder
   statusUpdatedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -564,6 +528,7 @@ export type CraneOrderByWithRelationInput = {
 
 export type CraneWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  craneCode?: string
   AND?: Prisma.CraneWhereInput | Prisma.CraneWhereInput[]
   OR?: Prisma.CraneWhereInput[]
   NOT?: Prisma.CraneWhereInput | Prisma.CraneWhereInput[]
@@ -589,16 +554,11 @@ export type CraneWhereUniqueInput = Prisma.AtLeast<{
   geocodedAt?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   availableFrom?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   isDeployed?: Prisma.BoolFilter<"Crane"> | boolean
-  expectedReadyDate?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartFileName?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartMimeType?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartSizeBytes?: Prisma.IntNullableFilter<"Crane"> | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFilter<"Crane"> | $Enums.OwnershipType
   isActive?: Prisma.BoolFilter<"Crane"> | boolean
-  remarks?: Prisma.StringNullableFilter<"Crane"> | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFilter<"Crane"> | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFilter<"Crane"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"Crane"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Crane"> | Date | string
@@ -611,11 +571,12 @@ export type CraneWhereUniqueInput = Prisma.AtLeast<{
   reservations?: Prisma.ReservationListRelationFilter
   threads?: Prisma.QuoteThreadListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
-}, "id">
+}, "id" | "craneCode">
 
 export type CraneOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
+  craneCode?: Prisma.SortOrder
   typeOfCraneCode?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   currentStatus?: Prisma.SortOrder
@@ -637,16 +598,11 @@ export type CraneOrderByWithAggregationInput = {
   geocodedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   availableFrom?: Prisma.SortOrderInput | Prisma.SortOrder
   isDeployed?: Prisma.SortOrder
-  expectedReadyDate?: Prisma.SortOrderInput | Prisma.SortOrder
-  updatedOnBehalf?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrderInput | Prisma.SortOrder
   loadChartFileName?: Prisma.SortOrderInput | Prisma.SortOrder
   loadChartMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
   loadChartSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
-  ownershipType?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
-  remarks?: Prisma.SortOrderInput | Prisma.SortOrder
-  approvalStatus?: Prisma.SortOrder
   statusUpdatedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -664,6 +620,7 @@ export type CraneScalarWhereWithAggregatesInput = {
   NOT?: Prisma.CraneScalarWhereWithAggregatesInput | Prisma.CraneScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Crane"> | string
   vendorId?: Prisma.StringWithAggregatesFilter<"Crane"> | string
+  craneCode?: Prisma.StringWithAggregatesFilter<"Crane"> | string
   typeOfCraneCode?: Prisma.StringWithAggregatesFilter<"Crane"> | string
   capacityT?: Prisma.DecimalWithAggregatesFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusWithAggregatesFilter<"Crane"> | $Enums.CraneStatus
@@ -685,16 +642,11 @@ export type CraneScalarWhereWithAggregatesInput = {
   geocodedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Crane"> | Date | string | null
   availableFrom?: Prisma.DateTimeNullableWithAggregatesFilter<"Crane"> | Date | string | null
   isDeployed?: Prisma.BoolWithAggregatesFilter<"Crane"> | boolean
-  expectedReadyDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Crane"> | Date | string | null
-  updatedOnBehalf?: Prisma.BoolWithAggregatesFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableWithAggregatesFilter<"Crane"> | string | null
   loadChartFileName?: Prisma.StringNullableWithAggregatesFilter<"Crane"> | string | null
   loadChartMimeType?: Prisma.StringNullableWithAggregatesFilter<"Crane"> | string | null
   loadChartSizeBytes?: Prisma.IntNullableWithAggregatesFilter<"Crane"> | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeWithAggregatesFilter<"Crane"> | $Enums.OwnershipType
   isActive?: Prisma.BoolWithAggregatesFilter<"Crane"> | boolean
-  remarks?: Prisma.StringNullableWithAggregatesFilter<"Crane"> | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusWithAggregatesFilter<"Crane"> | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeWithAggregatesFilter<"Crane"> | Date | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Crane"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Crane"> | Date | string
@@ -703,6 +655,7 @@ export type CraneScalarWhereWithAggregatesInput = {
 
 export type CraneCreateInput = {
   id?: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -722,16 +675,11 @@ export type CraneCreateInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -749,6 +697,7 @@ export type CraneCreateInput = {
 export type CraneUncheckedCreateInput = {
   id?: string
   vendorId: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -770,16 +719,11 @@ export type CraneUncheckedCreateInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -793,6 +737,7 @@ export type CraneUncheckedCreateInput = {
 
 export type CraneUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -812,16 +757,11 @@ export type CraneUpdateInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -839,6 +779,7 @@ export type CraneUpdateInput = {
 export type CraneUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -860,16 +801,11 @@ export type CraneUncheckedUpdateInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -884,6 +820,7 @@ export type CraneUncheckedUpdateInput = {
 export type CraneCreateManyInput = {
   id?: string
   vendorId: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -905,16 +842,11 @@ export type CraneCreateManyInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -923,6 +855,7 @@ export type CraneCreateManyInput = {
 
 export type CraneUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -942,16 +875,11 @@ export type CraneUpdateManyMutationInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -961,6 +889,7 @@ export type CraneUpdateManyMutationInput = {
 export type CraneUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -982,16 +911,11 @@ export type CraneUncheckedUpdateManyInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1011,6 +935,7 @@ export type CraneOrderByRelationAggregateInput = {
 export type CraneCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
+  craneCode?: Prisma.SortOrder
   typeOfCraneCode?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   currentStatus?: Prisma.SortOrder
@@ -1032,16 +957,11 @@ export type CraneCountOrderByAggregateInput = {
   geocodedAt?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrder
   isDeployed?: Prisma.SortOrder
-  expectedReadyDate?: Prisma.SortOrder
-  updatedOnBehalf?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrder
   loadChartFileName?: Prisma.SortOrder
   loadChartMimeType?: Prisma.SortOrder
   loadChartSizeBytes?: Prisma.SortOrder
-  ownershipType?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
-  remarks?: Prisma.SortOrder
-  approvalStatus?: Prisma.SortOrder
   statusUpdatedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -1063,6 +983,7 @@ export type CraneAvgOrderByAggregateInput = {
 export type CraneMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
+  craneCode?: Prisma.SortOrder
   typeOfCraneCode?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   currentStatus?: Prisma.SortOrder
@@ -1084,16 +1005,11 @@ export type CraneMaxOrderByAggregateInput = {
   geocodedAt?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrder
   isDeployed?: Prisma.SortOrder
-  expectedReadyDate?: Prisma.SortOrder
-  updatedOnBehalf?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrder
   loadChartFileName?: Prisma.SortOrder
   loadChartMimeType?: Prisma.SortOrder
   loadChartSizeBytes?: Prisma.SortOrder
-  ownershipType?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
-  remarks?: Prisma.SortOrder
-  approvalStatus?: Prisma.SortOrder
   statusUpdatedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -1103,6 +1019,7 @@ export type CraneMaxOrderByAggregateInput = {
 export type CraneMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
+  craneCode?: Prisma.SortOrder
   typeOfCraneCode?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   currentStatus?: Prisma.SortOrder
@@ -1124,16 +1041,11 @@ export type CraneMinOrderByAggregateInput = {
   geocodedAt?: Prisma.SortOrder
   availableFrom?: Prisma.SortOrder
   isDeployed?: Prisma.SortOrder
-  expectedReadyDate?: Prisma.SortOrder
-  updatedOnBehalf?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrder
   loadChartFileName?: Prisma.SortOrder
   loadChartMimeType?: Prisma.SortOrder
   loadChartSizeBytes?: Prisma.SortOrder
-  ownershipType?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
-  remarks?: Prisma.SortOrder
-  approvalStatus?: Prisma.SortOrder
   statusUpdatedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -1304,14 +1216,6 @@ export type NullableEnumCoordinateSourceFieldUpdateOperationsInput = {
   set?: $Enums.CoordinateSource | null
 }
 
-export type EnumOwnershipTypeFieldUpdateOperationsInput = {
-  set?: $Enums.OwnershipType
-}
-
-export type EnumCraneApprovalStatusFieldUpdateOperationsInput = {
-  set?: $Enums.CraneApprovalStatus
-}
-
 export type CraneCreateNestedOneWithoutReservationsInput = {
   create?: Prisma.XOR<Prisma.CraneCreateWithoutReservationsInput, Prisma.CraneUncheckedCreateWithoutReservationsInput>
   connectOrCreate?: Prisma.CraneCreateOrConnectWithoutReservationsInput
@@ -1388,6 +1292,7 @@ export type CraneUpdateOneWithoutInboundRepliesNestedInput = {
 
 export type CraneCreateWithoutStateInput = {
   id?: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -1407,16 +1312,11 @@ export type CraneCreateWithoutStateInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1433,6 +1333,7 @@ export type CraneCreateWithoutStateInput = {
 export type CraneUncheckedCreateWithoutStateInput = {
   id?: string
   vendorId: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -1453,16 +1354,11 @@ export type CraneUncheckedCreateWithoutStateInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1506,6 +1402,7 @@ export type CraneScalarWhereInput = {
   NOT?: Prisma.CraneScalarWhereInput | Prisma.CraneScalarWhereInput[]
   id?: Prisma.StringFilter<"Crane"> | string
   vendorId?: Prisma.StringFilter<"Crane"> | string
+  craneCode?: Prisma.StringFilter<"Crane"> | string
   typeOfCraneCode?: Prisma.StringFilter<"Crane"> | string
   capacityT?: Prisma.DecimalFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFilter<"Crane"> | $Enums.CraneStatus
@@ -1527,16 +1424,11 @@ export type CraneScalarWhereInput = {
   geocodedAt?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   availableFrom?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
   isDeployed?: Prisma.BoolFilter<"Crane"> | boolean
-  expectedReadyDate?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartFileName?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartMimeType?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartSizeBytes?: Prisma.IntNullableFilter<"Crane"> | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFilter<"Crane"> | $Enums.OwnershipType
   isActive?: Prisma.BoolFilter<"Crane"> | boolean
-  remarks?: Prisma.StringNullableFilter<"Crane"> | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFilter<"Crane"> | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFilter<"Crane"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"Crane"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Crane"> | Date | string
@@ -1545,6 +1437,7 @@ export type CraneScalarWhereInput = {
 
 export type CraneCreateWithoutTypeOfCraneInput = {
   id?: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -1564,16 +1457,11 @@ export type CraneCreateWithoutTypeOfCraneInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1590,6 +1478,7 @@ export type CraneCreateWithoutTypeOfCraneInput = {
 export type CraneUncheckedCreateWithoutTypeOfCraneInput = {
   id?: string
   vendorId: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -1610,16 +1499,11 @@ export type CraneUncheckedCreateWithoutTypeOfCraneInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1659,6 +1543,7 @@ export type CraneUpdateManyWithWhereWithoutTypeOfCraneInput = {
 
 export type CraneCreateWithoutVendorInput = {
   id?: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -1678,16 +1563,11 @@ export type CraneCreateWithoutVendorInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1703,6 +1583,7 @@ export type CraneCreateWithoutVendorInput = {
 
 export type CraneUncheckedCreateWithoutVendorInput = {
   id?: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -1724,16 +1605,11 @@ export type CraneUncheckedCreateWithoutVendorInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1773,6 +1649,7 @@ export type CraneUpdateManyWithWhereWithoutVendorInput = {
 
 export type CraneCreateWithoutReservationsInput = {
   id?: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -1792,16 +1669,11 @@ export type CraneCreateWithoutReservationsInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1818,6 +1690,7 @@ export type CraneCreateWithoutReservationsInput = {
 export type CraneUncheckedCreateWithoutReservationsInput = {
   id?: string
   vendorId: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -1839,16 +1712,11 @@ export type CraneUncheckedCreateWithoutReservationsInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1877,6 +1745,7 @@ export type CraneUpdateToOneWithWhereWithoutReservationsInput = {
 
 export type CraneUpdateWithoutReservationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1896,16 +1765,11 @@ export type CraneUpdateWithoutReservationsInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1922,6 +1786,7 @@ export type CraneUpdateWithoutReservationsInput = {
 export type CraneUncheckedUpdateWithoutReservationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -1943,16 +1808,11 @@ export type CraneUncheckedUpdateWithoutReservationsInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1965,6 +1825,7 @@ export type CraneUncheckedUpdateWithoutReservationsInput = {
 
 export type CraneCreateWithoutQuotationsInput = {
   id?: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -1984,16 +1845,11 @@ export type CraneCreateWithoutQuotationsInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2010,6 +1866,7 @@ export type CraneCreateWithoutQuotationsInput = {
 export type CraneUncheckedCreateWithoutQuotationsInput = {
   id?: string
   vendorId: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -2031,16 +1888,11 @@ export type CraneUncheckedCreateWithoutQuotationsInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2069,6 +1921,7 @@ export type CraneUpdateToOneWithWhereWithoutQuotationsInput = {
 
 export type CraneUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2088,16 +1941,11 @@ export type CraneUpdateWithoutQuotationsInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2114,6 +1962,7 @@ export type CraneUpdateWithoutQuotationsInput = {
 export type CraneUncheckedUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -2135,16 +1984,11 @@ export type CraneUncheckedUpdateWithoutQuotationsInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2157,6 +2001,7 @@ export type CraneUncheckedUpdateWithoutQuotationsInput = {
 
 export type CraneCreateWithoutThreadsInput = {
   id?: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -2176,16 +2021,11 @@ export type CraneCreateWithoutThreadsInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2202,6 +2042,7 @@ export type CraneCreateWithoutThreadsInput = {
 export type CraneUncheckedCreateWithoutThreadsInput = {
   id?: string
   vendorId: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -2223,16 +2064,11 @@ export type CraneUncheckedCreateWithoutThreadsInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2261,6 +2097,7 @@ export type CraneUpdateToOneWithWhereWithoutThreadsInput = {
 
 export type CraneUpdateWithoutThreadsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2280,16 +2117,11 @@ export type CraneUpdateWithoutThreadsInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2306,6 +2138,7 @@ export type CraneUpdateWithoutThreadsInput = {
 export type CraneUncheckedUpdateWithoutThreadsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -2327,16 +2160,11 @@ export type CraneUncheckedUpdateWithoutThreadsInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2349,6 +2177,7 @@ export type CraneUncheckedUpdateWithoutThreadsInput = {
 
 export type CraneCreateWithoutAuditLogsInput = {
   id?: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -2368,16 +2197,11 @@ export type CraneCreateWithoutAuditLogsInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2394,6 +2218,7 @@ export type CraneCreateWithoutAuditLogsInput = {
 export type CraneUncheckedCreateWithoutAuditLogsInput = {
   id?: string
   vendorId: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -2415,16 +2240,11 @@ export type CraneUncheckedCreateWithoutAuditLogsInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2453,6 +2273,7 @@ export type CraneUpdateToOneWithWhereWithoutAuditLogsInput = {
 
 export type CraneUpdateWithoutAuditLogsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2472,16 +2293,11 @@ export type CraneUpdateWithoutAuditLogsInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2498,6 +2314,7 @@ export type CraneUpdateWithoutAuditLogsInput = {
 export type CraneUncheckedUpdateWithoutAuditLogsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -2519,16 +2336,11 @@ export type CraneUncheckedUpdateWithoutAuditLogsInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2541,6 +2353,7 @@ export type CraneUncheckedUpdateWithoutAuditLogsInput = {
 
 export type CraneCreateWithoutInboundRepliesInput = {
   id?: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -2560,16 +2373,11 @@ export type CraneCreateWithoutInboundRepliesInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2586,6 +2394,7 @@ export type CraneCreateWithoutInboundRepliesInput = {
 export type CraneUncheckedCreateWithoutInboundRepliesInput = {
   id?: string
   vendorId: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -2607,16 +2416,11 @@ export type CraneUncheckedCreateWithoutInboundRepliesInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2645,6 +2449,7 @@ export type CraneUpdateToOneWithWhereWithoutInboundRepliesInput = {
 
 export type CraneUpdateWithoutInboundRepliesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2664,16 +2469,11 @@ export type CraneUpdateWithoutInboundRepliesInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2690,6 +2490,7 @@ export type CraneUpdateWithoutInboundRepliesInput = {
 export type CraneUncheckedUpdateWithoutInboundRepliesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -2711,16 +2512,11 @@ export type CraneUncheckedUpdateWithoutInboundRepliesInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2734,6 +2530,7 @@ export type CraneUncheckedUpdateWithoutInboundRepliesInput = {
 export type CraneCreateManyStateInput = {
   id?: string
   vendorId: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -2754,16 +2551,11 @@ export type CraneCreateManyStateInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2772,6 +2564,7 @@ export type CraneCreateManyStateInput = {
 
 export type CraneUpdateWithoutStateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2791,16 +2584,11 @@ export type CraneUpdateWithoutStateInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2817,6 +2605,7 @@ export type CraneUpdateWithoutStateInput = {
 export type CraneUncheckedUpdateWithoutStateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -2837,16 +2626,11 @@ export type CraneUncheckedUpdateWithoutStateInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2861,6 +2645,7 @@ export type CraneUncheckedUpdateWithoutStateInput = {
 export type CraneUncheckedUpdateManyWithoutStateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -2881,16 +2666,11 @@ export type CraneUncheckedUpdateManyWithoutStateInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2900,6 +2680,7 @@ export type CraneUncheckedUpdateManyWithoutStateInput = {
 export type CraneCreateManyTypeOfCraneInput = {
   id?: string
   vendorId: string
+  craneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
   currentLocation: string
@@ -2920,16 +2701,11 @@ export type CraneCreateManyTypeOfCraneInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2938,6 +2714,7 @@ export type CraneCreateManyTypeOfCraneInput = {
 
 export type CraneUpdateWithoutTypeOfCraneInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2957,16 +2734,11 @@ export type CraneUpdateWithoutTypeOfCraneInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2983,6 +2755,7 @@ export type CraneUpdateWithoutTypeOfCraneInput = {
 export type CraneUncheckedUpdateWithoutTypeOfCraneInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3003,16 +2776,11 @@ export type CraneUncheckedUpdateWithoutTypeOfCraneInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3027,6 +2795,7 @@ export type CraneUncheckedUpdateWithoutTypeOfCraneInput = {
 export type CraneUncheckedUpdateManyWithoutTypeOfCraneInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3047,16 +2816,11 @@ export type CraneUncheckedUpdateManyWithoutTypeOfCraneInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3065,6 +2829,7 @@ export type CraneUncheckedUpdateManyWithoutTypeOfCraneInput = {
 
 export type CraneCreateManyVendorInput = {
   id?: string
+  craneCode: string
   typeOfCraneCode: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus: $Enums.CraneStatus
@@ -3086,16 +2851,11 @@ export type CraneCreateManyVendorInput = {
   geocodedAt?: Date | string | null
   availableFrom?: Date | string | null
   isDeployed?: boolean
-  expectedReadyDate?: Date | string | null
-  updatedOnBehalf?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
   loadChartMimeType?: string | null
   loadChartSizeBytes?: number | null
-  ownershipType?: $Enums.OwnershipType
   isActive?: boolean
-  remarks?: string | null
-  approvalStatus?: $Enums.CraneApprovalStatus
   statusUpdatedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3104,6 +2864,7 @@ export type CraneCreateManyVendorInput = {
 
 export type CraneUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
   currentLocation?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3123,16 +2884,11 @@ export type CraneUpdateWithoutVendorInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3148,6 +2904,7 @@ export type CraneUpdateWithoutVendorInput = {
 
 export type CraneUncheckedUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -3169,16 +2926,11 @@ export type CraneUncheckedUpdateWithoutVendorInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3192,6 +2944,7 @@ export type CraneUncheckedUpdateWithoutVendorInput = {
 
 export type CraneUncheckedUpdateManyWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  craneCode?: Prisma.StringFieldUpdateOperationsInput | string
   typeOfCraneCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currentStatus?: Prisma.EnumCraneStatusFieldUpdateOperationsInput | $Enums.CraneStatus
@@ -3213,16 +2966,11 @@ export type CraneUncheckedUpdateManyWithoutVendorInput = {
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  expectedReadyDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  updatedOnBehalf?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  ownershipType?: Prisma.EnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvalStatus?: Prisma.EnumCraneApprovalStatusFieldUpdateOperationsInput | $Enums.CraneApprovalStatus
   statusUpdatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3299,6 +3047,7 @@ export type CraneCountOutputTypeCountInboundRepliesArgs<ExtArgs extends runtime.
 export type CraneSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   vendorId?: boolean
+  craneCode?: boolean
   typeOfCraneCode?: boolean
   capacityT?: boolean
   currentStatus?: boolean
@@ -3320,16 +3069,11 @@ export type CraneSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   geocodedAt?: boolean
   availableFrom?: boolean
   isDeployed?: boolean
-  expectedReadyDate?: boolean
-  updatedOnBehalf?: boolean
   loadChartFileRef?: boolean
   loadChartFileName?: boolean
   loadChartMimeType?: boolean
   loadChartSizeBytes?: boolean
-  ownershipType?: boolean
   isActive?: boolean
-  remarks?: boolean
-  approvalStatus?: boolean
   statusUpdatedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -3348,6 +3092,7 @@ export type CraneSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
 export type CraneSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   vendorId?: boolean
+  craneCode?: boolean
   typeOfCraneCode?: boolean
   capacityT?: boolean
   currentStatus?: boolean
@@ -3369,16 +3114,11 @@ export type CraneSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   geocodedAt?: boolean
   availableFrom?: boolean
   isDeployed?: boolean
-  expectedReadyDate?: boolean
-  updatedOnBehalf?: boolean
   loadChartFileRef?: boolean
   loadChartFileName?: boolean
   loadChartMimeType?: boolean
   loadChartSizeBytes?: boolean
-  ownershipType?: boolean
   isActive?: boolean
-  remarks?: boolean
-  approvalStatus?: boolean
   statusUpdatedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -3391,6 +3131,7 @@ export type CraneSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 export type CraneSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   vendorId?: boolean
+  craneCode?: boolean
   typeOfCraneCode?: boolean
   capacityT?: boolean
   currentStatus?: boolean
@@ -3412,16 +3153,11 @@ export type CraneSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   geocodedAt?: boolean
   availableFrom?: boolean
   isDeployed?: boolean
-  expectedReadyDate?: boolean
-  updatedOnBehalf?: boolean
   loadChartFileRef?: boolean
   loadChartFileName?: boolean
   loadChartMimeType?: boolean
   loadChartSizeBytes?: boolean
-  ownershipType?: boolean
   isActive?: boolean
-  remarks?: boolean
-  approvalStatus?: boolean
   statusUpdatedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -3434,6 +3170,7 @@ export type CraneSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 export type CraneSelectScalar = {
   id?: boolean
   vendorId?: boolean
+  craneCode?: boolean
   typeOfCraneCode?: boolean
   capacityT?: boolean
   currentStatus?: boolean
@@ -3455,23 +3192,18 @@ export type CraneSelectScalar = {
   geocodedAt?: boolean
   availableFrom?: boolean
   isDeployed?: boolean
-  expectedReadyDate?: boolean
-  updatedOnBehalf?: boolean
   loadChartFileRef?: boolean
   loadChartFileName?: boolean
   loadChartMimeType?: boolean
   loadChartSizeBytes?: boolean
-  ownershipType?: boolean
   isActive?: boolean
-  remarks?: boolean
-  approvalStatus?: boolean
   statusUpdatedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   updatedBy?: boolean
 }
 
-export type CraneOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "typeOfCraneCode" | "capacityT" | "currentStatus" | "currentLocation" | "stateCode" | "make" | "model" | "yom" | "mainBoomM" | "fixedJibM" | "luffingJibM" | "windJibM" | "serialRegistrationNo" | "pincode" | "latitude" | "longitude" | "coordinateSource" | "geocodedBy" | "geocodedAt" | "availableFrom" | "isDeployed" | "expectedReadyDate" | "updatedOnBehalf" | "loadChartFileRef" | "loadChartFileName" | "loadChartMimeType" | "loadChartSizeBytes" | "ownershipType" | "isActive" | "remarks" | "approvalStatus" | "statusUpdatedAt" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["crane"]>
+export type CraneOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "craneCode" | "typeOfCraneCode" | "capacityT" | "currentStatus" | "currentLocation" | "stateCode" | "make" | "model" | "yom" | "mainBoomM" | "fixedJibM" | "luffingJibM" | "windJibM" | "serialRegistrationNo" | "pincode" | "latitude" | "longitude" | "coordinateSource" | "geocodedBy" | "geocodedAt" | "availableFrom" | "isDeployed" | "loadChartFileRef" | "loadChartFileName" | "loadChartMimeType" | "loadChartSizeBytes" | "isActive" | "statusUpdatedAt" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["crane"]>
 export type CraneInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   typeOfCrane?: boolean | Prisma.CraneTypeDefaultArgs<ExtArgs>
   state?: boolean | Prisma.StateDefaultArgs<ExtArgs>
@@ -3509,6 +3241,12 @@ export type $CranePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     vendorId: string
+    /**
+     * The crane's own code, e.g. SGC-000001: the vendor's fixed tag plus a
+     * number from crane_code_seq that runs across all vendors. Assigned by the
+     * system on create, never edited and never reused.
+     */
+    craneCode: string
     typeOfCraneCode: string
     capacityT: runtime.Decimal
     currentStatus: $Enums.CraneStatus
@@ -3530,16 +3268,11 @@ export type $CranePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     geocodedAt: Date | null
     availableFrom: Date | null
     isDeployed: boolean
-    expectedReadyDate: Date | null
-    updatedOnBehalf: boolean
     loadChartFileRef: string | null
     loadChartFileName: string | null
     loadChartMimeType: string | null
     loadChartSizeBytes: number | null
-    ownershipType: $Enums.OwnershipType
     isActive: boolean
-    remarks: string | null
-    approvalStatus: $Enums.CraneApprovalStatus
     statusUpdatedAt: Date
     createdAt: Date
     updatedAt: Date
@@ -3977,6 +3710,7 @@ export interface Prisma__CraneClient<T, Null = never, ExtArgs extends runtime.Ty
 export interface CraneFieldRefs {
   readonly id: Prisma.FieldRef<"Crane", 'String'>
   readonly vendorId: Prisma.FieldRef<"Crane", 'String'>
+  readonly craneCode: Prisma.FieldRef<"Crane", 'String'>
   readonly typeOfCraneCode: Prisma.FieldRef<"Crane", 'String'>
   readonly capacityT: Prisma.FieldRef<"Crane", 'Decimal'>
   readonly currentStatus: Prisma.FieldRef<"Crane", 'CraneStatus'>
@@ -3998,16 +3732,11 @@ export interface CraneFieldRefs {
   readonly geocodedAt: Prisma.FieldRef<"Crane", 'DateTime'>
   readonly availableFrom: Prisma.FieldRef<"Crane", 'DateTime'>
   readonly isDeployed: Prisma.FieldRef<"Crane", 'Boolean'>
-  readonly expectedReadyDate: Prisma.FieldRef<"Crane", 'DateTime'>
-  readonly updatedOnBehalf: Prisma.FieldRef<"Crane", 'Boolean'>
   readonly loadChartFileRef: Prisma.FieldRef<"Crane", 'String'>
   readonly loadChartFileName: Prisma.FieldRef<"Crane", 'String'>
   readonly loadChartMimeType: Prisma.FieldRef<"Crane", 'String'>
   readonly loadChartSizeBytes: Prisma.FieldRef<"Crane", 'Int'>
-  readonly ownershipType: Prisma.FieldRef<"Crane", 'OwnershipType'>
   readonly isActive: Prisma.FieldRef<"Crane", 'Boolean'>
-  readonly remarks: Prisma.FieldRef<"Crane", 'String'>
-  readonly approvalStatus: Prisma.FieldRef<"Crane", 'CraneApprovalStatus'>
   readonly statusUpdatedAt: Prisma.FieldRef<"Crane", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Crane", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Crane", 'DateTime'>

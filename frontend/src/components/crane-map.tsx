@@ -11,6 +11,7 @@ import {
 } from "@/lib/craneStatus";
 import { TILE_PANE_CLASS, TILES_ATTRIBUTION, TILES_MAX_ZOOM, TILES_URL } from "@/lib/map-tiles";
 import { cn } from "@/lib/cn";
+import { craneCodeText } from "@/components/ui/crane-code";
 
 /**
  * Discovery map (P4, BPD 6.8) on Leaflet with an English-labelled basemap.
@@ -225,10 +226,10 @@ export function CraneMap({
         const selected = crane.craneId === selectedRef.current;
         const marker = L.marker([cluster.lat, cluster.lng], {
           icon: craneIcon(crane.currentStatus, crane.capacityT, selected),
-          title: `${crane.serialRegistrationNo} · ${crane.vendorName}`,
+          title: `${craneCodeText(crane.craneCode, crane.serialRegistrationNo)} · ${crane.vendorName}`,
           riseOnHover: true,
           zIndexOffset: selected ? 1000 : 0,
-          alt: `${crane.serialRegistrationNo}, ${crane.vendorName}`,
+          alt: `${craneCodeText(crane.craneCode, crane.serialRegistrationNo)}, ${crane.vendorName}`,
         });
         marker.on("click", () => onSelectRef.current?.(crane.craneId));
         marker.addTo(layer);

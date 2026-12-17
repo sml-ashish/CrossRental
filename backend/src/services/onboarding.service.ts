@@ -1,10 +1,11 @@
 import { createHash } from "crypto";
+import { ifscBankMismatch } from "../lib/ifscBanks";
 import { z } from "zod";
 import { env } from "../config/env";
 import { prisma } from "../lib/database";
 import { AppError } from "../middleware/errorHandler";
 import { portalUrl } from "../utils/jwt";
-import { encryptField, last4, randomToken, safeEquals } from "../utils/crypto";
+import { decryptField, encryptField, last4, randomToken } from "../utils/crypto";
 import { recordAudit } from "./audit.service";
 import { sendTemplate } from "./email.service";
 import {
@@ -20,29 +21,33 @@ import {
   panField,
   pastOrTodayField,
   phoneField,
+  tanField,
   tdsCertificateField,
   pincodeField,
   shortText,
+  textOnlyField,
+  placeNameField,
 } from "../validation/vendorFields";
 import { inviteVendorSchema } from "../validation/inviteFields";
 import type { AuthedRequest } from "../middleware/auth";
+import { inviteCredentialsForDisplay, issueVendorCredentials, sendCredentialsEmail } from "./vendorAccount.service";
+import { correctionFieldsText, describeCorrectionFields } from "../utils/correctionFields";
 
 /**
  * Vendor onboarding: invitation, draft, submission (brief 7.2 and 7.3).
  *
  * Flow
  * ----
- *   inviteVendor()          admin/sales sends a link  (brief 8)
- *   loadByToken()           vendor opens the link, sees a prefilled draft
- *   saveDraft()             partial save, no validation beyond shape
+ *   inviteVendor()          admin/sales invites: vendor record, vendor code,
+ *                           login with a temporary password, activation link
+ *   activateAccount()       (auth.service.ts) vendor sets their own password
+ *   saveDraft()             signed-in vendor saves; no validation beyond shape
  *   submit()                full validation, status -> SUBMITTED, admin emailed
- *   approveVendor()         (approval.service.ts) creates the login
+ *   approveVendor()         (approval.service.ts) opens the portal to them
  *   rejectVendor()          (approval.service.ts) emails the remarks
  *
- * Onboarding is invite-gated. Brief 8 replaces the paper registration mail
- * with a portal link, so a new vendor arrives holding a token rather than
- * reaching a public sign-up endpoint. Only the SHA-256 of that token is
- * stored.
+ * Onboarding is invite-gated: there is no public sign-up. The vendor fills the
+ * form signed in with the login their invitation created.
  *
  * A draft is allowed to be incomplete — that is the point of it — so "mandatory"
  * in brief 5.1 is enforced on submit, not by the database. `submit()` re-runs
@@ -51,7 +56,7 @@ import type { AuthedRequest } from "../middleware/auth";
  */
 
 // ---------------------------------------------------------------------------
-// Token handling
+// Token hashing (API keys, and the invitation rows' unused token column)
 // ---------------------------------------------------------------------------
 
 function hashToken(token: string): string {
@@ -69,6 +74,19 @@ const optionalTrimmed = (max: number) =>
     .max(max)
     .optional()
     .or(z.literal("").transform(() => undefined));
+
+/**
+ * A house, flat or plot number as printed on the address: letters and digits,
+ * with the separators people write in them (12/A, B-204, Plot 5, 7.1). It is
+ * not digits-only because many addresses carry a letter or a word.
+ */
+const houseNumberField = z
+  .string()
+  .trim()
+  .max(10, "House number must be 10 characters or fewer")
+  .regex(/^[A-Za-z0-9][A-Za-z0-9 /\-.,#]*$/, "Use letters, numbers and / - , . # only")
+  .optional()
+  .or(z.literal("").transform(() => undefined));
 
 /**
  * An optional choice, where a blank means "not answered".
@@ -112,39 +130,53 @@ const optionalEmail = z
  * encrypted before they touch the database — they are never stored in clear,
  * and never logged (the request logger deliberately records no body).
  */
+/** One contact's fields; the list rules (primary, secondary, distinct emails) sit on the form schema. */
+const contactItems = z.array(
+  z.object({
+    name: textOnlyField("Contact name", 200),
+    mobile: mobileField,
+    telephone: blankOr(phoneField),
+    email: optionalEmail,
+    isPrimary: z.boolean().default(false),
+  }),
+);
+
 export const onboardingSchema = z.object({
   // Company
-  name: shortText.min(2, "Enter the name as per PAN / GST"),
+  name: textOnlyField("Name as per PAN / GST", 200),
   natureOfCompany: z.enum(["COMPANY", "PRIVATE_LTD", "PARTNERSHIP", "PROPRIETORSHIP"], {
     message: "Select the nature of the company",
   }),
   // Address as on the VR form, with SAP's field lengths: house number (10,
   // optional), district and city (35 each), pincode, state, country.
-  houseNumber: optionalTrimmed(10),
-  city: z.string().trim().min(2, "City is required").max(35, "City must be 35 characters or fewer"),
-  district: z.string().trim().min(2, "District is required").max(35, "District must be 35 characters or fewer"),
+  street: optionalTrimmed(100),
+  houseNumber: houseNumberField,
+  city: placeNameField("City", 35),
+  district: placeNameField("District", 35),
   stateCode: z.string().trim().toUpperCase().length(2, "Select the state"),
   pincode: pincodeField,
-  country: z.string().trim().min(2, "Country is required").max(35),
+  // The portal registers Indian vendors only, so the country is always India,
+  // whatever the request carries.
+  country: z.unknown().optional().transform(() => "India"),
   telephone: phoneField,
   email: emailField,
 
   // Registration
   pan: panField,
-  tan: optionalTrimmed(10),
+  tan: blankOr(tanField),
 
   // GST block. Whether the vendor is registered drives the rest, so the
   // choice itself is a required field (brief 5.1: "Mandatory choice"); the
   // consequences are enforced at submit, not here, so a draft can be parked
   // half-way through the block.
-  gstRegistered: z.boolean(),
+  gstRegistered: z.boolean({ message: "Choose Yes or No" }),
   gstn: blankOr(gstnField),
   gstRegistrationType: optionalChoice(["REGULAR", "COMPOSITE", "SEZ", "EOU"]),
   gstr1FilingFrequency: optionalChoice(["MONTHLY", "QUARTERLY", "COMPOSITE"]),
   cin: blankOr(cinField),
 
   // MSME block
-  msmeRegistered: z.boolean(),
+  msmeRegistered: z.boolean({ message: "Choose Yes or No" }),
   msmeRegNo: optionalTrimmed(50),
   msmeExemptionDate: blankOr(pastOrTodayField),
 
@@ -159,22 +191,19 @@ export const onboardingSchema = z.object({
   tdsValidFrom: blankOr(pastOrTodayField),
   tdsValidTo: blankOr(pastOrTodayField),
 
-  // Contact persons. Brief 7.2 has a repeatable section; exactly one must be
-  // primary, and the primary contact's email becomes the login.
-  contacts: z
-    .array(
-      z.object({
-        name: shortText.min(2, "Contact name is required"),
-        mobile: mobileField,
-        telephone: optionalTrimmed(50),
-        email: optionalEmail,
-        isPrimary: z.boolean().default(false),
-      }),
-    )
-    .min(1, "Add at least one contact person")
+  // Contact persons. One primary (its email becomes the login) and at least one
+  // secondary contact, who is the second person SML can reach.
+  contacts: contactItems
+    .min(2, "Add a primary and a secondary contact")
     .max(10, "A maximum of 10 contacts is allowed")
     .refine((c) => c.some((x) => x.isPrimary), "Mark one contact as primary")
     .refine((c) => c.filter((x) => x.isPrimary).length === 1, "Only one contact can be primary")
+    .refine((c) => c.some((x) => !x.isPrimary), "Add a secondary contact")
+    .refine((c) => {
+      const emails = c.map((x) => x.email?.toLowerCase()).filter(Boolean);
+      return new Set(emails).size === emails.length;
+    }, "Each contact needs a different email address")
+    .refine((c) => new Set(c.map((x) => x.mobile)).size === c.length, "Each contact needs a different mobile number")
     .refine(
       (c) => {
         const primary = c.find((x) => x.isPrimary);
@@ -184,9 +213,9 @@ export const onboardingSchema = z.object({
     ),
 
   // Bank
-  bankAccountHolderName: z.string().trim().min(2, "Account holder name is required").max(55, "Use at most 55 characters"),
+  bankAccountHolderName: textOnlyField("Account holder name", 55),
   bankName: shortText.min(2, "Bank name is required"),
-  bankBranch: shortText.min(2, "Branch is required"),
+  bankBranch: textOnlyField("Branch", 200),
   bankAccountType: z.enum(["SAVING", "CURRENT", "OTHER"], { message: "Select the account type" }),
   // Optional in the schema: the edit form is only ever given the mask, never
   // the clear value back, so a resubmission cannot be required to retype it.
@@ -201,10 +230,10 @@ export const onboardingSchema = z.object({
 
   // Declaration
   codeOfConductAccepted: z.literal(true, {
-    message: "You must accept the code of conduct",
+    message: "Tick the declaration to confirm the details are correct",
   }),
-  declarationName: shortText.min(2, "Your name is required"),
-  declarationDesignation: shortText.min(2, "Your designation is required"),
+  declarationName: textOnlyField("Your name", 200),
+  declarationDesignation: textOnlyField("Designation", 200),
   declarationDate: pastOrTodayField,
 
 });
@@ -245,6 +274,13 @@ export function onboardingSubmitProblems(input: OnboardingInput): FieldIssue[] {
   // The PAN's 4th letter must match the nature of the company (brief 5.1).
   if (input.pan && panCompanyTypeMismatch(input.pan, input.natureOfCompany)) {
     add("pan", "The 4th letter of the PAN does not match the nature of the company (C for a company, F for a partnership, P for a proprietorship)");
+  }
+
+  // Bank: the IFSC must belong to the bank that was chosen (for the banks whose
+  // IFSC prefix is known).
+  if (input.bankIfsc && input.bankName) {
+    const owner = ifscBankMismatch(input.bankIfsc, input.bankName);
+    if (owner) add("bankIfsc", `This IFSC belongs to ${owner}, not ${input.bankName}. Check the bank or the IFSC.`);
   }
 
   // MSME: category and registration number are required when registered
@@ -288,97 +324,112 @@ export function onboardingWarnings(input: OnboardingInput): string[] {
 
 export interface InviteResult {
   invitationId: string;
-  token: string;
+  vendorId: string;
+  vendorCode: string;
   expiresAt: Date;
-  /** False when the invitation row was created but the email did not go out. */
+  /** False when the vendor and login were created but the email did not go out. */
   emailSent: boolean;
+  /** True when this invite created the vendor record (not a resend or a reopen). */
+  createdVendor: boolean;
+  /**
+   * What the emails carried: always when the email did not go out, and while
+   * `EXPOSE_INVITE_CREDENTIALS` is on, also when it did. The temporary
+   * password is not stored in clear.
+   */
+  temporaryPassword?: string;
+  activationUrl?: string;
+}
+
+/**
+ * The registration an email address already has, if any: the vendor of the
+ * login at that address, or else (for vendors invited before logins were
+ * created at invite time) the newest invited vendor that has no login yet.
+ */
+async function existingRegistrationFor(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: {
+      role: true,
+      activatedAt: true,
+      vendor: { select: { id: true, name: true, vendorCode: true, onboardingStatus: true } },
+    },
+  });
+  if (user) return { hasLogin: true as const, user };
+  const invitation = await prisma.vendorInvitation.findFirst({
+    where: { email, vendor: { users: { none: {} } } },
+    orderBy: { createdAt: "desc" },
+    select: { vendor: { select: { id: true, name: true, vendorCode: true, onboardingStatus: true } } },
+  });
+  return { hasLogin: false as const, vendor: invitation?.vendor ?? null };
+}
+
+/** "VN-000012 (ABC Cranes)" for a refusal message, so SML can find the vendor. */
+function describeVendor(vendor: { name: string | null; vendorCode: string | null } | null | undefined): string {
+  if (!vendor) return "another vendor";
+  const parts = [vendor.vendorCode, vendor.name ? `(${vendor.name})` : null].filter(Boolean);
+  return parts.length > 0 ? parts.join(" ") : "another vendor";
 }
 
 /**
  * The duplicate guard, shared by the single invite and the bulk upload.
  *
- * An email that already has an account, or is already the primary contact of
- * another vendor, is refused. The check for an already-outstanding invitation is disabled for now: re-sending to an address
- * with a live invitation must be possible. Keeping the remaining check here
- * means the bulk report and the single form cannot disagree.
+ * Inviting an address again is allowed while that vendor has not activated
+ * yet (it works as a resend: a new temporary password and link), and after a
+ * rejection (it reopens the registration). Any other existing account, or an
+ * address that is already another vendor's primary contact, is refused.
  */
 export async function assertInvitable(email: string): Promise<void> {
-  const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-  if (existingUser) {
-    throw AppError.conflict("An account already exists for that email address.");
+  const existing = await existingRegistrationFor(email);
+  if (existing.hasLogin) {
+    const { user } = existing;
+    const status = user.vendor?.onboardingStatus;
+    const reinvitable =
+      user.role === "vendor_user" &&
+      user.vendor !== null &&
+      (status === "REJECTED" || (!user.activatedAt && (status === "DRAFT" || status === "CORRECTION_REQUESTED")));
+    if (!reinvitable) {
+      const who = describeVendor(user.vendor);
+      throw AppError.conflict(
+        user.role === "vendor_user" && user.activatedAt && status !== "REJECTED"
+          ? `This email already belongs to ${who}, who has activated their account. They can sign in, or use "Forgot password".`
+          : `An account already exists for that email address (${who}).`,
+      );
+    }
+  } else if (existing.vendor?.onboardingStatus === "SUBMITTED" || existing.vendor?.onboardingStatus === "APPROVED") {
+    throw AppError.conflict(`This email already belongs to ${describeVendor(existing.vendor)}, whose registration is already with SML.`);
   }
 
-  // An address that is already the primary contact of a vendor this address was not
-  // invited for would fail at submit ("already used by another vendor"), after the
-  // vendor had filled the whole form, and the primary contact is who signs in. Refuse
-  // it here instead. A vendor invited at this very address is the same registrant, so
-  // re-inviting stays possible.
-  const usedElsewhere = await prisma.vendorContact.findFirst({
-    where: {
-      email: { equals: email, mode: "insensitive" },
-      isPrimary: true,
-      vendor: { invitations: { none: { email: { equals: email, mode: "insensitive" } } } },
-    },
-    select: { id: true },
-  });
+  // An address that is already on another vendor (a contact of theirs, or their own
+  // registered email) would fail at submit ("already used by another vendor"), after
+  // the vendor had filled the whole form. Refuse it here instead, naming that vendor.
+  // A vendor invited at this very address is the same registrant, so re-inviting
+  // stays possible.
+  const notInvitedHere = { invitations: { none: { email: { equals: email, mode: "insensitive" as const } } } };
+  const [byContact, byVendorEmail] = await Promise.all([
+    prisma.vendorContact.findFirst({
+      where: { email: { equals: email, mode: "insensitive" }, vendor: notInvitedHere },
+      select: { vendor: { select: { name: true, vendorCode: true } } },
+    }),
+    prisma.vendor.findFirst({
+      where: { email: { equals: email, mode: "insensitive" }, ...notInvitedHere },
+      select: { name: true, vendorCode: true },
+    }),
+  ]);
+  const usedElsewhere = byContact?.vendor ?? byVendorEmail;
   if (usedElsewhere) {
-    throw AppError.conflict("That email address is already the primary contact of another vendor.");
+    throw AppError.conflict(`That email address already belongs to ${describeVendor(usedElsewhere)}.`);
   }
-
-  // TEMPORARY: the live-invitation guard was removed so invitations can be
-  // re-sent. Previously this rejected a second unexpired, unsubmitted,
-  // unrevoked invitation for the same address with a 409. To restore it, query
-  // prisma.vendorInvitation with { email, revokedAt: null, submittedAt: null,
-  // expiresAt: { gt: new Date() } } and throw AppError.conflict(...) when found.
 }
 
 /**
- * Sends the invitation email for an already-created row.
+ * Invites a vendor (brief 8, reworked): creates the vendor record with the next
+ * vendor code, a login with a temporary password and a 7-day activation link,
+ * and emails all three. Inviting the same address again before activation, or
+ * after a rejection, reuses that vendor and replaces the password and link.
  *
- * A mail failure never throws. The row already exists and the token is only
- * known now — it is stored hashed — so discarding it would leave the admin with
- * an invitation nobody can open. The caller gets `false` and shows the link for
- * the sender to pass on by another channel. The bulk import uses the same rule
- * per row, so one undeliverable address does not abort the rest of the sheet.
+ * A mail failure never throws: the vendor and login already exist, so the
+ * caller gets `emailSent: false` with the details to pass on by hand.
  */
-async function sendInvitationEmail(
-  invitation: { id: string; email: string | null; expiresAt: Date },
-  token: string,
-  actor: AuthedRequest["user"],
-): Promise<boolean> {
-  if (!invitation.email) return false;
-
-  let sent = false;
-  try {
-    const result = await sendTemplate({
-      to: invitation.email,
-      template: "vendor_invitation",
-      // Placeholder names must match services/emailTemplates.ts exactly; an
-      // unmatched name is left in the body as literal {{...}}.
-      vars: {
-        onboardingUrl: portalUrl(`/onboarding/start?token=${encodeURIComponent(token)}`),
-      },
-      entity: "vendor_invitation",
-      entityId: invitation.id,
-    });
-    sent = result.sent;
-  } catch (err) {
-    // A missing template or an unexpected mailer error is still not a reason to
-    // lose the link; the invitation row and the token are already in hand.
-    console.error("[invite] invitation email failed", err);
-  }
-
-  await recordAudit({
-    entity: "vendor_invitation",
-    entityId: invitation.id,
-    action: sent ? "invite_sent" : "invite_email_failed",
-    newValue: { email: invitation.email, emailSent: sent },
-    actor,
-  });
-
-  return sent;
-}
-
 export async function inviteVendor(
   raw: unknown,
   actor: AuthedRequest["user"],
@@ -386,22 +437,58 @@ export async function inviteVendor(
   const input = inviteVendorSchema.parse(raw);
   await assertInvitable(input.email);
 
-  const token = randomToken(32);
-  const expiresAt = new Date(Date.now() + env.onboarding.invitationTtlDays * 24 * 60 * 60 * 1000);
+  const existing = await existingRegistrationFor(input.email);
+  const prior = existing.hasLogin ? existing.user.vendor : existing.vendor;
 
-  // A rejection is final, but its record holds the company's PAN, GSTIN and
-  // contact emails, which must stay unique. So a new invitation to the same
-  // email reopens that record as a draft instead of starting a second one.
-  const rejected = await prisma.vendorInvitation.findFirst({
-    where: { email: input.email, vendor: { onboardingStatus: "REJECTED" } },
-    orderBy: { createdAt: "desc" },
-    select: { vendorId: true },
+  const result = await prisma.$transaction(async (tx) => {
+    let vendorId = prior?.id ?? null;
+    const reopened = prior?.onboardingStatus === "REJECTED";
+    if (vendorId && reopened) {
+      await tx.vendor.update({ where: { id: vendorId }, data: { onboardingStatus: "DRAFT" } });
+    }
+    if (!vendorId) {
+      const created = await tx.vendor.create({
+        data: { onboardingStatus: "DRAFT", name: input.name },
+        select: { id: true },
+      });
+      vendorId = created.id;
+    }
+
+    const credentials = await issueVendorCredentials(tx, {
+      vendorId,
+      email: input.email,
+      fullName: input.name,
+      reopen: reopened,
+    });
+
+    // Only the newest invitation is live; earlier ones for this vendor or this
+    // address are withdrawn so the vendor list shows one row.
+    await tx.vendorInvitation.updateMany({
+      where: { OR: [{ vendorId }, { email: input.email }], revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    const invitation = await tx.vendorInvitation.create({
+      data: {
+        // The invitation no longer carries a usable link; the column is unique,
+        // so it holds the hash of a token nobody is given.
+        tokenHash: hashToken(randomToken(32)),
+        vendorId,
+        email: input.email,
+        companyName: input.name,
+        contactNumber: input.contactNumber,
+        createdById: actor.id,
+        expiresAt: credentials.expiresAt,
+      },
+      select: { id: true },
+    });
+
+    return { vendorId, invitationId: invitation.id, credentials, reopened };
   });
-  if (rejected?.vendorId) {
-    await prisma.vendor.update({ where: { id: rejected.vendorId }, data: { onboardingStatus: "DRAFT" } });
+
+  if (result.reopened) {
     await recordAudit({
       entity: "vendor",
-      entityId: rejected.vendorId,
+      entityId: result.vendorId,
       action: "onboarding_reopened",
       oldValue: { onboardingStatus: "REJECTED" },
       newValue: { onboardingStatus: "DRAFT", reason: "New invitation sent" },
@@ -409,85 +496,41 @@ export async function inviteVendor(
     });
   }
 
-  const invitation = await prisma.vendorInvitation.create({
-    data: {
-      tokenHash: hashToken(token),
-      vendorId: rejected?.vendorId ?? null,
-      email: input.email,
-      companyName: input.name,
-      contactNumber: input.contactNumber,
-      createdById: actor.id,
-      expiresAt,
-    },
-    select: { id: true, email: true, expiresAt: true },
+  const emailSent = await sendCredentialsEmail({
+    to: input.email,
+    vendorId: result.vendorId,
+    vendorName: input.name,
+    credentials: result.credentials,
+    actor,
+    reason: prior ? "resent" : "invited",
   });
 
-  const emailSent = await sendInvitationEmail(invitation, token, actor);
-
-  return { invitationId: invitation.id, token, expiresAt: invitation.expiresAt, emailSent };
-}
-
-// ---------------------------------------------------------------------------
-// Reading the form by token
-// ---------------------------------------------------------------------------
-
-export interface OnboardingView {
-  token: string;
-  vendorId: string | null;
-  status: string;
-  /** Populated only when the form was rejected, so the vendor can see why. */
-  rejectionRemarks: string | null;
-  canEdit: boolean;
-  prefill: {
-    companyName: string | null;
-    contactName: string | null;
-    email: string | null;
-    contactNumber: string | null;
-    expiresAt: string;
+  return {
+    invitationId: result.invitationId,
+    vendorId: result.vendorId,
+    vendorCode: result.credentials.vendorCode,
+    expiresAt: result.credentials.expiresAt,
+    emailSent,
+    createdVendor: !prior,
+    ...inviteCredentialsForDisplay(emailSent, result.credentials),
   };
-  draft: Record<string, unknown> | null;
-  documents: { docType: string; fileName: string; uploadedAt: string }[];
-  missingDocuments: string[];
-}
-
-/** Throws unless the token resolves to a usable invitation. */
-async function resolveInvitation(token: string) {
-  if (!token || token.length < 20) {
-    throw AppError.badRequest("This registration link is not valid.");
-  }
-
-  const invitation = await prisma.vendorInvitation.findUnique({
-    where: { tokenHash: hashToken(token) },
-    include: { vendor: { select: { id: true, onboardingStatus: true } } },
-  });
-
-  // Compare against a hash of the same length regardless of whether a match
-  // exists, so a missing invitation and a wrong token cost the same.
-  const matches = invitation !== null && safeEquals(invitation.tokenHash, hashToken(token));
-  if (!matches || !invitation) {
-    throw AppError.badRequest("This registration link is not valid.");
-  }
-  if (invitation.revokedAt) {
-    throw AppError.badRequest("This registration link has been withdrawn. Please contact your SML contact.");
-  }
-  if (invitation.expiresAt < new Date()) {
-    throw AppError.badRequest("This registration link has expired. Please ask your SML contact to resend it.");
-  }
-
-  return invitation;
 }
 
 /**
- * Resolves an invitation token to its vendor, for the document endpoints that
- * need a vendorId but not the whole form. Throws unless the token is valid,
- * unrevoked and unexpired — the same rules as the form itself, so a withdrawn
- * link cannot still be used to upload a PAN copy.
+ * Takes back an invitation whose email did not go out, for callers with nobody
+ * to read the details off a screen (the API push). A vendor this invite created
+ * is deleted with its login; for a resend, the new link is expired instead.
  */
-export async function resolveVendorByToken(
-  token: string,
-): Promise<{ vendorId: string | null; invitationId: string }> {
-  const invitation = await resolveInvitation(token);
-  return { vendorId: invitation.vendor?.id ?? null, invitationId: invitation.id };
+export async function withdrawFailedInvite(result: InviteResult): Promise<void> {
+  await prisma.vendorInvitation.update({ where: { id: result.invitationId }, data: { revokedAt: new Date() } });
+  if (result.createdVendor) {
+    await prisma.vendor.delete({ where: { id: result.vendorId } });
+  } else {
+    await prisma.user.updateMany({
+      where: { vendorId: result.vendorId, role: "vendor_user", activatedAt: null },
+      data: { activationTokenExpiresAt: new Date() },
+    });
+  }
 }
 
 /**
@@ -503,10 +546,12 @@ export function isEditableStatus(status: string): boolean {
 
 /**
  * Documents every submit needs (brief 7.2): the cancelled cheque and PAN copy
- * for everyone, plus the signed declaration page (open item 4 — the checkbox
- * stands, and the scan of the signed page is uploaded beside it).
+ * for everyone.
  */
-export const REQUIRED_DOCUMENTS = ["CANCELLED_CHEQUE", "PAN_COPY", "DECLARATION_SCAN"] as const;
+// The signed declaration page is no longer asked for: the declaration checkbox,
+// name, designation and date stand on their own. Pages uploaded before stay on
+// record and still show on the vendor's page.
+export const REQUIRED_DOCUMENTS = ["CANCELLED_CHEQUE", "PAN_COPY"] as const;
 
 export const REQUIRED_DOCUMENT_LABELS: Record<string, string> = {
   CANCELLED_CHEQUE: "Cancelled cheque",
@@ -534,57 +579,20 @@ export function requiredDocumentsFor(gstRegistered: boolean, msmeRegistered: boo
 /**
  * Where a missing document is reported. Each upload sits next to the field it
  * proves: PAN copy and the certificates in Registration, the cheque in Bank.
- * The signed declaration stays in the Documents step.
  */
 const DOCUMENT_FIELD: Record<string, string> = {
   PAN_COPY: "panCopy",
   GST_CERTIFICATE: "gstCertificate",
   MSME_CERTIFICATE: "msmeCertificate",
   CANCELLED_CHEQUE: "cancelledCheque",
-  DECLARATION_SCAN: "declarationScan",
 };
-
-export async function loadByToken(token: string): Promise<OnboardingView> {
-  const invitation = await resolveInvitation(token);
-
-  const canEdit = isEditableStatus(invitation.vendor?.onboardingStatus ?? "DRAFT");
-
-  // Reuse the same read as the authenticated path so the two can never drift.
-  const vendor = invitation.vendorId ? await loadVendorDraft(invitation.vendorId) : null;
-
-  const uploaded = new Set((vendor?.documents ?? []).map((d) => d.docType));
-
-  return {
-    token,
-    vendorId: vendor?.id ?? null,
-    status: vendor?.onboardingStatus ?? "DRAFT",
-    rejectionRemarks:
-      vendor && (vendor.onboardingStatus === "CORRECTION_REQUESTED" || vendor.onboardingStatus === "REJECTED")
-        ? (vendor.decisions[0]?.remarks ?? vendor.adminRemarks)
-        : null,
-    canEdit,
-    prefill: {
-      companyName: invitation.companyName,
-      contactName: invitation.contactName,
-      email: invitation.email,
-      contactNumber: invitation.contactNumber,
-      expiresAt: invitation.expiresAt.toISOString(),
-    },
-    draft: vendor ? shapeDraft(vendor) : null,
-    documents: (vendor?.documents ?? []).map((d) => ({
-      docType: d.docType,
-      fileName: d.fileName,
-      uploadedAt: d.uploadedAt.toISOString(),
-    })),
-    missingDocuments: requiredDocumentsFor(vendor?.gstRegistered === true, vendor?.msmeRegistered === true).filter((d) => !uploaded.has(d)),
-  };
-}
 
 /** Maps a vendor row back onto the form's field names for the edit screen. */
 function shapeDraft(vendor: VendorDraftRow) {
   return {
     name: vendor.name ?? "",
     natureOfCompany: vendor.natureOfCompany ?? undefined,
+    street: vendor.street ?? "",
     houseNumber: vendor.houseNumber ?? "",
     city: vendor.city ?? "",
     district: vendor.district ?? "",
@@ -620,13 +628,14 @@ function shapeDraft(vendor: VendorDraftRow) {
     bankName: vendor.bankName ?? "",
     bankBranch: vendor.bankBranch ?? "",
     bankAccountType: vendor.bankAccountType ?? undefined,
-    // Only the mask ever leaves the server on a read. The clear number is never
-    // echoed back, so an edit form cannot leak it into the DOM or a log.
-    bankAccountNo: "",
+    // The vendor's own saved bank details, decrypted for their own form only
+    // (decided 2026-12-15): this draft is served solely to the vendor's own
+    // onboarding page, never to staff (onboarding.controller scopeOf).
+    bankAccountNo: safeDecrypt(vendor.bankAccountNoEnc),
     bankAccountNoMasked: vendor.bankAccountNoLast4
       ? `XXXXXXXX${vendor.bankAccountNoLast4}`
       : null,
-    bankIfsc: "",
+    bankIfsc: safeDecrypt(vendor.bankIfscEnc),
     bankIfscMasked: vendor.bankIfscEnc ? "hidden" : null,
     bankMicr: vendor.bankMicr ?? "",
     bankIban: vendor.bankIban ?? "",
@@ -644,6 +653,7 @@ type VendorDraftRow = {
   adminRemarks: string | null;
   name: string | null;
   natureOfCompany: string | null;
+  street: string | null;
   houseNumber: string | null;
   city: string | null;
   district: string | null;
@@ -677,6 +687,7 @@ type VendorDraftRow = {
   bankBranch: string | null;
   bankAccountType: string | null;
   bankAccountNoLast4: string | null;
+  bankAccountNoEnc: string | null;
   bankIfscEnc: string | null;
   bankMicr: string | null;
   bankIban: string | null;
@@ -690,7 +701,7 @@ type VendorDraftRow = {
     isPrimary: boolean;
   }[];
   documents: { docType: string; fileName: string; uploadedAt: Date }[];
-  decisions: { remarks: string | null; createdAt: Date }[];
+  decisions: { remarks: string | null; correctionFields: string[]; createdAt: Date }[];
 };
 
 /** Reads a vendor's onboarding row for the authenticated edit path. */
@@ -703,6 +714,7 @@ async function loadVendorDraft(vendorId: string): Promise<VendorDraftRow | null>
       adminRemarks: true,
       name: true,
       natureOfCompany: true,
+      street: true,
       houseNumber: true,
       city: true,
       district: true,
@@ -736,6 +748,7 @@ async function loadVendorDraft(vendorId: string): Promise<VendorDraftRow | null>
       bankBranch: true,
       bankAccountType: true,
       bankAccountNoLast4: true,
+      bankAccountNoEnc: true,
       bankIfscEnc: true,
       bankMicr: true,
       bankIban: true,
@@ -754,7 +767,7 @@ async function loadVendorDraft(vendorId: string): Promise<VendorDraftRow | null>
       documents: { select: { docType: true, fileName: true, uploadedAt: true } },
       decisions: {
         where: { outcome: { in: ["CORRECTION_REQUESTED", "REJECTED"] } },
-        select: { remarks: true, createdAt: true },
+        select: { remarks: true, correctionFields: true, createdAt: true },
         orderBy: { createdAt: "desc" },
         take: 1,
       },
@@ -797,6 +810,7 @@ function vendorDataFrom(input: Partial<OnboardingInput>) {
 
   setText("name", "name", input.name);
   setEnum("natureOfCompany", "natureOfCompany");
+  setText("street", "street", input.street);
   setText("houseNumber", "houseNumber", input.houseNumber);
   setText("city", "city", input.city);
   setText("district", "district", input.district);
@@ -894,10 +908,10 @@ async function duplicateIssues(
     ? await prisma.vendor.findFirst({ where: { ...notThisVendor, OR: numbers }, select: { pan: true, gstn: true } })
     : null;
   if (duplicate && input.pan && duplicate.pan === input.pan) {
-    problems.push({ path: "pan", message: "A vendor is already registered with this PAN" });
+    problems.push({ path: "pan", message: "This PAN is already registered" });
   }
   if (duplicate && input.gstn && duplicate.gstn === input.gstn) {
-    problems.push({ path: "gstn", message: "A vendor is already registered with this GSTIN" });
+    problems.push({ path: "gstn", message: "This GSTIN is already registered" });
   }
 
   const emails = [...new Set((input.contacts ?? []).map((c) => c.email?.toLowerCase()).filter((e): e is string => Boolean(e)))];
@@ -932,7 +946,7 @@ async function submitIssues(
 
   problems.push(...(await duplicateIssues(full, vendorId)));
 
-  // Brief 7.2 makes the cheque, PAN copy and signed declaration part of the
+  // Brief 7.2 makes the cheque and PAN copy part of the
   // registration — plus the GST certificate when the vendor is registered —
   // so a submit without them is incomplete. Checked before anything is
   // written: a vendor must not reach SUBMITTED — and therefore an admin's
@@ -955,11 +969,10 @@ async function submitIssues(
 
 /** The form's steps and the fields each one holds; mirrors the onboarding page. */
 export const ONBOARDING_STEP_FIELDS = {
-  company: ["name", "natureOfCompany", "houseNumber", "city", "district", "stateCode", "pincode", "country", "telephone"],
-  contacts: ["contacts"],
+  company: ["name", "natureOfCompany", "street", "houseNumber", "city", "district", "stateCode", "pincode", "country", "telephone", "contacts"],
   registration: ["pan", "tan", "gstRegistered", "gstn", "gstRegistrationType", "gstr1FilingFrequency", "cin", "msmeRegistered", "msmeRegNo", "msmeExemptionDate", "tdsLowerDeduction", "tdsCertificateNo", "tdsRatePercent", "tdsValidFrom", "tdsValidTo", "tdsExemptionAmount", "panCopy", "gstCertificate", "msmeCertificate"],
   bank: ["bankAccountHolderName", "bankName", "bankBranch", "bankAccountType", "bankAccountNo", "bankIfsc", "bankMicr", "bankIban", "bankSwift", "cancelledCheque"],
-  declaration: ["codeOfConductAccepted", "declarationName", "declarationDesignation", "declarationDate", "declarationScan"],
+  declaration: ["codeOfConductAccepted", "declarationName", "declarationDesignation", "declarationDate"],
 } as const;
 
 export type OnboardingStep = keyof typeof ONBOARDING_STEP_FIELDS;
@@ -970,7 +983,6 @@ export type OnboardingStep = keyof typeof ONBOARDING_STEP_FIELDS;
  * step's fields are reported; later steps are checked when the vendor gets there.
  */
 export async function checkOnboardingStep(params: {
-  token?: string;
   vendorId?: string;
   step: string;
   input: unknown;
@@ -979,8 +991,7 @@ export async function checkOnboardingStep(params: {
   const fields = new Set<string>(ONBOARDING_STEP_FIELDS[params.step as OnboardingStep]);
   const inStep = (issue: FieldIssue) => fields.has(issue.path.split(".")[0] ?? issue.path);
 
-  let vendorId = params.vendorId;
-  if (params.token) vendorId = (await resolveInvitation(params.token)).vendorId ?? undefined;
+  const vendorId = params.vendorId;
   const stored = vendorId
     ? await prisma.vendor.findUnique({ where: { id: vendorId }, select: { bankAccountNoLast4: true, bankIfscEnc: true } })
     : null;
@@ -1025,7 +1036,6 @@ export async function checkOnboardingStep(params: {
  * `mode: "submit"` requires everything and moves the record to SUBMITTED.
  */
 export async function saveDraft(params: {
-  token?: string;
   vendorId?: string;
   input: unknown;
   mode: "draft" | "submit";
@@ -1034,47 +1044,8 @@ export async function saveDraft(params: {
 }): Promise<{ vendorId: string; status: string; warnings: string[] }> {
   const { input, mode, actor } = params;
 
-  let vendorId = params.vendorId;
+  const vendorId = params.vendorId;
   let previous: { last4: string | null; hasIfsc: boolean } | undefined;
-
-  if (params.token) {
-    const invitation = await resolveInvitation(params.token);
-    if (invitation.vendor?.onboardingStatus === "REJECTED") {
-      throw AppError.conflict("This registration was not approved and is closed.");
-    }
-    if (invitation.vendor?.onboardingStatus === "APPROVED") {
-      throw AppError.conflict("This registration has been approved and can no longer be edited here.");
-    }
-    if (invitation.submittedAt && invitation.vendor?.onboardingStatus !== "CORRECTION_REQUESTED") {
-      throw AppError.conflict("This registration has already been submitted and is under review.");
-    }
-    vendorId = invitation.vendorId ?? undefined;
-
-    // First save. The invitation exists but no vendor row does yet, so this is
-    // where the draft is created and linked to the invitation. Doing it here
-    // rather than at invite time keeps an invited-but-never-started vendor out
-    // of the admin queue until they have actually begun.
-    if (!vendorId) {
-      const created = await prisma.vendor.create({
-        data: { onboardingStatus: "DRAFT", name: invitation.companyName },
-        select: { id: true },
-      });
-      vendorId = created.id;
-
-      await prisma.vendorInvitation.update({
-        where: { id: invitation.id },
-        data: { vendorId: created.id },
-      });
-
-      await recordAudit({
-        entity: "vendor",
-        entityId: created.id,
-        action: "onboarding_started",
-        actor: actor ?? null,
-        ipAddress: params.ipAddress,
-      });
-    }
-  }
 
   if (!vendorId) {
     throw AppError.badRequest("No onboarding record to save.");
@@ -1090,7 +1061,9 @@ export async function saveDraft(params: {
     throw AppError.conflict(
       existing.onboardingStatus === "SUBMITTED"
         ? "This registration has already been submitted and is under review."
-        : "This registration has been approved and can no longer be edited here.",
+        : existing.onboardingStatus === "REJECTED"
+          ? "This registration was not approved and is closed."
+          : "This registration has been approved and can no longer be edited here.",
     );
   }
   previous = { last4: existing.bankAccountNoLast4, hasIfsc: Boolean(existing.bankIfscEnc) };
@@ -1108,7 +1081,14 @@ export async function saveDraft(params: {
     const withoutBlanks = Object.fromEntries(
       Object.entries(answered as Record<string, unknown>).filter(([, value]) => value !== ""),
     );
-    const parsed = onboardingSchema.partial().safeParse(withoutBlanks);
+    // A contact box left empty (the secondary, before they reach it) is not a
+    // contact yet, and the list rules (a secondary is required) apply at submit.
+    if (Array.isArray(withoutBlanks["contacts"])) {
+      withoutBlanks["contacts"] = (withoutBlanks["contacts"] as Array<Record<string, unknown>>).filter((c) =>
+        ["name", "mobile", "telephone", "email"].some((k) => String(c?.[k] ?? "").trim() !== ""),
+      );
+    }
+    const parsed = onboardingSchema.partial().extend({ contacts: contactItems.max(10).optional() }).safeParse(withoutBlanks);
     if (!parsed.success) throw parsed.error;
     const partial = parsed.data as Partial<OnboardingInput>;
     const duplicates = await duplicateIssues(partial, vendorId);
@@ -1156,12 +1136,10 @@ export async function saveDraft(params: {
       where: { id: vendorId },
       data: { onboardingStatus: "SUBMITTED" },
     });
-    if (params.token) {
-      await tx.vendorInvitation.updateMany({
-        where: { tokenHash: hashToken(params.token) },
-        data: { submittedAt: new Date() },
-      });
-    }
+    await tx.vendorInvitation.updateMany({
+      where: { vendorId, revokedAt: null },
+      data: { submittedAt: new Date() },
+    });
   });
 
   // Brief 7.2: "On submit, status is Submitted, and the admin is notified."
@@ -1169,9 +1147,12 @@ export async function saveDraft(params: {
     where: { id: vendorId },
     select: {
       name: true,
+      vendorCode: true,
       email: true,
       pan: true,
       gstn: true,
+      contacts: { select: { name: true, mobile: true, email: true, isPrimary: true } },
+      street: true,
       houseNumber: true,
       city: true,
       district: true,
@@ -1186,10 +1167,14 @@ export async function saveDraft(params: {
     template: "onboarding_submitted",
     vars: {
       vendorName: vendor.name ?? "(name not given)",
+      vendorCode: vendor.vendorCode ?? "no code",
       vendorEmail: vendor.email ?? "",
+      primaryContact: describeContact(vendor.contacts.find((c) => c.isPrimary)),
+      secondaryContact: describeContact(vendor.contacts.find((c) => !c.isPrimary)),
       pan: vendor.pan ?? "",
       gstn: vendor.gstn ?? "",
       registeredAddress: [
+        vendor.street,
         vendor.houseNumber,
         [vendor.city, vendor.district, vendor.addressState?.name, vendor.pincode].filter(Boolean).join(" "),
         vendor.country,
@@ -1208,7 +1193,11 @@ export async function saveDraft(params: {
     const request = await prisma.vendorDecision.findFirst({
       where: { vendorId, outcome: "CORRECTION_REQUESTED" },
       orderBy: { createdAt: "desc" },
-      select: { remarks: true, decidedBy: { select: { email: true, fullName: true, isActive: true } } },
+      select: {
+        remarks: true,
+        correctionFields: true,
+        decidedBy: { select: { email: true, fullName: true, isActive: true } },
+      },
     });
     if (request?.decidedBy?.isActive) {
       await sendTemplate({
@@ -1217,6 +1206,7 @@ export async function saveDraft(params: {
         vars: {
           requesterName: request.decidedBy.fullName ?? "",
           vendorName: vendor.name ?? "(name not given)",
+          correctionFields: correctionFieldsText(request.correctionFields),
           adminRemarks: request.remarks ?? "",
           reviewUrl: portalUrl(`/app/vendors/${vendorId}`),
         },
@@ -1371,6 +1361,7 @@ export async function assertSubmittable(vendorId: string): Promise<void> {
     const primary = vendor.contacts.find((c) => c.isPrimary);
     if (!primary) problems.push("Primary contact");
     else need("Primary contact email", primary.email);
+    if (!vendor.contacts.some((c) => !c.isPrimary)) problems.push("Secondary contact");
   }
 
   const uploaded = new Set<string>(vendor.documents.map((d) => d.docType));
@@ -1387,3 +1378,100 @@ export async function assertSubmittable(vendorId: string): Promise<void> {
 }
 
 export { hashToken };
+
+/**
+ * The vendor takes back a submitted registration to change it, before SML has
+ * decided. The form opens for editing again and leaves SML's review queue until
+ * they submit again; nothing they entered is lost.
+ *
+ * It goes back to "correction requested" when that is where the submission came
+ * from (SML's flagged fields and the "corrections submitted" email to the
+ * requester then still apply on the next submit), and to draft otherwise. The
+ * status change is conditional on the form still being SUBMITTED, so a decision
+ * SML makes at the same moment wins and the vendor is told it was reviewed.
+ */
+export async function withdrawSubmission(params: {
+  vendorId: string;
+  actor: AuthedRequest["user"] | null;
+  ipAddress?: string;
+}): Promise<{ status: "DRAFT" | "CORRECTION_REQUESTED" }> {
+  const { vendorId } = params;
+  const lastDecision = await prisma.vendorDecision.findFirst({
+    where: { vendorId },
+    orderBy: { createdAt: "desc" },
+    select: { outcome: true },
+  });
+  const status = lastDecision?.outcome === "CORRECTION_REQUESTED" ? "CORRECTION_REQUESTED" : "DRAFT";
+
+  const changed = await prisma.$transaction(async (tx) => {
+    const updated = await tx.vendor.updateMany({
+      where: { id: vendorId, onboardingStatus: "SUBMITTED" },
+      data: { onboardingStatus: status },
+    });
+    if (updated.count === 0) return false;
+    await tx.vendorInvitation.updateMany({
+      where: { vendorId, revokedAt: null },
+      data: { submittedAt: null },
+    });
+    return true;
+  });
+
+  if (!changed) {
+    const current = await prisma.vendor.findUnique({ where: { id: vendorId }, select: { onboardingStatus: true } });
+    throw AppError.conflict(
+      current?.onboardingStatus === "SUBMITTED" || !current
+        ? "This registration could not be withdrawn. Reload the page and try again."
+        : "This registration is not waiting for review, so there is nothing to withdraw. Reload the page to see its status.",
+    );
+  }
+
+  await recordAudit({
+    entity: "vendor",
+    entityId: vendorId,
+    action: "onboarding_withdrawn",
+    oldValue: { onboardingStatus: "SUBMITTED" },
+    newValue: { onboardingStatus: status },
+    actor: params.actor,
+    ipAddress: params.ipAddress,
+  });
+
+  // SML is told the registration left the queue. A mail failure must not undo
+  // the withdrawal, so it is logged rather than thrown.
+  try {
+    const vendor = await prisma.vendor.findUniqueOrThrow({
+      where: { id: vendorId },
+      select: { name: true, vendorCode: true },
+    });
+    await sendTemplate({
+      to: env.mail.internalNotifyEmail,
+      template: "onboarding_withdrawn",
+      vars: {
+        vendorName: vendor.name ?? "(name not given)",
+        vendorCode: vendor.vendorCode ?? "no code",
+        reviewUrl: portalUrl(`/app/vendors/${vendorId}`),
+      },
+      entity: "vendor",
+      entityId: vendorId,
+    });
+  } catch (err) {
+    console.error("[onboarding] withdrawal email failed", err instanceof Error ? err.message : err);
+  }
+
+  return { status };
+}
+
+/** "Ravi Kumar, 9123456780, ravi@example.com" for an email, or "not given". */
+function describeContact(contact: { name: string; mobile: string; email: string | null } | undefined): string {
+  if (!contact) return "not given";
+  return [contact.name, contact.mobile, contact.email].filter(Boolean).join(", ");
+}
+
+/** A stored encrypted value in clear, or "" when absent or unreadable. */
+function safeDecrypt(stored: string | null): string {
+  if (!stored) return "";
+  try {
+    return decryptField(stored);
+  } catch {
+    return "";
+  }
+}

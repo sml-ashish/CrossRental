@@ -17,6 +17,7 @@ import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { Alert } from "@/components/ui/alert";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
+import { CraneCode } from "@/components/ui/crane-code";
 
 /**
  * Fleet (SML): every approved vendor's crane on one ruled list.
@@ -104,6 +105,7 @@ export function CranesPage() {
       if (type && crane.typeOfCraneCode !== type) return false;
       if (!needle) return true;
       return [
+        crane.craneCode,
         crane.serialRegistrationNo,
         crane.vendorName,
         crane.make,
@@ -154,7 +156,7 @@ export function CranesPage() {
       </div>
 
       {/* One-shot view: each count is also the filter for it. */}
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5 2xl:grid-cols-10">
         {tiles.map((tile) => (
           <button
             key={tile.value}
@@ -166,7 +168,7 @@ export function CranesPage() {
               quick === tile.value && "!border-accent-500/60",
             )}
           >
-            <span className="flex items-center gap-1.5 text-[13px] text-slate-500">
+            <span className="flex items-center gap-1.5 text-[13px] whitespace-nowrap text-slate-500">
               {tile.dot ? <span className={cn("size-2 rounded-full", tile.dot)} aria-hidden /> : null}
               {tile.label}
             </span>
@@ -219,6 +221,10 @@ export function CranesPage() {
           <div className="p-4">
             <Alert tone="error">Could not load the fleet.</Alert>
           </div>
+        ) : cranes.length === 0 ? (
+          <p className="px-5 py-16 text-center text-[15px] text-slate-500">
+            No cranes yet. Cranes appear here once approved vendors add them to their fleet.
+          </p>
         ) : rows.length === 0 ? (
           <p className="px-5 py-16 text-center text-[15px] text-slate-500">
             No cranes match. Clear the search or pick another count above.
@@ -270,7 +276,7 @@ export function CranesPage() {
                         onClick={(event) => event.stopPropagation()}
                         className="block truncate font-semibold text-white hover:underline"
                       >
-                        {crane.serialRegistrationNo}
+                        <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
                       </Link>
                       <span className="block truncate text-[14px] text-slate-500">
                         {crane.make} {crane.model} · {crane.yom}

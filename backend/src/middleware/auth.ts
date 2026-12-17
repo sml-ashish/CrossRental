@@ -27,6 +27,13 @@ export interface AuthedRequest extends Request {
  * layer, so a forgotten filter still cannot cross a vendor boundary.
  */
 
+/** Shown wherever a locked account is refused, so every screen says the same. */
+export const ACCOUNT_LOCKED_MESSAGE =
+  'Your account is locked after 5 wrong password attempts. Use "Forgot password" to set a new password.';
+
+/** What a vendor whose registration is not approved yet may reach. */
+const PRE_APPROVAL_PATHS = ["/api/onboarding", "/api/auth/"];
+
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
   const header = req.headers.authorization;
   const token = header?.startsWith("Bearer ") ? header.slice(7) : undefined;
@@ -55,7 +62,14 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
     try {
       const user = await prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { id: true, email: true, role: true, vendorId: true, isActive: true },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          vendorId: true,
+          isActive: true,
+          vendor: { select: { onboardingStatus: true } },
+        },
       });
 
       if (!user) {
@@ -64,6 +78,21 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
       }
       if (!user.isActive) {
         res.status(401).json({ error: "This account has been deactivated", code: "ACCOUNT_DEACTIVATED" });
+        return;
+      }
+
+      // A vendor signs in from the moment they activate, which is before SML
+      // has approved them. Until then the account reaches only its own
+      // registration form and its own sign-in details, nothing of the portal.
+      if (
+        user.role === "vendor_user" &&
+        user.vendor?.onboardingStatus !== "APPROVED" &&
+        !PRE_APPROVAL_PATHS.some((prefix) => req.originalUrl.startsWith(prefix))
+      ) {
+        res.status(403).json({
+          error: "Your vendor registration is not approved yet, so the portal is not available.",
+          code: "VENDOR_NOT_APPROVED",
+        });
         return;
       }
 

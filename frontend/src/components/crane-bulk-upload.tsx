@@ -53,6 +53,7 @@ function ReportTable({ rows }: { rows: BulkRowResult[] }) {
         <THead>
           <TR>
             <TH className="w-16">Row</TH>
+            <TH>Crane code</TH>
             <TH>Serial</TH>
             <TH className="w-24">Status</TH>
             <TH>Detail</TH>
@@ -62,6 +63,7 @@ function ReportTable({ rows }: { rows: BulkRowResult[] }) {
           {rows.map((row) => (
             <TR key={row.row}>
               <TD className="text-xs tabular-nums text-slate-500">{row.row}</TD>
+              <TD className="font-mono text-xs">{row.craneCode ?? "—"}</TD>
               <TD className="font-mono text-xs">{row.serial ?? "—"}</TD>
               <TD>
                 <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>

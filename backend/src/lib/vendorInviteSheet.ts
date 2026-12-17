@@ -41,7 +41,7 @@ export const INVITE_SHEET_COLUMNS: InviteSheetColumn[] = [
     label: "Email",
     aliases: ["email", "emailaddress", "vendoremail", "contactemail"],
     required: true,
-    help: "The address the invitation link is sent to. Must not already have an account.",
+    help: "Where the vendor code, temporary password and activation link are sent. Must not already have an activated account.",
   },
   {
     key: "contactNumber",

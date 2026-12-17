@@ -17,6 +17,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { CraneReservation } from "@/lib/craneProfile";
 import { CraneFulfilledSection, CraneQuotesSection } from "@/components/fleet/crane-decision";
 import { CraneReservationsSection } from "@/components/fleet/crane-reservations";
+import { CraneCode } from "@/components/ui/crane-code";
 
 /**
  * Crane detail (P4, BPD 6.11), internal only.
@@ -96,7 +97,7 @@ export function CraneDetailPage() {
                 Crane profile
               </p>
               <h1 className="enq-serif mt-1 text-[30px] leading-tight font-semibold text-white">
-                {crane.serialRegistrationNo}
+                <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
               </h1>
               <p className="mt-1.5 text-[15px] text-slate-500">
                 {crane.vendorName ? (
@@ -123,9 +124,6 @@ export function CraneDetailPage() {
               </span>
               {crane.isDeployed ? <MetaChip>Deployed to RFQ site</MetaChip> : null}
               {!crane.isActive ? <MetaChip tone="neutral">Deactivated</MetaChip> : null}
-              {crane.approvalStatus === "PENDING" ? (
-                <MetaChip tone="amber">Awaiting approval</MetaChip>
-              ) : null}
             </div>
           </div>
         </header>
@@ -222,10 +220,6 @@ export function CraneDetailPage() {
                 <Fact
                   label="Available from"
                   value={crane.availableFrom ? formatDate(crane.availableFrom) : ""}
-                />
-                <Fact
-                  label="Expected ready"
-                  value={crane.expectedReadyDate ? formatDate(crane.expectedReadyDate) : ""}
                 />
                 <Fact
                   label="Next available"

@@ -42,6 +42,7 @@ export type VendorMinAggregateOutputType = {
   id: string | null
   name: string | null
   natureOfCompany: $Enums.NatureOfCompany | null
+  street: string | null
   houseNumber: string | null
   city: string | null
   district: string | null
@@ -80,6 +81,8 @@ export type VendorMinAggregateOutputType = {
   declarationName: string | null
   declarationDesignation: string | null
   declarationDate: Date | null
+  vendorCode: string | null
+  craneCodeTag: string | null
   onboardingStatus: $Enums.OnboardingStatus | null
   approvedById: string | null
   approvedAt: Date | null
@@ -94,6 +97,7 @@ export type VendorMaxAggregateOutputType = {
   id: string | null
   name: string | null
   natureOfCompany: $Enums.NatureOfCompany | null
+  street: string | null
   houseNumber: string | null
   city: string | null
   district: string | null
@@ -132,6 +136,8 @@ export type VendorMaxAggregateOutputType = {
   declarationName: string | null
   declarationDesignation: string | null
   declarationDate: Date | null
+  vendorCode: string | null
+  craneCodeTag: string | null
   onboardingStatus: $Enums.OnboardingStatus | null
   approvedById: string | null
   approvedAt: Date | null
@@ -146,6 +152,7 @@ export type VendorCountAggregateOutputType = {
   id: number
   name: number
   natureOfCompany: number
+  street: number
   houseNumber: number
   city: number
   district: number
@@ -184,6 +191,8 @@ export type VendorCountAggregateOutputType = {
   declarationName: number
   declarationDesignation: number
   declarationDate: number
+  vendorCode: number
+  craneCodeTag: number
   onboardingStatus: number
   approvedById: number
   approvedAt: number
@@ -212,6 +221,7 @@ export type VendorMinAggregateInputType = {
   id?: true
   name?: true
   natureOfCompany?: true
+  street?: true
   houseNumber?: true
   city?: true
   district?: true
@@ -250,6 +260,8 @@ export type VendorMinAggregateInputType = {
   declarationName?: true
   declarationDesignation?: true
   declarationDate?: true
+  vendorCode?: true
+  craneCodeTag?: true
   onboardingStatus?: true
   approvedById?: true
   approvedAt?: true
@@ -264,6 +276,7 @@ export type VendorMaxAggregateInputType = {
   id?: true
   name?: true
   natureOfCompany?: true
+  street?: true
   houseNumber?: true
   city?: true
   district?: true
@@ -302,6 +315,8 @@ export type VendorMaxAggregateInputType = {
   declarationName?: true
   declarationDesignation?: true
   declarationDate?: true
+  vendorCode?: true
+  craneCodeTag?: true
   onboardingStatus?: true
   approvedById?: true
   approvedAt?: true
@@ -316,6 +331,7 @@ export type VendorCountAggregateInputType = {
   id?: true
   name?: true
   natureOfCompany?: true
+  street?: true
   houseNumber?: true
   city?: true
   district?: true
@@ -354,6 +370,8 @@ export type VendorCountAggregateInputType = {
   declarationName?: true
   declarationDesignation?: true
   declarationDate?: true
+  vendorCode?: true
+  craneCodeTag?: true
   onboardingStatus?: true
   approvedById?: true
   approvedAt?: true
@@ -455,6 +473,7 @@ export type VendorGroupByOutputType = {
   id: string
   name: string | null
   natureOfCompany: $Enums.NatureOfCompany | null
+  street: string | null
   houseNumber: string | null
   city: string | null
   district: string | null
@@ -493,6 +512,8 @@ export type VendorGroupByOutputType = {
   declarationName: string | null
   declarationDesignation: string | null
   declarationDate: Date | null
+  vendorCode: string | null
+  craneCodeTag: string | null
   onboardingStatus: $Enums.OnboardingStatus
   approvedById: string | null
   approvedAt: Date | null
@@ -530,6 +551,7 @@ export type VendorWhereInput = {
   id?: Prisma.StringFilter<"Vendor"> | string
   name?: Prisma.StringNullableFilter<"Vendor"> | string | null
   natureOfCompany?: Prisma.EnumNatureOfCompanyNullableFilter<"Vendor"> | $Enums.NatureOfCompany | null
+  street?: Prisma.StringNullableFilter<"Vendor"> | string | null
   houseNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
   city?: Prisma.StringNullableFilter<"Vendor"> | string | null
   district?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -568,6 +590,8 @@ export type VendorWhereInput = {
   declarationName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDesignation?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDate?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
+  vendorCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  craneCodeTag?: Prisma.StringNullableFilter<"Vendor"> | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFilter<"Vendor"> | $Enums.OnboardingStatus
   approvedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
@@ -594,6 +618,7 @@ export type VendorOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   natureOfCompany?: Prisma.SortOrderInput | Prisma.SortOrder
+  street?: Prisma.SortOrderInput | Prisma.SortOrder
   houseNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   city?: Prisma.SortOrderInput | Prisma.SortOrder
   district?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -632,6 +657,8 @@ export type VendorOrderByWithRelationInput = {
   declarationName?: Prisma.SortOrderInput | Prisma.SortOrder
   declarationDesignation?: Prisma.SortOrderInput | Prisma.SortOrder
   declarationDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  vendorCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  craneCodeTag?: Prisma.SortOrderInput | Prisma.SortOrder
   onboardingStatus?: Prisma.SortOrder
   approvedById?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -658,11 +685,13 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   pan?: string
   gstn?: string
+  vendorCode?: string
   AND?: Prisma.VendorWhereInput | Prisma.VendorWhereInput[]
   OR?: Prisma.VendorWhereInput[]
   NOT?: Prisma.VendorWhereInput | Prisma.VendorWhereInput[]
   name?: Prisma.StringNullableFilter<"Vendor"> | string | null
   natureOfCompany?: Prisma.EnumNatureOfCompanyNullableFilter<"Vendor"> | $Enums.NatureOfCompany | null
+  street?: Prisma.StringNullableFilter<"Vendor"> | string | null
   houseNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
   city?: Prisma.StringNullableFilter<"Vendor"> | string | null
   district?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -699,6 +728,7 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   declarationName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDesignation?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDate?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
+  craneCodeTag?: Prisma.StringNullableFilter<"Vendor"> | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFilter<"Vendor"> | $Enums.OnboardingStatus
   approvedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
@@ -719,12 +749,13 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   quotations?: Prisma.QuotationListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
   threads?: Prisma.QuoteThreadListRelationFilter
-}, "id" | "pan" | "gstn">
+}, "id" | "pan" | "gstn" | "vendorCode">
 
 export type VendorOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   natureOfCompany?: Prisma.SortOrderInput | Prisma.SortOrder
+  street?: Prisma.SortOrderInput | Prisma.SortOrder
   houseNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   city?: Prisma.SortOrderInput | Prisma.SortOrder
   district?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -763,6 +794,8 @@ export type VendorOrderByWithAggregationInput = {
   declarationName?: Prisma.SortOrderInput | Prisma.SortOrder
   declarationDesignation?: Prisma.SortOrderInput | Prisma.SortOrder
   declarationDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  vendorCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  craneCodeTag?: Prisma.SortOrderInput | Prisma.SortOrder
   onboardingStatus?: Prisma.SortOrder
   approvedById?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -785,6 +818,7 @@ export type VendorScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Vendor"> | string
   name?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   natureOfCompany?: Prisma.EnumNatureOfCompanyNullableWithAggregatesFilter<"Vendor"> | $Enums.NatureOfCompany | null
+  street?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   houseNumber?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   city?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   district?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
@@ -823,6 +857,8 @@ export type VendorScalarWhereWithAggregatesInput = {
   declarationName?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   declarationDesignation?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   declarationDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Vendor"> | Date | string | null
+  vendorCode?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  craneCodeTag?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusWithAggregatesFilter<"Vendor"> | $Enums.OnboardingStatus
   approvedById?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   approvedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Vendor"> | Date | string | null
@@ -837,6 +873,7 @@ export type VendorCreateInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -874,6 +911,8 @@ export type VendorCreateInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -899,6 +938,7 @@ export type VendorUncheckedCreateInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -937,6 +977,8 @@ export type VendorUncheckedCreateInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -961,6 +1003,7 @@ export type VendorUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -998,6 +1041,8 @@ export type VendorUpdateInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1023,6 +1068,7 @@ export type VendorUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1061,6 +1107,8 @@ export type VendorUncheckedUpdateInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1085,6 +1133,7 @@ export type VendorCreateManyInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -1123,6 +1172,8 @@ export type VendorCreateManyInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -1137,6 +1188,7 @@ export type VendorUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1174,6 +1226,8 @@ export type VendorUpdateManyMutationInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1187,6 +1241,7 @@ export type VendorUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1225,6 +1280,8 @@ export type VendorUncheckedUpdateManyInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1249,6 +1306,7 @@ export type VendorCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   natureOfCompany?: Prisma.SortOrder
+  street?: Prisma.SortOrder
   houseNumber?: Prisma.SortOrder
   city?: Prisma.SortOrder
   district?: Prisma.SortOrder
@@ -1287,6 +1345,8 @@ export type VendorCountOrderByAggregateInput = {
   declarationName?: Prisma.SortOrder
   declarationDesignation?: Prisma.SortOrder
   declarationDate?: Prisma.SortOrder
+  vendorCode?: Prisma.SortOrder
+  craneCodeTag?: Prisma.SortOrder
   onboardingStatus?: Prisma.SortOrder
   approvedById?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
@@ -1307,6 +1367,7 @@ export type VendorMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   natureOfCompany?: Prisma.SortOrder
+  street?: Prisma.SortOrder
   houseNumber?: Prisma.SortOrder
   city?: Prisma.SortOrder
   district?: Prisma.SortOrder
@@ -1345,6 +1406,8 @@ export type VendorMaxOrderByAggregateInput = {
   declarationName?: Prisma.SortOrder
   declarationDesignation?: Prisma.SortOrder
   declarationDate?: Prisma.SortOrder
+  vendorCode?: Prisma.SortOrder
+  craneCodeTag?: Prisma.SortOrder
   onboardingStatus?: Prisma.SortOrder
   approvedById?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
@@ -1359,6 +1422,7 @@ export type VendorMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   natureOfCompany?: Prisma.SortOrder
+  street?: Prisma.SortOrder
   houseNumber?: Prisma.SortOrder
   city?: Prisma.SortOrder
   district?: Prisma.SortOrder
@@ -1397,6 +1461,8 @@ export type VendorMinOrderByAggregateInput = {
   declarationName?: Prisma.SortOrder
   declarationDesignation?: Prisma.SortOrder
   declarationDate?: Prisma.SortOrder
+  vendorCode?: Prisma.SortOrder
+  craneCodeTag?: Prisma.SortOrder
   onboardingStatus?: Prisma.SortOrder
   approvedById?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
@@ -1697,6 +1763,7 @@ export type VendorCreateWithoutAddressStateInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -1734,6 +1801,8 @@ export type VendorCreateWithoutAddressStateInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -1758,6 +1827,7 @@ export type VendorUncheckedCreateWithoutAddressStateInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -1795,6 +1865,8 @@ export type VendorUncheckedCreateWithoutAddressStateInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -1848,6 +1920,7 @@ export type VendorScalarWhereInput = {
   id?: Prisma.StringFilter<"Vendor"> | string
   name?: Prisma.StringNullableFilter<"Vendor"> | string | null
   natureOfCompany?: Prisma.EnumNatureOfCompanyNullableFilter<"Vendor"> | $Enums.NatureOfCompany | null
+  street?: Prisma.StringNullableFilter<"Vendor"> | string | null
   houseNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
   city?: Prisma.StringNullableFilter<"Vendor"> | string | null
   district?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -1886,6 +1959,8 @@ export type VendorScalarWhereInput = {
   declarationName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDesignation?: Prisma.StringNullableFilter<"Vendor"> | string | null
   declarationDate?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
+  vendorCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  craneCodeTag?: Prisma.StringNullableFilter<"Vendor"> | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFilter<"Vendor"> | $Enums.OnboardingStatus
   approvedById?: Prisma.StringNullableFilter<"Vendor"> | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
@@ -1900,6 +1975,7 @@ export type VendorCreateWithoutContactsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -1937,6 +2013,8 @@ export type VendorCreateWithoutContactsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -1961,6 +2039,7 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -1999,6 +2078,8 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -2038,6 +2119,7 @@ export type VendorUpdateWithoutContactsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2075,6 +2157,8 @@ export type VendorUpdateWithoutContactsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2099,6 +2183,7 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2137,6 +2222,8 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2160,6 +2247,7 @@ export type VendorCreateWithoutDocumentsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -2197,6 +2285,8 @@ export type VendorCreateWithoutDocumentsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -2221,6 +2311,7 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -2259,6 +2350,8 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -2298,6 +2391,7 @@ export type VendorUpdateWithoutDocumentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2335,6 +2429,8 @@ export type VendorUpdateWithoutDocumentsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2359,6 +2455,7 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2397,6 +2494,8 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2420,6 +2519,7 @@ export type VendorCreateWithoutInvitationsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -2457,6 +2557,8 @@ export type VendorCreateWithoutInvitationsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -2481,6 +2583,7 @@ export type VendorUncheckedCreateWithoutInvitationsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -2519,6 +2622,8 @@ export type VendorUncheckedCreateWithoutInvitationsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -2558,6 +2663,7 @@ export type VendorUpdateWithoutInvitationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2595,6 +2701,8 @@ export type VendorUpdateWithoutInvitationsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2619,6 +2727,7 @@ export type VendorUncheckedUpdateWithoutInvitationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2657,6 +2766,8 @@ export type VendorUncheckedUpdateWithoutInvitationsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2680,6 +2791,7 @@ export type VendorCreateWithoutDecisionsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -2717,6 +2829,8 @@ export type VendorCreateWithoutDecisionsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -2741,6 +2855,7 @@ export type VendorUncheckedCreateWithoutDecisionsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -2779,6 +2894,8 @@ export type VendorUncheckedCreateWithoutDecisionsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -2818,6 +2935,7 @@ export type VendorUpdateWithoutDecisionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2855,6 +2973,8 @@ export type VendorUpdateWithoutDecisionsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2879,6 +2999,7 @@ export type VendorUncheckedUpdateWithoutDecisionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2917,6 +3038,8 @@ export type VendorUncheckedUpdateWithoutDecisionsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2940,6 +3063,7 @@ export type VendorCreateWithoutUsersInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -2977,6 +3101,8 @@ export type VendorCreateWithoutUsersInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -3001,6 +3127,7 @@ export type VendorUncheckedCreateWithoutUsersInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -3039,6 +3166,8 @@ export type VendorUncheckedCreateWithoutUsersInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -3067,6 +3196,7 @@ export type VendorCreateWithoutApprovedByInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -3104,6 +3234,8 @@ export type VendorCreateWithoutApprovedByInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -3128,6 +3260,7 @@ export type VendorUncheckedCreateWithoutApprovedByInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -3166,6 +3299,8 @@ export type VendorUncheckedCreateWithoutApprovedByInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -3210,6 +3345,7 @@ export type VendorUpdateWithoutUsersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3247,6 +3383,8 @@ export type VendorUpdateWithoutUsersInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3271,6 +3409,7 @@ export type VendorUncheckedUpdateWithoutUsersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3309,6 +3448,8 @@ export type VendorUncheckedUpdateWithoutUsersInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3348,6 +3489,7 @@ export type VendorCreateWithoutCranesInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -3385,6 +3527,8 @@ export type VendorCreateWithoutCranesInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -3409,6 +3553,7 @@ export type VendorUncheckedCreateWithoutCranesInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -3447,6 +3592,8 @@ export type VendorUncheckedCreateWithoutCranesInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -3486,6 +3633,7 @@ export type VendorUpdateWithoutCranesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3523,6 +3671,8 @@ export type VendorUpdateWithoutCranesInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3547,6 +3697,7 @@ export type VendorUncheckedUpdateWithoutCranesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3585,6 +3736,8 @@ export type VendorUncheckedUpdateWithoutCranesInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3608,6 +3761,7 @@ export type VendorCreateWithoutRfqRecipientsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -3645,6 +3799,8 @@ export type VendorCreateWithoutRfqRecipientsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -3669,6 +3825,7 @@ export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -3707,6 +3864,8 @@ export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -3746,6 +3905,7 @@ export type VendorUpdateWithoutRfqRecipientsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3783,6 +3943,8 @@ export type VendorUpdateWithoutRfqRecipientsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3807,6 +3969,7 @@ export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3845,6 +4008,8 @@ export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3868,6 +4033,7 @@ export type VendorCreateWithoutQuotationsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -3905,6 +4071,8 @@ export type VendorCreateWithoutQuotationsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -3929,6 +4097,7 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -3967,6 +4136,8 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -4006,6 +4177,7 @@ export type VendorUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4043,6 +4215,8 @@ export type VendorUpdateWithoutQuotationsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4067,6 +4241,7 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4105,6 +4280,8 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4128,6 +4305,7 @@ export type VendorCreateWithoutThreadsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -4165,6 +4343,8 @@ export type VendorCreateWithoutThreadsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -4189,6 +4369,7 @@ export type VendorUncheckedCreateWithoutThreadsInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -4227,6 +4408,8 @@ export type VendorUncheckedCreateWithoutThreadsInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -4266,6 +4449,7 @@ export type VendorUpdateWithoutThreadsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4303,6 +4487,8 @@ export type VendorUpdateWithoutThreadsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4327,6 +4513,7 @@ export type VendorUncheckedUpdateWithoutThreadsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4365,6 +4552,8 @@ export type VendorUncheckedUpdateWithoutThreadsInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4388,6 +4577,7 @@ export type VendorCreateWithoutInboundRepliesInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -4425,6 +4615,8 @@ export type VendorCreateWithoutInboundRepliesInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -4449,6 +4641,7 @@ export type VendorUncheckedCreateWithoutInboundRepliesInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -4487,6 +4680,8 @@ export type VendorUncheckedCreateWithoutInboundRepliesInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -4526,6 +4721,7 @@ export type VendorUpdateWithoutInboundRepliesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4563,6 +4759,8 @@ export type VendorUpdateWithoutInboundRepliesInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4587,6 +4785,7 @@ export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4625,6 +4824,8 @@ export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4648,6 +4849,7 @@ export type VendorCreateManyAddressStateInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -4685,6 +4887,8 @@ export type VendorCreateManyAddressStateInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedById?: string | null
   approvedAt?: Date | string | null
@@ -4699,6 +4903,7 @@ export type VendorUpdateWithoutAddressStateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4736,6 +4941,8 @@ export type VendorUpdateWithoutAddressStateInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4760,6 +4967,7 @@ export type VendorUncheckedUpdateWithoutAddressStateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4797,6 +5005,8 @@ export type VendorUncheckedUpdateWithoutAddressStateInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4821,6 +5031,7 @@ export type VendorUncheckedUpdateManyWithoutAddressStateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4858,6 +5069,8 @@ export type VendorUncheckedUpdateManyWithoutAddressStateInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4872,6 +5085,7 @@ export type VendorCreateManyApprovedByInput = {
   id?: string
   name?: string | null
   natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
   houseNumber?: string | null
   city?: string | null
   district?: string | null
@@ -4910,6 +5124,8 @@ export type VendorCreateManyApprovedByInput = {
   declarationName?: string | null
   declarationDesignation?: string | null
   declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
   onboardingStatus?: $Enums.OnboardingStatus
   approvedAt?: Date | string | null
   adminRemarks?: string | null
@@ -4923,6 +5139,7 @@ export type VendorUpdateWithoutApprovedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4960,6 +5177,8 @@ export type VendorUpdateWithoutApprovedByInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4984,6 +5203,7 @@ export type VendorUncheckedUpdateWithoutApprovedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5022,6 +5242,8 @@ export type VendorUncheckedUpdateWithoutApprovedByInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5045,6 +5267,7 @@ export type VendorUncheckedUpdateManyWithoutApprovedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5083,6 +5306,8 @@ export type VendorUncheckedUpdateManyWithoutApprovedByInput = {
   declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5208,6 +5433,7 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   id?: boolean
   name?: boolean
   natureOfCompany?: boolean
+  street?: boolean
   houseNumber?: boolean
   city?: boolean
   district?: boolean
@@ -5246,6 +5472,8 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   declarationName?: boolean
   declarationDesignation?: boolean
   declarationDate?: boolean
+  vendorCode?: boolean
+  craneCodeTag?: boolean
   onboardingStatus?: boolean
   approvedById?: boolean
   approvedAt?: boolean
@@ -5273,6 +5501,7 @@ export type VendorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   id?: boolean
   name?: boolean
   natureOfCompany?: boolean
+  street?: boolean
   houseNumber?: boolean
   city?: boolean
   district?: boolean
@@ -5311,6 +5540,8 @@ export type VendorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   declarationName?: boolean
   declarationDesignation?: boolean
   declarationDate?: boolean
+  vendorCode?: boolean
+  craneCodeTag?: boolean
   onboardingStatus?: boolean
   approvedById?: boolean
   approvedAt?: boolean
@@ -5327,6 +5558,7 @@ export type VendorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   id?: boolean
   name?: boolean
   natureOfCompany?: boolean
+  street?: boolean
   houseNumber?: boolean
   city?: boolean
   district?: boolean
@@ -5365,6 +5597,8 @@ export type VendorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   declarationName?: boolean
   declarationDesignation?: boolean
   declarationDate?: boolean
+  vendorCode?: boolean
+  craneCodeTag?: boolean
   onboardingStatus?: boolean
   approvedById?: boolean
   approvedAt?: boolean
@@ -5381,6 +5615,7 @@ export type VendorSelectScalar = {
   id?: boolean
   name?: boolean
   natureOfCompany?: boolean
+  street?: boolean
   houseNumber?: boolean
   city?: boolean
   district?: boolean
@@ -5419,6 +5654,8 @@ export type VendorSelectScalar = {
   declarationName?: boolean
   declarationDesignation?: boolean
   declarationDate?: boolean
+  vendorCode?: boolean
+  craneCodeTag?: boolean
   onboardingStatus?: boolean
   approvedById?: boolean
   approvedAt?: boolean
@@ -5429,7 +5666,7 @@ export type VendorSelectScalar = {
   updatedBy?: boolean
 }
 
-export type VendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "natureOfCompany" | "houseNumber" | "city" | "district" | "stateCode" | "pincode" | "country" | "telephone" | "email" | "pan" | "tan" | "gstRegistered" | "gstRegistrationType" | "gstn" | "gstr1FilingFrequency" | "cin" | "msmeRegistered" | "msmeRegNo" | "msmeExemptionDate" | "tdsLowerDeduction" | "tdsCertificateNo" | "tdsRatePercent" | "tdsValidFrom" | "tdsValidTo" | "tdsExemptionAmount" | "bankAccountHolderName" | "bankName" | "bankBranch" | "bankAccountType" | "bankAccountNoEnc" | "bankAccountNoLast4" | "bankIfscEnc" | "bankMicr" | "bankIban" | "bankSwift" | "codeOfConductAccepted" | "declarationName" | "declarationDesignation" | "declarationDate" | "onboardingStatus" | "approvedById" | "approvedAt" | "adminRemarks" | "totalFleetSize" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["vendor"]>
+export type VendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "natureOfCompany" | "street" | "houseNumber" | "city" | "district" | "stateCode" | "pincode" | "country" | "telephone" | "email" | "pan" | "tan" | "gstRegistered" | "gstRegistrationType" | "gstn" | "gstr1FilingFrequency" | "cin" | "msmeRegistered" | "msmeRegNo" | "msmeExemptionDate" | "tdsLowerDeduction" | "tdsCertificateNo" | "tdsRatePercent" | "tdsValidFrom" | "tdsValidTo" | "tdsExemptionAmount" | "bankAccountHolderName" | "bankName" | "bankBranch" | "bankAccountType" | "bankAccountNoEnc" | "bankAccountNoLast4" | "bankIfscEnc" | "bankMicr" | "bankIban" | "bankSwift" | "codeOfConductAccepted" | "declarationName" | "declarationDesignation" | "declarationDate" | "vendorCode" | "craneCodeTag" | "onboardingStatus" | "approvedById" | "approvedAt" | "adminRemarks" | "totalFleetSize" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["vendor"]>
 export type VendorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   addressState?: boolean | Prisma.Vendor$addressStateArgs<ExtArgs>
   approvedBy?: boolean | Prisma.Vendor$approvedByArgs<ExtArgs>
@@ -5474,6 +5711,7 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     id: string
     name: string | null
     natureOfCompany: $Enums.NatureOfCompany | null
+    street: string | null
     houseNumber: string | null
     city: string | null
     district: string | null
@@ -5512,6 +5750,18 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     declarationName: string | null
     declarationDesignation: string | null
     declarationDate: Date | null
+    /**
+     * The vendor's code, VN-000001 onwards, taken from the vendor_code_seq
+     * sequence when the vendor is invited. It is also the vendor's sign-in name
+     * and is never reused. Null for vendors registered before codes existed.
+     */
+    vendorCode: string | null
+    /**
+     * The vendor's tag at the front of every crane code (e.g. SGC), taken from
+     * the company name when their first crane gets a code. Never changes, even
+     * if the vendor is renamed.
+     */
+    craneCodeTag: string | null
     onboardingStatus: $Enums.OnboardingStatus
     approvedById: string | null
     approvedAt: Date | null
@@ -5958,6 +6208,7 @@ export interface VendorFieldRefs {
   readonly id: Prisma.FieldRef<"Vendor", 'String'>
   readonly name: Prisma.FieldRef<"Vendor", 'String'>
   readonly natureOfCompany: Prisma.FieldRef<"Vendor", 'NatureOfCompany'>
+  readonly street: Prisma.FieldRef<"Vendor", 'String'>
   readonly houseNumber: Prisma.FieldRef<"Vendor", 'String'>
   readonly city: Prisma.FieldRef<"Vendor", 'String'>
   readonly district: Prisma.FieldRef<"Vendor", 'String'>
@@ -5996,6 +6247,8 @@ export interface VendorFieldRefs {
   readonly declarationName: Prisma.FieldRef<"Vendor", 'String'>
   readonly declarationDesignation: Prisma.FieldRef<"Vendor", 'String'>
   readonly declarationDate: Prisma.FieldRef<"Vendor", 'DateTime'>
+  readonly vendorCode: Prisma.FieldRef<"Vendor", 'String'>
+  readonly craneCodeTag: Prisma.FieldRef<"Vendor", 'String'>
   readonly onboardingStatus: Prisma.FieldRef<"Vendor", 'OnboardingStatus'>
   readonly approvedById: Prisma.FieldRef<"Vendor", 'String'>
   readonly approvedAt: Prisma.FieldRef<"Vendor", 'DateTime'>

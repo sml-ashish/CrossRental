@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SanghviMark } from "@/components/brand-logo";
 import {Agentation} from "agentation"
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -53,7 +54,8 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     to: "/app/bookings",
-    label: "Bookings",
+    // The page is the crane-availability calendar, not a list of bookings.
+    label: "Crane availability",
     icon: CalendarDays,
     roles: ["sales_user", "admin_user"],
   },
@@ -174,10 +176,7 @@ export function AppLayout() {
           </button>
 
           <Link to={ROLE_HOME[user.role]} className="flex shrink-0 items-center gap-2.5">
-            <span className="flex h-7 items-center gap-[3px]" aria-hidden>
-              <span className="block h-5 w-1 -skew-x-[18deg] rounded-full bg-accent-500" />
-              <span className="block h-5 w-1 -skew-x-[18deg] rounded-full bg-accent-500/60" />
-            </span>
+            <SanghviMark className="size-7" />
             <span className="text-[18px] font-semibold tracking-tight text-white">crossrental</span>
           </Link>
 

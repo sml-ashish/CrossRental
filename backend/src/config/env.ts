@@ -102,13 +102,17 @@ export const env = Object.freeze({
   auth: Object.freeze({
     jwtSecret: required("JWT_SECRET"),
     jwtExpiresIn: str("JWT_EXPIRES_IN", "12h"),
-    vendorPasswordMinLength: num("VENDOR_PASSWORD_MIN_LENGTH", 10),
     activationTokenTtlHours: num("ACTIVATION_TOKEN_TTL_HOURS", 24),
     loginOtpTtlMinutes: num("LOGIN_OTP_TTL_MINUTES", 10),
     loginOtpMaxAttempts: num("LOGIN_OTP_MAX_ATTEMPTS", 5),
     // UAT only: return the code in the request response so testers do not need
     // inbox access. Never enable this in production.
     exposeOtp: bool("EXPOSE_OTP", false),
+    // Testing only: return an invitation's temporary password and activation
+    // link in the response even when the email went out, so a tester can read
+    // them off the screen. The password is not stored in clear, so this is the
+    // only moment it can be read. Never enable this in production.
+    exposeInviteCredentials: bool("EXPOSE_INVITE_CREDENTIALS", false),
   }),
 
   rateLimits: Object.freeze({
@@ -197,12 +201,8 @@ export const env = Object.freeze({
   }),
 
   onboarding: Object.freeze({
-    // How long an invitation link stays usable. The vendor gets a reminder
-    // before it lapses rather than the link simply dying.
+    // How long the activation link in an invitation stays usable.
     invitationTtlDays: num("ONBOARDING_INVITATION_TTL_DAYS", 7),
-    // Rejection remarks are emailed; this is how long a rejected vendor keeps
-    // access to the link in order to correct and resubmit.
-    resubmitWindowDays: num("ONBOARDING_RESUBMIT_WINDOW_DAYS", 30),
   }),
 
   storage: Object.freeze({
@@ -238,7 +238,6 @@ export const env = Object.freeze({
   // Seeded into app_settings on first run; the DB copy is what the app reads
   // afterwards so the thresholds can be changed without a redeploy.
   defaultSettings: Object.freeze({
-    FLEET_APPROVAL_REQUIRED: bool("FLEET_APPROVAL_REQUIRED", false),
     STALE_DUE_DAYS: num("STALE_DUE_DAYS", 30),
     STALE_FLAG_DAYS: num("STALE_FLAG_DAYS", 60),
     STALE_REMINDER_REPEAT_DAYS: num("STALE_REMINDER_REPEAT_DAYS", 7),

@@ -9,6 +9,7 @@ import { DEFAULT_EMAIL_TEMPLATES, EMAIL_TEMPLATE_KEYS } from "../services/emailT
 import { seedSettings } from "../utils/settings";
 import { encryptField, last4 } from "../utils/crypto";
 import type { VendorCraneStatus } from "./craneStatus";
+import { nextCraneCode } from "./craneCode";
 
 /**
  * Idempotent seed. Running it repeatedly tops up reference data and demo
@@ -72,10 +73,37 @@ async function seedEmailTemplates() {
   if (stored.some((row) => row.key === "onboarding_approved" && row.bodyHtml.includes("sapVendorCode"))) {
     htmlKeys.push("onboarding_approved");
   }
-  // A correction email now carries the form link; a stored copy without it would
-  // still tell the vendor to dig out the original invitation.
-  if (stored.some((row) => row.key === "onboarding_correction_requested" && !row.bodyHtml.includes("onboardingUrl"))) {
+  // A correction email now tells the vendor to sign in; a stored copy without
+  // the sign-in link would point at a registration link that no longer works.
+  if (stored.some((row) => row.key === "onboarding_correction_requested" && !row.bodyHtml.includes("loginUrl"))) {
     htmlKeys.push("onboarding_correction_requested");
+  }
+  // A correction email now lists the fields SML ticked; a stored copy without
+  // that block would send the vendor a request with nothing specific in it.
+  if (
+    stored.some(
+      (row) =>
+        (row.key === "onboarding_correction_requested" || row.key === "onboarding_correction_submitted") &&
+        !row.bodyHtml.includes("correctionFields"),
+    )
+  ) {
+    htmlKeys.push("onboarding_correction_requested", "onboarding_correction_submitted");
+  }
+  // The invitation now carries the vendor code, temporary password and
+  // activation link; a stored copy without them would send none of the three.
+  if (stored.some((row) => row.key === "vendor_invitation" && !row.bodyHtml.includes("temporaryPassword"))) {
+    htmlKeys.push("vendor_invitation");
+  }
+  // The RFQ email now lists only the details given (requirementLines).
+  if (stored.some((row) => row.key === "rfq_invitation" && !row.bodyHtml.includes("requirementLines"))) {
+    htmlKeys.push("rfq_invitation");
+  }
+  if (stored.some((row) => row.key === "rfq_quote_reminder" && !row.bodyHtml.includes("contactLines"))) {
+    htmlKeys.push("rfq_quote_reminder");
+  }
+  // The "registration submitted" email now names the vendor code and contacts.
+  if (stored.some((row) => row.key === "onboarding_submitted" && !row.bodyHtml.includes("vendorCode"))) {
+    htmlKeys.push("onboarding_submitted");
   }
   // A password reset now sends a code, not a link, so a stored copy that still
   // points at {{resetUrl}} would send an email with nothing to click.
@@ -331,7 +359,6 @@ async function seedDemoCranes() {
     luffingJibM?: number;
     windJibM?: number;
     availableFrom?: Date;
-    expectedReadyDate?: Date;
     /** Marks the row stale for the 60-day fleet-update reminder. */
     staleDays?: number;
   };
@@ -484,6 +511,7 @@ async function seedDemoCranes() {
 
     await prisma.crane.create({
       data: {
+        craneCode: await nextCraneCode(vendor.id),
         vendorId: vendor.id,
         serialRegistrationNo: row.serial,
         typeOfCraneCode: row.type,
@@ -500,7 +528,6 @@ async function seedDemoCranes() {
         windJibM: row.windJibM ?? null,
         ...coordinates,
         availableFrom: row.availableFrom ?? null,
-        expectedReadyDate: row.expectedReadyDate ?? null,
         ...(row.staleDays ? { statusUpdatedAt: daysAgo(row.staleDays) } : {}),
       },
     });

@@ -36,9 +36,25 @@ const emailField = z
   .email("Enter a valid email address")
   .transform((value) => value.toLowerCase());
 
+/** A vendor signs in with their vendor code (VN-000001) or their email. */
+const signInNameField = z
+  .string()
+  .trim()
+  .min(1, "Enter your vendor code or email")
+  .max(200, "That is too long");
+
 export const loginSchema = z.object({
-  email: emailField,
+  // `identifier` is the field's name; `email` is still accepted from older pages.
+  identifier: signInNameField.optional(),
+  email: signInNameField.optional(),
   password: z.string().min(1, "Password is required").max(200),
+}).transform(({ identifier, email, password }, ctx) => {
+  const name = identifier ?? email;
+  if (!name) {
+    ctx.addIssue({ code: "custom", path: ["identifier"], message: "Enter your vendor code or email" });
+    return z.NEVER;
+  }
+  return { identifier: name, password };
 });
 
 export const otpRequestSchema = z.object({ email: emailField });
@@ -49,10 +65,19 @@ export const otpVerifySchema = z.object({
     .trim()
     .regex(/^\d{6}$/, "Enter the 6-digit code from your email"),
 });
-export const forgotPasswordSchema = z.object({ email: emailField });
+export const forgotPasswordSchema = z.object({ identifier: signInNameField });
+export const resetCodeSchema = z.object({
+  identifier: signInNameField,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code from your email"),
+});
 
 export const activateSchema = z.object({
   token: z.string().min(10, "Activation link is not valid"),
+  // Required for logins made at invitation; the service decides.
+  temporaryPassword: z.string().max(200).optional(),
   password: z.string().min(1, "Password is required").max(200),
 });
 
@@ -66,10 +91,21 @@ export const changePasswordSchema = z.object({
   newPassword: z.string().min(1, "New password is required").max(200),
 });
 
-function sessionResponse(
+/**
+ * The session the sign-in screens receive. A vendor's registration status and
+ * code ride along, so the page can send a vendor who is not approved yet to
+ * the registration form instead of the portal.
+ */
+async function sessionResponse(
   user: { id: string; email: string; fullName: string | null; role: string; vendorId: string | null },
   token: string,
 ) {
+  const vendor = user.vendorId
+    ? await prisma.vendor.findUnique({
+        where: { id: user.vendorId },
+        select: { id: true, name: true, vendorCode: true, onboardingStatus: true },
+      })
+    : null;
   return {
     token,
     user: {
@@ -78,15 +114,16 @@ function sessionResponse(
       fullName: user.fullName,
       role: user.role,
       vendorId: user.vendorId,
+      vendor,
       capabilities: capabilitiesOf(user.role as never),
     },
   };
 }
 
 export const login = asyncHandler(async (req: Request, res: Response) => {
-  const { email, password } = loginSchema.parse(req.body);
-  const result = await loginWithPassword(email, password);
-  res.json(sessionResponse(result.user, result.token));
+  const { identifier, password } = loginSchema.parse(req.body);
+  const result = await loginWithPassword(identifier, password, req.ip);
+  res.json(await sessionResponse(result.user, result.token));
 });
 
 export const requestOtp = asyncHandler(async (req: Request, res: Response) => {
@@ -117,20 +154,20 @@ export const verifyOtp = asyncHandler(async (req: Request, res: Response) => {
     },
     ipAddress: req.ip,
   });
-  res.json(sessionResponse(result.user, result.token));
+  res.json(await sessionResponse(result.user, result.token));
 });
 
 export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
-  const { email } = forgotPasswordSchema.parse(req.body);
-  await requestPasswordReset(email, req.ip);
+  const { identifier } = forgotPasswordSchema.parse(req.body);
+  await requestPasswordReset(identifier, req.ip);
   res.json({
-    message: "If that email address belongs to a vendor account, a 6-digit code has been sent to it.",
+    message: "If that vendor code or email belongs to a vendor account, a 6-digit code has been sent to its email.",
   });
 });
 
 export const verifyResetCode = asyncHandler(async (req: Request, res: Response) => {
-  const { email, code } = otpVerifySchema.parse(req.body);
-  res.json({ resetToken: await verifyPasswordResetCode(email, code) });
+  const { identifier, code } = resetCodeSchema.parse(req.body);
+  res.json({ resetToken: await verifyPasswordResetCode(identifier, code) });
 });
 
 export const checkActivation = asyncHandler(async (req: Request, res: Response) => {
@@ -140,12 +177,14 @@ export const checkActivation = asyncHandler(async (req: Request, res: Response) 
     valid: result.valid,
     reason: result.reason ?? null,
     email: result.email ?? null,
+    vendorCode: result.vendorCode ?? null,
+    needsTemporaryPassword: result.needsTemporaryPassword ?? false,
   });
 });
 
 export const activate = asyncHandler(async (req: Request, res: Response) => {
-  const { token, password } = activateSchema.parse(req.body);
-  const result = await activateAccount(token, password);
+  const { token, password, temporaryPassword } = activateSchema.parse(req.body);
+  const result = await activateAccount(token, password, temporaryPassword, req.ip);
   await recordAudit({
     entity: "User",
     entityId: result.user.id,
@@ -158,7 +197,7 @@ export const activate = asyncHandler(async (req: Request, res: Response) => {
     },
     ipAddress: req.ip,
   });
-  res.json(sessionResponse(result.user, result.token));
+  res.json(await sessionResponse(result.user, result.token));
 });
 
 export const resetPasswordHandler = asyncHandler(async (req: Request, res: Response) => {

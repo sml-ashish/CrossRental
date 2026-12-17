@@ -118,10 +118,22 @@ export const phoneField = z
   .string()
   .trim()
   .transform((v) => v.replace(/\s+/g, ""))
-  .refine(
-    (v) => PHONE_PATTERN.test(v),
-    "Enter the telephone number as digits only, without a leading 0 or symbols",
-  );
+  .superRefine((v, ctx) => {
+    // A blank box says so, rather than describing the format it has not met.
+    if (v === "") ctx.addIssue({ code: "custom", message: "Telephone is required" });
+    else if (!PHONE_PATTERN.test(v)) {
+      ctx.addIssue({ code: "custom", message: "Enter the telephone number as digits only, without a leading 0 or symbols" });
+    }
+  });
+
+/** TAN: 4 letters, 5 digits, 1 letter (for example PNEA12345B), as printed on the allotment letter. */
+export const TAN_PATTERN = /^[A-Z]{4}\d{5}[A-Z]$/;
+
+export const tanField = z
+  .string()
+  .trim()
+  .transform(normalise)
+  .refine((v) => TAN_PATTERN.test(v), "TAN must be 4 letters, 5 digits, then 1 letter (e.g. PNEA12345B)");
 
 /** Lower-TDS exemption certificate number: 10 characters (VR form checkpoint 12). */
 export const tdsCertificateField = z
@@ -134,7 +146,10 @@ export const mobileField = z
   .string()
   .trim()
   .transform(normaliseMobile)
-  .refine((v) => MOBILE_PATTERN.test(v), "Enter a 10-digit mobile number without a leading zero");
+  .superRefine((v, ctx) => {
+    if (v === "") ctx.addIssue({ code: "custom", message: "Mobile number is required" });
+    else if (!MOBILE_PATTERN.test(v)) ctx.addIssue({ code: "custom", message: "Enter a 10-digit mobile number without a leading zero" });
+  });
 
 export const emailField = z
   .string()
@@ -160,19 +175,64 @@ export const micrField = z
 export const pincodeField = z
   .string()
   .trim()
-  .refine((v) => /^[1-9]\d{5}$/.test(v), "Enter a 6-digit pincode");
+  .superRefine((v, ctx) => {
+    if (v === "") ctx.addIssue({ code: "custom", message: "Pincode is required" });
+    else if (!/^[1-9]\d{5}$/.test(v)) ctx.addIssue({ code: "custom", message: "Enter a 6-digit pincode" });
+  });
 
 export const shortText = trimmed(200);
 export const longText = trimmed(2000);
+
+/**
+ * A name or place written as words: letters (any script), marks and spaces.
+ * Numbers and symbols are rejected because these fields are transcribed from
+ * identity/bank documents and a stray character is almost always a typo.
+ */
+const TEXT_ONLY_PATTERN = /^[\p{L}\p{M}\s]+$/u;
+
+export function textOnlyField(label: string, max = 200) {
+  // One message per answer: blank says "required", and only a typed value is
+  // judged on its characters.
+  return z
+    .string()
+    .trim()
+    .superRefine((v, ctx) => {
+      if (v.length < 2) ctx.addIssue({ code: "custom", message: `${label} is required` });
+      else if (v.length > max) ctx.addIssue({ code: "custom", message: `${label} must be ${max} characters or fewer` });
+      else if (!TEXT_ONLY_PATTERN.test(v)) ctx.addIssue({ code: "custom", message: `${label} must contain only letters and spaces` });
+    });
+}
+
+/**
+ * A town or district name. Letters and spaces like {@link textOnlyField}, plus
+ * what real place names carry: hyphens, dots, apostrophes, "&", brackets and
+ * digits ("Pimpri-Chinchwad", "R.S. Pora", "North 24 Parganas"). It must
+ * contain at least one letter.
+ */
+const PLACE_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{M}\d\s.'&(),-]+$/u;
+
+export function placeNameField(label: string, max = 35) {
+  return z
+    .string()
+    .trim()
+    .superRefine((v, ctx) => {
+      if (v.length < 2) ctx.addIssue({ code: "custom", message: `${label} is required` });
+      else if (v.length > max) ctx.addIssue({ code: "custom", message: `${label} must be ${max} characters or fewer` });
+      else if (!PLACE_NAME_PATTERN.test(v)) {
+        ctx.addIssue({ code: "custom", message: `${label} can use letters, numbers, spaces and - . ' & ( ) only` });
+      }
+    });
+}
 
 /** A date that must not be in the future, used for the declaration date. */
 export const pastOrTodayField = z
   .string()
   .trim()
-  .refine((v) => !Number.isNaN(Date.parse(v)), "Enter a valid date")
-  .refine((v) => {
+  .superRefine((v, ctx) => {
+    if (v === "") return void ctx.addIssue({ code: "custom", message: "Enter the date" });
     const parsed = Date.parse(v);
+    if (Number.isNaN(parsed)) return void ctx.addIssue({ code: "custom", message: "Enter a valid date" });
     // Allow today: a declaration signed this morning is legitimate.
-    return parsed <= Date.now() + 24 * 60 * 60 * 1000;
-  }, "Date cannot be in the future");
+    if (parsed > Date.now() + 24 * 60 * 60 * 1000) ctx.addIssue({ code: "custom", message: "Date cannot be in the future" });
+  });
 

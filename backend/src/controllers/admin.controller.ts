@@ -50,7 +50,7 @@ export const dashboard = asyncHandler(async (_req: Request, res: Response) => {
 });
 
 const dashboardItemsQuery = z.object({
-  kind: z.enum(["stale", "unverified", "lapsed", "pending-fleet"]),
+  kind: z.enum(["stale", "unverified", "lapsed"]),
 });
 
 /**

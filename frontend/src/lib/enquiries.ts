@@ -35,10 +35,10 @@ export type EnquiryLineTrailStatus =
 export type DurationUnit = "DAYS" | "MONTHS";
 
 export const ENQUIRY_STATUS_LABELS: Record<EnquiryOverallStatus, string> = {
-  RECEIVED_PENDING_SOURCING: "Received — Pending Sourcing",
-  PARTIALLY_QUOTED: "Partially Quoted",
-  PARTIALLY_FINALISED: "Partially Finalised",
-  FULLY_FINALISED: "Fully Finalised",
+  RECEIVED_PENDING_SOURCING: "Sourcing pending",
+  PARTIALLY_QUOTED: "Partially quoted",
+  PARTIALLY_FINALISED: "Partially finalised",
+  FULLY_FINALISED: "Fully finalised",
   LOST: "Lost",
 };
 
@@ -605,6 +605,7 @@ export interface LineRfqCoverage {
     craneId: string;
     vendorId: string;
     serialRegistrationNo: string;
+    craneCode: string;
     state: LineCraneRfqState;
   }>;
 }

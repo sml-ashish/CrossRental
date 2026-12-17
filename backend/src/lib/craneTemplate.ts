@@ -94,9 +94,7 @@ export async function buildCraneTemplate(
     windJibM: "",
     currentStatus: CRANE_STATUS_LABELS[DEFAULT_CRANE_STATUS],
     availableFrom: "",
-    expectedReadyDate: "",
     googleMapsLocation: "https://maps.google.com/?q=22.3072,73.1812",
-    remarks: "Example row — replace it with your crane, or delete it.",
   });
 
   const lastRow = MAX_BULK_ROWS + 1;

@@ -4,30 +4,33 @@ import { api, ApiError } from "@/lib/api";
 import { AuthLayout } from "@/components/auth-layout";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
+import { PasswordChecklist, passwordMeetsRules } from "@/components/password-checklist";
 
 type Stage = "email" | "code" | "password";
 
-const SENT_NOTICE = "If that email address belongs to a vendor account, we have emailed it a 6-digit code.";
+const SENT_NOTICE =
+  "If that vendor code or email belongs to a vendor account, we have emailed a 6-digit code to the account's email address.";
 
 /**
- * Forgotten password, in three steps on one screen: enter the email, enter the
- * 6-digit code that was emailed, then choose a new password.
+ * Forgotten password, in three steps on one screen: enter the vendor code or
+ * email, enter the 6-digit code that was emailed, then choose a new password.
+ * This is also how a locked account is unlocked.
  *
  * The sign-in page's "Forgot your password?" has already sent the code, so it opens
- * this page on the second step. Every answer about the email is the same whether or
- * not it belongs to a vendor, so nothing here reveals which addresses have an account.
+ * this page on the second step. Every answer is the same whether or not the
+ * account exists, so nothing here reveals which accounts there are.
  */
 export function ResetPasswordPage() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/auth/reset-password" });
 
-  const [stage, setStage] = useState<Stage>(search.email ? "code" : "email");
-  const [email, setEmail] = useState(search.email ?? "");
+  const [stage, setStage] = useState<Stage>(search.identifier ? "code" : "email");
+  const [email, setEmail] = useState(search.identifier ?? "");
   const [code, setCode] = useState("");
   const [resetToken, setResetToken] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [notice, setNotice] = useState<string | null>(search.email ? SENT_NOTICE : null);
+  const [notice, setNotice] = useState<string | null>(search.identifier ? SENT_NOTICE : null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -36,7 +39,7 @@ export function ResetPasswordPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await api("/auth/forgot-password", { method: "POST", body: { email }, anonymous: true });
+      await api("/auth/forgot-password", { method: "POST", body: { identifier: email.trim() }, anonymous: true });
       setCode("");
       setNotice(SENT_NOTICE);
       setStage("code");
@@ -54,7 +57,7 @@ export function ResetPasswordPage() {
     try {
       const res = await api<{ resetToken: string }>("/auth/forgot-password/verify", {
         method: "POST",
-        body: { email, code },
+        body: { identifier: email.trim(), code },
         anonymous: true,
       });
       setResetToken(res.resetToken);
@@ -79,7 +82,7 @@ export function ResetPasswordPage() {
     setSubmitting(true);
     try {
       await api("/auth/reset-password", { method: "POST", body: { token: resetToken, password }, anonymous: true });
-      await navigate({ to: "/auth/login" });
+      await navigate({ to: "/auth/login", search: { identifier: email.trim() } });
     } catch (cause) {
       setError(
         cause instanceof ApiError ? (cause.fieldError("password") ?? cause.message) : "Something went wrong. Please try again.",
@@ -95,17 +98,21 @@ export function ResetPasswordPage() {
         {stage === "email" ? (
           <>
             <h1 className="text-lg font-semibold text-slate-900">Reset your password</h1>
-            <p className="mt-1 text-sm text-slate-500">We will email you a 6-digit code.</p>
+            <p className="mt-1 text-sm text-slate-500">
+              We will email a 6-digit code to the email address on your account.
+            </p>
             <form onSubmit={sendCode} className="mt-5 space-y-4" noValidate>
               {error ? <Alert>{error}</Alert> : null}
               <div>
                 <label className="field-label" htmlFor="reset-email">
-                  Email address
+                  Vendor code or email
                 </label>
                 <input
                   id="reset-email"
-                  type="email"
-                  autoComplete="email"
+                  type="text"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoComplete="username"
                   required
                   className="field-input"
                   value={email}
@@ -145,19 +152,19 @@ export function ResetPasswordPage() {
                 {submitting ? <Spinner /> : null}
                 Verify code
               </button>
-              <div className="flex items-center justify-between text-sm">
+              <div className="flex flex-col items-start gap-3 pt-1 text-sm">
                 <button type="button" className="text-brand-600 hover:text-brand-700" onClick={() => void sendCode()} disabled={submitting}>
                   Send a new code
                 </button>
                 <button
                   type="button"
-                  className="text-slate-500 hover:text-slate-700"
+                  className="text-left text-slate-500 hover:text-slate-700"
                   onClick={() => {
                     setError(null);
                     setStage("email");
                   }}
                 >
-                  Use a different email
+                  Use a different vendor code or email
                 </button>
               </div>
             </form>
@@ -182,7 +189,11 @@ export function ResetPasswordPage() {
                   className="field-input"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  aria-describedby="reset-password-rules"
                 />
+                <div className="mt-2">
+                  <PasswordChecklist password={password} id="reset-password-rules" />
+                </div>
               </div>
               <div>
                 <label className="field-label" htmlFor="confirm-password">
@@ -198,7 +209,7 @@ export function ResetPasswordPage() {
                   onChange={(e) => setConfirm(e.target.value)}
                 />
               </div>
-              <button type="submit" className="btn-primary w-full" disabled={submitting || !password}>
+              <button type="submit" className="btn-primary w-full" disabled={submitting || !passwordMeetsRules(password)}>
                 {submitting ? <Spinner /> : null}
                 Save new password
               </button>

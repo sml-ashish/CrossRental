@@ -1,5 +1,5 @@
 import { OnboardingStatus, UserRole } from "../generated/prisma/client";
-import { BUSY_STATUSES } from "../validation/craneFields";
+import { statusReminderWhere } from "../lib/craneStatus";
 import type { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/database";
 import { AppError } from "../middleware/errorHandler";
@@ -36,13 +36,11 @@ export interface AdminDashboard {
     cranesUnverified: number;
     cranesLapsed: number;
     // P5 additions.
-    fleetPendingValidation: number;
     unmatchedQuotationResponses: number;
     failedEmails: number;
   };
   thresholds: {
     staleFlagDays: number;
-    fleetApprovalRequired: boolean;
     alertRfqSlaHours: number;
     alertBookingLeadDays: number;
   };
@@ -66,7 +64,6 @@ export async function adminDashboard(): Promise<AdminDashboard> {
     cranesStale,
     cranesUnverified,
     cranesLapsed,
-    fleetPendingValidation,
     failedEmails,
     unmatchedQuotationResponses,
     alerts,
@@ -79,15 +76,9 @@ export async function adminDashboard(): Promise<AdminDashboard> {
       where: { isActive: true, OR: [{ latitude: null }, { longitude: null }] },
     }),
     prisma.crane.count({
-      where: {
-        isActive: true,
-        currentStatus: { in: [...BUSY_STATUSES] },
-        availableFrom: { lt: now },
-      },
+      // Overdue: a dated status past its date, or moving for 30+ days.
+      where: { isActive: true, ...statusReminderWhere(now) },
     }),
-    settings.fleetApprovalRequired
-      ? prisma.crane.count({ where: { isActive: true, approvalStatus: "PENDING" } })
-      : Promise.resolve(0),
     prisma.emailLog.count({
       where: { status: "FAILED", createdAt: { gte: failedSince } },
     }),
@@ -101,13 +92,11 @@ export async function adminDashboard(): Promise<AdminDashboard> {
       cranesStale,
       cranesUnverified,
       cranesLapsed,
-      fleetPendingValidation,
       unmatchedQuotationResponses,
       failedEmails,
     },
     thresholds: {
       staleFlagDays: settings.staleFlagDays,
-      fleetApprovalRequired: settings.fleetApprovalRequired,
       alertRfqSlaHours: settings.alertRfqSlaHours,
       alertBookingLeadDays: settings.alertBookingLeadDays,
     },
@@ -117,19 +106,19 @@ export async function adminDashboard(): Promise<AdminDashboard> {
 
 // --- B1: the rows behind one counter --------------------------------------
 
-export type AdminDashboardItemKind = "stale" | "unverified" | "lapsed" | "pending-fleet";
+export type AdminDashboardItemKind = "stale" | "unverified" | "lapsed";
 
 export interface AdminDashboardItem {
   craneId: string;
   /** The vendor's own identifier for the crane, usually the registration no. */
   label: string;
+  craneCode: string;
   make: string;
   model: string;
   capacityT: number;
   vendorId: string;
   vendorName: string | null;
   currentStatus: string;
-  approvalStatus: string;
   statusUpdatedAt: string;
   availableFrom: string | null;
   daysSinceUpdate: number;
@@ -148,7 +137,7 @@ const DASHBOARD_ITEM_LIMIT = 200;
  * not approved yet — the counter does, and the note under the row says so.
  *
  * Sorted by severity: oldest update first for stale/unverified, longest overdue
- * first for lapsed, oldest record first for the approval queue.
+ * first for lapsed.
  */
 export async function adminDashboardItems(
   kind: AdminDashboardItemKind,
@@ -157,25 +146,14 @@ export async function adminDashboardItems(
   const now = new Date();
   const staleBefore = new Date(now.getTime() - settings.staleFlagDays * 86_400_000);
 
-  if (kind === "pending-fleet" && !settings.fleetApprovalRequired) {
-    return { items: [], total: 0 };
-  }
-
   const where: Prisma.CraneWhereInput =
     kind === "stale"
       ? { isActive: true, statusUpdatedAt: { lt: staleBefore } }
       : kind === "unverified"
         ? { isActive: true, OR: [{ latitude: null }, { longitude: null }] }
-        : kind === "lapsed"
-          ? { isActive: true, currentStatus: { in: [...BUSY_STATUSES] }, availableFrom: { lt: now } }
-          : { isActive: true, approvalStatus: "PENDING" };
+        : { isActive: true, ...statusReminderWhere(now) };
 
-  const orderBy: Prisma.CraneOrderByWithRelationInput =
-    kind === "lapsed"
-      ? { availableFrom: "asc" }
-      : kind === "pending-fleet"
-        ? { createdAt: "asc" }
-        : { statusUpdatedAt: "asc" };
+  const orderBy: Prisma.CraneOrderByWithRelationInput = { statusUpdatedAt: "asc" };
 
   const [rows, total] = await Promise.all([
     prisma.crane.findMany({
@@ -183,11 +161,11 @@ export async function adminDashboardItems(
       select: {
         id: true,
         serialRegistrationNo: true,
+        craneCode: true,
         make: true,
         model: true,
         capacityT: true,
         currentStatus: true,
-        approvalStatus: true,
         statusUpdatedAt: true,
         availableFrom: true,
         vendor: { select: { id: true, name: true } },
@@ -201,13 +179,13 @@ export async function adminDashboardItems(
   const items = rows.map((row) => ({
     craneId: row.id,
     label: row.serialRegistrationNo,
+    craneCode: row.craneCode,
     make: row.make,
     model: row.model,
     capacityT: Number(row.capacityT),
     vendorId: row.vendor.id,
     vendorName: row.vendor.name,
     currentStatus: row.currentStatus,
-    approvalStatus: row.approvalStatus,
     statusUpdatedAt: row.statusUpdatedAt.toISOString(),
     availableFrom: row.availableFrom?.toISOString() ?? null,
     daysSinceUpdate: Math.max(

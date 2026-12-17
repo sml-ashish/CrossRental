@@ -1,15 +1,10 @@
 import { prisma } from "../lib/database";
-import {
-  AVAILABLE_LIKE_STATUSES,
-  BROWSE_AVAILABILITY_VALUES,
-  BUSY_STATUSES,
-} from "../lib/craneStatus";
+import { AVAILABLE_FROM_STATUSES, BROWSE_AVAILABILITY_VALUES } from "../lib/craneStatus";
 import { AppError } from "../middleware/errorHandler";
 import { getGeoProvider, straightLineKm, tryGeocode, type GeoPoint } from "../lib/geo";
 import { distancesFrom, type Distance } from "./distance.service";
 import { getSettings } from "../utils/settings";
 import {
-  CraneApprovalStatus,
   CraneStatus,
   ReservationStatus,
   type Prisma,
@@ -71,9 +66,8 @@ export interface DiscoveryCrane {
   stateCode: string;
   stateName: string;
   availableFrom: string | null;
-  expectedReadyDate: string | null;
-  ownershipType: string;
   serialRegistrationNo: string;
+  craneCode: string;
   mainBoomM: number | null;
   fixedJibM: number | null;
   luffingJibM: number | null;
@@ -208,9 +202,8 @@ const DISCOVERY_SELECT = {
   currentLocation: true,
   stateCode: true,
   availableFrom: true,
-  expectedReadyDate: true,
-  ownershipType: true,
   serialRegistrationNo: true,
+  craneCode: true,
   mainBoomM: true,
   fixedJibM: true,
   luffingJibM: true,
@@ -245,9 +238,8 @@ type DiscoveryRow = {
   currentLocation: string;
   stateCode: string;
   availableFrom: Date | null;
-  expectedReadyDate: Date | null;
-  ownershipType: string;
   serialRegistrationNo: string;
+  craneCode: string;
   mainBoomM: unknown;
   fixedJibM: unknown;
   luffingJibM: unknown;
@@ -294,37 +286,23 @@ function discoveryWhere(query: DiscoveryQuery, opts: { skipLocationText?: boolea
 
   return {
     ...(query.includeInactive ? {} : { isActive: true }),
-    approvalStatus: CraneApprovalStatus.APPROVED,
     ...(query.craneType ? { typeOfCraneCode: query.craneType } : {}),
     ...(capacity !== undefined ? { capacityT: { gte: capacity } } : {}),
     ...(query.region ? { stateCode: query.region } : {}),
-    // "Available" on the browse filter also carries the informational movement
-    // states; only RESERVED is a working commitment.
-    ...(availability
-      ? {
-          currentStatus:
-            availability === CraneStatus.AVAILABLE
-              ? { in: [...AVAILABLE_LIKE_STATUSES] }
-              : availability === CraneStatus.RESERVED
-                ? { in: [...BUSY_STATUSES] }
-                : availability,
-        }
-      : {}),
+    // One filter option per status: each matches exactly that status.
+    ...(availability ? { currentStatus: availability } : {}),
     ...(window
       ? {
           AND: [
             {
               OR: [
+                // Free by the window's start, as the crane's own status says:
+                // Available now, or a dated status ending by then.
+                // Mobilization/Demobilization have no date.
+                { currentStatus: CraneStatus.AVAILABLE },
                 {
-                  currentStatus: { in: [...AVAILABLE_LIKE_STATUSES] },
-                },
-                {
-                  currentStatus: { in: [...BUSY_STATUSES] },
+                  currentStatus: { in: [...AVAILABLE_FROM_STATUSES] },
                   availableFrom: { lte: window.from },
-                },
-                {
-                  currentStatus: CraneStatus.UNDER_MAINTENANCE,
-                  expectedReadyDate: { lte: window.from },
                 },
               ],
             },
@@ -483,11 +461,8 @@ export async function searchCranes(
       stateCode: row.stateCode,
       stateName: row.state.name,
       availableFrom: row.availableFrom ? row.availableFrom.toISOString() : null,
-      expectedReadyDate: row.expectedReadyDate
-        ? row.expectedReadyDate.toISOString()
-        : null,
-      ownershipType: row.ownershipType,
       serialRegistrationNo: row.serialRegistrationNo,
+      craneCode: row.craneCode,
       mainBoomM: num(row.mainBoomM),
       fixedJibM: num(row.fixedJibM),
       luffingJibM: num(row.luffingJibM),
@@ -573,8 +548,8 @@ export interface DiscoveryCalendarResult {
  * busy". Both apply the same filter (`discoveryWhere`), so switching tabs
  * cannot change which cranes are in scope — only how they are drawn. Day states
  * come from the booking calendar's own read: a reservation wins over the
- * crane's stored status, which holds until its `availableFrom` (Reserved) or
- * `expectedReadyDate` (Under maintenance). The hire window narrows the set.
+ * crane's stored status, which holds until its `availableFrom`. The hire
+ * window narrows the set.
  */
 export async function discoveryCalendar(
   raw: unknown,

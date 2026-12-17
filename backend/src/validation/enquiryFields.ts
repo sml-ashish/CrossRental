@@ -43,7 +43,7 @@ const blankToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v
 const baseLineFields = {
   craneTypeCode: trimmed(50).min(1, "Choose the crane type"),
   craneModel: optionalText(100),
-  yom: optionalInt("Year of manufacture", 1950, 2100),
+  yom: optionalInt("Year of manufacture", 1950, new Date().getUTCFullYear()),
   capacityT: z.coerce
     .number({ message: "Enter the required capacity in tonnes" })
     .positive("Required capacity must be greater than 0"),
@@ -94,6 +94,35 @@ const baseLineFields = {
   rowScope: optionalText(500),
 };
 
+/**
+ * Rules across a line's fields (decided 2026-12-15): the weight to be lifted
+ * cannot exceed the required capacity. `newDate` also requires the start date
+ * to be today or later; editing a line checks that only when the date changes
+ * (see enquiry.service `updateLine`), so existing lines keep working.
+ */
+function lineRules(newDate: boolean) {
+  return (line: { capacityT?: number; liftLoadT?: number | null; requiredStartDate?: Date }, ctx: z.RefinementCtx) => {
+    if (line.liftLoadT != null && line.capacityT != null && line.liftLoadT > line.capacityT) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["liftLoadT"],
+        message: "Weight to be lifted cannot exceed the required capacity",
+      });
+    }
+    if (newDate && line.requiredStartDate && !Number.isNaN(line.requiredStartDate.getTime())) {
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+      const day = new Date(line.requiredStartDate);
+      day.setUTCHours(0, 0, 0, 0);
+      if (day < today) {
+        ctx.addIssue({ code: "custom", path: ["requiredStartDate"], message: "The required start date must be today or later" });
+      }
+    }
+  };
+}
+
+const newLineObject = z.object(baseLineFields).superRefine(lineRules(true));
+
 const headerFields = {
   enquiryDate: dateField.optional(),
   shipToCity: trimmed(100).min(2, "Enter the delivery city"),
@@ -107,7 +136,7 @@ const headerFields = {
 export const createEnquirySchema = z.object({
   ...headerFields,
   lines: z
-    .array(z.object(baseLineFields))
+    .array(newLineObject)
     .min(1, "Add at least one line item"),
 });
 
@@ -119,12 +148,12 @@ export const updateEnquirySchema = z.object({ ...headerFields });
 export type UpdateEnquiryInput = z.infer<typeof updateEnquirySchema>;
 
 /** Adding a line to an existing enquiry. */
-export const addLineSchema = z.object({ ...baseLineFields });
+export const addLineSchema = newLineObject;
 
 export type AddLineInput = z.infer<typeof addLineSchema>;
 
 /** Editing a line in full (a partial line is a line nobody can source). */
-export const updateLineSchema = z.object({ ...baseLineFields });
+export const updateLineSchema = z.object({ ...baseLineFields }).superRefine(lineRules(false));
 
 export type UpdateLineInput = z.infer<typeof updateLineSchema>;
 

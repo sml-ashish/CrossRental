@@ -15,7 +15,6 @@ export interface AdminDashboardCounts {
   cranesStale: number;
   cranesUnverified: number;
   cranesLapsed: number;
-  fleetPendingValidation: number;
   unmatchedQuotationResponses: number;
   failedEmails: number;
 }
@@ -24,15 +23,14 @@ export interface AdminDashboard {
   counts: AdminDashboardCounts;
   thresholds: {
     staleFlagDays: number;
-    fleetApprovalRequired: boolean;
     alertRfqSlaHours: number;
     alertBookingLeadDays: number;
   };
   alerts: AlertItem[];
 }
 
-/** The four counters whose number is opened as a Review drawer. */
-export type AdminDashboardItemKind = "stale" | "unverified" | "lapsed" | "pending-fleet";
+/** The three counters whose number is opened as a Review drawer. */
+export type AdminDashboardItemKind = "stale" | "unverified" | "lapsed";
 
 export interface AdminDashboardItem {
   craneId: string;
@@ -43,7 +41,6 @@ export interface AdminDashboardItem {
   vendorId: string;
   vendorName: string | null;
   currentStatus: string;
-  approvalStatus: string;
   statusUpdatedAt: string;
   availableFrom: string | null;
   daysSinceUpdate: number;

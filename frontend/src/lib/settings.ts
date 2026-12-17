@@ -97,7 +97,6 @@ export interface MobilisationRate {
   craneTypeName: string;
   capacityMinT: number;
   capacityMaxT: number | null;
-  ownershipType: "VENDOR" | "SML" | null;
   ratePerKm: number;
   isActive: boolean;
 }
@@ -109,7 +108,7 @@ export async function loadMobilisationRates(): Promise<MobilisationRate[]> {
 
 export async function updateMobilisationRate(
   id: string,
-  input: Partial<Pick<MobilisationRate, "ratePerKm" | "capacityMinT" | "capacityMaxT" | "ownershipType" | "isActive">>,
+  input: Partial<Pick<MobilisationRate, "ratePerKm" | "capacityMinT" | "capacityMaxT" | "isActive">>,
 ): Promise<MobilisationRate> {
   const res = await api<{ rate: MobilisationRate }>(`/settings/mobilisation-rates/${id}`, {
     method: "PATCH",
@@ -122,7 +121,6 @@ export async function createMobilisationRate(input: {
   craneTypeCode: string;
   capacityMinT: number;
   capacityMaxT: number | null;
-  ownershipType: "VENDOR" | "SML" | null;
   ratePerKm: number;
 }): Promise<MobilisationRate> {
   const res = await api<{ rate: MobilisationRate }>("/settings/mobilisation-rates", {

@@ -144,17 +144,19 @@ export function formatSpan(start: string, end: string): string {
 // ---------------------------------------------------------------------------
 
 /**
- * How a day counts toward "free". MOB and DEMOB are movement states that do
- * not hold the crane, so they count as free alongside Available.
+ * How a day counts toward "free" (decided 2026-12-14): only Available is free.
+ * Reserved, On Rent and the moving states hold the crane; Under Maintenance
+ * and Not Available take it out of service.
  */
 export function stripKind(state: CalendarDayState): StripKind {
   switch (state) {
-    case "RESERVED":
-      return "booked";
+    case "AVAILABLE":
+      return "free";
     case "UNDER_MAINTENANCE":
+    case "NOT_AVAILABLE":
       return "unavailable";
     default:
-      return "free";
+      return "booked";
   }
 }
 
@@ -162,19 +164,19 @@ function isFreeDay(day: CalendarDay): boolean {
   return stripKind(day.state) === "free";
 }
 
-/** "Available", "Reserved", "MOB", … — the crane status label. */
+/** "Available", "Reserved", "On Rent", … — the crane status label. */
 export function stateWord(state: CalendarDayState): string {
   return CRANE_STATUS_LABELS[state] ?? state;
 }
 
-/** The word used mid-sentence: "then reserved", "then under maintenance". */
+/** The word used mid-sentence: "then reserved", "then on rent". */
 function busyWord(state: CalendarDayState): string {
-  return state === "RESERVED" ? "reserved" : "under maintenance";
+  return stateWord(state).toLowerCase();
 }
 
-/** The word that starts a sentence: "Reserved until…", "Under maintenance until…". */
+/** The word that starts a sentence: "Reserved until…", "On Rent until…". */
 function busyLead(state: CalendarDayState): string {
-  return state === "RESERVED" ? "Reserved" : "Under maintenance";
+  return stateWord(state);
 }
 
 /** Collapse consecutive days of the same state and reservation into one run. */
@@ -214,7 +216,7 @@ export function bookingsWithin(crane: CalendarCrane, from: string, to: string): 
   return segmentsWithin(crane, from, to).filter((segment) => segment.state !== "AVAILABLE");
 }
 
-/** "Reserved, 12 Nov to 3 Jan" / "MOB, 5 Dec". */
+/** "Reserved, 12 Nov to 3 Jan" / "Mobilization in Progress, 5 Dec". */
 export function bookingLine(segment: DaySegment): string {
   return `${stateWord(segment.state)}, ${formatSpan(segment.start, segment.end)}`;
 }

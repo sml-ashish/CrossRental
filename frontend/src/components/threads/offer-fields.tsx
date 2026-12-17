@@ -49,7 +49,10 @@ export function OfferFieldsForm({
   disableTerms = false,
   errorFor,
   availabilityLabel = "Crane is available for the full required duration",
+  hideAvailability = false,
 }: {
+  /** SML's counter: only the vendor can confirm its crane is free. */
+  hideAvailability?: boolean;
   /** Unique id prefix so two dialogs on one page never share input ids. */
   prefix: string;
   values: OfferFormValues;
@@ -131,13 +134,13 @@ export function OfferFieldsForm({
         </Field>
       </div>
 
-      <Checkbox
+      {hideAvailability ? null : <Checkbox
         id={`${prefix}-available-flag`}
         checked={values.availabilityConfirmed}
         onChange={(value) => onChange({ availabilityConfirmed: value })}
         label={availabilityLabel}
         disabled={disableTerms}
-      />
+      />}
       {errorFor?.("availabilityConfirmed") ? (
         <p className="text-[14px] 2xl:text-[15px] font-medium text-red-600">
           {errorFor("availabilityConfirmed")}

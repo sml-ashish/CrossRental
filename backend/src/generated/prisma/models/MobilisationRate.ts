@@ -18,9 +18,7 @@ import type * as Prisma from "../internal/prismaNamespace"
  *  * Per-km mobilisation rate by crane category and capacity band (BPD 5.5, P2
  *  * section 2). The owner supplies the values; until Admin Configuration (P5)
  *  * they are seeded from src/lib/mobilisationRates.ts.
- *  * `capacityMaxT` null means "no upper bound". `ownershipType` null means the
- *  * rate applies regardless of who owns the crane; a row that names an ownership
- *  * type wins over a null row for that crane.
+ *  * `capacityMaxT` null means "no upper bound".
  */
 export type MobilisationRateModel = runtime.Types.Result.DefaultSelection<Prisma.$MobilisationRatePayload>
 
@@ -49,7 +47,6 @@ export type MobilisationRateMinAggregateOutputType = {
   craneTypeCode: string | null
   capacityMinT: runtime.Decimal | null
   capacityMaxT: runtime.Decimal | null
-  ownershipType: $Enums.OwnershipType | null
   ratePerKm: runtime.Decimal | null
   isActive: boolean | null
   createdAt: Date | null
@@ -61,7 +58,6 @@ export type MobilisationRateMaxAggregateOutputType = {
   craneTypeCode: string | null
   capacityMinT: runtime.Decimal | null
   capacityMaxT: runtime.Decimal | null
-  ownershipType: $Enums.OwnershipType | null
   ratePerKm: runtime.Decimal | null
   isActive: boolean | null
   createdAt: Date | null
@@ -73,7 +69,6 @@ export type MobilisationRateCountAggregateOutputType = {
   craneTypeCode: number
   capacityMinT: number
   capacityMaxT: number
-  ownershipType: number
   ratePerKm: number
   isActive: number
   createdAt: number
@@ -99,7 +94,6 @@ export type MobilisationRateMinAggregateInputType = {
   craneTypeCode?: true
   capacityMinT?: true
   capacityMaxT?: true
-  ownershipType?: true
   ratePerKm?: true
   isActive?: true
   createdAt?: true
@@ -111,7 +105,6 @@ export type MobilisationRateMaxAggregateInputType = {
   craneTypeCode?: true
   capacityMinT?: true
   capacityMaxT?: true
-  ownershipType?: true
   ratePerKm?: true
   isActive?: true
   createdAt?: true
@@ -123,7 +116,6 @@ export type MobilisationRateCountAggregateInputType = {
   craneTypeCode?: true
   capacityMinT?: true
   capacityMaxT?: true
-  ownershipType?: true
   ratePerKm?: true
   isActive?: true
   createdAt?: true
@@ -222,7 +214,6 @@ export type MobilisationRateGroupByOutputType = {
   craneTypeCode: string
   capacityMinT: runtime.Decimal
   capacityMaxT: runtime.Decimal | null
-  ownershipType: $Enums.OwnershipType | null
   ratePerKm: runtime.Decimal
   isActive: boolean
   createdAt: Date
@@ -257,7 +248,6 @@ export type MobilisationRateWhereInput = {
   craneTypeCode?: Prisma.StringFilter<"MobilisationRate"> | string
   capacityMinT?: Prisma.DecimalFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.DecimalNullableFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.EnumOwnershipTypeNullableFilter<"MobilisationRate"> | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolFilter<"MobilisationRate"> | boolean
   createdAt?: Prisma.DateTimeFilter<"MobilisationRate"> | Date | string
@@ -270,7 +260,6 @@ export type MobilisationRateOrderByWithRelationInput = {
   craneTypeCode?: Prisma.SortOrder
   capacityMinT?: Prisma.SortOrder
   capacityMaxT?: Prisma.SortOrderInput | Prisma.SortOrder
-  ownershipType?: Prisma.SortOrderInput | Prisma.SortOrder
   ratePerKm?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -286,7 +275,6 @@ export type MobilisationRateWhereUniqueInput = Prisma.AtLeast<{
   craneTypeCode?: Prisma.StringFilter<"MobilisationRate"> | string
   capacityMinT?: Prisma.DecimalFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.DecimalNullableFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.EnumOwnershipTypeNullableFilter<"MobilisationRate"> | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolFilter<"MobilisationRate"> | boolean
   createdAt?: Prisma.DateTimeFilter<"MobilisationRate"> | Date | string
@@ -299,7 +287,6 @@ export type MobilisationRateOrderByWithAggregationInput = {
   craneTypeCode?: Prisma.SortOrder
   capacityMinT?: Prisma.SortOrder
   capacityMaxT?: Prisma.SortOrderInput | Prisma.SortOrder
-  ownershipType?: Prisma.SortOrderInput | Prisma.SortOrder
   ratePerKm?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -319,7 +306,6 @@ export type MobilisationRateScalarWhereWithAggregatesInput = {
   craneTypeCode?: Prisma.StringWithAggregatesFilter<"MobilisationRate"> | string
   capacityMinT?: Prisma.DecimalWithAggregatesFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.DecimalNullableWithAggregatesFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.EnumOwnershipTypeNullableWithAggregatesFilter<"MobilisationRate"> | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalWithAggregatesFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolWithAggregatesFilter<"MobilisationRate"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"MobilisationRate"> | Date | string
@@ -330,7 +316,6 @@ export type MobilisationRateCreateInput = {
   id?: string
   capacityMinT: runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: $Enums.OwnershipType | null
   ratePerKm: runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: boolean
   createdAt?: Date | string
@@ -343,7 +328,6 @@ export type MobilisationRateUncheckedCreateInput = {
   craneTypeCode: string
   capacityMinT: runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: $Enums.OwnershipType | null
   ratePerKm: runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: boolean
   createdAt?: Date | string
@@ -354,7 +338,6 @@ export type MobilisationRateUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   capacityMinT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.NullableEnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -367,7 +350,6 @@ export type MobilisationRateUncheckedUpdateInput = {
   craneTypeCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityMinT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.NullableEnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -379,7 +361,6 @@ export type MobilisationRateCreateManyInput = {
   craneTypeCode: string
   capacityMinT: runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: $Enums.OwnershipType | null
   ratePerKm: runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: boolean
   createdAt?: Date | string
@@ -390,7 +371,6 @@ export type MobilisationRateUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   capacityMinT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.NullableEnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -402,7 +382,6 @@ export type MobilisationRateUncheckedUpdateManyInput = {
   craneTypeCode?: Prisma.StringFieldUpdateOperationsInput | string
   capacityMinT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.NullableEnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -424,7 +403,6 @@ export type MobilisationRateCountOrderByAggregateInput = {
   craneTypeCode?: Prisma.SortOrder
   capacityMinT?: Prisma.SortOrder
   capacityMaxT?: Prisma.SortOrder
-  ownershipType?: Prisma.SortOrder
   ratePerKm?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -442,7 +420,6 @@ export type MobilisationRateMaxOrderByAggregateInput = {
   craneTypeCode?: Prisma.SortOrder
   capacityMinT?: Prisma.SortOrder
   capacityMaxT?: Prisma.SortOrder
-  ownershipType?: Prisma.SortOrder
   ratePerKm?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -454,7 +431,6 @@ export type MobilisationRateMinOrderByAggregateInput = {
   craneTypeCode?: Prisma.SortOrder
   capacityMinT?: Prisma.SortOrder
   capacityMaxT?: Prisma.SortOrder
-  ownershipType?: Prisma.SortOrder
   ratePerKm?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -509,15 +485,10 @@ export type MobilisationRateUncheckedUpdateManyWithoutCraneTypeNestedInput = {
   deleteMany?: Prisma.MobilisationRateScalarWhereInput | Prisma.MobilisationRateScalarWhereInput[]
 }
 
-export type NullableEnumOwnershipTypeFieldUpdateOperationsInput = {
-  set?: $Enums.OwnershipType | null
-}
-
 export type MobilisationRateCreateWithoutCraneTypeInput = {
   id?: string
   capacityMinT: runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: $Enums.OwnershipType | null
   ratePerKm: runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: boolean
   createdAt?: Date | string
@@ -528,7 +499,6 @@ export type MobilisationRateUncheckedCreateWithoutCraneTypeInput = {
   id?: string
   capacityMinT: runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: $Enums.OwnershipType | null
   ratePerKm: runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: boolean
   createdAt?: Date | string
@@ -569,7 +539,6 @@ export type MobilisationRateScalarWhereInput = {
   craneTypeCode?: Prisma.StringFilter<"MobilisationRate"> | string
   capacityMinT?: Prisma.DecimalFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.DecimalNullableFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.EnumOwnershipTypeNullableFilter<"MobilisationRate"> | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalFilter<"MobilisationRate"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolFilter<"MobilisationRate"> | boolean
   createdAt?: Prisma.DateTimeFilter<"MobilisationRate"> | Date | string
@@ -580,7 +549,6 @@ export type MobilisationRateCreateManyCraneTypeInput = {
   id?: string
   capacityMinT: runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: $Enums.OwnershipType | null
   ratePerKm: runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: boolean
   createdAt?: Date | string
@@ -591,7 +559,6 @@ export type MobilisationRateUpdateWithoutCraneTypeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   capacityMinT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.NullableEnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -602,7 +569,6 @@ export type MobilisationRateUncheckedUpdateWithoutCraneTypeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   capacityMinT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.NullableEnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -613,7 +579,6 @@ export type MobilisationRateUncheckedUpdateManyWithoutCraneTypeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   capacityMinT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   capacityMaxT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  ownershipType?: Prisma.NullableEnumOwnershipTypeFieldUpdateOperationsInput | $Enums.OwnershipType | null
   ratePerKm?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -627,7 +592,6 @@ export type MobilisationRateSelect<ExtArgs extends runtime.Types.Extensions.Inte
   craneTypeCode?: boolean
   capacityMinT?: boolean
   capacityMaxT?: boolean
-  ownershipType?: boolean
   ratePerKm?: boolean
   isActive?: boolean
   createdAt?: boolean
@@ -640,7 +604,6 @@ export type MobilisationRateSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   craneTypeCode?: boolean
   capacityMinT?: boolean
   capacityMaxT?: boolean
-  ownershipType?: boolean
   ratePerKm?: boolean
   isActive?: boolean
   createdAt?: boolean
@@ -653,7 +616,6 @@ export type MobilisationRateSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   craneTypeCode?: boolean
   capacityMinT?: boolean
   capacityMaxT?: boolean
-  ownershipType?: boolean
   ratePerKm?: boolean
   isActive?: boolean
   createdAt?: boolean
@@ -666,14 +628,13 @@ export type MobilisationRateSelectScalar = {
   craneTypeCode?: boolean
   capacityMinT?: boolean
   capacityMaxT?: boolean
-  ownershipType?: boolean
   ratePerKm?: boolean
   isActive?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type MobilisationRateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "craneTypeCode" | "capacityMinT" | "capacityMaxT" | "ownershipType" | "ratePerKm" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["mobilisationRate"]>
+export type MobilisationRateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "craneTypeCode" | "capacityMinT" | "capacityMaxT" | "ratePerKm" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["mobilisationRate"]>
 export type MobilisationRateInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   craneType?: boolean | Prisma.CraneTypeDefaultArgs<ExtArgs>
 }
@@ -694,7 +655,6 @@ export type $MobilisationRatePayload<ExtArgs extends runtime.Types.Extensions.In
     craneTypeCode: string
     capacityMinT: runtime.Decimal
     capacityMaxT: runtime.Decimal | null
-    ownershipType: $Enums.OwnershipType | null
     ratePerKm: runtime.Decimal
     isActive: boolean
     createdAt: Date
@@ -1127,7 +1087,6 @@ export interface MobilisationRateFieldRefs {
   readonly craneTypeCode: Prisma.FieldRef<"MobilisationRate", 'String'>
   readonly capacityMinT: Prisma.FieldRef<"MobilisationRate", 'Decimal'>
   readonly capacityMaxT: Prisma.FieldRef<"MobilisationRate", 'Decimal'>
-  readonly ownershipType: Prisma.FieldRef<"MobilisationRate", 'OwnershipType'>
   readonly ratePerKm: Prisma.FieldRef<"MobilisationRate", 'Decimal'>
   readonly isActive: Prisma.FieldRef<"MobilisationRate", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"MobilisationRate", 'DateTime'>

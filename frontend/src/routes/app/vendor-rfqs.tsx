@@ -149,6 +149,7 @@ function neededLine(row: VendorInboxRow): string {
 
 function activityLine(row: VendorInboxRow): string {
   if (row.needsMyActionCount === 0) return "No action needed";
+  if (row.threadCount === 0) return "Quote a crane from your fleet";
   const count = row.needsMyActionCount;
   return `${count} crane quote${count === 1 ? "" : "s"} need${count === 1 ? "s" : ""} action`;
 }

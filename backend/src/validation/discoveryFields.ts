@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { CraneStatus } from "../generated/prisma/client";
 import { isCalendarDate, parseCalendarDate } from "../lib/dates";
 
 /**
@@ -75,12 +74,8 @@ const optionalCalendarDate = (label: string) =>
     });
 
 /** Filter values the discovery screen understands for a crane's availability. */
-export const AVAILABILITY_VALUES = [
-  CraneStatus.AVAILABLE,
-  CraneStatus.RESERVED,
-  CraneStatus.UNDER_MAINTENANCE,
-  "ALL",
-] as const;
+export { BROWSE_AVAILABILITY_VALUES as AVAILABILITY_VALUES } from "../lib/craneStatus";
+import { BROWSE_AVAILABILITY_VALUES } from "../lib/craneStatus";
 
 export const discoveryQuerySchema = z
   .object({
@@ -92,7 +87,7 @@ export const discoveryQuerySchema = z
     fleetSizeMin: optionalInt("Fleet size", 0, 100_000),
     yomFrom: optionalInt("Year of manufacture", 1950, 2100),
     yomTo: optionalInt("Year of manufacture", 1950, 2100),
-    availability: z.enum(AVAILABILITY_VALUES).optional(),
+    availability: z.enum(BROWSE_AVAILABILITY_VALUES).optional(),
     /**
      * The hire window the user needs a crane for, as two calendar days.
      *

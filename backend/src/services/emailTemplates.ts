@@ -34,9 +34,16 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "",
       "Greetings from Sanghvi Movers Ltd.",
       "",
-      "We are registering vendors for our crane sourcing platform. Please complete the",
-      "online registration form and upload the documents listed below. This replaces the",
-      "scanned paper form.",
+      "We are registering vendors for our crane sourcing platform. Please activate your",
+      "account with the details below, then complete the online registration form and",
+      "upload the documents listed. This replaces the scanned paper form.",
+      "",
+      "Vendor code (your username): {{vendorCode}}",
+      "Temporary password: {{temporaryPassword}}",
+      "",
+      "Open the link below, enter the temporary password and choose your own password.",
+      "The link works until {{linkExpiresOn}}.",
+      ...link("Activate your account", "{{activationUrl}}"),
       "",
       "Documents required:",
       "- Cancelled cheque copy",
@@ -44,7 +51,6 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "- PAN card copy",
       "",
       "Your response will be appreciated to proceed further.",
-      ...link("Start registration", "{{onboardingUrl}}"),
     ),
   },
   {
@@ -53,9 +59,11 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
     bodyHtml: plain(
       "New vendor registration",
       "",
-      "{{vendorName}} has submitted a vendor registration.",
+      "{{vendorName}} ({{vendorCode}}) has submitted a vendor registration.",
       "",
       "Email: {{vendorEmail}}",
+      "Primary contact: {{primaryContact}}",
+      "Secondary contact: {{secondaryContact}}",
       "PAN: {{pan}}",
       "GSTIN: {{gstn}}",
       "Registered address: {{registeredAddress}}",
@@ -74,6 +82,19 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "portal account. The link below can be used once and expires in",
       "{{activationTtlHours}} hours.",
       ...link("Activate your account", "{{activationUrl}}"),
+    ),
+  },
+  {
+    key: "vendor_approved",
+    subject: "Your SML vendor registration is approved",
+    bodyHtml: plain(
+      "Registration approved",
+      "",
+      "Dear {{vendorName}},",
+      "",
+      "Your vendor registration has been approved, and the full portal is now open to you.",
+      "Sign in with your vendor code {{vendorCode}} and your password.",
+      ...link("Sign in", "{{loginUrl}}"),
     ),
   },
   {
@@ -103,11 +124,42 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "Thank you for your registration. Before we can approve it, please correct the",
       "following:",
       "",
+      "{{correctionFields}}",
+      "",
       "{{adminRemarks}}",
       "",
-      "Use the link below to open your registration form, make the changes and submit",
-      "it again. The link works until {{linkExpiresOn}}.",
-      ...link("Open your registration form", "{{onboardingUrl}}"),
+      "Sign in with your vendor code {{vendorCode}} and your password to open your",
+      "registration form, make the changes and submit it again.",
+      ...link("Sign in", "{{loginUrl}}"),
+    ),
+  },
+  {
+    key: "thread_counter_accepted",
+    subject: "[{{rfqNumber}}] {{vendorName}} accepted your counter",
+    bodyHtml: plain(
+      "Counter accepted",
+      "",
+      "Hello {{requesterName}},",
+      "",
+      "{{vendorName}} has accepted SML's counter on {{rfqNumber}} ({{craneLabel}}).",
+      "",
+      "Accepted total: {{totalText}}",
+      "{{reasonText}}",
+      "",
+      "It is ready for your award decision.",
+      ...link("Open the crane quote", "{{threadUrl}}"),
+    ),
+  },
+  {
+    key: "onboarding_withdrawn",
+    subject: "Vendor registration withdrawn for changes — {{vendorName}}",
+    bodyHtml: plain(
+      "Registration withdrawn",
+      "",
+      "{{vendorName}} ({{vendorCode}}) has taken back their submitted registration to make changes.",
+      "",
+      "It has left the review queue. You will get the usual email when they submit it again.",
+      ...link("View vendor", "{{reviewUrl}}"),
     ),
   },
   {
@@ -121,6 +173,9 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "{{vendorName}} has made the changes you asked for and submitted the registration again.",
       "",
       "What you asked them to correct:",
+      "{{correctionFields}}",
+      "",
+      "Your notes:",
       "{{adminRemarks}}",
       ...link("Review registration", "{{reviewUrl}}"),
     ),
@@ -205,31 +260,13 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "fleet. Please find the enquiry details below and share your best commercial quote",
       "through the portal, or by replying to this email.",
       "",
-      `RFQ number: {{rfqNumber}}
-Site: {{siteLocation}}, {{siteState}}
-Crane requirement: {{craneType}}, {{capacityT}} t, quantity {{quantity}}
-Application: {{applicationDescription}}
-Main boom required: {{mainBoomText}}
-Jib length required: {{jibText}}
-Configuration: {{configuration}}
-Tentative deployment: {{requiredStartDate}}
-Hiring duration: {{durationText}}
-OT charges: {{otCharges}}
-Breakdown charges: {{breakdownTerms}}
-Diesel scope: {{dieselScope}}
-Working hours / shift: {{workingHoursShift}}
-Crane age criteria: {{craneAgeCriteria}}
-Support crane: {{supportCrane}}
-Steel mats & ground prep: {{steelMatsGroundPrep}}
-EHS / HR: {{ehsHrRequirements}}
-Insurance: {{insuranceTerms}}`,
+      "{{requirementLines}}",
       "",
       "Please submit your quotation through the portal along with the load chart for the",
       "crane, as we need to verify its suitability.",
       "",
       "In case of any queries, kindly connect with:",
-      "{{smlContactName}} — {{smlContactMobile}}",
-      "{{smlContactEmail}}",
+      "{{contactLines}}",
       "",
       "If this crane is not available with you, you can still respond by declining and",
       "mention:",
@@ -261,8 +298,7 @@ Hiring duration: {{durationText}}`,
       "available.",
       "",
       "In case of any queries, kindly connect with:",
-      "{{smlContactName}} — {{smlContactMobile}}",
-      "{{smlContactEmail}}",
+      "{{contactLines}}",
       ...link("View enquiry and quote", "{{rfqUrl}}"),
     ),
   },

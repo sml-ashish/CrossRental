@@ -48,6 +48,8 @@ export interface BulkRowResult {
   /** Excel row number, so the report points at the line to fix. */
   row: number;
   serial: string | null;
+  /** The crane code the row was given; only on `imported` rows. */
+  craneCode?: string;
   /** `valid` is the dry-run equivalent of `imported`. */
   status: "imported" | "valid" | "skipped" | "failed";
   message: string | null;
@@ -265,8 +267,6 @@ export async function importCranes(input: {
       windJibM: values["windJibM"] ?? null,
       currentStatus: status,
       availableFrom: values["availableFrom"] ?? null,
-      expectedReadyDate: values["expectedReadyDate"] ?? null,
-      remarks: values["remarks"] ?? null,
       latitude,
       longitude,
     };
@@ -318,6 +318,7 @@ export async function importCranes(input: {
       results.push({
         row: row.rowNumber,
         serial,
+        craneCode: created.craneCode,
         status: "imported",
         message: created.latitude === null
           ? "Added without a location — it shows as location unverified"

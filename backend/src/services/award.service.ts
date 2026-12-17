@@ -1,4 +1,6 @@
 import { prisma } from "../lib/database";
+import { emailAmount } from "../lib/emailFormat";
+import { env } from "../config/env";
 import { AppError } from "../middleware/errorHandler";
 import { recordAudit } from "./audit.service";
 import { awardBlocker } from "./awardCheck.service";
@@ -109,6 +111,7 @@ async function loadAwardableQuotation(rfqId: string, quotationId: string) {
           currentStatus: true,
           isActive: true,
           serialRegistrationNo: true,
+          craneCode: true,
           capacityT: true,
           typeOfCrane: { select: { name: true } },
         },
@@ -204,7 +207,7 @@ export async function awardQuotation(
           id: true,
           threadId: true,
           vendorId: true,
-          crane: { select: { typeOfCrane: { select: { name: true } }, capacityT: true, serialRegistrationNo: true } },
+          crane: { select: { typeOfCrane: { select: { name: true } }, capacityT: true, craneCode: true, serialRegistrationNo: true } },
           vendor: { select: { name: true } },
           totalQuotedValue: true,
         },
@@ -258,7 +261,6 @@ export async function awardQuotation(
           currentStatus: CraneStatus.RESERVED,
           availableFrom: window.availableFrom,
           statusUpdatedAt: new Date(),
-          updatedOnBehalf: true,
           updatedBy: actor.id,
         },
       });
@@ -352,12 +354,12 @@ export async function awardQuotation(
     actor: auditActor,
   });
 
-  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
+  const portalBase = env.appUrl;
   const threadUrl = `${portalBase}/app/rfqs/${rfqId}?thread=${quotation.threadId}`;
+  // "1 Apr 2027 to 3 Apr 2027", the same day style as the portal.
+  const day = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const periodText =
-    window.start.getTime() === window.end.getTime()
-      ? window.start.toISOString().slice(0, 10)
-      : `${window.start.toISOString().slice(0, 10)} to ${window.end.toISOString().slice(0, 10)}`;
+    window.start.getTime() === window.end.getTime() ? day(window.start) : `${day(window.start)} to ${day(window.end)}`;
 
   const awardedEmails = emailsByVendor.get(quotation.vendorId) ?? [];
   let notifiedAwarded = 0;
@@ -371,7 +373,7 @@ export async function awardQuotation(
         rfqNumber: quotation.rfq.rfqNumber,
         vendorName: quotation.vendor.name ?? "The vendor",
         craneLabel: craneLabelOf(quotation.crane),
-        totalQuotedValue: Number(quotation.totalQuotedValue).toFixed(2),
+        totalQuotedValue: emailAmount(Number(quotation.totalQuotedValue)),
         periodText,
         reasonBlock: optionalBlock(input.reason),
         threadUrl,
