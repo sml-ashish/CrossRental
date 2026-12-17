@@ -1,4 +1,5 @@
 import { prisma } from "../lib/database";
+import { env } from "../config/env";
 import { sendTemplate } from "./email.service";
 import { getSettings } from "../utils/settings";
 import { toCalendarDateString } from "../lib/dates";
@@ -49,6 +50,7 @@ export async function sendStaleReminders(now: Date = new Date()): Promise<StaleR
       id: true,
       currentLocation: true,
       serialRegistrationNo: true,
+      craneCode: true,
       capacityT: true,
       statusUpdatedAt: true,
       typeOfCrane: { select: { name: true } },
@@ -74,7 +76,7 @@ export async function sendStaleReminders(now: Date = new Date()): Promise<StaleR
   });
   const recentlyReminded = new Set(recent.map((row) => row.entityId));
 
-  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
+  const portalBase = env.appUrl;
   let sent = 0;
 
   for (const crane of cranes) {
@@ -93,7 +95,7 @@ export async function sendStaleReminders(now: Date = new Date()): Promise<StaleR
       entityId: crane.id,
       vars: {
         vendorName: crane.vendor.name ?? "The vendor",
-        craneLabel: `${crane.typeOfCrane.name} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo} (${crane.currentLocation})`,
+        craneLabel: `${crane.craneCode} · ${crane.typeOfCrane.name} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo} (${crane.currentLocation})`,
         lastUpdatedAt: toCalendarDateString(crane.statusUpdatedAt),
         craneUrl: `${portalBase}/app/fleet/${crane.id}/edit`,
       },

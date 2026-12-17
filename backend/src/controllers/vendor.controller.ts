@@ -45,6 +45,7 @@ export const getMyVendor = asyncHandler(async (req: Request, res: Response) => {
       id: true,
       name: true,
       natureOfCompany: true,
+      street: true,
       houseNumber: true,
       city: true,
       district: true,

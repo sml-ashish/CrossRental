@@ -19,6 +19,7 @@ import {
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import { RemindVendorButton } from "@/components/remind-vendor-button";
+import { CraneCode, craneCodeText } from "@/components/ui/crane-code";
 
 /**
  * Send an RFQ to the vendors that own the cranes ticked in the recommendation
@@ -242,7 +243,7 @@ function RaiseRfqDialog({
                       {vendor.cranes
                         .map(
                           (crane) =>
-                            `${crane.serialRegistrationNo} (${Math.round(crane.capacityT)} t)`,
+                            `${craneCodeText(crane.craneCode, crane.serialRegistrationNo)} (${Math.round(crane.capacityT)} t)`,
                         )
                         .join(" · ")}
                     </p>
@@ -331,7 +332,7 @@ function CraneRow({
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 truncate text-[14px] font-semibold text-white">
-            {crane.serialRegistrationNo}
+            <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
           </span>
           {state ? (
             <Badge tone={STATE_TONE[state]} className="shrink-0 px-2 py-0 text-[12px]">
@@ -410,7 +411,7 @@ function AddToRfqDialog({
       : `Add ${addedCount} crane${addedCount === 1 ? "" : "s"} to ${rfq.rfqNumber}`;
   /** The serials each vendor was already asked for on this RFQ. */
   const askedSerials = (vendorId: string) =>
-    coverage.cranes.filter((row) => row.vendorId === vendorId).map((row) => row.serialRegistrationNo);
+    coverage.cranes.filter((row) => row.vendorId === vendorId).map((row) => craneCodeText(row.craneCode, row.serialRegistrationNo));
   const skippedByVendor = groupByVendor(plan.skipped.map((row) => row.crane));
   const stateOfCrane = new Map(plan.skipped.map((row) => [row.crane.craneId, row.state]));
   const lastRemindedAt = (vendorId: string) =>

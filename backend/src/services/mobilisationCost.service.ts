@@ -1,5 +1,4 @@
 import { prisma } from "../lib/database";
-import type { OwnershipType } from "../generated/prisma/client";
 import type { MobilisationRateSeed } from "../lib/mobilisationRates";
 
 /**
@@ -19,15 +18,12 @@ export interface RateRow {
   craneTypeCode: string;
   capacityMinT: number;
   capacityMaxT: number | null;
-  ownershipType: OwnershipType | null;
   ratePerKm: number;
 }
 
 export interface RateLookup {
   craneTypeCode: string;
   capacityT: number;
-  /** Null when the crane's ownership is unknown; the generic rate then applies. */
-  ownershipType: OwnershipType | null;
 }
 
 export async function loadRateTable(): Promise<RateRow[]> {
@@ -37,7 +33,6 @@ export async function loadRateTable(): Promise<RateRow[]> {
       craneTypeCode: true,
       capacityMinT: true,
       capacityMaxT: true,
-      ownershipType: true,
       ratePerKm: true,
     },
   });
@@ -45,14 +40,12 @@ export async function loadRateTable(): Promise<RateRow[]> {
     craneTypeCode: row.craneTypeCode,
     capacityMinT: Number(row.capacityMinT),
     capacityMaxT: row.capacityMaxT === null ? null : Number(row.capacityMaxT),
-    ownershipType: row.ownershipType,
     ratePerKm: Number(row.ratePerKm),
   }));
 }
 
 /**
- * The best rate for a crane: the narrowest capacity band that contains it,
- * preferring a row that names the crane's ownership over a generic row.
+ * The best rate for a crane: the narrowest capacity band that contains it.
  */
 export function pickRate(table: RateRow[], input: RateLookup): number | null {
   const inBand = table.filter(
@@ -63,16 +56,9 @@ export function pickRate(table: RateRow[], input: RateLookup): number | null {
   );
   if (inBand.length === 0) return null;
 
-  const specific = inBand.filter(
-    (row) => input.ownershipType !== null && row.ownershipType === input.ownershipType,
-  );
-  const generic = inBand.filter((row) => row.ownershipType === null);
-  const pool = specific.length > 0 ? specific : generic;
-  if (pool.length === 0) return null;
-
   // Highest lower bound wins: the bands are non-overlapping, so this is the
   // containing band rather than an arbitrary pick among ties.
-  const best = pool.reduce((a, b) => (b.capacityMinT > a.capacityMinT ? b : a));
+  const best = inBand.reduce((a, b) => (b.capacityMinT > a.capacityMinT ? b : a));
   return best.ratePerKm;
 }
 
@@ -87,13 +73,11 @@ export async function seedMobilisationRates(
   rates: MobilisationRateSeed[],
 ): Promise<void> {
   for (const rate of rates) {
-    const ownershipType = rate.ownershipType ?? null;
     const existing = await client.mobilisationRate.findFirst({
       where: {
         craneTypeCode: rate.craneTypeCode,
         capacityMinT: rate.capacityMinT,
         capacityMaxT: rate.capacityMaxT,
-        ownershipType,
       },
       select: { id: true },
     });
@@ -103,7 +87,6 @@ export async function seedMobilisationRates(
         craneTypeCode: rate.craneTypeCode,
         capacityMinT: rate.capacityMinT,
         capacityMaxT: rate.capacityMaxT,
-        ownershipType,
         ratePerKm: rate.ratePerKm,
       },
     });

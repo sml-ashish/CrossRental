@@ -1,3 +1,4 @@
+import { craneStatusLabel } from "@/lib/craneStatus";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Plus } from "lucide-react";
@@ -26,15 +27,10 @@ import {
   startRfqThread,
   type QuoteCrane,
   type ThreadAction,
-  type RateBasis,
   type TaxBasis,
   type ThreadSummary,
 } from "@/lib/threads";
-
-const RATE_LABELS: Record<RateBasis, string> = {
-  PER_DAY: "Per day",
-  PER_MONTH: "Per month",
-};
+import { CraneCode, craneCodeText } from "@/components/ui/crane-code";
 
 const TAX_LABELS: Record<TaxBasis, string> = {
   INCLUSIVE_OF_GST: "Incl. GST",
@@ -56,7 +52,7 @@ const QUOTATIONS_COPY = {
   emptyVendorBody: "SML has not sent this RFQ with crane candidates yet.",
   emptyVendorOpenTitle: "No crane quotes yet",
   emptyVendorOpenBody:
-    "Quote a crane SML tagged below, or pick any active crane in the system.",
+    "Quote a crane SML tagged below, or pick another crane from your fleet.",
   columns: {
     vendor: "Vendor",
     crane: "Crane",
@@ -72,11 +68,11 @@ const QUOTATIONS_COPY = {
   addQuote: "Quote another crane",
   addTitle: "Quote another crane",
   addDescription:
-    "Cranes SML tagged for this RFQ are marked. Any active crane in the system can be quoted.",
+    "Cranes from your fleet. Those SML tagged for this RFQ are marked.",
   addCrane: "Crane",
   addPlaceholder: "Select a crane",
   addLoading: "Loading cranes…",
-  addEmpty: "Every active crane is already in this RFQ.",
+  addEmpty: "Every active crane in your fleet is already in this RFQ.",
   addAction: "Start quote",
   addTagged: "Tagged by SML",
   addError: "Could not start this crane quote.",
@@ -85,7 +81,10 @@ const QUOTATIONS_COPY = {
 function basisLabel(thread: ThreadSummary): string {
   const offer = thread.currentOffer;
   if (!offer) return "—";
-  return `${RATE_LABELS[offer.rateBasis]} · ${TAX_LABELS[offer.taxBasis]}`;
+  // The figure above is the hire total, so the caption names the rate it came
+  // from ("₹4,00,000 / month") rather than reading as "total per month".
+  const unit = offer.rateBasis === "PER_MONTH" ? "month" : "day";
+  return `Total · ₹${inr(offer.rentalRate)} / ${unit} · ${TAX_LABELS[offer.taxBasis]}`;
 }
 
 /**
@@ -225,7 +224,7 @@ export function ThreadComparisonSection({
                 ) : null}
                 <TD>
                   <span className="block tabular-nums text-[15px] 2xl:text-[16px] font-medium text-white">
-                    {thread.serialRegistrationNo}
+                    <CraneCode code={thread.craneCode} />{thread.serialRegistrationNo}
                   </span>
                   <span className="mt-0.5 block text-[14px] 2xl:text-[15px] text-slate-500">
                     {thread.craneLabel}
@@ -334,12 +333,12 @@ function ThreadDialog({
       title={
         <span className="block">
           <span className="enq-serif mt-1 block text-[22px] leading-tight font-medium 2xl:text-[24px] text-white">
-            {actor === "SML" ? thread.vendorName : thread.serialRegistrationNo}
+            {actor === "SML" ? thread.vendorName : craneCodeText(thread.craneCode, thread.serialRegistrationNo)}
           </span>
           <span className="mt-1 block text-[14px] 2xl:text-[15px] font-normal text-slate-500">
             {actor === "SML" ? (
               <>
-                <span className="tabular-nums text-slate-700">{thread.serialRegistrationNo}</span>
+                <span className="tabular-nums text-slate-700"><CraneCode code={thread.craneCode} />{thread.serialRegistrationNo}</span>
                 <span className="mx-1">·</span>
                 {thread.craneLabel}
               </>
@@ -413,14 +412,20 @@ function ThreadDialog({
 function craneOptionLabel(crane: QuoteCrane, tagged: boolean): string {
   const type = crane.typeOfCraneName || crane.typeOfCraneCode;
   const owner = crane.isOwn ? "" : ` · ${crane.vendorName}`;
-  const base = `${crane.serialRegistrationNo} · ${type} · ${crane.capacityT} t · ${crane.currentLocation}${owner}`;
-  return tagged ? `${QUOTATIONS_COPY.addTagged} · ${base}` : base;
+  const base = `${craneCodeText(crane.craneCode, crane.serialRegistrationNo)} · ${type} · ${crane.capacityT} t · ${crane.currentLocation} · ${craneStatusLabel(crane.currentStatus)}${owner}`;
+  // Every crane is listed (decided 2026-12-14); one that cannot be quoted yet says so.
+  const blocked =
+    crane.blockers.some((b) => b.code === "CRANE_TYPE_DIFFERS")
+      ? " · different type, can't be quoted"
+      : crane.blockers.length > 0
+        ? " · update its status to quote"
+        : "";
+  return `${tagged ? `${QUOTATIONS_COPY.addTagged} · ` : ""}${base}${blocked}`;
 }
 
 /**
  * The vendor's crane picker. SML's tagged cranes arrive as threads already, so
- * this list is everything else: any active crane record, including machines
- * outside the vendor's own fleet allowed by the quotation rules.
+ * this list is the rest of the vendor's own fleet (decided 2026-12-15).
  */
 function AddCraneDialog({
   rfqId,

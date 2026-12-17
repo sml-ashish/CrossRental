@@ -25,6 +25,7 @@ import {
 } from "@/lib/craneStatus";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { craneCodeText } from "@/components/ui/crane-code";
 
 /**
  * Find cranes on Google Maps.
@@ -344,7 +345,7 @@ export function GoogleCraneMap({
       const marker = new api.marker.AdvancedMarkerElement({
         position: { lat: point.lat, lng: point.lng },
         content,
-        title: `${point.crane.serialRegistrationNo} · ${point.crane.vendorName}`,
+        title: `${craneCodeText(point.crane.craneCode, point.crane.serialRegistrationNo)} · ${point.crane.vendorName}`,
         gmpClickable: true,
         zIndex: selected ? 1000 : 100,
       });

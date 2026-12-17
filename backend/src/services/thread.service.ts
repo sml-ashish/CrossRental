@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { emailAmount } from "../lib/emailFormat";
+import { env } from "../config/env";
 import { prisma } from "../lib/database";
 import { Prisma } from "../generated/prisma/client";
 import {
@@ -40,6 +42,7 @@ import {
   assertAvailability,
   assertCraneQuotable,
   computeWarnings,
+  quoteBlockers,
   craneSnapshot,
   dayBasisFor,
   distanceToSite,
@@ -82,6 +85,7 @@ const THREAD_SELECT = {
       id: true,
       typeOfCraneCode: true,
       serialRegistrationNo: true,
+      craneCode: true,
       capacityT: true,
       currentLocation: true,
       loadChartFileRef: true,
@@ -229,6 +233,7 @@ function threadSummary(thread: ThreadRow, actor: ActorInput) {
     craneId: thread.craneId,
     craneLabel: `${thread.crane.typeOfCraneCode} · ${Number(thread.crane.capacityT)} t · ${thread.crane.currentLocation}`,
     serialRegistrationNo: thread.crane.serialRegistrationNo,
+    craneCode: thread.crane.craneCode,
     status: thread.status,
     /** The concurrency token. It can move without a new offer (acceptance). */
     version: thread.version,
@@ -346,15 +351,6 @@ function assertOfferAction(thread: ThreadRow, actor: ActorInput, action: OfferAc
   fail("This action is not available on this crane quote.", "NOT_YOUR_TURN");
 }
 
-function assertWarningsAcknowledged(
-  warnings: Array<{ code: string; message: string }>,
-  acknowledged: boolean,
-): void {
-  if (warnings.length > 0 && !acknowledged) {
-    fail("Acknowledge the warnings before sending this offer.", "WARNINGS_NOT_ACKNOWLEDGED", 422);
-  }
-}
-
 function offerWarnings(input: {
   total: number;
   previousTotal: number | null;
@@ -387,7 +383,7 @@ function offerWarnings(input: {
 }
 
 function threadUrl(thread: ThreadRow): string {
-  const base = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
+  const base = env.appUrl;
   return `${base}/app/rfqs/${thread.rfqId}?thread=${thread.id}`;
 }
 
@@ -469,18 +465,26 @@ export async function ensureThreadForCrane(
 }
 
 /**
- * Active cranes a vendor may answer this RFQ with.
- *
- * The shortlist SML tagged is a starting point, not the boundary. Every active
- * crane held by an approved vendor is offered here, including another vendor's
- * machine, so the vendor can quote whatever it can actually supply. The frontend
- * removes cranes that already have a thread on this RFQ.
+ * Active cranes a vendor may answer this RFQ with: its own fleet only (decided
+ * 2026-12-15). Other vendors' cranes are never listed, so no vendor sees a
+ * competitor's machines, serials or locations. The frontend removes cranes that
+ * already have a thread on this RFQ.
  */
 export async function quoteCandidates(rfqId: string, actor: ActorInput) {
   const vendorId = assertVendor(actor);
   const recipient = await prisma.rfqVendorRecipient.findFirst({
     where: { rfqId, vendorId },
-    select: { rfq: { select: { status: true } } },
+    select: {
+      rfq: {
+        select: {
+          status: true,
+          craneType: true,
+          craneTypeRef: { select: { name: true } },
+          requiredStartDate: true,
+          startDateTbc: true,
+        },
+      },
+    },
   });
   if (!recipient) fail("That RFQ was not sent to you", "NOT_FOUND", 404);
   if (recipient.rfq.status === RfqStatus.CANCELLED) {
@@ -490,11 +494,12 @@ export async function quoteCandidates(rfqId: string, actor: ActorInput) {
     fail("This RFQ has already been awarded.", "RFQ_AWARDED");
   }
 
+  // Every active crane of the vendor's own fleet is listed, whatever its status
+  // (decided 2026-12-14); each carries why it cannot be quoted yet.
   const rows = await prisma.crane.findMany({
     where: {
       isActive: true,
-      currentStatus: { not: CraneStatus.UNDER_MAINTENANCE },
-      vendor: { onboardingStatus: "APPROVED" },
+      vendorId,
     },
     orderBy: [
       { vendorId: "asc" },
@@ -505,11 +510,14 @@ export async function quoteCandidates(rfqId: string, actor: ActorInput) {
       id: true,
       vendorId: true,
       serialRegistrationNo: true,
+      craneCode: true,
       typeOfCraneCode: true,
       capacityT: true,
       currentLocation: true,
       make: true,
       model: true,
+      currentStatus: true,
+      availableFrom: true,
       typeOfCrane: { select: { name: true } },
       vendor: { select: { name: true } },
     },
@@ -517,11 +525,15 @@ export async function quoteCandidates(rfqId: string, actor: ActorInput) {
 
   return {
     cranes: rows.map((crane) => ({
+      currentStatus: crane.currentStatus,
+      availableFrom: crane.availableFrom?.toISOString() ?? null,
+      blockers: quoteBlockers(recipient.rfq, crane),
       id: crane.id,
       vendorId: crane.vendorId,
       vendorName: crane.vendor.name,
       isOwn: crane.vendorId === vendorId,
       serialRegistrationNo: crane.serialRegistrationNo,
+      craneCode: crane.craneCode,
       typeOfCraneCode: crane.typeOfCraneCode,
       typeOfCraneName: crane.typeOfCrane.name,
       capacityT: Number(crane.capacityT),
@@ -559,18 +571,15 @@ export async function startVendorThread(
     fail("This RFQ has already been awarded.", "RFQ_AWARDED");
   }
 
+  // Only the vendor's own crane can be quoted (decided 2026-12-15).
   const crane = await prisma.crane.findFirst({
-    where: {
-      id: input.craneId,
-      vendor: { onboardingStatus: "APPROVED" },
-    },
+    where: { id: input.craneId, vendorId },
     select: { id: true, isActive: true, currentStatus: true },
   });
-  if (!crane) fail("That crane is not available for quoting", "NOT_FOUND", 404);
+  if (!crane) fail("That crane is not in your fleet", "NOT_FOUND", 404);
   if (!crane.isActive) fail("That crane is deactivated", "CRANE_INACTIVE", 400);
-  if (crane.currentStatus === CraneStatus.UNDER_MAINTENANCE) {
-    fail("That crane is under maintenance and cannot be quoted", "CRANE_UNAVAILABLE", 400);
-  }
+  // Status and type are checked when the quote itself is sent (quoteBlockers),
+  // where the vendor can update the crane's status first.
 
   await ensureThreadForCrane(rfqId, vendorId, input.craneId);
   const thread = await prisma.quoteThread.findUnique({
@@ -617,6 +626,8 @@ export async function getThread(id: string, actor: ActorInput): Promise<{
       capacityT: number;
       siteLocation: string;
       requiredStartDate: string;
+      durationValue: number;
+      durationUnit: string;
       quantity: number;
     };
   };
@@ -633,9 +644,34 @@ export async function getThread(id: string, actor: ActorInput): Promise<{
         capacityT: Number(thread.rfq.capacityT),
         siteLocation: thread.rfq.siteLocation,
         requiredStartDate: thread.rfq.requiredStartDate.toISOString(),
+        durationValue: Number(thread.rfq.durationValue),
+        durationUnit: thread.rfq.durationUnit,
         quantity: thread.rfq.quantity,
       },
     },
+  };
+}
+
+/**
+ * Whether this thread's crane can be quoted right now, by type and status
+ * (decided 2026-12-14): the same check a vendor's offer meets on send. Lets the
+ * quote screen say why before the vendor fills the form, and whether they can
+ * fix it themselves (their own crane, a status/date problem).
+ */
+export async function craneQuoteCheck(threadId: string, actor: ActorInput) {
+  const thread = await loadThread(threadId, actor);
+  const crane = await loadCraneForQuote(thread.craneId);
+  const blockers = quoteBlockers(thread.rfq as RecipientRow["rfq"], crane);
+  const ownCrane =
+    actor.role === "vendor_user" &&
+    Boolean(actor.vendorId) &&
+    (await prisma.crane.count({ where: { id: crane.id, vendorId: actor.vendorId ?? "" } })) > 0;
+  return {
+    craneId: crane.id,
+    currentStatus: crane.currentStatus,
+    availableFrom: crane.availableFrom?.toISOString() ?? null,
+    blockers,
+    canFixStatus: ownCrane && blockers.some((b) => b.code !== "CRANE_TYPE_DIFFERS"),
   };
 }
 
@@ -703,7 +739,11 @@ export async function appendOffer(
       400,
     );
   }
-  await assertCraneQuotable(crane, thread.rfq as RecipientRow["rfq"]);
+  // A vendor's own offer must meet the type and status rules; an SML counter or
+  // an offer SML logs for the vendor carries them as warnings instead.
+  await assertCraneQuotable(crane, thread.rfq as RecipientRow["rfq"], {
+    enforceStatusRules: offeredBy === OfferParty.VENDOR && !isSml(actor),
+  });
   // The vendor says the crane is free for the whole requirement (unless the start is TBC).
   if (offeredBy === OfferParty.VENDOR) assertAvailability(thread.rfq as RecipientRow["rfq"], input);
 
@@ -729,7 +769,8 @@ export async function appendOffer(
     ...computeWarnings(thread.rfq as RecipientRow["rfq"], crane),
     ...priceWarnings.warnings,
   ];
-  assertWarningsAcknowledged(warnings, input.acknowledgeWarnings);
+  // Advisories are stored on the offer and shown to both sides; they never
+  // block sending (decided 2026-12-15).
 
   const distance = await distanceToSite(thread.rfq as RecipientRow["rfq"], crane);
   const version = thread.version + 1;
@@ -780,7 +821,16 @@ export async function appendOffer(
         totalQuotedValue: total.total,
         calculationNote: total.note,
         availableFrom: input.availableFrom,
-        availabilityConfirmed: input.availabilityConfirmed,
+        // Only the vendor can confirm its crane is free. An SML counter carries
+        // the vendor's latest answer instead of one SML typed.
+        availabilityConfirmed:
+          offeredBy === OfferParty.SML
+            ? (await prisma.quotation.findFirst({
+                where: { threadId: thread.id, offeredBy: OfferParty.VENDOR },
+                orderBy: { version: "desc" },
+                select: { availabilityConfirmed: true },
+              }))?.availabilityConfirmed ?? false
+            : input.availabilityConfirmed,
         acceptsCommercialTerms: true,
         deviationText: input.deviationText,
         remarks: input.message,
@@ -829,7 +879,7 @@ export async function appendOffer(
 
   if (offeredBy === OfferParty.SML) {
     await notify(thread, await emailsForVendor(thread.vendorId, thread.rfqId), "thread_counter_to_vendor", {
-      totalQuotedValue: total.total.toFixed(2),
+      totalQuotedValue: emailAmount(total.total),
       messageBlock: input.message ? new Raw(input.message) : "",
     });
   }
@@ -950,6 +1000,8 @@ export async function acceptCounter(
     actor: asActor(actor),
   });
 
+  await notifyCounterAccepted(thread, Number(latest.totalQuotedValue), input.reason ?? null);
+
   return {
     result: {
       threadId: thread.id,
@@ -958,6 +1010,45 @@ export async function acceptCounter(
       version,
     },
   };
+}
+
+/**
+ * Tells the SML user who sent the counter that the vendor accepted it, so the
+ * award decision does not wait on someone opening the app (decided
+ * 2026-12-15). Falls back to the internal notify address when that user is
+ * inactive or unknown. A mail failure never undoes the acceptance.
+ */
+async function notifyCounterAccepted(thread: ThreadRow, total: number, reason: string | null): Promise<void> {
+  try {
+    const counter = await prisma.auditLog.findFirst({
+      where: { entity: "quote_thread", entityId: thread.id, action: "counter" },
+      orderBy: { createdAt: "desc" },
+      select: { actor: { select: { email: true, fullName: true, isActive: true } } },
+    });
+    const to = counter?.actor?.isActive ? counter.actor.email : env.mail.internalNotifyEmail;
+    await sendTemplate({
+      to,
+      template: "thread_counter_accepted",
+      entity: "quote_thread",
+      entityId: thread.id,
+      vars: {
+        requesterName: counter?.actor?.fullName ?? "",
+        rfqNumber: thread.rfq.rfqNumber,
+        vendorName: thread.vendor.name ?? "The vendor",
+        craneLabel: `${thread.crane.typeOfCraneCode} · ${Number(thread.crane.capacityT)} t`,
+        totalText: formatInrText(total),
+        reasonText: reason ? `Vendor's note: ${reason}` : "",
+        threadUrl: threadUrl(thread),
+      },
+    });
+  } catch (err) {
+    console.error("[thread] counter-accepted email failed", err instanceof Error ? err.message : err);
+  }
+}
+
+/** "₹90,000" for an email, in Indian grouping. */
+function formatInrText(value: number): string {
+  return `₹${Math.round(value).toLocaleString("en-IN")}`;
 }
 
 /** Marks the accepted thread AWARDED. Called after awardQuotation succeeds. */
@@ -1154,7 +1245,7 @@ export async function rejectThreadsOverlappingBooking(input: {
   });
 
   const reason =
-    `Crane ${threads[0]?.crane.serialRegistrationNo ?? ""} was booked on ${input.bookedRfqNumber} ` +
+    `Crane ${[threads[0]?.crane.craneCode, threads[0]?.crane.serialRegistrationNo].filter(Boolean).join(" · ")} was booked on ${input.bookedRfqNumber} ` +
     `from ${day(input.start)} to ${day(input.end)}, which overlaps this RFQ's dates.`;
 
   const closed: string[] = [];

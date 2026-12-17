@@ -45,7 +45,6 @@ import {
   lineRfqFacts,
   lineShort,
   lineStage,
-  lineTags,
   lineTitle,
   lineWindow,
   plural,
@@ -402,7 +401,6 @@ export function EnquiryDetailPage() {
                 const actions = lineActions(line, facts);
                 const sentence = rfqSentence(facts);
                 const keyFacts = lineKeyFacts(line, city, facts.hasRfq);
-                const tags = lineTags(line);
                 const groups = requirementGroups(line);
                 const window = lineWindow(line);
                 const hint = hints.data?.[line.id];
@@ -435,16 +433,7 @@ export function EnquiryDetailPage() {
                             >
                               {lineTitle(line)}
                             </h3>
-                            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[15px] 2xl:text-[16px] text-slate-600">
-                              <MapPin className="size-3.5 shrink-0" aria-hidden />
-                              <span>{city}</span>
-                              {tags.map((tag) => (
-                                <span key={tag} className="inline-flex items-center gap-1.5">
-                                  <span aria-hidden>·</span>
-                                  {tag}
-                                </span>
-                              ))}
-                            </p>
+                            {/* City, duration and lift are in the facts below; not repeated here. */}
                           </div>
                         </div>
 
@@ -693,6 +682,7 @@ export function EnquiryDetailPage() {
                       <RfqFieldsScreen
                         open={rfqFor === line.id}
                         line={line}
+                        site={siteLine(data)}
                         title="Raise RFQ"
                         lineLabel={lineShort(line)}
                         pending={busy}
@@ -825,9 +815,10 @@ export function EnquiryDetailPage() {
 // ---------------------------------------------------------------------------
 
 const OVERALL_TONE: Record<EnquiryOverallStatus, { dot: string; text: string }> = {
-  RECEIVED_PENDING_SOURCING: { dot: "bg-accent-500", text: "text-accent-400" },
-  PARTIALLY_QUOTED: { dot: "bg-amber-500", text: "text-amber-600" },
-  PARTIALLY_FINALISED: { dot: "bg-amber-500", text: "text-amber-600" },
+  // The same colours as the Enquiries list, so a status reads the same on both.
+  RECEIVED_PENDING_SOURCING: { dot: "bg-amber-500", text: "text-amber-600" },
+  PARTIALLY_QUOTED: { dot: "bg-sky-500", text: "text-sky-600" },
+  PARTIALLY_FINALISED: { dot: "bg-violet-500", text: "text-violet-600" },
   FULLY_FINALISED: { dot: "bg-emerald-500", text: "text-emerald-600" },
   LOST: { dot: "bg-slate-400", text: "text-slate-500" },
 };
@@ -867,7 +858,7 @@ function EnquiryOverviewCard({
         overview.cancelledLines > 0
           ? `${overview.cancelledLines} cancelled`
           : overview.needRfq > 0
-            ? `${overview.needRfq} still need an RFQ`
+            ? `${overview.needRfq} still ${overview.needRfq === 1 ? "needs" : "need"} an RFQ`
             : total > 0
               ? "All lines have an RFQ"
               : null,

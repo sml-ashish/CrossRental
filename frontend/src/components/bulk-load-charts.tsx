@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
+import { CraneCode } from "@/components/ui/crane-code";
 
 /**
  * Attaching load charts in bulk (SML for a vendor, or a vendor for its own
@@ -109,7 +110,7 @@ function CraneChooser({
   const [query, setQuery] = useState("");
   const chosen = options.filter((crane) => value.includes(crane.id));
   const shown = options.filter((crane) =>
-    `${crane.serialRegistrationNo} ${crane.make} ${crane.model} ${crane.currentLocation ?? ""}`
+    `${crane.craneCode} ${crane.serialRegistrationNo} ${crane.make} ${crane.model} ${crane.currentLocation ?? ""}`
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
@@ -136,7 +137,7 @@ function CraneChooser({
                 key={crane.id}
                 className="inline-flex items-center gap-1 rounded-full border border-ink-700 bg-ink-850 py-1 pr-1.5 pl-2.5 text-xs text-slate-700"
               >
-                <span className="font-mono">{crane.serialRegistrationNo}</span>
+                <span className="font-mono"><CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}</span>
                 {disabled ? null : (
                   <button
                     type="button"
@@ -204,7 +205,7 @@ function CraneChooser({
                   />
                   <span className="min-w-0">
                     <span className="block truncate font-mono text-[13px] font-medium text-slate-900">
-                      {crane.serialRegistrationNo}
+                      <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
                     </span>
                     <span className="block truncate text-xs text-slate-600">
                       {crane.make} {crane.model}

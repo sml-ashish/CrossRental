@@ -120,7 +120,7 @@ export async function salesAlerts(): Promise<AlertItem[]> {
       select: {
         id: true,
         startDate: true,
-        crane: { select: { serialRegistrationNo: true } },
+        crane: { select: { craneCode: true, serialRegistrationNo: true } },
         quotation: { select: { id: true } },
         enquiryLineId: true,
       },
@@ -158,7 +158,7 @@ export async function salesAlerts(): Promise<AlertItem[]> {
       id: `booking-unconfirmed:${row.id}`,
       kind: "BOOKING_UNCONFIRMED",
       tone: "warning",
-      title: `Booking for ${row.crane.serialRegistrationNo} starts ${row.startDate.toLocaleDateString()}`,
+      title: `Booking for ${row.crane.craneCode} · ${row.crane.serialRegistrationNo} starts ${row.startDate.toLocaleDateString()}`,
       detail: row.quotation
         ? "The selected quotation did not confirm availability."
         : "The booking has no linked quotation.",
@@ -202,7 +202,7 @@ export async function adminAlerts(): Promise<AlertItem[]> {
         id: true,
         startDate: true,
         craneId: true,
-        crane: { select: { serialRegistrationNo: true } },
+        crane: { select: { craneCode: true, serialRegistrationNo: true } },
         quotation: { select: { id: true } },
         enquiryLineId: true,
       },
@@ -230,7 +230,7 @@ export async function adminAlerts(): Promise<AlertItem[]> {
       id: `booking-unconfirmed:${row.id}`,
       kind: "BOOKING_UNCONFIRMED",
       tone: "warning",
-      title: `Booking for ${row.crane.serialRegistrationNo} starts ${row.startDate.toLocaleDateString()}`,
+      title: `Booking for ${row.crane.craneCode} · ${row.crane.serialRegistrationNo} starts ${row.startDate.toLocaleDateString()}`,
       detail: row.quotation
         ? "The selected quotation did not confirm availability."
         : "The booking has no linked quotation.",

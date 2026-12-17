@@ -14,8 +14,6 @@ import { CRANE_STATUS_LABELS, type CraneStatus } from "@/lib/craneStatus";
 
 export type CalendarDayState = CraneStatus;
 
-export type CalendarOwnershipType = "SML" | "VENDOR";
-
 export interface CalendarDay {
   date: string;
   state: CalendarDayState;
@@ -26,9 +24,9 @@ export interface CalendarCrane {
   craneId: string;
   craneLabel: string;
   serialRegistrationNo: string;
+  craneCode: string;
   vendorId: string;
   vendorName: string;
-  ownershipType: CalendarOwnershipType;
   craneTypeCode: string;
   craneTypeName: string;
   capacityT: number;
@@ -50,7 +48,6 @@ export interface CalendarView {
 export interface CalendarFilters {
   from: string;
   to: string;
-  ownershipType?: CalendarOwnershipType;
   craneType?: string;
   vendorId?: string;
   region?: string;
@@ -63,7 +60,6 @@ export function getBookingCalendar(filters: CalendarFilters): Promise<{ calendar
   const params = new URLSearchParams();
   params.set("from", filters.from);
   params.set("to", filters.to);
-  if (filters.ownershipType) params.set("ownershipType", filters.ownershipType);
   if (filters.craneType) params.set("craneType", filters.craneType);
   if (filters.vendorId) params.set("vendorId", filters.vendorId);
   if (filters.region) params.set("region", filters.region);
@@ -93,13 +89,24 @@ export function getVendorBookingCalendar(
 export const DAY_STATE_LABELS: Record<CalendarDayState, string> = CRANE_STATUS_LABELS;
 
 /** One colour per status for every calendar strip, dot and legend. */
+/** Grouped by meaning: green free, blue committed, cyan/violet moving, amber/red out of service. */
 export const DAY_STATE_TONES: Record<CalendarDayState, string> = {
   AVAILABLE: "bg-emerald-500/70",
+  NOT_AVAILABLE: "bg-red-500",
   RESERVED: "bg-blue-500",
   UNDER_MAINTENANCE: "bg-amber-500",
-  MOB: "bg-cyan-500",
-  DEMOB: "bg-violet-500",
+  MOBILIZATION_IN_PROGRESS: "bg-cyan-500",
+  ON_RENT: "bg-indigo-500",
+  DEMOBILIZATION_IN_PROGRESS: "bg-violet-500",
 };
 
-/** The calendar's legend order. */
-export const DAY_STATES: CalendarDayState[] = ["AVAILABLE", "RESERVED", "UNDER_MAINTENANCE", "MOB", "DEMOB"];
+/** The calendar's legend order: the seven statuses in their decided order. */
+export const DAY_STATES: CalendarDayState[] = [
+  "AVAILABLE",
+  "NOT_AVAILABLE",
+  "RESERVED",
+  "UNDER_MAINTENANCE",
+  "MOBILIZATION_IN_PROGRESS",
+  "ON_RENT",
+  "DEMOBILIZATION_IN_PROGRESS",
+];

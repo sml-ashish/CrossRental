@@ -8,6 +8,7 @@ import {
   shortDistance,
   type CraneRow,
 } from "./picker-model";
+import { craneCodeText } from "@/components/ui/crane-code";
 
 /** "exact", "+50 t", "50 t short" — measured against the RFQ. */
 function capacityVerdict(crane: CandidateCrane, requiredT: number): string {
@@ -96,7 +97,7 @@ export function TopCranesTable({
         const already = isCraneAlreadySent(sentCranes, crane.craneId);
         const picked = selectedCranes.includes(crane.craneId);
         const availability = craneAvailability(crane, startDateTbc, startLabel);
-        const label = crane.serialRegistrationNo;
+        const label = craneCodeText(crane.craneCode, crane.serialRegistrationNo);
         const specs = specList(crane);
         const distance = showDistance ? shortDistance(crane.distanceKm, crane.distanceApproximate) : null;
         const hasDistance = distance !== null && distance !== "—";
@@ -148,7 +149,6 @@ export function TopCranesTable({
                   <p className="truncate text-[15px] 2xl:text-[16px] text-slate-600">
                     <span className="font-medium text-slate-700">{group.vendorName}</span>
                     {crane.yom ? ` · YOM ${crane.yom}` : ""}
-                    {crane.ownershipType === "SML" ? " · SML-owned" : ""}
                   </p>
                   {already ? (
                     <p className="text-[14px] 2xl:text-[15px] text-slate-500">{PICKER_COPY.alreadySent}</p>
@@ -193,7 +193,7 @@ export function TopCranesTable({
                   <p className="flex items-center gap-1.5 text-[15px] 2xl:text-[16px] font-medium text-slate-800">
                     <MapPin className="size-3.5 shrink-0 text-slate-500" aria-hidden />
                     <span className="truncate">
-                      {crane.currentLocation}, {crane.stateName}
+                      {placeWithState(crane.currentLocation, crane.stateName)}
                     </span>
                   </p>
                   {hasDistance ? (
@@ -239,4 +239,10 @@ export function TopCranesTable({
       })}
     </ul>
   );
+}
+
+/** "Pune, Maharashtra" — the state is added only when the location does not already end with it. */
+function placeWithState(location: string, state: string | null | undefined): string {
+  if (!state) return location;
+  return location.trim().toLowerCase().endsWith(state.trim().toLowerCase()) ? location : `${location}, ${state}`;
 }

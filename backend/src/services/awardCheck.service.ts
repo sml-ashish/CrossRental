@@ -1,7 +1,8 @@
 import { prisma } from "../lib/database";
 import { AppError } from "../middleware/errorHandler";
 import { findOverlappingReservation, reservationWindowForRfq } from "./reservations.service";
-import { CraneStatus, QuotationStatus, RfqStatus } from "../generated/prisma/client";
+import { QuotationStatus, RfqStatus } from "../generated/prisma/client";
+import { quoteBlockers } from "./quotation.service";
 
 /**
  * Why this quotation cannot be awarded right now, or null if it can.
@@ -27,9 +28,19 @@ export async function awardBlocker(quotationId: string): Promise<AppError | null
           durationValue: true,
           durationUnit: true,
           startDateTbc: true,
+          craneType: true,
+          craneTypeRef: { select: { name: true } },
         },
       },
-      crane: { select: { currentStatus: true, isActive: true } },
+      crane: {
+        select: {
+          currentStatus: true,
+          isActive: true,
+          availableFrom: true,
+          typeOfCraneCode: true,
+          typeOfCrane: { select: { name: true } },
+        },
+      },
     },
   });
   if (!quotation) return AppError.notFound("That quotation was not found on this RFQ");
@@ -52,8 +63,12 @@ export async function awardBlocker(quotationId: string): Promise<AppError | null
       "The crane on this quotation has been deactivated by the vendor, so the award cannot be booked",
     );
   }
-  if (quotation.crane.currentStatus === CraneStatus.UNDER_MAINTENANCE) {
-    return AppError.conflict("The crane on this quotation is under maintenance and cannot be awarded");
+  // Re-checked at award (decided 2026-12-14): the crane must be of the
+  // requested type and, by its current status, free by the required start. Its
+  // status may have changed since the vendor quoted.
+  const [blocker] = quoteBlockers(quotation.rfq, quotation.crane);
+  if (blocker) {
+    return new AppError(blocker.message.replace(/ (Quote a crane|Update its status|Pick another crane).*$/, " It cannot be awarded."), 409, blocker.code);
   }
 
   const window = reservationWindowForRfq(quotation.rfq);

@@ -1,5 +1,3 @@
-import type { OwnershipType } from "../generated/prisma/client";
-
 /**
  * Per-km mobilisation rates by crane category and capacity band (BPD 5.5, P2
  * section 2).
@@ -11,15 +9,12 @@ import type { OwnershipType } from "../generated/prisma/client";
  * figure here is fabricated demo data.
  *
  * Bands are half-open: `[min, max]`, with a null max meaning "no upper bound".
- * A rate row with no ownership column applies to any crane; a row that names an
- * ownership type wins over the generic one for that crane.
  */
 
 export interface MobilisationRateSeed {
   craneTypeCode: string;
   capacityMinT: number;
   capacityMaxT: number | null;
-  ownershipType?: OwnershipType | null;
   ratePerKm: number;
 }
 

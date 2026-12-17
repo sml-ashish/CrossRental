@@ -9,7 +9,6 @@ import { env } from "../config/env";
  */
 
 export const SETTING_KEYS = [
-  "FLEET_APPROVAL_REQUIRED",
   "STALE_DUE_DAYS",
   "STALE_FLAG_DAYS",
   "STALE_REMINDER_REPEAT_DAYS",
@@ -33,7 +32,6 @@ export type RateDayBasis = "CALENDAR_DAYS" | "WORKING_DAYS_PER_MONTH";
 export type QuoteRankRule = "TOTAL_ESTIMATED_COST";
 
 export interface PortalSettings {
-  fleetApprovalRequired: boolean;
   staleDueDays: number;
   staleFlagDays: number;
   staleReminderRepeatDays: number;
@@ -48,7 +46,6 @@ export interface PortalSettings {
 }
 
 const FALLBACK: PortalSettings = {
-  fleetApprovalRequired: env.defaultSettings.FLEET_APPROVAL_REQUIRED,
   staleDueDays: env.defaultSettings.STALE_DUE_DAYS,
   staleFlagDays: env.defaultSettings.STALE_FLAG_DAYS,
   staleReminderRepeatDays: env.defaultSettings.STALE_REMINDER_REPEAT_DAYS,
@@ -91,9 +88,6 @@ export async function getSettings(): Promise<PortalSettings> {
   const map = new Map(rows.map((row) => [row.key, row.value]));
 
   const value: PortalSettings = {
-    fleetApprovalRequired: parseBoolean(
-      map.get("FLEET_APPROVAL_REQUIRED") ?? String(FALLBACK.fleetApprovalRequired),
-    ),
     staleDueDays: parseNumber(map.get("STALE_DUE_DAYS") ?? "", FALLBACK.staleDueDays),
     staleFlagDays: parseNumber(map.get("STALE_FLAG_DAYS") ?? "", FALLBACK.staleFlagDays),
     staleReminderRepeatDays: parseNumber(

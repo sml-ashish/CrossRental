@@ -36,7 +36,7 @@ export interface InboundReplySummary {
   receivedAt: string;
   vendor: { id: string; name: string | null } | null;
   rfq: { id: string; rfqNumber: string } | null;
-  crane: { id: string; serialRegistrationNo: string } | null;
+  crane: { id: string; craneCode: string; serialRegistrationNo: string } | null;
   parsedRentalRate: number | null;
   parsedRateBasis: string | null;
   parseNote: string | null;
@@ -74,7 +74,7 @@ export interface InboundReplyDetail extends InboundReplySummary {
   options: {
     vendors: Array<{ id: string; name: string | null }>;
     rfqs: Array<{ id: string; rfqNumber: string; status: string }>;
-    cranes: Array<{ id: string; serialRegistrationNo: string; label: string }>;
+    cranes: Array<{ id: string; craneCode: string; serialRegistrationNo: string; label: string }>;
   };
 }
 

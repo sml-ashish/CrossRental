@@ -69,6 +69,7 @@ export function needsWarningAcknowledgement(warnings: Array<{ code: string }>): 
 
 export function distanceLabel(km: number | null): string {
   if (km === null || !Number.isFinite(km)) return "—";
+  if (km < 1) return "Under 1 km";
   const nearestKm = Math.trunc(km + 0.5);
   return km >= 100
     ? `≈ ${nearestKm.toLocaleString("en-IN")} km`

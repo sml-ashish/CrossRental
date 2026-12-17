@@ -5,7 +5,7 @@ import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
 import { randomToken } from "../utils/crypto";
 import { recordAudit } from "./audit.service";
-import { hashToken, inviteVendor } from "./onboarding.service";
+import { hashToken, inviteVendor, withdrawFailedInvite } from "./onboarding.service";
 import { inviteVendorSchema } from "../validation/inviteFields";
 
 /**
@@ -227,7 +227,7 @@ export async function createInvitationFromApi(raw: unknown, caller: ApiCaller): 
   const result = await inviteVendor(input, caller.actor);
 
   if (!result.emailSent) {
-    await prisma.vendorInvitation.update({ where: { id: result.invitationId }, data: { revokedAt: new Date() } });
+    await withdrawFailedInvite(result);
     throw new AppError(
       "The invitation email could not be sent, so no invitation was created. Try again later.",
       502,

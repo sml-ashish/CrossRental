@@ -8,8 +8,9 @@ import { ApiError } from "@/lib/api";
 import { todayKey } from "@/lib/availability";
 import {
   fetchReferenceData,
-  isBusyStatus,
   isSystemLocked,
+  keepsAvailableFrom,
+  needsAvailableFrom,
   previewLocationFromLink,
   quickUpdateCrane,
   type Crane,
@@ -98,10 +99,13 @@ export function CraneLocationFix({
   // vendor cannot see here. Refresh it to today and say so in the form.
   const storedFrom = crane.availableFrom?.slice(0, 10) ?? "";
   const refreshAvailability =
-    isBusyStatus(crane.currentStatus) && (!storedFrom || storedFrom < todayKey());
-  const availabilityDate = refreshAvailability
-    ? todayKey()
-    : crane.availableFrom ?? null;
+    keepsAvailableFrom(crane.currentStatus) &&
+    ((needsAvailableFrom(crane.currentStatus) && !storedFrom) || (Boolean(storedFrom) && storedFrom < todayKey()));
+  const availabilityDate = !keepsAvailableFrom(crane.currentStatus)
+    ? null
+    : refreshAvailability
+      ? todayKey()
+      : crane.availableFrom ?? null;
 
   const needsFix = craneNeedsLocation(crane);
   const locked = isSystemLocked(crane);
@@ -129,7 +133,6 @@ export function CraneLocationFix({
         // validates the whole status/location pair, so omitting them would
         // clear a date the vendor never edited.
         availableFrom: availabilityDate,
-        expectedReadyDate: crane.expectedReadyDate ?? null,
       }),
     onSuccess: (_data, kind) => {
       setSaved(kind === "confirm" ? "confirmed" : "updated");

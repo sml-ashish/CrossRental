@@ -1,3 +1,4 @@
+import { BROWSE_AVAILABILITY_VALUES } from "@/lib/craneStatus";
 import { api } from "@/lib/api";
 
 /**
@@ -10,11 +11,8 @@ import { api } from "@/lib/api";
  * (the stub today, item 13).
  */
 
-export type DiscoveryAvailability =
-  | "AVAILABLE"
-  | "RESERVED"
-  | "UNDER_MAINTENANCE"
-  | "ALL";
+/** One filter option per crane status, plus All (decided 2026-12-14). */
+export type DiscoveryAvailability = (typeof BROWSE_AVAILABILITY_VALUES)[number];
 
 export interface DiscoveryFilters {
   craneType?: string;
@@ -57,9 +55,8 @@ export interface DiscoveryCrane {
   stateCode: string;
   stateName: string;
   availableFrom: string | null;
-  expectedReadyDate: string | null;
-  ownershipType: string;
   serialRegistrationNo: string;
+  craneCode: string;
   mainBoomM: number | null;
   fixedJibM: number | null;
   luffingJibM: number | null;
@@ -207,6 +204,7 @@ export interface RecommendationCrane {
   make: string;
   model: string;
   serialRegistrationNo: string;
+  craneCode: string;
   yom: number | null;
   currentStatus: string;
   currentLocation: string;
@@ -218,7 +216,6 @@ export interface RecommendationCrane {
   fixedJibM: number | null;
   luffingJibM: number | null;
   windJibM: number | null;
-  ownershipType: string;
   availableInTime: boolean;
   /** The crane's own pin. Null means no route and no marker for it. */
   latitude: number | null;
@@ -266,13 +263,7 @@ export interface LineRecommendations {
   startDateTbc: boolean;
   capacitySummary: string;
   notice: string | null;
-  sml: {
-    ownership: string;
-    cranes: RecommendationCrane[];
-    internalCheck: { trailStatus: string; closureStatus: string | null } | null;
-  };
   vendor: {
-    ownership: string;
     groups: RecommendationGroup[];
     unverified: RecommendationCrane[];
   };
@@ -387,8 +378,8 @@ export function toDisplayCrane(crane: RecommendationCrane): DisplayCrane {
     // object whole means neither has to know where the crane came from.
     vendorCompanySize: null,
     vendorFleetSize: 0,
-    expectedReadyDate: null,
     serialRegistrationNo: crane.serialRegistrationNo,
+    craneCode: crane.craneCode,
     // The recommendation payload allows a missing year; the browse shape does
     // not. Zero is the card's "not recorded" signal, never a real model year.
     yom: crane.yom ?? 0,
@@ -466,6 +457,7 @@ export function filterRecommended<
   T extends {
     availableInTime: boolean;
     serialRegistrationNo: string;
+    craneCode: string;
     make: string;
     model: string;
     vendorName: string;
@@ -476,7 +468,7 @@ export function filterRecommended<
     (crane) =>
       (!availableOnly || crane.availableInTime) &&
       (!needle ||
-        `${crane.serialRegistrationNo} ${crane.make} ${crane.model} ${crane.vendorName}`
+        `${crane.craneCode} ${crane.serialRegistrationNo} ${crane.make} ${crane.model} ${crane.vendorName}`
           .toLowerCase()
           .includes(needle)),
   );

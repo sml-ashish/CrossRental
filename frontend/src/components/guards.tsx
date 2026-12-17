@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Alert } from "@/components/ui/alert";
 import { FullPageSpinner } from "@/components/ui/spinner";
-import { ROLE_HOME, useAuth, type UserRole } from "@/lib/auth";
+import { isPendingVendor, ROLE_HOME, useAuth, type UserRole } from "@/lib/auth";
 
 /**
  * Guards a route on authentication and on role.
@@ -20,9 +20,12 @@ import { ROLE_HOME, useAuth, type UserRole } from "@/lib/auth";
  */
 export function RequireAuth({
   roles,
+  allowPendingVendor = false,
   children,
 }: {
   roles?: UserRole[];
+  /** Lets in a vendor whose registration is not approved yet (the registration page). */
+  allowPendingVendor?: boolean;
   children: ReactNode;
 }) {
   const { user, isLoading, isAuthenticated } = useAuth();
@@ -42,19 +45,9 @@ export function RequireAuth({
     return <FullPageSpinner label="Redirecting" />;
   }
 
-  return <>{children}</>;
-}
-
-/** Keeps a signed-in user away from the sign-in screens. */
-export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
-  const { user, isLoading, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-
-  if (isLoading) return <FullPageSpinner />;
-
-  if (isAuthenticated && user) {
-    void navigate({ to: ROLE_HOME[user.role], replace: true });
-    return <FullPageSpinner label="Redirecting" />;
+  if (!allowPendingVendor && isPendingVendor(user)) {
+    void navigate({ to: "/onboarding", replace: true });
+    return <FullPageSpinner label="Opening your registration" />;
   }
 
   return <>{children}</>;

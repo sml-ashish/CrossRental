@@ -203,6 +203,7 @@ export async function getLineRoute(
       make: true,
       model: true,
       serialRegistrationNo: true,
+      craneCode: true,
       latitude: true,
       longitude: true,
       currentLocation: true,
@@ -278,7 +279,7 @@ export async function getLineRoute(
   }
 
   const siteLabel = label([line.enquiry.shipToCity, siteState], "Job site");
-  const craneLabel = crane.serialRegistrationNo?.trim() || label([crane.make, crane.model], "Crane");
+  const craneLabel = [crane.craneCode, crane.serialRegistrationNo?.trim() || label([crane.make, crane.model], "Crane")].filter(Boolean).join(" · ");
 
   const ends = { origin, destination, originEstimated, destinationEstimated };
 

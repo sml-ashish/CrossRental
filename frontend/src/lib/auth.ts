@@ -19,6 +19,13 @@ export interface AuthUser {
   role: UserRole;
   vendorId: string | null;
   vendorName?: string;
+  /** A vendor's own record: their code and where their registration stands. */
+  vendor?: {
+    id: string;
+    name: string | null;
+    vendorCode: string | null;
+    onboardingStatus: string;
+  } | null;
   capabilities?: string[];
 }
 
@@ -33,6 +40,19 @@ export const ROLE_HOME: Record<UserRole, string> = {
   sales_user: "/app/enquiries",
   admin_user: "/app/enquiries",
 };
+
+/**
+ * A vendor signs in from activation, before SML approves them. Until then the
+ * registration form is the only page open to them; the backend enforces it.
+ */
+export function isPendingVendor(user: AuthUser | null | undefined): boolean {
+  return user?.role === "vendor_user" && Boolean(user.vendor) && user.vendor?.onboardingStatus !== "APPROVED";
+}
+
+/** Where this user lands after signing in. */
+export function homeOf(user: AuthUser): string {
+  return isPendingVendor(user) ? "/onboarding" : ROLE_HOME[user.role];
+}
 
 export function isVendor(role: UserRole | undefined): boolean {
   return role === "vendor_user";
@@ -59,7 +79,8 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   /** False until a stored token has been checked against the backend. */
   isLoading: boolean;
-  login(email: string, password: string): Promise<AuthUser>;
+  /** `identifier` is a vendor code (VN-000001) or an email address. */
+  login(identifier: string, password: string): Promise<AuthUser>;
   loginWithOtp(email: string, code: string): Promise<AuthUser>;
   logout(): void;
   setSession(auth: AuthResponse): void;

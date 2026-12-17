@@ -6,8 +6,10 @@ import { portalUrl } from "../utils/jwt";
 import { randomToken } from "../utils/crypto";
 import { recordAudit } from "./audit.service";
 import { sendTemplate } from "./email.service";
-import { assertSubmittable, hashToken } from "./onboarding.service";
+import { assertSubmittable } from "./onboarding.service";
+import { inviteCredentialsForDisplay, issueVendorCredentials, sendCredentialsEmail } from "./vendorAccount.service";
 import { onboardingStatusLabel } from "../utils/onboardingStatus";
+import { correctionFieldsText, normaliseCorrectionFields } from "../utils/correctionFields";
 
 /**
  * Admin decisions on a submitted onboarding form (brief 7.3).
@@ -16,15 +18,14 @@ import { onboardingStatusLabel } from "../utils/onboardingStatus";
  * and login credentials automatically, record the SAP vendor code if the admin
  * has it, and send the activation email."
  *
- * The vendor master and contact rows already exist by this point — they were
- * created as a draft when the vendor first saved the form. What approval adds
- * is the thing that cannot exist before: a login. So `approveVendor` creates
- * the User, issues the activation token, and emails the link. That is the only
- * moment a vendor_user row comes into being.
+ * Vendors invited since vendor codes were introduced already have their login
+ * (made at invitation, activated before they could fill the form), so approval
+ * only opens the portal to them and says so by email. A vendor registered
+ * before that has no login yet: for them approval still creates one and emails
+ * an activation link, as it always did.
  *
  * On rejection: remarks are mandatory (brief 7.3) and are emailed to the
- * vendor, who keeps access to the original invitation link in order to correct
- * and resubmit.
+ * vendor. A rejection is final; a new invitation reopens the record.
  */
 
 export interface ApproveInput {
@@ -73,6 +74,12 @@ export async function approveVendor(
   // Belt and braces: an APPROVED vendor must be complete. This re-runs the same
   // checks the vendor's own submit did.
   await assertSubmittable(vendor.id);
+
+  const login = await prisma.user.findFirst({
+    where: { vendorId: vendor.id, role: "vendor_user", activatedAt: { not: null } },
+    select: { id: true, email: true },
+  });
+  if (login) return approveWithExistingLogin(vendor, login, input, actor);
 
   // The login address is the primary contact's email (brief 5.1: Vendor.email
   // is "also the primary login email"), falling back to the company email.
@@ -197,6 +204,64 @@ export async function approveVendor(
   };
 }
 
+/**
+ * Approval for a vendor who already signs in: the record is approved and the
+ * vendor is told the full portal is open. No new login or link is needed.
+ */
+async function approveWithExistingLogin(
+  vendor: { id: string; name: string | null },
+  login: { id: string; email: string },
+  input: ApproveInput,
+  actor: AuthedRequest["user"],
+): Promise<ApproveResult> {
+  const { vendorCode } = await prisma.$transaction(async (tx) => {
+    const updated = await tx.vendor.update({
+      where: { id: vendor.id },
+      data: {
+        onboardingStatus: "APPROVED",
+        approvedById: actor.id,
+        approvedAt: new Date(),
+        adminRemarks: input.adminRemarks || null,
+      },
+      select: { vendorCode: true },
+    });
+    await tx.vendorDecision.create({
+      data: {
+        vendorId: vendor.id,
+        outcome: "APPROVED",
+        remarks: input.adminRemarks?.trim() || null,
+        decidedById: actor.id,
+      },
+    });
+    return updated;
+  });
+
+  const mail = await sendTemplate({
+    to: login.email,
+    template: "vendor_approved",
+    vars: {
+      vendorName: vendor.name ?? "",
+      vendorCode: vendorCode ?? login.email,
+      loginUrl: portalUrl("/auth/login"),
+    },
+    entity: "vendor",
+    entityId: vendor.id,
+  });
+
+  await recordAudit({
+    entity: "vendor",
+    entityId: vendor.id,
+    action: "onboarding_approved",
+    oldValue: { onboardingStatus: "SUBMITTED" },
+    newValue: { onboardingStatus: "APPROVED", userId: login.id, approvalEmailSent: mail.sent },
+    actor,
+  });
+
+  // The approval stands either way: the vendor can already sign in, so a lost
+  // email only means they find out on their next sign-in.
+  return { vendorId: vendor.id, userId: login.id, activationEmailSent: mail.sent, reusedExistingUser: true };
+}
+
 export interface RejectInput {
   vendorId: string;
   /** Mandatory on rejection (brief 7.3). */
@@ -293,17 +358,21 @@ export async function rejectVendor(
 }
 
 /**
- * Sends a submitted registration back to the vendor to correct. The original
- * invitation link reopens for editing (the vendor has no account yet, so it is
- * the only way back in), the notes are emailed, and the vendor resubmits for
- * review. Unlike a rejection, nothing is closed.
+ * Sends a submitted registration back to the vendor to correct. SML ticks the
+ * fields that need fixing (a free-text note is optional), the vendor sees the
+ * same list beside their form, corrects and resubmits. Unlike a rejection,
+ * nothing is closed. A vendor registered before logins were made at invitation
+ * has none yet, so one is issued and its details emailed as well.
  */
 export async function requestCorrection(
-  input: { vendorId: string; remarks: string },
+  input: { vendorId: string; remarks: string; fields?: string[] },
   actor: AuthedRequest["user"],
-): Promise<{ vendorId: string; emailSent: boolean; linkExpiresAt: Date }> {
-  const remarks = input.remarks?.trim();
-  if (!remarks) throw AppError.badRequest("Tell the vendor what needs correcting.");
+): Promise<{ vendorId: string; emailSent: boolean }> {
+  const remarks = input.remarks?.trim() ?? "";
+  const fields = normaliseCorrectionFields(input.fields ?? []);
+  if (fields.length === 0 && !remarks) {
+    throw AppError.badRequest("Choose at least one field to correct, or write a note for the vendor.");
+  }
 
   const vendor = await prisma.vendor.findUnique({
     where: { id: input.vendorId },
@@ -312,11 +381,13 @@ export async function requestCorrection(
       name: true,
       email: true,
       onboardingStatus: true,
-      contacts: { where: { isPrimary: true }, select: { email: true }, take: 1 },
+      vendorCode: true,
+      contacts: { where: { isPrimary: true }, select: { email: true, name: true }, take: 1 },
+      users: { where: { role: "vendor_user" }, select: { email: true }, take: 1 },
       invitations: {
         where: { revokedAt: null },
         orderBy: { createdAt: "desc" },
-        select: { id: true },
+        select: { id: true, email: true },
         take: 1,
       },
     },
@@ -328,39 +399,55 @@ export async function requestCorrection(
     );
   }
 
-  const linkExpiresAt = new Date(Date.now() + env.onboarding.resubmitWindowDays * 24 * 60 * 60 * 1000);
-  // The invitation token is stored only as a hash, so the original link cannot be
-  // rebuilt for the email. A fresh token goes in the email instead, and the old
-  // link stops working: the vendor has one link, the one in this message.
-  const token = randomToken(32);
-  await prisma.$transaction(async (tx) => {
+  const contactEmail = vendor.users[0]?.email ?? vendor.invitations[0]?.email ?? vendor.contacts[0]?.email ?? vendor.email;
+  const credentials = await prisma.$transaction(async (tx) => {
     await tx.vendor.update({
       where: { id: vendor.id },
       data: { onboardingStatus: "CORRECTION_REQUESTED", adminRemarks: remarks },
     });
     await tx.vendorDecision.create({
-      data: { vendorId: vendor.id, outcome: "CORRECTION_REQUESTED", remarks, decidedById: actor.id },
+      data: {
+        vendorId: vendor.id,
+        outcome: "CORRECTION_REQUESTED",
+        remarks: remarks || null,
+        correctionFields: fields,
+        decidedById: actor.id,
+      },
     });
     const invitation = vendor.invitations[0];
     if (invitation) {
-      await tx.vendorInvitation.update({
-        where: { id: invitation.id },
-        data: { submittedAt: null, expiresAt: linkExpiresAt, tokenHash: hashToken(token) },
-      });
+      await tx.vendorInvitation.update({ where: { id: invitation.id }, data: { submittedAt: null } });
     }
+    return vendor.users[0] || !contactEmail
+      ? null
+      : issueVendorCredentials(tx, {
+          vendorId: vendor.id,
+          email: contactEmail,
+          fullName: vendor.contacts[0]?.name ?? vendor.name,
+        });
   });
 
-  const contactEmail = vendor.contacts[0]?.email ?? vendor.email;
   let mail = { sent: false, subject: "" };
   if (contactEmail) {
+    if (credentials) {
+      await sendCredentialsEmail({
+        to: contactEmail,
+        vendorId: vendor.id,
+        vendorName: vendor.name,
+        credentials,
+        actor,
+        reason: "invited",
+      });
+    }
     mail = await sendTemplate({
       to: contactEmail,
       template: "onboarding_correction_requested",
       vars: {
         vendorName: vendor.name ?? "",
+        correctionFields: correctionFieldsText(fields),
         adminRemarks: remarks,
-        onboardingUrl: portalUrl(`/onboarding/start?token=${encodeURIComponent(token)}`),
-        linkExpiresOn: linkExpiresAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }),
+        vendorCode: credentials?.vendorCode ?? vendor.vendorCode ?? contactEmail,
+        loginUrl: portalUrl("/auth/login"),
       },
       entity: "vendor",
       entityId: vendor.id,
@@ -372,30 +459,33 @@ export async function requestCorrection(
     entityId: vendor.id,
     action: "onboarding_correction_requested",
     oldValue: { onboardingStatus: "SUBMITTED" },
-    newValue: { onboardingStatus: "CORRECTION_REQUESTED", remarks },
+    newValue: { onboardingStatus: "CORRECTION_REQUESTED", remarks, correctionFields: fields },
     actor,
   });
 
-  return { vendorId: vendor.id, emailSent: mail.sent, linkExpiresAt };
+  return { vendorId: vendor.id, emailSent: mail.sent };
 }
 
 /**
- * Re-sends the activation email for an approved vendor whose link never
- * arrived. Creates a fresh token, so it also invalidates the previous link.
- */
-/**
- * Sends a vendor a working registration link again.
+ * Sends a vendor a new temporary password and a new 7-day activation link,
+ * for a vendor who has not activated yet (lost the email, or the link
+ * expired). The earlier password and link stop working. A vendor registered
+ * before logins were made at invitation gets their login and code here.
  *
- * Invitation tokens are stored only as a hash, so an old link cannot be re-sent:
- * a fresh token replaces it (the earlier link stops working) and goes out by
- * email. Used when the vendor lost the link, or a correction request replaced it.
- * The link is also returned so the sender can pass it on by another channel if
- * the email does not arrive.
+ * When the email does not go out the details are returned so the sender can
+ * pass them on by another channel; while `EXPOSE_INVITE_CREDENTIALS` is on
+ * they are returned even when it did go out.
  */
 export async function resendRegistrationLink(
   vendorId: string,
   actor: AuthedRequest["user"],
-): Promise<{ sent: boolean; link: string; expiresAt: Date }> {
+): Promise<{
+  sent: boolean;
+  vendorCode: string;
+  expiresAt: Date;
+  temporaryPassword?: string;
+  activationUrl?: string;
+}> {
   const vendor = await prisma.vendor.findUnique({
     where: { id: vendorId },
     select: {
@@ -403,8 +493,8 @@ export async function resendRegistrationLink(
       name: true,
       email: true,
       onboardingStatus: true,
-      adminRemarks: true,
-      contacts: { where: { isPrimary: true }, select: { email: true }, take: 1 },
+      contacts: { where: { isPrimary: true }, select: { email: true, name: true }, take: 1 },
+      users: { where: { role: "vendor_user" }, select: { email: true }, take: 1 },
       invitations: {
         where: { revokedAt: null },
         orderBy: { createdAt: "desc" },
@@ -416,57 +506,40 @@ export async function resendRegistrationLink(
   if (!vendor) throw AppError.notFound("Vendor not found");
   if (vendor.onboardingStatus !== "DRAFT" && vendor.onboardingStatus !== "CORRECTION_REQUESTED") {
     throw AppError.conflict(
-      `A registration link can only be re-sent while the vendor still has the form to fill in. This one is ${onboardingStatusLabel(vendor.onboardingStatus).toLowerCase()}.`,
+      `An invitation can only be re-sent while the vendor still has the form to fill in. This one is ${onboardingStatusLabel(vendor.onboardingStatus).toLowerCase()}.`,
     );
   }
-  const invitation = vendor.invitations[0];
-  if (!invitation) throw AppError.notFound("This vendor has no invitation to re-send.");
+  const to = vendor.users[0]?.email ?? vendor.invitations[0]?.email ?? vendor.contacts[0]?.email ?? vendor.email;
+  if (!to) throw AppError.badRequest("This vendor has no email address to send the invitation to.");
 
-  const correcting = vendor.onboardingStatus === "CORRECTION_REQUESTED";
-  const days = correcting ? env.onboarding.resubmitWindowDays : env.onboarding.invitationTtlDays;
-  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-  const token = randomToken(32);
-  await prisma.vendorInvitation.update({
-    where: { id: invitation.id },
-    data: { tokenHash: hashToken(token), expiresAt },
+  const credentials = await prisma.$transaction(async (tx) => {
+    const issued = await issueVendorCredentials(tx, {
+      vendorId: vendor.id,
+      email: to,
+      fullName: vendor.contacts[0]?.name ?? vendor.name,
+    });
+    const invitation = vendor.invitations[0];
+    if (invitation) {
+      await tx.vendorInvitation.update({ where: { id: invitation.id }, data: { expiresAt: issued.expiresAt } });
+    }
+    return issued;
   });
 
-  const link = portalUrl(`/onboarding/start?token=${encodeURIComponent(token)}`);
-  const to = invitation.email ?? vendor.contacts[0]?.email ?? vendor.email;
-  let sent = false;
-  if (to) {
-    const mail = correcting
-      ? await sendTemplate({
-          to,
-          template: "onboarding_correction_requested",
-          vars: {
-            vendorName: vendor.name ?? "",
-            adminRemarks: vendor.adminRemarks ?? "",
-            onboardingUrl: link,
-            linkExpiresOn: expiresAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }),
-          },
-          entity: "vendor",
-          entityId: vendor.id,
-        })
-      : await sendTemplate({
-          to,
-          template: "vendor_invitation",
-          vars: { onboardingUrl: link },
-          entity: "vendor",
-          entityId: vendor.id,
-        });
-    sent = mail.sent;
-  }
-
-  await recordAudit({
-    entity: "vendor",
-    entityId: vendor.id,
-    action: "registration_link_resent",
-    newValue: { sent, expiresAt: expiresAt.toISOString() },
+  const sent = await sendCredentialsEmail({
+    to,
+    vendorId: vendor.id,
+    vendorName: vendor.name,
+    credentials,
     actor,
+    reason: "resent",
   });
 
-  return { sent, link, expiresAt };
+  return {
+    sent,
+    vendorCode: credentials.vendorCode,
+    expiresAt: credentials.expiresAt,
+    ...inviteCredentialsForDisplay(sent, credentials),
+  };
 }
 
 export async function resendActivation(

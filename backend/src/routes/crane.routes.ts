@@ -104,7 +104,4 @@ router.post(
 router.post("/:craneId/load-chart/copy", canWriteFleet, crane.copyChart);
 router.get("/:craneId/load-chart", canReadFleet, crane.downloadChart);
 
-// --- internal read + fleet approval (brief 6.4) ---
-router.patch("/:craneId/approval", requireCapability("vendor:approve"), crane.setApproval);
-
 export default router;

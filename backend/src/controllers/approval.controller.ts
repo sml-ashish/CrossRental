@@ -15,6 +15,7 @@ import { readOnboardingDocument } from "../services/documents.service";
 import * as bulkInvites from "../services/bulkInvite.service";
 import { validateSpreadsheet, uploadedFile, XLSX_MIME } from "../middleware/upload";
 import { loadVendorActivity } from "../services/vendorActivity.service";
+import { correctionFieldGroupsFor } from "../utils/correctionFields";
 
 /**
  * Admin and sales onboarding screens (brief 7.3).
@@ -133,6 +134,7 @@ export const listVendors = asyncHandler(async (req: Request, res: Response) => {
               { name: { contains: search, mode: "insensitive" } },
               { email: { contains: search, mode: "insensitive" } },
               { pan: { contains: search.toUpperCase(), mode: "insensitive" } },
+              { vendorCode: { contains: search, mode: "insensitive" } },
             ],
           }
         : {}),
@@ -141,6 +143,7 @@ export const listVendors = asyncHandler(async (req: Request, res: Response) => {
     take: 200,
     select: {
       id: true,
+      vendorCode: true,
       name: true,
       email: true,
       pan: true,
@@ -149,6 +152,7 @@ export const listVendors = asyncHandler(async (req: Request, res: Response) => {
       adminRemarks: true,
       approvedAt: true,
       totalFleetSize: true,
+      street: true,
       houseNumber: true,
       city: true,
       district: true,
@@ -162,6 +166,11 @@ export const listVendors = asyncHandler(async (req: Request, res: Response) => {
         take: 1,
       },
       documents: { select: { docType: true } },
+      users: {
+        where: { role: "vendor_user" },
+        select: { email: true, activatedAt: true, activationTokenExpiresAt: true },
+        take: 1,
+      },
     },
   });
 
@@ -173,22 +182,33 @@ export const listVendors = asyncHandler(async (req: Request, res: Response) => {
 
   res.json({
     vendors: [
-      ...vendors.map((v) => ({
-        ...v,
-        // Sales gets a flag instead of the values; admins get them in the detail
-        // endpoint, never in this list.
-        bankVisible: canSeeBank,
-        invitedOnly: false as boolean,
-      })),
-      ...invited.map((row) => ({ ...row, bankVisible: canSeeBank, invitedOnly: true as boolean })),
+      ...vendors.map(({ users, ...v }) => {
+        // Invited: the vendor has a login from the invitation but has not
+        // activated it yet. Shown as "Invited" until they do.
+        const login = users[0];
+        const notActivated = v.onboardingStatus === "DRAFT" && login !== undefined && !login.activatedAt;
+        return {
+          ...v,
+          // Before the form is filled the login's address is the only one known.
+          email: v.email ?? login?.email ?? null,
+          // Sales gets a flag instead of the values; admins get them in the detail
+          // endpoint, never in this list.
+          bankVisible: canSeeBank,
+          invitedOnly: false as boolean,
+          invited: notActivated,
+          inviteExpiresAt: notActivated ? (login?.activationTokenExpiresAt ?? null) : null,
+        };
+      }),
+      ...invited.map((row) => ({ ...row, bankVisible: canSeeBank, invitedOnly: true as boolean, invited: true })),
     ],
     counts: await statusCounts(),
   });
 });
 
 /**
- * Invitations whose vendor has not opened the link yet, newest first and one per
- * email address. An address that already belongs to a vendor record (a reopened
+ * Invitations sent before vendors and logins were created at invitation, whose
+ * vendor never opened the link. Those links no longer work; the row stays so
+ * SML can see who to invite again. Newest first and one per email address. An address that already belongs to a vendor record (a reopened
  * rejection, a later re-invite) is left out: that vendor is listed in its own right.
  */
 async function invitedOnlyRows(search: string) {
@@ -224,6 +244,7 @@ async function invitedOnlyRows(search: string) {
     if (email) seen.add(email);
     rows.push({
       id: `invite:${inv.id}`,
+      vendorCode: null,
       name: inv.companyName,
       email: inv.email,
       pan: null,
@@ -232,6 +253,7 @@ async function invitedOnlyRows(search: string) {
       adminRemarks: null,
       approvedAt: null,
       totalFleetSize: 0,
+      street: null,
       houseNumber: null,
       city: null,
       district: null,
@@ -280,6 +302,7 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
       id: true,
       name: true,
       natureOfCompany: true,
+      street: true,
       houseNumber: true,
       city: true,
       district: true,
@@ -348,13 +371,22 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
           id: true,
           outcome: true,
           remarks: true,
+          correctionFields: true,
           createdAt: true,
           decidedBy: { select: { fullName: true, email: true } },
         },
         orderBy: { createdAt: "desc" },
       },
+      vendorCode: true,
       users: {
-        select: { id: true, email: true, fullName: true, activatedAt: true },
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          activatedAt: true,
+          activationTokenExpiresAt: true,
+          lockedAt: true,
+        },
       },
       approvedBy: { select: { id: true, fullName: true, email: true } },
     },
@@ -389,6 +421,11 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
     missingDocuments: requiredDocumentsFor(vendor.gstRegistered === true, vendor.msmeRegistered === true).filter((d) => !uploaded.has(d)),
     canApprove: can(user.role, "vendor:approve"),
     canDecide: can(user.role, "vendor:decide"),
+    // What the send-back dialog can tick. Sent with the detail so the dialog
+    // and the vendor's form use the same names. Fields the vendor was never
+    // shown are left out: the GST, MSME and lower-TDS blocks only exist once
+    // the matching answer is "yes".
+    correctionFieldGroups: correctionFieldGroupsFor(vendor),
   });
 });
 
@@ -411,9 +448,16 @@ export const approve = asyncHandler(async (req: Request, res: Response) => {
 
 export const sendBack = asyncHandler(async (req: Request, res: Response) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
+  const fields = Array.isArray(body.fields)
+    ? body.fields.filter((value): value is string => typeof value === "string")
+    : [];
   res.json(
     await requestCorrection(
-      { vendorId: param(req, "vendorId"), remarks: typeof body.remarks === "string" ? body.remarks : "" },
+      {
+        vendorId: param(req, "vendorId"),
+        remarks: typeof body.remarks === "string" ? body.remarks : "",
+        fields,
+      },
       actorOf(req),
     ),
   );
@@ -436,7 +480,7 @@ export const reject = asyncHandler(async (req: Request, res: Response) => {
 
 export const resendRegistrationLinkHandler = asyncHandler(async (req: Request, res: Response) => {
   const result = await resendRegistrationLink(param(req, "vendorId"), actorOf(req));
-  res.json({ sent: result.sent, link: result.link, expiresAt: result.expiresAt.toISOString() });
+  res.json({ ...result, expiresAt: result.expiresAt.toISOString() });
 });
 
 export const resendActivationEmail = asyncHandler(async (req: Request, res: Response) => {

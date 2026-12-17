@@ -49,6 +49,7 @@ export type VendorDecisionCountAggregateOutputType = {
   vendorId: number
   outcome: number
   remarks: number
+  correctionFields: number
   decidedById: number
   createdAt: number
   _all: number
@@ -78,6 +79,7 @@ export type VendorDecisionCountAggregateInputType = {
   vendorId?: true
   outcome?: true
   remarks?: true
+  correctionFields?: true
   decidedById?: true
   createdAt?: true
   _all?: true
@@ -160,6 +162,7 @@ export type VendorDecisionGroupByOutputType = {
   vendorId: string
   outcome: $Enums.DecisionOutcome
   remarks: string | null
+  correctionFields: string[]
   decidedById: string | null
   createdAt: Date
   _count: VendorDecisionCountAggregateOutputType | null
@@ -190,6 +193,7 @@ export type VendorDecisionWhereInput = {
   vendorId?: Prisma.StringFilter<"VendorDecision"> | string
   outcome?: Prisma.EnumDecisionOutcomeFilter<"VendorDecision"> | $Enums.DecisionOutcome
   remarks?: Prisma.StringNullableFilter<"VendorDecision"> | string | null
+  correctionFields?: Prisma.StringNullableListFilter<"VendorDecision">
   decidedById?: Prisma.StringNullableFilter<"VendorDecision"> | string | null
   createdAt?: Prisma.DateTimeFilter<"VendorDecision"> | Date | string
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
@@ -201,6 +205,7 @@ export type VendorDecisionOrderByWithRelationInput = {
   vendorId?: Prisma.SortOrder
   outcome?: Prisma.SortOrder
   remarks?: Prisma.SortOrderInput | Prisma.SortOrder
+  correctionFields?: Prisma.SortOrder
   decidedById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   vendor?: Prisma.VendorOrderByWithRelationInput
@@ -215,6 +220,7 @@ export type VendorDecisionWhereUniqueInput = Prisma.AtLeast<{
   vendorId?: Prisma.StringFilter<"VendorDecision"> | string
   outcome?: Prisma.EnumDecisionOutcomeFilter<"VendorDecision"> | $Enums.DecisionOutcome
   remarks?: Prisma.StringNullableFilter<"VendorDecision"> | string | null
+  correctionFields?: Prisma.StringNullableListFilter<"VendorDecision">
   decidedById?: Prisma.StringNullableFilter<"VendorDecision"> | string | null
   createdAt?: Prisma.DateTimeFilter<"VendorDecision"> | Date | string
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
@@ -226,6 +232,7 @@ export type VendorDecisionOrderByWithAggregationInput = {
   vendorId?: Prisma.SortOrder
   outcome?: Prisma.SortOrder
   remarks?: Prisma.SortOrderInput | Prisma.SortOrder
+  correctionFields?: Prisma.SortOrder
   decidedById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.VendorDecisionCountOrderByAggregateInput
@@ -241,6 +248,7 @@ export type VendorDecisionScalarWhereWithAggregatesInput = {
   vendorId?: Prisma.StringWithAggregatesFilter<"VendorDecision"> | string
   outcome?: Prisma.EnumDecisionOutcomeWithAggregatesFilter<"VendorDecision"> | $Enums.DecisionOutcome
   remarks?: Prisma.StringNullableWithAggregatesFilter<"VendorDecision"> | string | null
+  correctionFields?: Prisma.StringNullableListFilter<"VendorDecision">
   decidedById?: Prisma.StringNullableWithAggregatesFilter<"VendorDecision"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"VendorDecision"> | Date | string
 }
@@ -249,6 +257,7 @@ export type VendorDecisionCreateInput = {
   id?: string
   outcome: $Enums.DecisionOutcome
   remarks?: string | null
+  correctionFields?: Prisma.VendorDecisionCreatecorrectionFieldsInput | string[]
   createdAt?: Date | string
   vendor: Prisma.VendorCreateNestedOneWithoutDecisionsInput
   decidedBy?: Prisma.UserCreateNestedOneWithoutVendorDecisionsInput
@@ -259,6 +268,7 @@ export type VendorDecisionUncheckedCreateInput = {
   vendorId: string
   outcome: $Enums.DecisionOutcome
   remarks?: string | null
+  correctionFields?: Prisma.VendorDecisionCreatecorrectionFieldsInput | string[]
   decidedById?: string | null
   createdAt?: Date | string
 }
@@ -267,6 +277,7 @@ export type VendorDecisionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   outcome?: Prisma.EnumDecisionOutcomeFieldUpdateOperationsInput | $Enums.DecisionOutcome
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correctionFields?: Prisma.VendorDecisionUpdatecorrectionFieldsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneRequiredWithoutDecisionsNestedInput
   decidedBy?: Prisma.UserUpdateOneWithoutVendorDecisionsNestedInput
@@ -277,6 +288,7 @@ export type VendorDecisionUncheckedUpdateInput = {
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   outcome?: Prisma.EnumDecisionOutcomeFieldUpdateOperationsInput | $Enums.DecisionOutcome
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correctionFields?: Prisma.VendorDecisionUpdatecorrectionFieldsInput | string[]
   decidedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -286,6 +298,7 @@ export type VendorDecisionCreateManyInput = {
   vendorId: string
   outcome: $Enums.DecisionOutcome
   remarks?: string | null
+  correctionFields?: Prisma.VendorDecisionCreatecorrectionFieldsInput | string[]
   decidedById?: string | null
   createdAt?: Date | string
 }
@@ -294,6 +307,7 @@ export type VendorDecisionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   outcome?: Prisma.EnumDecisionOutcomeFieldUpdateOperationsInput | $Enums.DecisionOutcome
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correctionFields?: Prisma.VendorDecisionUpdatecorrectionFieldsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -302,6 +316,7 @@ export type VendorDecisionUncheckedUpdateManyInput = {
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   outcome?: Prisma.EnumDecisionOutcomeFieldUpdateOperationsInput | $Enums.DecisionOutcome
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correctionFields?: Prisma.VendorDecisionUpdatecorrectionFieldsInput | string[]
   decidedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -316,11 +331,20 @@ export type VendorDecisionOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  isEmpty?: boolean
+}
+
 export type VendorDecisionCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   outcome?: Prisma.SortOrder
   remarks?: Prisma.SortOrder
+  correctionFields?: Prisma.SortOrder
   decidedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -385,8 +409,17 @@ export type VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput = {
   deleteMany?: Prisma.VendorDecisionScalarWhereInput | Prisma.VendorDecisionScalarWhereInput[]
 }
 
+export type VendorDecisionCreatecorrectionFieldsInput = {
+  set: string[]
+}
+
 export type EnumDecisionOutcomeFieldUpdateOperationsInput = {
   set?: $Enums.DecisionOutcome
+}
+
+export type VendorDecisionUpdatecorrectionFieldsInput = {
+  set?: string[]
+  push?: string | string[]
 }
 
 export type VendorDecisionCreateNestedManyWithoutDecidedByInput = {
@@ -435,6 +468,7 @@ export type VendorDecisionCreateWithoutVendorInput = {
   id?: string
   outcome: $Enums.DecisionOutcome
   remarks?: string | null
+  correctionFields?: Prisma.VendorDecisionCreatecorrectionFieldsInput | string[]
   createdAt?: Date | string
   decidedBy?: Prisma.UserCreateNestedOneWithoutVendorDecisionsInput
 }
@@ -443,6 +477,7 @@ export type VendorDecisionUncheckedCreateWithoutVendorInput = {
   id?: string
   outcome: $Enums.DecisionOutcome
   remarks?: string | null
+  correctionFields?: Prisma.VendorDecisionCreatecorrectionFieldsInput | string[]
   decidedById?: string | null
   createdAt?: Date | string
 }
@@ -481,6 +516,7 @@ export type VendorDecisionScalarWhereInput = {
   vendorId?: Prisma.StringFilter<"VendorDecision"> | string
   outcome?: Prisma.EnumDecisionOutcomeFilter<"VendorDecision"> | $Enums.DecisionOutcome
   remarks?: Prisma.StringNullableFilter<"VendorDecision"> | string | null
+  correctionFields?: Prisma.StringNullableListFilter<"VendorDecision">
   decidedById?: Prisma.StringNullableFilter<"VendorDecision"> | string | null
   createdAt?: Prisma.DateTimeFilter<"VendorDecision"> | Date | string
 }
@@ -489,6 +525,7 @@ export type VendorDecisionCreateWithoutDecidedByInput = {
   id?: string
   outcome: $Enums.DecisionOutcome
   remarks?: string | null
+  correctionFields?: Prisma.VendorDecisionCreatecorrectionFieldsInput | string[]
   createdAt?: Date | string
   vendor: Prisma.VendorCreateNestedOneWithoutDecisionsInput
 }
@@ -498,6 +535,7 @@ export type VendorDecisionUncheckedCreateWithoutDecidedByInput = {
   vendorId: string
   outcome: $Enums.DecisionOutcome
   remarks?: string | null
+  correctionFields?: Prisma.VendorDecisionCreatecorrectionFieldsInput | string[]
   createdAt?: Date | string
 }
 
@@ -531,6 +569,7 @@ export type VendorDecisionCreateManyVendorInput = {
   id?: string
   outcome: $Enums.DecisionOutcome
   remarks?: string | null
+  correctionFields?: Prisma.VendorDecisionCreatecorrectionFieldsInput | string[]
   decidedById?: string | null
   createdAt?: Date | string
 }
@@ -539,6 +578,7 @@ export type VendorDecisionUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   outcome?: Prisma.EnumDecisionOutcomeFieldUpdateOperationsInput | $Enums.DecisionOutcome
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correctionFields?: Prisma.VendorDecisionUpdatecorrectionFieldsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   decidedBy?: Prisma.UserUpdateOneWithoutVendorDecisionsNestedInput
 }
@@ -547,6 +587,7 @@ export type VendorDecisionUncheckedUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   outcome?: Prisma.EnumDecisionOutcomeFieldUpdateOperationsInput | $Enums.DecisionOutcome
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correctionFields?: Prisma.VendorDecisionUpdatecorrectionFieldsInput | string[]
   decidedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -555,6 +596,7 @@ export type VendorDecisionUncheckedUpdateManyWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   outcome?: Prisma.EnumDecisionOutcomeFieldUpdateOperationsInput | $Enums.DecisionOutcome
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correctionFields?: Prisma.VendorDecisionUpdatecorrectionFieldsInput | string[]
   decidedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -564,6 +606,7 @@ export type VendorDecisionCreateManyDecidedByInput = {
   vendorId: string
   outcome: $Enums.DecisionOutcome
   remarks?: string | null
+  correctionFields?: Prisma.VendorDecisionCreatecorrectionFieldsInput | string[]
   createdAt?: Date | string
 }
 
@@ -571,6 +614,7 @@ export type VendorDecisionUpdateWithoutDecidedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   outcome?: Prisma.EnumDecisionOutcomeFieldUpdateOperationsInput | $Enums.DecisionOutcome
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correctionFields?: Prisma.VendorDecisionUpdatecorrectionFieldsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneRequiredWithoutDecisionsNestedInput
 }
@@ -580,6 +624,7 @@ export type VendorDecisionUncheckedUpdateWithoutDecidedByInput = {
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   outcome?: Prisma.EnumDecisionOutcomeFieldUpdateOperationsInput | $Enums.DecisionOutcome
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correctionFields?: Prisma.VendorDecisionUpdatecorrectionFieldsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -588,6 +633,7 @@ export type VendorDecisionUncheckedUpdateManyWithoutDecidedByInput = {
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   outcome?: Prisma.EnumDecisionOutcomeFieldUpdateOperationsInput | $Enums.DecisionOutcome
   remarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correctionFields?: Prisma.VendorDecisionUpdatecorrectionFieldsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -598,6 +644,7 @@ export type VendorDecisionSelect<ExtArgs extends runtime.Types.Extensions.Intern
   vendorId?: boolean
   outcome?: boolean
   remarks?: boolean
+  correctionFields?: boolean
   decidedById?: boolean
   createdAt?: boolean
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -609,6 +656,7 @@ export type VendorDecisionSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   vendorId?: boolean
   outcome?: boolean
   remarks?: boolean
+  correctionFields?: boolean
   decidedById?: boolean
   createdAt?: boolean
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -620,6 +668,7 @@ export type VendorDecisionSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   vendorId?: boolean
   outcome?: boolean
   remarks?: boolean
+  correctionFields?: boolean
   decidedById?: boolean
   createdAt?: boolean
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -631,11 +680,12 @@ export type VendorDecisionSelectScalar = {
   vendorId?: boolean
   outcome?: boolean
   remarks?: boolean
+  correctionFields?: boolean
   decidedById?: boolean
   createdAt?: boolean
 }
 
-export type VendorDecisionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "outcome" | "remarks" | "decidedById" | "createdAt", ExtArgs["result"]["vendorDecision"]>
+export type VendorDecisionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "outcome" | "remarks" | "correctionFields" | "decidedById" | "createdAt", ExtArgs["result"]["vendorDecision"]>
 export type VendorDecisionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   decidedBy?: boolean | Prisma.VendorDecision$decidedByArgs<ExtArgs>
@@ -660,6 +710,11 @@ export type $VendorDecisionPayload<ExtArgs extends runtime.Types.Extensions.Inte
     vendorId: string
     outcome: $Enums.DecisionOutcome
     remarks: string | null
+    /**
+     * On a correction request: the onboarding form fields SML asked the vendor
+     * to fix, by the form's field name. Empty for other outcomes.
+     */
+    correctionFields: string[]
     decidedById: string | null
     createdAt: Date
   }, ExtArgs["result"]["vendorDecision"]>
@@ -1091,6 +1146,7 @@ export interface VendorDecisionFieldRefs {
   readonly vendorId: Prisma.FieldRef<"VendorDecision", 'String'>
   readonly outcome: Prisma.FieldRef<"VendorDecision", 'DecisionOutcome'>
   readonly remarks: Prisma.FieldRef<"VendorDecision", 'String'>
+  readonly correctionFields: Prisma.FieldRef<"VendorDecision", 'String[]'>
   readonly decidedById: Prisma.FieldRef<"VendorDecision", 'String'>
   readonly createdAt: Prisma.FieldRef<"VendorDecision", 'DateTime'>
 }

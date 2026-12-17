@@ -2715,6 +2715,7 @@ export const VendorScalarFieldEnum = {
   id: 'id',
   name: 'name',
   natureOfCompany: 'natureOfCompany',
+  street: 'street',
   houseNumber: 'houseNumber',
   city: 'city',
   district: 'district',
@@ -2753,6 +2754,8 @@ export const VendorScalarFieldEnum = {
   declarationName: 'declarationName',
   declarationDesignation: 'declarationDesignation',
   declarationDate: 'declarationDate',
+  vendorCode: 'vendorCode',
+  craneCodeTag: 'craneCodeTag',
   onboardingStatus: 'onboardingStatus',
   approvedById: 'approvedById',
   approvedAt: 'approvedAt',
@@ -2820,6 +2823,7 @@ export const VendorDecisionScalarFieldEnum = {
   vendorId: 'vendorId',
   outcome: 'outcome',
   remarks: 'remarks',
+  correctionFields: 'correctionFields',
   decidedById: 'decidedById',
   createdAt: 'createdAt'
 } as const
@@ -2840,6 +2844,8 @@ export const UserScalarFieldEnum = {
   activatedAt: 'activatedAt',
   resetToken: 'resetToken',
   resetTokenExpiresAt: 'resetTokenExpiresAt',
+  failedLoginCount: 'failedLoginCount',
+  lockedAt: 'lockedAt',
   lastLoginAt: 'lastLoginAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -2866,6 +2872,7 @@ export type LoginOtpScalarFieldEnum = (typeof LoginOtpScalarFieldEnum)[keyof typ
 export const CraneScalarFieldEnum = {
   id: 'id',
   vendorId: 'vendorId',
+  craneCode: 'craneCode',
   typeOfCraneCode: 'typeOfCraneCode',
   capacityT: 'capacityT',
   currentStatus: 'currentStatus',
@@ -2887,16 +2894,11 @@ export const CraneScalarFieldEnum = {
   geocodedAt: 'geocodedAt',
   availableFrom: 'availableFrom',
   isDeployed: 'isDeployed',
-  expectedReadyDate: 'expectedReadyDate',
-  updatedOnBehalf: 'updatedOnBehalf',
   loadChartFileRef: 'loadChartFileRef',
   loadChartFileName: 'loadChartFileName',
   loadChartMimeType: 'loadChartMimeType',
   loadChartSizeBytes: 'loadChartSizeBytes',
-  ownershipType: 'ownershipType',
   isActive: 'isActive',
-  remarks: 'remarks',
-  approvalStatus: 'approvalStatus',
   statusUpdatedAt: 'statusUpdatedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
@@ -3282,7 +3284,6 @@ export const RecommendationSnapshotScalarFieldEnum = {
   trigger: 'trigger',
   provider: 'provider',
   site: 'site',
-  smlSet: 'smlSet',
   vendorSet: 'vendorSet',
   createdById: 'createdById',
   createdAt: 'createdAt'
@@ -3296,7 +3297,6 @@ export const MobilisationRateScalarFieldEnum = {
   craneTypeCode: 'craneTypeCode',
   capacityMinT: 'capacityMinT',
   capacityMaxT: 'capacityMaxT',
-  ownershipType: 'ownershipType',
   ratePerKm: 'ratePerKm',
   isActive: 'isActive',
   createdAt: 'createdAt',
@@ -3590,34 +3590,6 @@ export type EnumCoordinateSourceFieldRefInput<$PrismaModel> = FieldRefInputType<
  * Reference to a field of type 'CoordinateSource[]'
  */
 export type ListEnumCoordinateSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CoordinateSource[]'>
-    
-
-
-/**
- * Reference to a field of type 'OwnershipType'
- */
-export type EnumOwnershipTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OwnershipType'>
-    
-
-
-/**
- * Reference to a field of type 'OwnershipType[]'
- */
-export type ListEnumOwnershipTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OwnershipType[]'>
-    
-
-
-/**
- * Reference to a field of type 'CraneApprovalStatus'
- */
-export type EnumCraneApprovalStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CraneApprovalStatus'>
-    
-
-
-/**
- * Reference to a field of type 'CraneApprovalStatus[]'
- */
-export type ListEnumCraneApprovalStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CraneApprovalStatus[]'>
     
 
 

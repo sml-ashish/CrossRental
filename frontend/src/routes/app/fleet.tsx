@@ -36,7 +36,10 @@ import {
   craneStatusCompactLabel,
   craneStatusDot,
   craneStatusLabel,
-  isBusyStatus,
+  isReservedStatus,
+  keepsAvailableFrom,
+  needsAvailableFrom,
+  statusReminder,
   type CraneStatus,
 } from "@/lib/craneStatus";
 import { toast } from "sonner";
@@ -60,6 +63,7 @@ import {
   type VendorCraneQuotes,
 } from "@/lib/vendorCraneQuotes";
 import { useTheme } from "@/lib/theme";
+import { CraneCode, craneCodeText } from "@/components/ui/crane-code";
 
 /**
  * The vendor's fleet workspace.
@@ -163,12 +167,12 @@ function craneName(crane: Crane): string {
   return name.length > 0 ? name : crane.serialRegistrationNo;
 }
 
+/** A dated status past its date, or moving for 30+ days (same rule as the server). */
 function availabilityPassed(crane: Crane): boolean {
-  if (!isBusyStatus(crane.currentStatus) || !crane.availableFrom) return false;
-  return crane.availableFrom.slice(0, 10) < todayKey();
+  return statusReminder(crane, todayKey()) !== null;
 }
 
-/** Stale, due, or an availability date that has gone by while still reserved. */
+/** Stale, due, a status date that has gone by, or a crane moving too long. */
 function needsStatusCheck(crane: Crane): boolean {
   return (
     crane.isActive &&
@@ -1072,10 +1076,14 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
       // goes across unchanged. A busy crane needs an availability date of today
       // or later; a stale one is refreshed rather than failing a pure location fix.
       const storedFrom = crane.availableFrom?.slice(0, 10) ?? "";
-      const availableFrom = isBusyStatus(crane.currentStatus)
-        ? !storedFrom || storedFrom < todayKey()
-          ? todayKey()
-          : storedFrom
+      // A status that keeps the date sends it again; a date that has gone by
+      // (or a missing one where it is required) becomes today.
+      const availableFrom = keepsAvailableFrom(crane.currentStatus)
+        ? storedFrom && storedFrom >= todayKey()
+          ? storedFrom
+          : needsAvailableFrom(crane.currentStatus) || storedFrom
+            ? todayKey()
+            : null
         : null;
       await actions.onQuickUpdate(crane, {
         currentStatus: crane.currentStatus,
@@ -1084,7 +1092,6 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
         pincode: pincode.trim() || null,
         ...(pin ?? {}),
         availableFrom,
-        expectedReadyDate: crane.expectedReadyDate ?? null,
       });
       toast.success("Location updated.");
       setEditor(false);
@@ -1335,9 +1342,8 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
         currentStatus: draftStatus,
         currentLocation: crane.currentLocation,
         stateCode: crane.stateCode,
-        availableFrom: isBusyStatus(draftStatus) ? draftFrom || null : null,
-        expectedReadyDate: crane.expectedReadyDate ?? null,
-        isDeployed: isBusyStatus(draftStatus) && draftDeployed,
+        availableFrom: keepsAvailableFrom(draftStatus) ? draftFrom || null : null,
+        isDeployed: isReservedStatus(draftStatus) && draftDeployed,
       });
       setEditor(false);
     } catch (caught) {
@@ -1362,7 +1368,7 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
       {crane.isDeployed ? (
         <p className="mt-1 text-[13px] text-slate-500 2xl:text-[14px]">Deployed to {crane.currentLocation}</p>
       ) : null}
-      {crane.availableFrom && isBusyStatus(crane.currentStatus) ? (
+      {crane.availableFrom && keepsAvailableFrom(crane.currentStatus) ? (
         <p className="mt-1 text-[13px] text-slate-500 2xl:text-[14px]">From {formatDate(crane.availableFrom)}</p>
       ) : null}
 
@@ -1411,7 +1417,7 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
               />
             </Field>
 
-            {isBusyStatus(draftStatus) ? (
+            {isReservedStatus(draftStatus) ? (
               <label className="flex items-start gap-2 text-[13px] text-slate-700">
                 <input
                   type="checkbox"
@@ -1428,11 +1434,12 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
               </label>
             ) : null}
 
-            {isBusyStatus(draftStatus) ? (
+            {keepsAvailableFrom(draftStatus) ? (
               <Field
                 label="Available from"
                 htmlFor={`crane-available-${crane.id}`}
-                hint="Required for Reserved."
+                required={needsAvailableFrom(draftStatus)}
+                hint={needsAvailableFrom(draftStatus) ? "The date this crane becomes free. Today or later." : "Optional. The date it is back in service, if known."}
               >
                 <TextInput
                   id={`crane-available-${crane.id}`}
@@ -1500,7 +1507,7 @@ function CraneIdentity({ crane }: { crane: Crane }) {
           params={{ craneId: crane.id }}
           className="truncate font-semibold text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
         >
-          {crane.serialRegistrationNo}
+          <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
         </Link>
         {!crane.isActive ? (
           <StatusPill tone="muted">Deactivated</StatusPill>
@@ -1661,7 +1668,7 @@ function ConfirmAllDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
-  const shown = cranes.slice(0, 6).map((crane) => crane.serialRegistrationNo);
+  const shown = cranes.slice(0, 6).map((crane) => craneCodeText(crane.craneCode, crane.serialRegistrationNo));
   const extra = cranes.length - shown.length;
 
   return (
@@ -1758,7 +1765,7 @@ function DeactivateDialog({
         </div>
       }
     >
-      <p className="enq-value-mono text-[13px]">{crane.serialRegistrationNo}</p>
+      <p className="enq-value-mono text-[13px]"><CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}</p>
     </Dialog>
   );
 }

@@ -25,7 +25,7 @@ import {
   type GoogleMapRoute,
   type GoogleMapMultiRoute,
 } from "@/components/google-crane-map";
-import { craneFill, craneStatusLabel } from "@/lib/craneStatus";
+import { CRANE_STATUS_VALUES, craneFill, craneStatusLabel } from "@/lib/craneStatus";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import {
   LinePanel,
@@ -45,6 +45,7 @@ import { useAuth } from "@/lib/auth";
 import { Field, TextInput } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
 import { useDiscoveryTheme } from "@/lib/discoveryTheme";
+import { CraneCode, craneCodeText } from "@/components/ui/crane-code";
 
 /**
  * Find cranes — manual vendor discovery (P4, BPD 6.8 / 5.9).
@@ -140,7 +141,7 @@ function fromSearch(search: Record<string, unknown>): FilterState {
   }
   const availability = record.availability ?? "";
   next.availability = (
-    ["AVAILABLE", "RESERVED", "UNDER_MAINTENANCE"] as string[]
+    CRANE_STATUS_VALUES as readonly string[]
   ).includes(availability)
     ? (availability as DiscoveryAvailability)
     : "";
@@ -520,7 +521,7 @@ export function DiscoveryPage() {
   const routeSummary = useMemo<RouteSummary | null>(() => {
     if (!lineId || !selectedCrane) return null;
     const siteLabel = recommendations?.site.shipToCity ?? "Job site";
-    const craneLabel = selectedCrane.serialRegistrationNo;
+    const craneLabel = craneCodeText(selectedCrane.craneCode, selectedCrane.serialRegistrationNo);
 
     if (routeMissing) {
       return {
@@ -642,7 +643,7 @@ export function DiscoveryPage() {
       if (!end) return;
       placed.push({
         craneId: crane.craneId,
-        label: crane.serialRegistrationNo,
+        label: craneCodeText(crane.craneCode, crane.serialRegistrationNo),
         lat: end.lat,
         lng: end.lng,
         fallbackKm: crane.distanceKm ?? null,
@@ -700,7 +701,7 @@ export function DiscoveryPage() {
       to: {
         lat: craneEnd.lat,
         lng: craneEnd.lng,
-        label: selectedCrane.serialRegistrationNo,
+        label: craneCodeText(selectedCrane.craneCode, selectedCrane.serialRegistrationNo),
         craneId: selectedCrane.craneId,
       },
       routes,
@@ -1315,11 +1316,10 @@ export function DiscoveryPage() {
 
 /* ------------------------------------------------------------------ pieces */
 
+/** One option per crane status, plus "Any status" (decided 2026-12-14). */
 const STATUS_OPTIONS: Array<{ value: string; label: string; fill?: string }> = [
   { value: "", label: "Any status" },
-  { value: "AVAILABLE", label: "Available", fill: craneFill("AVAILABLE") },
-  { value: "RESERVED", label: "Reserved", fill: craneFill("RESERVED") },
-  { value: "UNDER_MAINTENANCE", label: "Maintenance", fill: craneFill("UNDER_MAINTENANCE") },
+  ...CRANE_STATUS_VALUES.map((status) => ({ value: status, label: craneStatusLabel(status), fill: craneFill(status) })),
 ];
 
 /** `Crawler · 300 t · Pune · 12 Jan · 3 months` — the line's ask, on one line. */
@@ -1675,7 +1675,7 @@ function CraneRow({
 
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[16px] font-semibold text-neutral-100">
-            {crane.serialRegistrationNo}
+            <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
           </span>
           <span className="mt-0.5 block truncate text-[14px] text-neutral-400">
             {crane.typeOfCraneName} · {crane.currentLocation}

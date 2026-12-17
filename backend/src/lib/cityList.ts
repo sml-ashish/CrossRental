@@ -1,6 +1,7 @@
 import { INDIAN_CITIES } from "./indianCities";
 import { STATES } from "./referenceData";
 import type { GeoPoint } from "./geo";
+import { INDIAN_CITY_DISTRICTS } from "./indianCityDistricts";
 
 /**
  * The crane "City" field is a choice from INDIAN_CITIES within the chosen
@@ -70,6 +71,14 @@ for (const [stateCode, name, lat, lng] of INDIAN_CITIES) {
 /** Town names for one state, in alphabetical order. */
 export function cityNamesForState(stateCode: string): string[] {
   return (byState.get(stateCode) ?? []).map((city) => city.name);
+}
+
+/** A state's listed towns with the district each is in (null where unknown), for suggestions. */
+export function citiesWithDistricts(stateCode: string): { name: string; district: string | null }[] {
+  return (byState.get(stateCode) ?? []).map((city) => ({
+    name: city.name,
+    district: INDIAN_CITY_DISTRICTS[`${stateCode}|${city.name}`] ?? null,
+  }));
 }
 
 /**

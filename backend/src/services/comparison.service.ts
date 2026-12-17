@@ -43,7 +43,7 @@ export interface ComparisonQuotation {
     make: string;
     model: string;
     serialRegistrationNo: string;
-    ownershipType: string;
+    craneCode: string;
   };
   rentalRate: number;
   rateBasis: string;
@@ -183,11 +183,11 @@ export async function compareQuotationsForLine(
         select: {
           id: true,
           serialRegistrationNo: true,
+          craneCode: true,
           capacityT: true,
           make: true,
           model: true,
           yom: true,
-          ownershipType: true,
           typeOfCrane: { select: { name: true } },
         },
       },
@@ -212,13 +212,13 @@ export async function compareQuotationsForLine(
       vendorName: q.vendor.name,
       crane: {
         craneId: q.crane.id,
-        label: `${craneTypeName} ${capacityT ?? "?"} t — ${q.crane.serialRegistrationNo}`,
+        label: `${q.crane.craneCode} · ${craneTypeName} ${capacityT ?? "?"} t — ${q.crane.serialRegistrationNo}`,
         craneTypeName,
         capacityT,
         make: q.crane.make,
         model: q.crane.model,
         serialRegistrationNo: q.crane.serialRegistrationNo,
-        ownershipType: q.crane.ownershipType,
+        craneCode: q.crane.craneCode,
       },
       rentalRate: num(q.rentalRate) ?? 0,
       rateBasis: q.rateBasis,

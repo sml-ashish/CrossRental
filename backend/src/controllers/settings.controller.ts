@@ -109,7 +109,6 @@ const rateCreateSchema = z.object({
   craneTypeCode: z.string().trim().min(1),
   capacityMinT: z.number().min(0),
   capacityMaxT: z.number().min(0).nullable(),
-  ownershipType: z.enum(["VENDOR", "SML"]).nullable(),
   ratePerKm: z.number().min(0),
 });
 
@@ -117,7 +116,6 @@ const rateUpdateSchema = z
   .object({
     capacityMinT: z.number().min(0).optional(),
     capacityMaxT: z.number().min(0).nullable().optional(),
-    ownershipType: z.enum(["VENDOR", "SML"]).nullable().optional(),
     ratePerKm: z.number().min(0).optional(),
     isActive: z.boolean().optional(),
   })

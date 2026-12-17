@@ -44,6 +44,8 @@ export interface RfqFieldsScreenProps {
   /** A full line when the caller already has it; otherwise `lineId` is fetched. */
   line?: EnquiryLine | null;
   lineId?: string | null;
+  /** The site the RFQ is for ("Pune, Maharashtra"), shown under "Always sent". */
+  site?: string | null;
   /** Draft editing opens with this saved selection instead of all populated fields. */
   initialKeys?: readonly RfqLineFieldKey[] | null;
   /** Hide the note box: editing a draft changes only the field selection. */
@@ -68,14 +70,14 @@ export interface RfqFieldsScreenProps {
 const REMARK_MAX = 1000;
 
 /** The core facts every RFQ carries. Values are shown only when the line has them. */
-function alwaysSent(line: EnquiryLine | null): Array<{ label: string; value?: string }> {
+function alwaysSent(line: EnquiryLine | null, site?: string | null): Array<{ label: string; value?: string }> {
   return [
     { label: "Crane type", value: line ? craneTypeLabel(line.craneTypeName) : undefined },
     {
       label: "Capacity",
       value: line && line.capacityT !== null ? `${line.capacityT} t` : undefined,
     },
-    { label: "Site" },
+    { label: "Site", value: site ?? undefined },
     {
       label: "Start date",
       value: line?.requiredStartDate ? formatCalendarDate(line.requiredStartDate) : undefined,
@@ -99,6 +101,7 @@ export function RfqFieldsScreen({
   lineLabel,
   line: providedLine,
   lineId,
+  site,
   initialKeys,
   hideNote = false,
   confirmLabel = "Create RFQ",
@@ -265,7 +268,7 @@ export function RfqFieldsScreen({
             <section aria-label="Always sent" className="border-t border-ink-800 pt-4">
               <h3 className={sectionTitle}>Always sent</h3>
               <ul className="mt-2 space-y-1.5 border-t border-ink-800 pt-2">
-                {alwaysSent(line).map((item) => (
+                {alwaysSent(line, site).map((item) => (
                   <li key={item.label} className="flex items-start gap-2 text-[14px]">
                     <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-500" aria-hidden />
                     <span className="min-w-0 break-words text-slate-600">

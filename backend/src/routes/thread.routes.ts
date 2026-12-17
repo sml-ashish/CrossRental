@@ -15,6 +15,7 @@ const router = Router();
 router.use(apiLimiter, requireAuth);
 
 router.get("/:id", threads.get);
+router.get("/:id/crane-check", threads.craneCheck);
 router.post("/:id/offers/preview", threads.preview);
 router.post("/:id/offers", threads.postOffer);
 router.post("/:id/accept", threads.accept);

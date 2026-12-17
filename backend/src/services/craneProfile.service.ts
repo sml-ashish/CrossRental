@@ -1,8 +1,10 @@
 import { prisma } from "../lib/database";
 import {
-  isAvailableLikeStatus,
-  isBusyStatus,
+  CRANE_STATUS_LABELS,
+  craneFreeFrom,
+  isAvailableStatus,
   isMaintenanceStatus,
+  isReservedStatus,
 } from "../lib/craneStatus";
 import { AppError } from "../middleware/errorHandler";
 import { getCraneDetail, type Actor, type CraneView } from "./crane.service";
@@ -76,17 +78,14 @@ function nextAvailable(
   const dayMs = 24 * 60 * 60 * 1000;
   const candidates: number[] = [];
 
-  // MOB and DEMOB are informational, so the crane is free unless a reservation
-  // or a reserve release date says otherwise.
-  if (isAvailableLikeStatus(crane.currentStatus)) {
-    candidates.push(todayMs);
-  }
-  if (isBusyStatus(crane.currentStatus) && crane.availableFrom) {
-    candidates.push(Date.parse(crane.availableFrom));
-  }
-  if (isMaintenanceStatus(crane.currentStatus) && crane.expectedReadyDate) {
-    candidates.push(Date.parse(crane.expectedReadyDate));
-  }
+  // The crane's own status says when it is free: now, on its date, or unknown
+  // (Mobilization, Demobilization, or Not Available without a date).
+  const free = craneFreeFrom({
+    currentStatus: crane.currentStatus,
+    availableFrom: crane.availableFrom ? new Date(crane.availableFrom) : null,
+  });
+  if (free.kind === "unknown") return null;
+  candidates.push(free.kind === "now" ? todayMs : free.date.getTime());
 
   for (const reservation of reservations) {
     if (reservation.type !== ReservationType.BOOKED) continue;
@@ -123,10 +122,10 @@ export async function craneProfile(actor: Actor, craneId: string): Promise<Crane
   if (isMaintenanceStatus(crane.currentStatus)) {
     maintenanceFlags.push({
       code: "UNDER_MAINTENANCE",
-      label: "Under maintenance",
-      detail: crane.expectedReadyDate
-        ? `Expected ready ${crane.expectedReadyDate.slice(0, 10)}`
-        : "No ready date recorded",
+      label: CRANE_STATUS_LABELS.UNDER_MAINTENANCE,
+      detail: crane.availableFrom
+        ? `Available from ${crane.availableFrom.slice(0, 10)}`
+        : "No available-from date recorded",
     });
   }
   if (crane.freshness.stale) {
@@ -143,13 +142,6 @@ export async function craneProfile(actor: Actor, craneId: string): Promise<Crane
       detail: "No saved pin, so its distance is estimated from the place name",
     });
   }
-  if (crane.approvalStatus === "PENDING") {
-    maintenanceFlags.push({
-      code: "AWAITING_APPROVAL",
-      label: "Awaiting fleet approval",
-      detail: null,
-    });
-  }
   if (!crane.isActive) {
     maintenanceFlags.push({ code: "INACTIVE", label: "Inactive", detail: null });
   }
@@ -157,7 +149,6 @@ export async function craneProfile(actor: Actor, craneId: string): Promise<Crane
   const ratePerKm = pickRate(rates, {
     craneTypeCode: crane.typeOfCraneCode,
     capacityT: crane.capacityT,
-    ownershipType: crane.ownershipType as "SML" | "VENDOR",
   });
 
   return {
@@ -290,16 +281,18 @@ export async function checkCraneWindowAvailability(
       message: "Crane is deactivated",
     };
   }
-  if (isMaintenanceStatus(crane.currentStatus)) {
+  // SML may only pick an Available crane, or a Reserved one free by the start
+  // (decided 2026-12-14). Every other status is not offered.
+  if (!isAvailableStatus(crane.currentStatus) && !isReservedStatus(crane.currentStatus)) {
     return {
       ...empty,
       ...dates,
       available: false,
-      code: "UNDER_MAINTENANCE",
-      message: "Crane is under maintenance",
+      code: isMaintenanceStatus(crane.currentStatus) ? "UNDER_MAINTENANCE" : "STATUS_NOT_OFFERED",
+      message: `Crane is ${CRANE_STATUS_LABELS[crane.currentStatus as keyof typeof CRANE_STATUS_LABELS] ?? crane.currentStatus}`,
     };
   }
-  if (isBusyStatus(crane.currentStatus)) {
+  if (isReservedStatus(crane.currentStatus)) {
     if (!crane.availableFrom) {
       return {
         ...empty,

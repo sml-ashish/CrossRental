@@ -42,7 +42,7 @@ export const RFQ_LINE_FIELDS: RfqLineFieldDef[] = [
   { key: "liftHeightM", label: "Height to be lifted (m)", group: "Job and load" },
 
   { key: "craneConfiguration", label: "Crane configuration", group: "Configuration" },
-  { key: "workingDaysPerMonth", label: "Working days per month", group: "Configuration" },
+  { key: "workingDaysPerMonth", label: "Working days per month", group: "Schedule" },
 
   { key: "otCharges", label: "OT charges", group: "Commercial terms" },
   { key: "breakdownTerms", label: "Breakdown Charges", group: "Commercial terms" },

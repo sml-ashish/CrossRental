@@ -20,7 +20,6 @@ export interface MobilisationRateRow {
   craneTypeName: string;
   capacityMinT: number;
   capacityMaxT: number | null;
-  ownershipType: string | null;
   ratePerKm: number;
   isActive: boolean;
 }
@@ -30,7 +29,6 @@ function toRateRow(row: {
   craneTypeCode: string;
   capacityMinT: unknown;
   capacityMaxT: unknown;
-  ownershipType: string | null;
   ratePerKm: unknown;
   isActive: boolean;
   craneType: { name: string };
@@ -41,7 +39,6 @@ function toRateRow(row: {
     craneTypeName: row.craneType.name,
     capacityMinT: Number(row.capacityMinT),
     capacityMaxT: row.capacityMaxT === null ? null : Number(row.capacityMaxT),
-    ownershipType: row.ownershipType,
     ratePerKm: Number(row.ratePerKm),
     isActive: row.isActive,
   };
@@ -52,7 +49,7 @@ const RATE_INCLUDE = { craneType: { select: { name: true } } } as const;
 export async function listMobilisationRates(): Promise<MobilisationRateRow[]> {
   const rows = await prisma.mobilisationRate.findMany({
     include: RATE_INCLUDE,
-    orderBy: [{ craneTypeCode: "asc" }, { capacityMinT: "asc" }, { ownershipType: "asc" }],
+    orderBy: [{ craneTypeCode: "asc" }, { capacityMinT: "asc" }],
   });
   return rows.map(toRateRow);
 }
@@ -62,7 +59,6 @@ export async function createMobilisationRate(
     craneTypeCode: string;
     capacityMinT: number;
     capacityMaxT: number | null;
-    ownershipType: "VENDOR" | "SML" | null;
     ratePerKm: number;
   },
   actor: AuthedRequest["user"],
@@ -78,7 +74,6 @@ export async function createMobilisationRate(
       craneTypeCode: input.craneTypeCode,
       capacityMinT: input.capacityMinT,
       capacityMaxT: input.capacityMaxT,
-      ownershipType: input.ownershipType,
       ratePerKm: input.ratePerKm,
     },
     include: RATE_INCLUDE,
@@ -92,7 +87,6 @@ export async function createMobilisationRate(
       craneTypeCode: created.craneTypeCode,
       capacityMinT: Number(created.capacityMinT),
       capacityMaxT: created.capacityMaxT === null ? null : Number(created.capacityMaxT),
-      ownershipType: created.ownershipType,
       ratePerKm: Number(created.ratePerKm),
     },
     actor,
@@ -106,7 +100,6 @@ export async function updateMobilisationRate(
   input: {
     capacityMinT?: number;
     capacityMaxT?: number | null;
-    ownershipType?: "VENDOR" | "SML" | null;
     ratePerKm?: number;
     isActive?: boolean;
   },
@@ -120,7 +113,6 @@ export async function updateMobilisationRate(
     data: {
       ...(input.capacityMinT !== undefined ? { capacityMinT: input.capacityMinT } : {}),
       ...(input.capacityMaxT !== undefined ? { capacityMaxT: input.capacityMaxT } : {}),
-      ...(input.ownershipType !== undefined ? { ownershipType: input.ownershipType } : {}),
       ...(input.ratePerKm !== undefined ? { ratePerKm: input.ratePerKm } : {}),
       ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
     },
@@ -131,18 +123,16 @@ export async function updateMobilisationRate(
     {
       capacityMinT: Number(before.capacityMinT),
       capacityMaxT: before.capacityMaxT === null ? null : Number(before.capacityMaxT),
-      ownershipType: before.ownershipType,
       ratePerKm: Number(before.ratePerKm),
       isActive: before.isActive,
     },
     {
       capacityMinT: Number(after.capacityMinT),
       capacityMaxT: after.capacityMaxT === null ? null : Number(after.capacityMaxT),
-      ownershipType: after.ownershipType,
       ratePerKm: Number(after.ratePerKm),
       isActive: after.isActive,
     },
-    ["capacityMinT", "capacityMaxT", "ownershipType", "ratePerKm", "isActive"],
+    ["capacityMinT", "capacityMaxT", "ratePerKm", "isActive"],
   );
   if (change) {
     await recordAudit({

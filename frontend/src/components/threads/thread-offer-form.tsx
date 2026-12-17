@@ -1,3 +1,4 @@
+import { formatCalendarDate } from "@/lib/format";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
@@ -24,7 +25,6 @@ import {
   closedReasonLabel,
   distanceLabel,
   inr,
-  needsWarningAcknowledgement,
   offerDate,
   offerPartyLabel,
   THREAD_STATUS_LABELS,
@@ -40,7 +40,6 @@ import {
   rejectThreadOffer,
   withdrawThreadOffer,
   type OfferAction,
-  type OfferWarning,
   type ThreadAction,
   type ThreadDetail,
   type ThreadPreview,
@@ -153,7 +152,7 @@ function Delta({ now, before }: { now: number; before: number | null }) {
         down ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/10 text-amber-600",
       )}
     >
-      <Icon className="size-3" aria-hidden />₹{inr(Math.abs(now - before))}
+      <Icon className="size-3" aria-hidden />₹{inr(Math.abs(now - before))} {down ? "lower" : "higher"} than the previous offer
     </span>
   );
 }
@@ -246,7 +245,8 @@ export function ThreadCurrentOffer({ thread }: { thread: ThreadView }) {
           <Receipt className="size-3.5" aria-hidden />
           {offer.taxBasis === "INCLUSIVE_OF_GST" ? "Inclusive of GST" : "Exclusive of GST"}
         </span>
-        <span
+        {/* Only the vendor confirms availability; an SML counter does not. */}
+        {party === "SML" ? null : <span
           className={cn(
             CHIP,
             offer.availabilityConfirmed
@@ -260,7 +260,7 @@ export function ThreadCurrentOffer({ thread }: { thread: ThreadView }) {
             <AlertCircle className="size-3.5" aria-hidden />
           )}
           {offer.availabilityConfirmed ? "Availability confirmed" : "Availability not confirmed"}
-        </span>
+        </span>}
         {offer.distanceToSiteKm !== null ? (
           <span className={CHIP}>
             <MapPin className="size-3.5" aria-hidden />
@@ -507,7 +507,6 @@ function ThreadOfferForm({
   const [preview, setPreview] = useState<ThreadPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
-  const [acknowledged, setAcknowledged] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
   /** A quote on a crane with no load chart on file carries one; it is saved to the crane. */
@@ -533,7 +532,6 @@ function ThreadOfferForm({
           if (cancelled) return;
           setPreview(response.result);
           setPreviewError(null);
-          setAcknowledged(false);
         })
         .catch((cause: unknown) => {
           if (cancelled) return;
@@ -550,8 +548,6 @@ function ThreadOfferForm({
     };
   }, [canPreview, terms, thread.id]);
 
-  const warnings: OfferWarning[] = preview?.warnings ?? [];
-  const needsAck = needsWarningAcknowledgement(warnings);
   const isSmlCounter =
     actor === "SML" && (action === "counter" || action === "edit_counter");
   const needsChart = !isSmlCounter && !thread.craneHasLoadChart;
@@ -569,7 +565,8 @@ function ThreadOfferForm({
         ...terms,
         action,
         expectedVersion: expectedVersionOf(thread),
-        acknowledgeWarnings: acknowledged,
+        // Advisories are shown, never acknowledged (decided 2026-12-15).
+        acknowledgeWarnings: true,
         onBehalfOfVendor: action === "log_vendor_offer",
         source: action === "log_vendor_offer" ? "MANUAL" : "PORTAL",
       });
@@ -601,6 +598,7 @@ function ThreadOfferForm({
 
       <OfferFieldsForm
         prefix={`thread-${thread.id}-${action}`}
+        hideAvailability={isSmlCounter}
         values={values}
         onChange={(patch) => setValues((current) => ({ ...current, ...patch }))}
         errorFor={(field) => {
@@ -633,15 +631,6 @@ function ThreadOfferForm({
 
       <OfferPreview preview={preview} loading={previewing} error={previewError} />
 
-      {needsAck ? (
-        <Checkbox
-          id={`thread-${thread.id}-${action}-warnings`}
-          checked={acknowledged}
-          onChange={setAcknowledged}
-          label="I have read the server advisories on this offer"
-        />
-      ) : null}
-
       {error ? <Alert title="Offer not saved">{errorMessage(error)}</Alert> : null}
 
       </div>
@@ -649,7 +638,7 @@ function ThreadOfferForm({
         <button
           type="submit"
           className="btn-primary btn-gradient min-h-10 px-4 text-[15px] 2xl:text-[16px] disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={saving || previewing || !canPreview || !preview || (needsAck && !acknowledged)}
+          disabled={saving || previewing || !canPreview || !preview}
         >
           {saving ? <Spinner /> : null}
           {ACTION_LABELS[action]}
@@ -793,6 +782,28 @@ function ThreadAcceptForm({
           ? "Accepting confirms SML's counter. SML reviews the acceptance and makes the final award decision."
           : "Accepting this offer awards the crane and closes the other threads on this RFQ."}
       </p>
+      {actor === "SML" && thread.currentOffer ? (
+        // What the award commits, so SML confirms it knowingly.
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-ink-800 bg-ink-900 p-3 text-[14px]">
+          <dt className="text-slate-500">Total</dt>
+          <dd className="text-right font-medium text-white tabular-nums">₹{inr(thread.currentOffer.totalQuotedValue)}</dd>
+          <dt className="text-slate-500">Rate</dt>
+          <dd className="text-right text-white tabular-nums">
+            ₹{inr(thread.currentOffer.rentalRate)} / {thread.currentOffer.rateBasis === "PER_MONTH" ? "month" : "day"}
+          </dd>
+          {thread.rfq ? (
+            <>
+              <dt className="text-slate-500">Hire from</dt>
+              <dd className="text-right text-white">{formatCalendarDate(thread.rfq.requiredStartDate)}</dd>
+              <dt className="text-slate-500">Duration</dt>
+              <dd className="text-right text-white">
+                {thread.rfq.durationValue} {thread.rfq.durationUnit === "MONTHS" ? "month" : "day"}
+                {thread.rfq.durationValue === 1 ? "" : "s"}
+              </dd>
+            </>
+          ) : null}
+        </dl>
+      ) : null}
       <Field label="Reason (optional)" htmlFor={`thread-${thread.id}-accept-reason`}>
         <TextArea
           id={`thread-${thread.id}-accept-reason`}

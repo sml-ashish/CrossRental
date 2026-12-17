@@ -141,14 +141,7 @@ export const SHEET_COLUMNS: SheetColumn[] = [
     label: "Available from",
     aliases: ["availablefrom", "availablefromdate", "availabilitydate", "availableon"],
     required: false,
-    help: "Required when Status is Reserved. Today or later.",
-  },
-  {
-    key: "expectedReadyDate",
-    label: "Expected ready date",
-    aliases: ["expectedreadydate", "expectedready", "readydate"],
-    required: false,
-    help: "Optional; meaningful while the crane is Under Maintenance.",
+    help: "Required when Status is Reserved, On Rent or Under Maintenance; optional for Not Available. Today or later.",
   },
   {
     key: "googleMapsLocation",
@@ -164,13 +157,6 @@ export const SHEET_COLUMNS: SheetColumn[] = [
     ],
     required: false,
     help: "Optional. Paste the Google Maps share link (or the place name). When empty, the pincode is used.",
-  },
-  {
-    key: "remarks",
-    label: "Remarks",
-    aliases: ["remarks", "notes", "comment", "comments"],
-    required: false,
-    help: "Optional free text, up to 1000 characters.",
   },
 ];
 

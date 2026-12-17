@@ -154,7 +154,9 @@ const DETAIL_LINE_SELECT = {
     select: {
       id: true,
       rfqNumber: true,
-      _count: { select: { quotations: true } },
+      // Crane quotes with a vendor offer, not quotation records (each counter
+      // and revision is a record too).
+      _count: { select: { threads: { where: { quotations: { some: { offeredBy: "VENDOR" } } } } } },
     },
     orderBy: { createdAt: "desc" },
   },
@@ -176,7 +178,7 @@ export function toLineView(row: LineRow) {
   const { rfqs, ...line } = row;
   const rfqList =
     (rfqs as
-      | Array<{ id: string; rfqNumber: string; _count?: { quotations?: number } }>
+      | Array<{ id: string; rfqNumber: string; _count?: { threads?: number } }>
       | undefined) ?? [];
   const latest = rfqList[0] ?? null;
 
@@ -189,7 +191,7 @@ export function toLineView(row: LineRow) {
     craneTypeName: (row.craneType as { name: string } | null)?.name ?? null,
     rfqId: latest?.id ?? null,
     rfqNumber: latest?.rfqNumber ?? null,
-    quoteCount: rfqList.reduce((sum, rfq) => sum + (rfq._count?.quotations ?? 0), 0),
+    quoteCount: rfqList.reduce((sum, rfq) => sum + (rfq._count?.threads ?? 0), 0),
   };
 }
 
@@ -267,7 +269,9 @@ export async function createEnquiry(raw: unknown, actor: Actor) {
   const row = await prisma.enquiry.create({
     data: {
       enquiryNo,
-      enquiryDate: input.enquiryDate ?? new Date(),
+      // No date given: today's date in India, stored as that calendar day (a
+      // late-evening enquiry must not read as the previous day in UTC).
+      enquiryDate: input.enquiryDate ?? new Date(`${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}T00:00:00.000Z`),
       createdById: actor.id,
       ...headerData(input),
       lines: {
@@ -362,7 +366,9 @@ const LIST_LINE_SELECT = {
   rfqs: {
     select: {
       id: true,
-      _count: { select: { quotations: true } },
+      // Crane quotes with a vendor offer, not quotation records (each counter
+      // and revision is a record too).
+      _count: { select: { threads: { where: { quotations: { some: { offeredBy: "VENDOR" } } } } } },
       // Ids only: the list's "Last activity" looks these up in the audit log.
       quotations: { select: { id: true } },
     },
@@ -379,7 +385,7 @@ interface ListLineRow {
   craneType?: { name: string } | null;
   rfqs: Array<{
     id: string;
-    _count?: { quotations?: number };
+    _count?: { threads?: number };
     quotations?: Array<{ id: string }>;
   }>;
 }
@@ -520,7 +526,7 @@ function metricsOf(lines: ListLineRow[]) {
   const rfqCount = live.reduce((sum, line) => sum + line.rfqs.length, 0);
   const quoteCount = live.reduce(
     (sum, line) =>
-      sum + line.rfqs.reduce((n, rfq) => n + (rfq._count?.quotations ?? 0), 0),
+      sum + line.rfqs.reduce((n, rfq) => n + (rfq._count?.threads ?? 0), 0),
     0,
   );
   const upcoming = live
@@ -1007,6 +1013,15 @@ export async function updateLine(lineId: string, raw: unknown, actor: Actor) {
     throw AppError.conflict("A crane is booked on this line, so it can no longer be edited");
   }
   await assertCraneType(input.craneTypeCode);
+  // A changed start date must be today or later; an unchanged one is kept as is.
+  const stored = await prisma.enquiryLineItem.findUnique({ where: { id: lineId }, select: { requiredStartDate: true } });
+  const oldDay = stored?.requiredStartDate ? stored.requiredStartDate.toISOString().slice(0, 10) : null;
+  const newDay = input.requiredStartDate.toISOString().slice(0, 10);
+  if (newDay !== oldDay && newDay < new Date().toISOString().slice(0, 10)) {
+    throw new AppError("Validation failed", 400, "VALIDATION_ERROR", [
+      { path: "requiredStartDate", message: "The required start date must be today or later" },
+    ]);
+  }
 
   const row = await prisma.enquiryLineItem.update({
     where: { id: lineId },

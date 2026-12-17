@@ -1,8 +1,9 @@
 import { toast } from "sonner";
+import { mobileDigits } from "@/lib/onboardingRules";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Inbox, Search, UserPlus, X } from "lucide-react";
+import { Inbox, Search, UserPlus, X } from "lucide-react";
 import { inviteVendor, listVendors, type QueueVendor } from "@/lib/onboarding";
 import { Alert } from "@/components/ui/alert";
 import { ApiError } from "@/lib/api";
@@ -13,6 +14,7 @@ import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
 import { onboardingLabel, ONBOARDING_STATUS_LABELS as STATUS } from "@/lib/onboardingStatus";
 import { BulkInviteUpload } from "@/components/vendor-bulk-invite";
+import { InviteCredentials, type InviteOutcome } from "@/components/invite-credentials";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { useTheme } from "@/lib/theme";
 
@@ -234,7 +236,9 @@ function QueueRow({ vendor }: { vendor: QueueVendor }) {
     if (!invitedOnly) void navigate({ to: "/app/vendors/$vendorId", params: { vendorId: vendor.id } });
   };
   const needsReview = vendor.onboardingStatus === "SUBMITTED";
-  const inviteExpired = invitedOnly && vendor.inviteExpiresAt ? new Date(vendor.inviteExpiresAt).getTime() < Date.now() : false;
+  // Invited: the login from the invitation is not activated yet (shown instead of "Pending with vendor").
+  const invited = vendor.invited === true && !invitedOnly;
+  const inviteExpired = invited && vendor.inviteExpiresAt ? new Date(vendor.inviteExpiresAt).getTime() < Date.now() : false;
 
   return (
     // The name is the real link (keyboard and screen readers); the row click is a mouse shortcut.
@@ -267,7 +271,7 @@ function QueueRow({ vendor }: { vendor: QueueVendor }) {
               </Link>
             )}
             <p className="max-w-[160px] truncate text-[13px] text-slate-500 sm:max-w-[280px]">
-              {primary?.email ?? vendor.email ?? "No email yet"}
+              {[vendor.vendorCode, primary?.email ?? vendor.email].filter(Boolean).join(" · ") || "No email yet"}
             </p>
           </div>
         </div>
@@ -282,14 +286,20 @@ function QueueRow({ vendor }: { vendor: QueueVendor }) {
       <td className="hidden px-3 py-3.5 text-[14px] lg:table-cell">
         <span className="block max-w-[260px] truncate text-neutral-400" title={vendor.adminRemarks ?? undefined}>
           {invitedOnly
-            ? inviteExpired
-              ? "Invited · link expired, not opened"
-              : "Invited · link not opened yet"
-            : vendor.adminRemarks || "—"}
+            ? "Old invitation link, no longer works · invite again"
+            : invited
+              ? inviteExpired
+                ? "Activation link expired · resend from the vendor's page"
+                : "Not activated yet"
+              : vendor.adminRemarks || "—"}
         </span>
       </td>
       <td className="py-3.5 pr-5 pl-3 whitespace-nowrap sm:pr-6">
-        <StatusPill tone={onboardingTone(vendor.onboardingStatus)}>{onboardingLabel(vendor.onboardingStatus)}</StatusPill>
+        {invited || invitedOnly ? (
+          <StatusPill tone="neutral">{inviteExpired || invitedOnly ? "Invited · link expired" : "Invited"}</StatusPill>
+        ) : (
+          <StatusPill tone={onboardingTone(vendor.onboardingStatus)}>{onboardingLabel(vendor.onboardingStatus)}</StatusPill>
+        )}
       </td>
     </tr>
   );
@@ -338,20 +348,16 @@ function onboardingTone(status: string): StatusPillTone {
 }
 
 /**
- * Sends a registration invitation.
- *
- * The returned link is shown so the sender can pass it on by another channel if
- * the email does not arrive. The backend never stores the token in clear, so it
- * cannot be shown again later — a second invitation is the only way to get a
- * new one.
+ * Invites a vendor: the backend creates the vendor with its code and a login
+ * with a temporary password, and emails both with an activation link. If the
+ * email does not go out, those details are shown here once to pass on; in a
+ * testing environment they are shown even when it did go out.
  */
 function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [contactNumber, setContactNumber] = useState("");
-  const [link, setLink] = useState<string | null>(null);
-  const [emailSent, setEmailSent] = useState(true);
-  const [copied, setCopied] = useState(false);
+  const [outcome, setOutcome] = useState<{ result: InviteOutcome; email: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
 
@@ -367,10 +373,7 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
     onSuccess: (result) => {
       // The new vendor appears under "Pending with vendor" straight away.
       void queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      // Matches the link the backend emails, so a pasted copy behaves identically.
-      setLink(`${window.location.origin}/onboarding/start?token=${encodeURIComponent(result.token)}`);
-      setEmailSent(result.emailSent);
-      setCopied(false);
+      setOutcome({ result, email: email.trim() });
       setName("");
       setEmail("");
       setContactNumber("");
@@ -387,7 +390,7 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
   });
 
   const close = () => {
-    setLink(null);
+    setOutcome(null);
     setFieldErrors({});
     invite.reset();
     onClose();
@@ -400,13 +403,25 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
         if (!next) close();
       }}
       title="Invite a vendor"
-      description="They receive a registration link by email."
+      description="They receive their vendor code, a temporary password and an activation link by email."
       className="sm:max-w-[480px]"
     >
       <form
         className="space-y-4"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          // Blank boxes get the app's own message under them, not the browser's popup.
+          const missing: Record<string, string> = {};
+          if (!name.trim()) missing["name"] = "Enter the vendor's registered company name";
+          if (!email.trim()) missing["email"] = "Enter the vendor's email address";
+          if (!contactNumber.trim()) missing["contactNumber"] = "Enter a 10-digit mobile number";
+          if (Object.keys(missing).length > 0) {
+            setFieldErrors(missing);
+            const first = missing["name"] ? "invite-name" : missing["email"] ? "invite-email" : "invite-contact-number";
+            document.getElementById(first)?.focus();
+            return;
+          }
           invite.mutate();
         }}
       >
@@ -467,12 +482,13 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
             type="tel"
             value={contactNumber}
             onChange={(event) => {
-              setContactNumber(event.target.value);
+              setContactNumber(mobileDigits(event.target.value));
               setFieldErrors(({ contactNumber: _cleared, ...rest }) => rest);
             }}
             aria-invalid={Boolean(fieldErrors["contactNumber"])}
             aria-describedby={fieldErrors["contactNumber"] ? "invite-contact-number-error" : undefined}
             placeholder="9876543210"
+            inputMode="numeric"
             className="field-input h-9 px-2 text-base sm:text-[14px]"
             required
           />
@@ -496,41 +512,9 @@ function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => v
         </button>
       </form>
 
-      {link ? (
+      {outcome ? (
         <div className="pt-4">
-          <Alert
-            tone={emailSent ? "success" : "error"}
-            title={emailSent ? "Invitation created" : "Invitation created — email not sent"}
-          >
-            <p className="text-[13px] leading-5">
-              {emailSent
-                ? "A copy of the link, in case the email does not arrive. It cannot be shown again."
-                : "Copy the link below and send it to the vendor directly. It cannot be shown again."}
-            </p>
-            <div className="mt-2 flex gap-2">
-              <input
-                readOnly
-                value={link}
-                onFocus={(event) => event.currentTarget.select()}
-                className="field-input h-9 px-2 font-mono text-[13px]"
-                aria-label="Registration link"
-              />
-              <button
-                type="button"
-                className="btn-secondary shrink-0 !py-1.5 !text-[13px]"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(link);
-                  setCopied(true);
-                }}
-              >
-                <Copy className="size-3.5" aria-hidden />
-                {copied ? "Copied" : "Copy"}
-              </button>
-              <span role="status" className="sr-only">
-                {copied ? "Link copied" : ""}
-              </span>
-            </div>
-          </Alert>
+          <InviteCredentials outcome={outcome.result} email={outcome.email} />
         </div>
       ) : null}
     </Dialog>

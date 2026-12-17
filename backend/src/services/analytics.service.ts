@@ -1712,7 +1712,7 @@ export interface AnalyticsCoverage {
     /** Vendor cranes of this type and band (approved vendor, active, approved). */
     matchingCranes: number;
     matchingVendors: number;
-    /** Of those, free today: Available, MOB or DEMOB with no reservation covering today. */
+    /** Of those, free today: Available with no reservation covering today. */
     freeNow: number;
   }>;
 }
@@ -1772,7 +1772,7 @@ export async function analyticsCoverage(input: AnalyticsInput): Promise<Analytic
         COUNT(*)::int AS "matchingCranes",
         COUNT(DISTINCT cr."vendorId")::int AS "matchingVendors",
         COUNT(*) FILTER (
-          WHERE cr."currentStatus" IN ('AVAILABLE', 'MOB', 'DEMOB')
+          WHERE cr."currentStatus" = 'AVAILABLE'
             AND NOT EXISTS (
               SELECT 1 FROM reservations res
               WHERE res."craneId" = cr.id
@@ -1784,8 +1784,6 @@ export async function analyticsCoverage(input: AnalyticsInput): Promise<Analytic
       FROM cranes cr
       JOIN vendors v ON v.id = cr."vendorId"
       WHERE cr."isActive" = TRUE
-        AND cr."approvalStatus" = 'APPROVED'
-        AND cr."ownershipType" = 'VENDOR'
         AND v."onboardingStatus" = 'APPROVED'
       GROUP BY
       -- The type-wide total (band NULL) serves lines with no capacity given.

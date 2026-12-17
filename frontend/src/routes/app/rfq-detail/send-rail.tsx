@@ -133,7 +133,7 @@ function SendConfirm({
               <span className="ml-2 text-[14px] 2xl:text-[15px] text-slate-500">
                 {vendor.craneCount
                   ? `${vendor.craneCount} crane${vendor.craneCount === 1 ? "" : "s"} tagged`
-                  : "any crane"}
+                  : "no crane tagged · may quote any crane in its fleet"}
               </span>
             </li>
           ))}

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Panel } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
 
@@ -9,6 +9,40 @@ import { cn } from "@/lib/cn";
  * screen readers, errors announced rather than only coloured — instead of each
  * screen styling its own markup slightly differently.
  */
+
+/**
+ * The fields SML asked the vendor to correct, by the id of the input that edits
+ * them. A page wraps its form in the provider; every field reads it from here
+ * rather than passing a flag down through each section.
+ */
+const CorrectionFieldsContext = createContext<ReadonlySet<string>>(new Set());
+
+export function CorrectionFieldsProvider({
+  fields,
+  children,
+}: {
+  fields: ReadonlySet<string>;
+  children: ReactNode;
+}) {
+  return <CorrectionFieldsContext.Provider value={fields}>{children}</CorrectionFieldsContext.Provider>;
+}
+
+/** True when this input was ticked on the correction request. */
+export function useFieldCorrection(id: string | undefined): boolean {
+  const fields = useContext(CorrectionFieldsContext);
+  if (!id) return false;
+  // Contacts are stored as one correction key but rendered as per-row inputs.
+  return fields.has(id) || (id.startsWith("contact-") && fields.has("contacts"));
+}
+
+/** The small red "Needs correction" tag shown beside a flagged field's label. */
+export function CorrectionTag() {
+  return (
+    <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-red-600/10 px-2 py-0.5 align-middle text-[11px] font-semibold tracking-wide text-red-600 uppercase">
+      Needs correction
+    </span>
+  );
+}
 
 export function Field({
   label,
@@ -27,16 +61,24 @@ export function Field({
   children: ReactNode;
   className?: string;
 }) {
+  const flagged = useFieldCorrection(htmlFor);
   return (
-    <div className={cn("min-w-0", className)}>
+    <div
+      className={cn(
+        "min-w-0",
+        flagged && "[&_input]:border-red-400 [&_select]:border-red-400 [&_textarea]:border-red-400",
+        className,
+      )}
+    >
       <label htmlFor={htmlFor} className="field-label">
         {label}
         {required ? <span className="ml-0.5 text-red-600">*</span> : null}
+        {flagged ? <CorrectionTag /> : null}
       </label>
       {children}
       {hint && !error ? <p className="mt-1 text-[13px] text-slate-500">{hint}</p> : null}
       {error ? (
-        <p id={`${htmlFor}-error`} className="mt-1 text-[13px] font-medium text-red-600">
+        <p id={`${htmlFor}-error`} data-field-error={htmlFor} className="mt-1 text-[13px] font-medium text-red-600">
           {error}
         </p>
       ) : null}
@@ -180,8 +222,14 @@ export function Checkbox({
   label: ReactNode;
   disabled?: boolean;
 }) {
+  const flagged = useFieldCorrection(id);
   return (
-    <div className="flex items-start gap-2.5">
+    <div
+      className={cn(
+        "flex items-start gap-2.5",
+        flagged && "rounded-lg border border-red-400/60 bg-red-500/5 px-2.5 py-2",
+      )}
+    >
       <input
         id={id}
         type="checkbox"
@@ -192,6 +240,7 @@ export function Checkbox({
       />
       <label htmlFor={id} className="text-sm text-slate-700">
         {label}
+        {flagged ? <CorrectionTag /> : null}
       </label>
     </div>
   );

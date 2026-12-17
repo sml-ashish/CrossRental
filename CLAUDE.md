@@ -44,7 +44,7 @@ Express + Prisma 7 (`@prisma/adapter-pg`) on Postgres, with zod validation.
 - Every significant action writes an audit entry via `audit.service.ts`. Outgoing mail is recorded in `EmailLog`.
 
 Core domain flow (see `prisma/schema.prisma`):
-- **Vendor onboarding**: invitation → `OnboardingStatus` → approval (`approval.service`). Cranes need approval and a load chart.
+- **Vendor onboarding**: invitation → `OnboardingStatus` → approval (`approval.service`). Cranes need a load chart.
 - **Enquiry** (customer request) → `EnquiryLineItem`s, one per crane need. Each line has a trail status rolled up into `EnquiryOverallStatus` (`enquiryTrail.service`).
 - **Discovery/recommendation** ranks vendor cranes for a line by distance and fit (`discovery`, `recommendation`, `distance`, `route`, `mobilisationCost`).
 - **RFQ**: one per line, sent to vendors (`RfqVendorRecipient`).

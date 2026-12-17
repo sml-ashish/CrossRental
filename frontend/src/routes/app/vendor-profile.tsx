@@ -16,6 +16,7 @@ export interface MyVendor {
   id: string;
   name: string;
   natureOfCompany: string;
+  street: string | null;
   houseNumber: string | null;
   city: string | null;
   district: string | null;
@@ -105,6 +106,7 @@ function VendorProfile() {
               label="Address"
               value={
                 [
+                  data.street,
                   data.houseNumber,
                   [data.city, data.district, data.pincode].filter(Boolean).join(" "),
                   data.country,

@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
+import { emailAmount, emailDistance } from "../lib/emailFormat";
+import { env } from "../config/env";
 import { prisma } from "../lib/database";
-import { isBusyStatus } from "../validation/craneFields";
+import { CRANE_STATUS_LABELS, craneFreeFrom, isFreeBy } from "../lib/craneStatus";
 import type { Prisma } from "../generated/prisma/client";
 import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
@@ -330,6 +332,7 @@ export function assertAvailability(
 const CRANE_SELECT = {
   id: true,
   serialRegistrationNo: true,
+  craneCode: true,
   typeOfCraneCode: true,
   capacityT: true,
   yom: true,
@@ -402,30 +405,70 @@ export async function loadCraneForQuote(craneId: string): Promise<QuotingCrane> 
   return crane;
 }
 
+const isoDay = (date: Date) => date.toISOString().slice(0, 10);
+
 /**
- * The cranes that cannot be quoted (brief 6.7 as revised, phase B3).
+ * Why a crane cannot be quoted on this RFQ by its type and status (decided
+ * 2026-12-14). Empty when it can.
+ * - CRANE_TYPE_DIFFERS: only the requested crane type can be quoted.
+ * - CRANE_AVAILABILITY_UNKNOWN: its status gives no date (Mobilization,
+ *   Demobilization, Not Available without a date); the vendor updates it first.
+ * - CRANE_FREE_AFTER_START: free only after the required start date.
+ * A start date still to be confirmed skips the two availability checks.
+ */
+export function quoteBlockers(
+  rfq: { craneType: string; craneTypeRef: { name: string }; requiredStartDate: Date; startDateTbc?: boolean | null },
+  crane: Pick<QuotingCrane, "typeOfCraneCode" | "typeOfCrane" | "currentStatus" | "availableFrom">,
+): Array<{ code: string; message: string }> {
+  const blockers: Array<{ code: string; message: string }> = [];
+  if (crane.typeOfCraneCode !== rfq.craneType) {
+    blockers.push({
+      code: "CRANE_TYPE_DIFFERS",
+      message: `This RFQ asks for a ${rfq.craneTypeRef.name}; this crane is a ${crane.typeOfCrane.name}. Quote a crane of the requested type.`,
+    });
+  }
+  if (rfq.startDateTbc === true) return blockers;
+  const label = CRANE_STATUS_LABELS[crane.currentStatus as keyof typeof CRANE_STATUS_LABELS] ?? crane.currentStatus;
+  const free = craneFreeFrom(crane);
+  if (free.kind === "unknown") {
+    blockers.push({
+      code: "CRANE_AVAILABILITY_UNKNOWN",
+      message: `This crane is ${label} with no date it becomes available. Update its status and date before quoting.`,
+    });
+  } else if (!isFreeBy(crane, rfq.requiredStartDate)) {
+    blockers.push({
+      code: "CRANE_FREE_AFTER_START",
+      message: `This crane is ${label} until ${isoDay(free.kind === "date" ? free.date : rfq.requiredStartDate)}, after the required start date of ${isoDay(rfq.requiredStartDate)}. Pick another crane or update its date.`,
+    });
+  }
+  return blockers;
+}
+
+/**
+ * The cranes that cannot be quoted (brief 6.7 as revised, phase B3, and the
+ * crane-status rules of 2026-12-14).
  *
- * Under Maintenance is a vendor's own statement that the crane is not working.
- * The commitment check is now the *reservation*: a crane with an ACTIVE
- * reservation overlapping the RFQ's window is already committed elsewhere, so
- * quoting it would put two jobs on one machine. A stored crane status never
- * stands in for that commitment: Booked and Hired are reservation badges, not
- * crane statuses.
+ * A vendor's own quote or revision is refused for a different crane type, or a
+ * crane whose status says it is not free by the required start (or does not
+ * say when). `enforceStatusRules: false` is for offers that cannot be bounced
+ * back to a form (email/WhatsApp replies): those carry the same findings as
+ * warnings instead (see `computeWarnings`).
+ *
+ * The commitment check stays the *reservation*: a crane with an ACTIVE
+ * reservation overlapping the RFQ's window is already committed elsewhere.
  */
 export async function assertCraneQuotable(
   crane: QuotingCrane,
   rfq: RecipientRow["rfq"],
+  options: { enforceStatusRules?: boolean } = {},
 ): Promise<void> {
   if (!crane.isActive) {
     throw AppError.badRequest("That crane is deactivated");
   }
-  if (crane.currentStatus === CraneStatus.UNDER_MAINTENANCE) {
-    throw AppError.badRequest(
-      "That crane is under maintenance and cannot be quoted",
-    );
+  if (options.enforceStatusRules !== false) {
+    const [first] = quoteBlockers(rfq, crane);
+    if (first) throw new AppError(first.message, 400, first.code);
   }
-  // An SML commitment is an overlapping reservation, checked below, not a
-  // stored crane status.
 
   const window = reservationWindowForRfq(rfq);
   if (!window) return;
@@ -549,18 +592,14 @@ export function computeWarnings(
     });
   }
 
-  if (
-    isBusyStatus(crane.currentStatus) &&
-    crane.availableFrom !== null &&
-    crane.availableFrom.getTime() > rfq.requiredStartDate.getTime()
-  ) {
+  // The status findings as warnings: a vendor's own quote is blocked on them
+  // before this point, so they only ever show on offers that could not be
+  // bounced back (email/WhatsApp replies) or on offers made before the rule.
+  for (const blocker of quoteBlockers(rfq, crane)) {
+    if (blocker.code === "CRANE_TYPE_DIFFERS") continue; // warned above as crane_type_differs
     warnings.push({
-      code: "available_after_required_start",
-      message: `This crane becomes available on ${crane.availableFrom
-        .toISOString()
-        .slice(0, 10)}, after the required start date of ${rfq.requiredStartDate
-        .toISOString()
-        .slice(0, 10)}.`,
+      code: blocker.code === "CRANE_FREE_AFTER_START" ? "available_after_required_start" : "availability_unknown",
+      message: blocker.message.replace(/ (Update|Pick another crane).*$/, ""),
     });
   }
 
@@ -726,6 +765,7 @@ export function craneSnapshot(crane: QuotingCrane) {
   return {
     craneId: crane.id,
     serialRegistrationNo: crane.serialRegistrationNo,
+    craneCode: crane.craneCode,
     typeOfCraneCode: crane.typeOfCraneCode,
     typeOfCraneName: crane.typeOfCrane.name,
     capacityT: Number(crane.capacityT),
@@ -742,7 +782,7 @@ export function craneSnapshot(crane: QuotingCrane) {
 }
 
 function craneLabel(crane: QuotingCrane): string {
-  return `${crane.typeOfCrane.name} ${crane.capacityT} t — ${crane.serialRegistrationNo}`;
+  return `${crane.craneCode} · ${crane.typeOfCrane.name} ${crane.capacityT} t — ${crane.serialRegistrationNo}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -760,7 +800,11 @@ export type VendorRfqRollupStatus = "YOUR_TURN" | "AWAITING_SML" | "AWARDED" | "
 
 export function vendorRfqRollupStatus(
   statuses: readonly ThreadStatus[],
+  rfqOpen = true,
 ): VendorRfqRollupStatus {
+  // Sent to the vendor without a tagged crane: nothing is closed, the vendor
+  // still has to quote one of its cranes.
+  if (statuses.length === 0) return rfqOpen ? "YOUR_TURN" : "CLOSED";
   if (statuses.includes(ThreadStatus.AWARDED)) return "AWARDED";
   if (statuses.length > 0 && statuses.every((status) => status === ThreadStatus.CLOSED)) {
     return "CLOSED";
@@ -778,15 +822,18 @@ export function vendorRfqRollupStatus(
 type InboxFleetCrane = Awaited<ReturnType<typeof loadVendorFleetForInbox>>[number];
 
 /**
- * The vendor's own cranes that can take a new job: active, approved and
- * Available. Reserved, under maintenance, MOB and DEMOB cranes are left out.
+ * The vendor's own cranes that could take a new job: active and approved. Each
+ * RFQ then keeps those of its type whose status says they are free by its
+ * start (Available, or a dated status ending by then) — see `matchFleet`.
  */
 function loadVendorFleetForInbox(vendorId: string) {
   return prisma.crane.findMany({
-    where: { vendorId, isActive: true, approvalStatus: "APPROVED", currentStatus: CraneStatus.AVAILABLE },
+    where: { vendorId, isActive: true },
     select: {
       typeOfCraneCode: true,
       capacityT: true,
+      currentStatus: true,
+      availableFrom: true,
       reservations: {
         where: { status: "ACTIVE" },
         select: { startDate: true, endDate: true },
@@ -842,7 +889,8 @@ function matchFleet(
   const fits = fleet.filter(
     (crane) =>
       crane.typeOfCraneCode === rfq.craneType &&
-      Math.abs(Number(crane.capacityT) - rfq.capacityT) <= FIT_BAND_T,
+      Math.abs(Number(crane.capacityT) - rfq.capacityT) <= FIT_BAND_T &&
+      isFreeBy(crane, start),
   );
   const starts = fits.map((crane) => firstFreeStart(crane, start, days));
   const freeForPeriod = starts.filter((day) => day.getTime() === start.getTime()).length;
@@ -1015,12 +1063,19 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
         firstViewedAt: recipient.firstViewedAt?.toISOString() ?? null,
         unread: recipient.firstViewedAt === null,
         quoted: rows.some((row) => row.quotations.length > 0),
-        rollupStatus: vendorRfqRollupStatus(rows.map((row) => row.status)),
+        rollupStatus: vendorRfqRollupStatus(
+          rows.map((row) => row.status),
+          recipient.rfq.status === RfqStatus.OPEN,
+        ),
         threadCount: rows.length,
-        needsMyActionCount: rows.filter((row) =>
-          row.status === ThreadStatus.WAITING_FOR_VENDOR ||
-          row.status === ThreadStatus.WAITING_FOR_SML
-        ).length,
+        // No crane tagged yet on an open RFQ: picking one to quote is the action.
+        needsMyActionCount:
+          rows.length === 0 && recipient.rfq.status === RfqStatus.OPEN
+            ? 1
+            : rows.filter((row) =>
+                row.status === ThreadStatus.WAITING_FOR_VENDOR ||
+                row.status === ThreadStatus.WAITING_FOR_SML
+              ).length,
         quotationCount: rows.reduce(
           (count, row) => count + row.quotations.filter((quote) => quote.isLatest).length,
           0,
@@ -1083,6 +1138,7 @@ const QUOTATION_SELECT = {
     select: {
       id: true,
       serialRegistrationNo: true,
+      craneCode: true,
       typeOfCrane: { select: { name: true } },
       capacityT: true,
     },
@@ -1142,7 +1198,10 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
   const locked = rfq.status === RfqStatus.AWARDED || rfq.status === RfqStatus.CANCELLED;
 
   // The inbox and the detail header must agree, so both use the same rollup.
-  const rollupStatus = vendorRfqRollupStatus(threads.map((thread) => thread.status));
+  const rollupStatus = vendorRfqRollupStatus(
+    threads.map((thread) => thread.status),
+    rfq.status === RfqStatus.OPEN,
+  );
   const acceptedCount = threads.filter(
     (thread) => thread.status === ThreadStatus.VENDOR_ACCEPTED,
   ).length;
@@ -1223,7 +1282,7 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
     quotations: quotations.map((q: QuotationRow, index: number) => ({
       quotationId: q.id,
       craneId: q.craneId,
-      craneLabel: `${q.crane.typeOfCrane.name} ${q.crane.capacityT} t — ${q.crane.serialRegistrationNo}`,
+      craneLabel: `${q.crane.craneCode} · ${q.crane.typeOfCrane.name} ${q.crane.capacityT} t — ${q.crane.serialRegistrationNo}`,
       version: q.version,
       isLatest: q.isLatest,
       rentalRate: Number(q.rentalRate),
@@ -1503,7 +1562,8 @@ export async function createQuotationFromReply(
   });
   if (!crane) throw AppError.badRequest("That crane is not in the vendor's fleet");
 
-  await assertCraneQuotable(crane, recipient.rfq);
+  // An emailed/WhatsApp offer cannot be sent back to a form: status findings become warnings.
+  await assertCraneQuotable(crane, recipient.rfq, { enforceStatusRules: false });
   assertAvailability(recipient.rfq, input);
 
   const latest = await prisma.quotation.aggregate({
@@ -1709,6 +1769,7 @@ async function notifyVendorOfReceipt(
       crane: {
         select: {
           serialRegistrationNo: true,
+          craneCode: true,
           typeOfCrane: { select: { name: true } },
           capacityT: true,
         },
@@ -1717,7 +1778,7 @@ async function notifyVendorOfReceipt(
   });
   if (!quotation) return;
 
-  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
+  const portalBase = env.appUrl;
   await sendTemplate({
     to: recipient.emails[0],
     cc: recipient.emails.slice(1),
@@ -1728,14 +1789,14 @@ async function notifyVendorOfReceipt(
       rfqNumber: recipient.rfq.rfqNumber,
       action,
       vendorName: await vendorNameOf(recipient.vendorId),
-      craneLabel: `${quotation.crane.typeOfCrane.name} ${quotation.crane.capacityT} t — ${quotation.crane.serialRegistrationNo}`,
+      craneLabel: `${quotation.crane.craneCode} · ${quotation.crane.typeOfCrane.name} ${quotation.crane.capacityT} t — ${quotation.crane.serialRegistrationNo}`,
       version: String(quotation.version),
-      rentalRate: Number(quotation.rentalRate).toFixed(2),
+      rentalRate: emailAmount(Number(quotation.rentalRate)),
       rateBasis: rateBasisLabel(quotation.rateBasis),
-      mobilisationCharges: Number(quotation.mobilisationCharges).toFixed(2),
-      demobilisationCharges: Number(quotation.demobilisationCharges).toFixed(2),
+      mobilisationCharges: emailAmount(Number(quotation.mobilisationCharges)),
+      demobilisationCharges: emailAmount(Number(quotation.demobilisationCharges)),
       taxBasis: taxBasisLabel(quotation.taxBasis),
-      totalQuotedValue: Number(quotation.totalQuotedValue).toFixed(2),
+      totalQuotedValue: emailAmount(Number(quotation.totalQuotedValue)),
       calculationNote: quotation.calculationNote ?? "",
       rfqUrl: `${portalBase}/app/rfqs/${recipient.rfq.id}`,
       threadUrl: `${portalBase}/app/rfqs/${recipient.rfq.id}/threads/${quotation.threadId}`,
@@ -1777,11 +1838,11 @@ export async function notifyCreatorOfQuotation(
   const to = await creatorEmailOf(rfq.id);
   if (!to) return;
 
-  const portalBase = process.env.PORTAL_BASE_URL ?? "http://localhost:5173";
+  const portalBase = env.appUrl;
   const distanceText =
     distance === null
       ? "Not available (no map pin)"
-      : `${distance.km} km${distance.approximate ? " (approximate, straight-line)" : ""}`;
+      : emailDistance(distance.km, distance.approximate);
 
   await sendTemplate({
     to,
@@ -1792,7 +1853,7 @@ export async function notifyCreatorOfQuotation(
       rfqNumber: rfq.rfqNumber,
       vendorName: await vendorNameOf(recipient.vendorId),
       craneLabel: craneLabel(crane),
-      totalQuotedValue: total.toFixed(2),
+      totalQuotedValue: emailAmount(total),
       distanceText,
       version: String(version),
       warningsBlock: warningsBlock(warnings),
@@ -2280,6 +2341,7 @@ export async function listQuotationHistory(rfqId: string, actor: Actor) {
       crane: {
         select: {
           serialRegistrationNo: true,
+          craneCode: true,
           typeOfCrane: { select: { name: true } },
           capacityT: true,
         },
@@ -2300,7 +2362,7 @@ export async function listQuotationHistory(rfqId: string, actor: Actor) {
     rfqNumber: recipient.rfq.rfqNumber,
     series: [...series.entries()].map(([craneId, list]) => ({
       craneId,
-      craneLabel: `${list[0].crane.typeOfCrane.name} ${list[0].crane.capacityT} t — ${list[0].crane.serialRegistrationNo}`,
+      craneLabel: `${list[0].crane.craneCode} · ${list[0].crane.typeOfCrane.name} ${list[0].crane.capacityT} t — ${list[0].crane.serialRegistrationNo}`,
       versions: list.map((q) => ({
         quotationId: q.id,
         version: q.version,

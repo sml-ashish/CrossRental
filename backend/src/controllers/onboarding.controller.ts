@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { citiesWithDistricts } from "../lib/cityList";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { AppError } from "../middleware/errorHandler";
 import { prisma } from "../lib/database";
@@ -6,12 +7,12 @@ import { AuthedRequest } from "../middleware/auth";
 import { uploadedFile, validateUpload } from "../middleware/upload";
 import {
   checkOnboardingStep,
+  withdrawSubmission,
   isEditableStatus,
-  loadByToken,
   loadVendorDraft,
   REQUIRED_DOCUMENTS,
+  shapeDraft,
   REQUIRED_DOCUMENT_LABELS,
-  resolveVendorByToken,
   saveDraft,
 } from "../services/onboarding.service";
 import {
@@ -19,42 +20,24 @@ import {
   readOnboardingDocument,
   uploadOnboardingDocument,
 } from "../services/documents.service";
+import { describeCorrectionFields } from "../utils/correctionFields";
 
 /**
- * Onboarding endpoints (brief 7.2).
+ * Onboarding endpoints (brief 7.2), for the signed-in vendor.
  *
- * Every handler works in one of two scopes:
- *
- * - Token scope: `/api/onboarding/invitation/:token/...`, reached from the
- *   emailed link with no account. The token is the credential, so it is
- *   validated on every request rather than trusted from a previous one.
- * - Account scope: `/api/onboarding/...`, reached by an activated vendor using
- *   their login, and resolved from the JWT's vendorId.
- *
- * Both are served by the same handlers so the two paths cannot drift apart.
- * The scope is taken from the route shape, never from the request body, so a
- * vendor cannot ask for another vendor's draft by passing a vendorId.
+ * The vendor is always taken from the session, never from the request body,
+ * so a vendor cannot ask for another vendor's draft by passing a vendorId.
+ * (Registration links that worked without an account were retired when logins
+ * started being created at invitation.)
  */
 
 interface Scope {
-  vendorId: string | null;
-  token?: string;
-  actor?: AuthedRequest["user"];
+  vendorId: string;
+  actor: AuthedRequest["user"];
   ipAddress?: string;
 }
 
-/**
- * Works out which vendor the caller is acting as.
- *
- * A token in the URL wins when present; otherwise the caller's own vendorId is
- * used and a vendor account with no vendor record is refused.
- */
 function scopeOf(req: Request): Scope {
-  const token = typeof req.params.token === "string" ? req.params.token : undefined;
-  if (token) {
-    return { vendorId: null, token, ipAddress: req.ip };
-  }
-
   const user = (req as AuthedRequest).user;
   if (!user) throw AppError.unauthorized();
   if (user.role === "vendor_user") {
@@ -66,56 +49,54 @@ function scopeOf(req: Request): Scope {
   throw AppError.forbidden("Use the vendor detail page to edit a registration");
 }
 
-/**
- * Resolves the vendor id for a write. In token scope the vendor row may not
- * exist yet, because the vendor has never saved the form — in that case the
- * document cannot be stored, since it would have no vendor to belong to.
- */
-async function requireVendorId(scope: Scope): Promise<string> {
-  if (scope.vendorId) return scope.vendorId;
-
-  const { vendorId } = await resolveVendorByToken(scope.token!);
-  if (!vendorId) {
-    throw AppError.badRequest(
-      "Please complete and save the company details section before uploading documents.",
-    );
-  }
-  return vendorId;
-}
-
 // --- reads ------------------------------------------------------------------
 
 export const getOnboarding = asyncHandler(async (req: Request, res: Response) => {
-  const scope = scopeOf(req);
-
-  if (scope.token) {
-    const view = await loadByToken(scope.token);
-    return res.json(view);
-  }
-
-  const vendorId = await requireVendorId(scope);
-  const [draft, documents] = await Promise.all([
+  const { vendorId } = scopeOf(req);
+  const [draft, documents, invitation, vendor] = await Promise.all([
     loadVendorDraft(vendorId),
     listOnboardingDocuments(vendorId),
+    prisma.vendorInvitation.findFirst({
+      where: { vendorId },
+      orderBy: { createdAt: "desc" },
+      select: { companyName: true, contactName: true, email: true, contactNumber: true },
+    }),
+    prisma.vendor.findUnique({ where: { id: vendorId }, select: { vendorCode: true } }),
   ]);
   if (!draft) throw AppError.notFound("Onboarding record not found");
 
   return res.json({
     vendorId,
+    vendorCode: vendor?.vendorCode ?? null,
+    // What SML typed when inviting, for the form's first open.
+    prefill: {
+      companyName: invitation?.companyName ?? null,
+      contactName: invitation?.contactName ?? null,
+      email: invitation?.email ?? null,
+      contactNumber: invitation?.contactNumber ?? null,
+    },
     status: draft.onboardingStatus,
     rejectionRemarks:
       draft.onboardingStatus === "CORRECTION_REQUESTED" || draft.onboardingStatus === "REJECTED"
         ? (draft.decisions[0]?.remarks ?? draft.adminRemarks)
         : null,
+    // The fields SML ticked when they sent the form back, with the names the
+    // form shows. Only meaningful while a correction is open.
+    correctionFields:
+      draft.onboardingStatus === "CORRECTION_REQUESTED"
+        ? describeCorrectionFields(draft.decisions[0]?.correctionFields ?? [])
+        : [],
     canEdit: isEditableStatus(draft.onboardingStatus),
-    draft,
+    // Shaped for the form: blanks instead of nulls, and only a mask of the bank
+    // number, never the stored (encrypted) values.
+    draft: shapeDraft(draft),
     documents,
     missingDocuments: requiredMissing(documents.map((d) => d.docType)),
   });
 });
 
 /**
- * The state list, for an invitee who has no account.
+ * The state list for the registration form.
  *
  * The authenticated `/vendors/reference-data` also returns crane types, which
  * are not needed to register and are not worth exposing on a public route.
@@ -128,6 +109,17 @@ export const getReferenceData = asyncHandler(async (_req: Request, res: Response
     select: { code: true, name: true },
   });
   res.json({ states });
+});
+
+/**
+ * Town and district suggestions for the onboarding address, for one state.
+ * Public like the states list: the form needs it before sign-in data loads,
+ * and it is reference data only.
+ */
+export const getCitySuggestions = asyncHandler(async (req: Request, res: Response) => {
+  const state = typeof req.query["state"] === "string" ? req.query["state"].trim().toUpperCase() : "";
+  if (!/^[A-Z]{2}$/.test(state)) throw AppError.badRequest("Choose a state first");
+  res.json({ cities: citiesWithDistricts(state) });
 });
 
 /** The form's document checklist, for rendering before anything is uploaded. */
@@ -147,15 +139,11 @@ export const getDocumentTypes = asyncHandler(async (_req: Request, res: Response
 export const saveOnboardingDraft = asyncHandler(async (req: Request, res: Response) => {
   const scope = scopeOf(req);
 
-  // Deliberately not requireVendorId: in token scope the vendor row does not
-  // exist yet, and creating that draft is part of this call. saveDraft resolves
-  // the token and creates the row on first save.
   const result = await saveDraft({
-    vendorId: scope.vendorId ?? undefined,
-    token: scope.token,
+    vendorId: scope.vendorId,
     input: req.body,
     mode: "draft",
-    actor: scope.actor ?? null,
+    actor: scope.actor,
     ipAddress: scope.ipAddress,
   });
 
@@ -166,15 +154,20 @@ export const submitOnboarding = asyncHandler(async (req: Request, res: Response)
   const scope = scopeOf(req);
 
   const result = await saveDraft({
-    vendorId: scope.vendorId ?? undefined,
-    token: scope.token,
+    vendorId: scope.vendorId,
     input: req.body,
     mode: "submit",
-    actor: scope.actor ?? null,
+    actor: scope.actor,
     ipAddress: scope.ipAddress,
   });
 
   res.json(result);
+});
+
+/** The vendor takes back a submitted registration to make changes. */
+export const withdrawOnboarding = asyncHandler(async (req: Request, res: Response) => {
+  const scope = scopeOf(req);
+  res.json(await withdrawSubmission({ vendorId: scope.vendorId, actor: scope.actor, ipAddress: scope.ipAddress }));
 });
 
 /** "Next" on the form: checks one step with the submit rules, saves nothing. */
@@ -182,8 +175,7 @@ export const checkOnboardingStepHandler = asyncHandler(async (req: Request, res:
   const scope = scopeOf(req);
   res.json(
     await checkOnboardingStep({
-      vendorId: scope.vendorId ?? undefined,
-      token: scope.token,
+      vendorId: scope.vendorId,
       step: typeof req.params.step === "string" ? req.params.step : "",
       input: req.body,
     }),
@@ -194,7 +186,7 @@ export const checkOnboardingStepHandler = asyncHandler(async (req: Request, res:
 
 export const uploadDocument = asyncHandler(async (req: Request, res: Response) => {
   const scope = scopeOf(req);
-  const vendorId = await requireVendorId(scope);
+  const vendorId = scope.vendorId;
 
   const docType = typeof req.params.docType === "string" ? req.params.docType : "";
   const file = uploadedFile(req);
@@ -207,15 +199,14 @@ export const uploadDocument = asyncHandler(async (req: Request, res: Response) =
     buffer: validated.buffer,
     fileName: validated.fileName,
     mimeType: validated.mimeType,
-    uploadedBy: scope.actor?.id ?? null,
+    uploadedBy: scope.actor.id,
   });
 
   res.status(201).json({ document });
 });
 
 export const downloadDocument = asyncHandler(async (req: Request, res: Response) => {
-  const scope = scopeOf(req);
-  const vendorId = await requireVendorId(scope);
+  const { vendorId } = scopeOf(req);
 
   const docType = typeof req.params.docType === "string" ? req.params.docType : "";
   const file = await readOnboardingDocument({ vendorId, docType });

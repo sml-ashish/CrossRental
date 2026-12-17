@@ -89,10 +89,12 @@ const CAPABILITIES: Record<UserRole, Capability[]> = {
   ],
   // Sales creates, sends and tracks RFQs, reads approved fleets, works
   // enquiries, and — since P3 — runs quote comparison and the award (the CR path
-  // in BPD 6.15/6.16). Admin holds the same capabilities as an override; sales
-  // still cannot see bank details.
+  // in BPD 6.15/6.16). Admin holds the same capabilities as an override. Sales
+  // approves vendors, so it sees their bank details and documents in full
+  // (decided 2026-12-15).
   sales_user: [
     "vendor:view_all",
+    "vendor:view_bank",
     "vendor:decide",
     "vendor:invite",
     "rfq:create",
