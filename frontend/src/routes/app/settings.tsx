@@ -10,8 +10,6 @@ import {
 import { QuotationsSection } from "@/components/settings/quotations-section";
 import { AlertsSection } from "@/components/settings/alerts-section";
 import { EmailTemplatesSection } from "@/components/settings/email-templates-section";
-import { RetentionSection } from "@/components/settings/retention-section";
-import { AccessSection } from "@/components/settings/access-section";
 import { IntegrationsSection } from "@/components/settings/integrations-section";
 import { cn } from "@/lib/cn";
 import { useTheme } from "@/lib/theme";
@@ -36,18 +34,14 @@ const SECTIONS = [
   { id: "quotations", label: "Quotations" },
   { id: "alerts", label: "Alerts and notifications" },
   { id: "email-templates", label: "Email templates" },
-  { id: "retention", label: "Data and retention" },
   { id: "integrations", label: "Integrations" },
-  { id: "access", label: "Access" },
 ] as const satisfies readonly { id: SettingSectionId; label: string }[];
 
 const NO_DIRTY: Record<SettingSectionId, boolean> = {
   quotations: false,
   alerts: false,
   "email-templates": false,
-  retention: false,
   integrations: false,
-  access: false,
 };
 
 /** The scroll position that counts as "at" a section, below the sticky header. */
@@ -105,7 +99,7 @@ export function SettingsPage() {
       // always selects it.
       const atBottom =
         window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
-      if (atBottom) current = SECTIONS[SECTIONS.length - 1]?.id ?? "access";
+      if (atBottom) current = SECTIONS[SECTIONS.length - 1]?.id ?? "integrations";
 
       if (seen === current) return;
       seen = current;
@@ -163,7 +157,7 @@ export function SettingsPage() {
               Settings
             </h1>
             <p className="mt-1.5 text-[15px] text-slate-500 2xl:text-[16px]">
-              Quotation rules, alerts, email wording and retention. Each section saves on its own.
+              Quotation rules, alerts and email wording. Each section saves on its own.
             </p>
           </div>
         </div>
@@ -211,9 +205,7 @@ export function SettingsPage() {
             <QuotationsSection query={settings} />
             <AlertsSection query={settings} />
             <EmailTemplatesSection />
-            <RetentionSection query={settings} />
             <IntegrationsSection />
-            <AccessSection />
           </div>
         </div>
       </div>
@@ -260,4 +252,3 @@ export function SettingsPage() {
     </SettingsRegistryContext.Provider>
   );
 }
-

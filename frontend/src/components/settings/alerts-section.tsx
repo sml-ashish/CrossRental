@@ -6,7 +6,6 @@ import {
   SectionActions,
   SettingsGate,
   SettingsSection,
-  SwitchField,
   integerRangeError,
   useSectionRegistration,
   type SettingsQuery,
@@ -17,15 +16,14 @@ import { updateAlertSettings, type PortalSettings } from "@/lib/settings";
 /**
  * Alert thresholds (brief 7.3 / open item 11).
  *
- * The same values drive the dashboard alerts and the daily email digest, so
- * every field says what it makes appear and prints the range the API accepts.
+ * The same values drive the dashboard alerts, so every field says what it
+ * makes appear and prints the range the API accepts.
  * They are saved together because they are read together.
  */
 
 interface Draft {
   rfqSla: string;
   bookingDays: string;
-  emails: boolean;
 }
 
 const LIMITS = {
@@ -37,19 +35,14 @@ function draftFrom(settings: PortalSettings): Draft {
   return {
     rfqSla: String(settings.alertRfqSlaHours),
     bookingDays: String(settings.alertBookingLeadDays),
-    emails: settings.alertEmailsEnabled,
   };
 }
 
 function sameDraft(a: Draft, b: Draft): boolean {
-  return (
-    a.rfqSla === b.rfqSla &&
-    a.bookingDays === b.bookingDays &&
-    a.emails === b.emails
-  );
+  return a.rfqSla === b.rfqSla && a.bookingDays === b.bookingDays;
 }
 
-const EMPTY: Draft = { rfqSla: "", bookingDays: "", emails: false };
+const EMPTY: Draft = { rfqSla: "", bookingDays: "" };
 
 export function AlertsSection({ query }: { query: SettingsQuery }) {
   const queryClient = useQueryClient();
@@ -74,7 +67,6 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
       updateAlertSettings({
         alertRfqSlaHours: Number(next.rfqSla),
         alertBookingLeadDays: Number(next.bookingDays),
-        alertEmailsEnabled: next.emails,
       }),
     onSuccess: (data) => {
       queryClient.setQueryData(["settings"], data);
@@ -108,7 +100,7 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
     <SettingsSection
       id="alerts"
       title="Alerts and notifications"
-      summary="When an item starts showing as an alert, and whether the daily digest is emailed. These thresholds also decide what the admin dashboard counts."
+      summary="When an item starts showing as an alert. These thresholds also decide what the admin dashboard counts."
       actions={
         <SectionActions
           dirty={dirty}
@@ -121,8 +113,8 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
         />
       }
     >
-      <SettingsGate query={query} fields={3}>
-        {(loaded) => (
+      <SettingsGate query={query} fields={2}>
+        {() => (
           <>
             <div className="divide-y divide-ink-800">
               <NumberStepper
@@ -151,21 +143,10 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
                 }
                 disabled={save.isPending}
               />
-              <SwitchField
-                id="alert-emails-enabled"
-                label="Alert emails"
-                hint="Send the daily alert digest to SML staff with the items that need attention."
-                checked={draft.emails}
-                onChange={(checked) => setDraft((prev) => ({ ...prev, emails: checked }))}
-                disabled={save.isPending}
-              />
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-ink-800 pt-4 text-[15px] text-slate-500">
-              <span>
-                Alert emails are {loaded.alertEmailsEnabled ? "on" : "off"} today. Alerts are
-                computed on demand, not stored.
-              </span>
+              <span>Alerts are computed on demand, not stored.</span>
             </div>
 
             {save.error ? (
@@ -181,4 +162,3 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
     </SettingsSection>
   );
 }
-
