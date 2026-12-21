@@ -1,0 +1,245 @@
+# add a footer that this is the system generate email for informative email 
+
+template
+## fleet update reminder 
+
+Subject: Action Required: Crane Location Not Updated for {{daysSinceLastUpdate}} Days
+
+Dear {{vendorName}},
+
+Our records indicate that the location of your crane has not been updated for {{daysSinceLastUpdate}} days.
+
+Crane: {{craneLabel}}
+Last Confirmed: {{lastUpdatedAt}}
+
+Accurate fleet location and availability information helps SML connect you with relevant customer enquiries.
+
+Please update your crane's location or confirm that the existing details are still accurate.
+
+Update Crane Details:
+{{craneUrl}}
+
+Thank you,
+Team SML
+
+## vendor onboarding 
+
+Subject: Vendor Registration & Account Activation | Sanghvi Movers Ltd.
+
+Dear Sir/Madam,
+
+Greetings from Sanghvi Movers Ltd.!
+
+We are pleased to invite you to register as a vendor on our Crane Sourcing Platform.
+
+To complete the vendor onboarding process, kindly activate your account using the credentials provided below, fill out the online registration form, and upload the required documents.
+
+Your Login Credentials:
+
+Vendor Code (Username): {{vendorCode}}
+Temporary Password: {{temporaryPassword}}
+
+Account Activation:
+
+Please click the link below, log in using your temporary password, and set a new password to activate your account.
+
+Activation Link: {{activationUrl}}
+Link Valid Until: {{linkExpiresOn}}
+
+Documents Required:
+
+Cancelled cheque copy
+GST registration certificate
+PAN card copy
+
+We request you to complete the registration process at your earliest convenience to enable us to proceed with your vendor onboarding.
+
+We look forward to a successful business association.
+
+Best regards,
+Team SML
+
+## Registration approved
+
+Subject: Vendor Registration Approved | Portal Access Activated
+
+Dear {{vendorName}},
+
+Greetings from Sanghvi Movers Ltd.!
+
+We are pleased to confirm that your vendor registration has been approved, and your account is now active on our Crane Sourcing Platform.
+
+You may now access the vendor portal using the following credentials:
+
+Vendor Code: {{vendorCode}}
+Password: Your registered password
+
+Login to Vendor Portal:
+{{loginUrl}}
+
+We encourage you to keep your fleet details updated to receive relevant crane sourcing enquiries.
+
+Thank you for registering with us. We look forward to working with you.
+
+Best regards,
+Team SML
+
+## Offer rejected/closed , Crane quote closed
+
+Subject: Update on Your Quotation | RFQ {{rfqNumber}}
+
+Dear {{vendorName}},
+
+Greetings from Sanghvi Movers Ltd.!
+
+Thank you for submitting your quotation for RFQ {{rfqNumber}} against {{craneLabel}}.
+
+We would like to inform you that your offer has not been taken forward for the current requirement.
+
+Remarks:
+{{reasonBlock}}
+
+We appreciate your participation and look forward to receiving your quotations for future opportunities.
+
+View Your Quotation:
+{{threadUrl}}
+
+Thank you for your continued association with Sanghvi Movers Ltd.
+
+Best regards,
+Crane Sourcing Team
+Sanghvi Movers Ltd.
+
+## offer revised sml 
+
+Subject: Action Required: Revised Offer Received | RFQ {{rfqNumber}}
+
+Dear {{vendorName}},
+
+Greetings from Sanghvi Movers Ltd.!
+
+A revised offer has been submitted by Sanghvi Movers Ltd. for your crane quotation.
+
+RFQ Number: {{rfqNumber}}
+Crane: {{craneLabel}}
+Revised Offer Value: INR {{totalQuotedValue}}
+
+Remarks:
+{{messageBlock}}
+
+Please log in to the Crane Sourcing Platform to review the revised offer and select one of the following actions:
+
+Accept the revised offer.
+Counteroffer with your proposed terms.
+Decline the revised offer.
+View Revised Offer:
+{{threadUrl}}
+
+We appreciate your timely response.
+
+Best regards,
+Crane Sourcing Team
+Sanghvi Movers Ltd.
+
+## counter accpeted by the vendor 
+
+Subject: Counteroffer Accepted by Vendor | RFQ {{rfqNumber}}
+
+Dear {{requesterName}},
+
+This is to inform you that {{vendorName}} has accepted the counteroffer submitted by Sanghvi Movers Ltd. for the crane requirement referenced below.
+
+RFQ Number: {{rfqNumber}}
+Crane: {{craneLabel}}
+Vendor: {{vendorName}}
+Accepted Value: {{totalText}}
+
+Remarks:
+{{reasonText}}
+
+The accepted offer is now available for your review and subsequent award decision.
+
+Kindly review the quotation and initiate the necessary action through the Crane Sourcing Platform.
+
+View Accepted Offer:
+{{threadUrl}}
+
+Best regards,
+Crane Sourcing Platform
+Sanghvi Movers Ltd.
+
+
+## offer award
+
+Subject: Confirmation of Quotation Acceptance | RFQ {{rfqNumber}} | Sanghvi Movers Ltd.
+
+Dear {{vendorName}},
+
+Greetings from Sanghvi Movers Ltd.!
+
+We are pleased to inform you that your quotation submitted against RFQ {{rfqNumber}} has been reviewed and accepted by Sanghvi Movers Ltd.
+
+Accordingly, the crane mentioned below has been reserved for the specified requirement.
+
+Confirmed Offer Details:
+
+RFQ Number: {{rfqNumber}}
+Crane Details: {{craneLabel}}
+Reservation Period: {{periodText}}
+Agreed Commercial Value: INR {{totalQuotedValue}}
+
+Additional Remarks:
+{{reasonBlock}}
+
+Our team will coordinate with you regarding the mobilisation schedule and other operational requirements.
+
+Please note that all commercial terms and conditions shall remain as agreed in the accepted quotation.
+
+We appreciate your cooperation and look forward to a successful business association.
+
+View Confirmed Quotation:
+{{threadUrl}}
+
+Best regards,
+Crane Sourcing Team
+Sanghvi Movers Ltd.
+
+## quote reminder
+
+Subject: Reminder: Quotation Submission Pending | RFQ {{rfqNumber}} | Sanghvi Movers Ltd.
+
+Dear {{vendorName}},
+
+Greetings from Sanghvi Movers Ltd.!
+
+This is a gentle reminder that we are awaiting your quotation against RFQ {{rfqNumber}} for the following crane requirement(s).
+
+Crane Details:
+{{craneList}}
+
+Requirement Details:
+
+RFQ Number: {{rfqNumber}}
+Site Location: {{siteLocation}}, {{siteState}}
+Crane Type: {{craneType}}
+Crane Capacity: {{capacityT}} MT
+Required Quantity: {{quantity}}
+Tentative Deployment Date: {{requiredStartDate}}
+Hiring Duration: {{durationText}}
+
+We kindly request you to review the requirement and submit your competitive quotation through our Crane Sourcing Platform at the earliest.
+
+In case the required crane is unavailable, please indicate the same by selecting the Decline option in the portal.
+
+For any clarification or assistance, please feel free to contact:
+
+{{contactLines}}
+
+View Enquiry & Submit Quotation:
+{{rfqUrl}}
+
+We appreciate your prompt response and continued cooperation.
+
+Best regards,
+Crane Sourcing Team
+Sanghvi Movers Ltd.

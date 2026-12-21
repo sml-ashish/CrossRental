@@ -28,9 +28,7 @@ export type SettingSectionId =
   | "quotations"
   | "alerts"
   | "email-templates"
-  | "retention"
-  | "integrations"
-  | "access";
+  | "integrations";
 
 export type SettingsQuery = UseQueryResult<{ settings: PortalSettings }, Error>;
 
@@ -610,4 +608,3 @@ export function ConfirmDialog({
     </div>
   );
 }
-

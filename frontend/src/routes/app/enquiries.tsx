@@ -960,8 +960,8 @@ export function EnquiryIndexPage() {
           ) : null}
         </div>
 
-        {/* ---- the card */}
-        <section className="flex min-h-0 flex-1 flex-col rounded-2xl border border-ink-800 bg-ink-900 p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] 2xl:p-5">
+        {/* ---- list (frameless: sits directly on the page, no card) */}
+        <section className="flex min-h-0 flex-1 flex-col">
           {/* ---- toolbar */}
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {/* logged-date range */}
@@ -1684,4 +1684,3 @@ export function EnquiryIndexPage() {
     </div>
   );
 }
-
