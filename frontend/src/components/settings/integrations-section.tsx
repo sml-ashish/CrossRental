@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { ConfirmDialog, SettingsSection } from "@/components/settings/parts";
 import { formatDateTime } from "@/lib/format";
+import { IntegrationAuditLog } from "@/components/settings/integration-audit-log";
 import {
   createApiKey,
   loadApiKeys,
@@ -263,6 +264,15 @@ export function IntegrationsSection() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* -------------------------------------------------- integration audit log */}
+      <div className="mt-6 border-t border-ink-800 pt-5">
+        <p className="mb-1 text-[15px] font-medium text-white">Integration audit log</p>
+        <p className="mb-3 text-[14px] text-slate-500">
+          Every Salesforce event (outbound crane events) and inbound enquiry ingestion, plus API key management.
+        </p>
+        <IntegrationAuditLog />
       </div>
 
       <ConfirmDialog

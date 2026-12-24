@@ -1,0 +1,91 @@
+$kind: http-request
+name: http://localhost:4000/api/integrations/enquiries
+description: |-
+  Generated from cURL: curl -X POST http://localhost:4000/api/integrations/enquiries \
+    -H "x-api-key: crk_ub7PyVuwbLlvQR64XTFpZgVnCR1hDopm3zi3DLGA" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "Opportunities": [
+        {
+          "Id": "006T100000y1drBIAQ",
+          "SM_Crane_Overtime_Charges__c": "5000 per hour",
+          "SM_Working_Days__c": "26",
+          "SM_Supply_of_Manpower__c": "SML",
+          "SM_Support_Crane_Scope__c": "Client",
+          "SM_Steel_Mats_Plates__c": "SML",
+          "SM_Ground_preparation__c": "Client",
+          "Crane_Age_Criteria__c": "5- 10 Years",
+          "Insurance__c": "Sample insurance terms",
+          "ROW__c": "Sample ROW terms",
+          "SM_SP_Remarks__c": "Sample SP remarks",
+          "SM_HLS_Remarks__c": "Sample HLS remarks",
+          "SM_ShippingCity__c": "Pune",
+          "SM_ShippingState__c": "Maharashtra",
+          "OpportunityLineItems": [
+            {
+              "Id": "00kXXXXXXXXXXXXXX1",
+              "SM_Crane_Model__c": "Sample model A",
+              "SM_Material_Description__c": "Sample crawler crane",
+              "SM_Configuration__c": "Sample configuration A",
+              "SM_Crane_Type__c": "CC",
+              "SM_Capacity_MT__c": 250,
+              "SLPL_Height_m__c": 80.50,
+              "SLPL_Weight_MT__c": 45.25,
+              "SM_UoM__c": "MONTH",
+              "SM_Start_Date__c": "2027-01-01",
+              "SM_End_Date__c": "2027-03-31",
+              "SM_Shift__c": "Single Shift (12 Hrs)",
+              "SM_Working_Hours__c": 12.00,
+              "SM_Diesel_Scope__c": "Client"
+            }
+          ]
+        }
+      ]
+    }'
+url: "{{baseUrl}}/api/integrations/enquiries"
+method: POST
+headers:
+  x-api-key: crk_ub7PyVuwbLlvQR64XTFpZgVnCR1hDopm3zi3DLGA
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+        "Opportunities": [
+          {
+            "Id": "006T100000y1drBIAS",
+            "SM_Crane_Overtime_Charges__c": "5000 per hour",
+            "SM_Working_Days__c": "26",
+            "SM_Supply_of_Manpower__c": "SML",
+            "SM_Support_Crane_Scope__c": "Client",
+            "SM_Steel_Mats_Plates__c": "SML",
+            "SM_Ground_preparation__c": "Client",
+            "Crane_Age_Criteria__c": "5- 10 Years",
+            "Insurance__c": "Sample insurance terms",
+            "ROW__c": "Sample ROW terms",
+            "SM_SP_Remarks__c": "Sample SP remarks",
+            "SM_HLS_Remarks__c": "Sample HLS remarks",
+            "SM_ShippingCity__c": "Pune",
+            "SM_ShippingState__c": "Maharashtra",
+            "OpportunityLineItems": [
+              {
+                "Id": "00kXXXXXXXXXXXXXX1",
+                "SM_Crane_Model__c": "Sample model A",
+                "SM_Material_Description__c": "Sample crawler crane",
+                "SM_Configuration__c": "Sample configuration A",
+                "SM_Crane_Type__c": "CC",
+                "SM_Capacity_MT__c": 250,
+                "SLPL_Height_m__c": 80.50,
+                "SLPL_Weight_MT__c": 45.25,
+                "SM_UoM__c": "MONTH",
+                "SM_Start_Date__c": "2027-01-01",
+                "SM_End_Date__c": "2027-03-31",
+                "SM_Shift__c": "Single Shift (12 Hrs)",
+                "SM_Working_Hours__c": 12.00,
+                "SM_Diesel_Scope__c": "Client"
+              }
+            ]
+          }
+        ]
+      }
+order: 1000

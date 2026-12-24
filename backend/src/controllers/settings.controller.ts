@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { z } from "zod";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { AppError } from "../middleware/errorHandler";
+import { prisma } from "../lib/database";
 import type { AuthedRequest } from "../middleware/auth";
 import type { Actor } from "../services/rfq.service";
 import { getSettings, setSetting } from "../utils/settings";
@@ -195,4 +196,31 @@ export const updateKey = asyncHandler(async (req: Request, res: Response) => {
 export const deleteKey = asyncHandler(async (req: Request, res: Response) => {
   await revokeApiKey(req.params.id ?? "", actorOf(req));
   res.json({ ok: true });
+});
+
+// --- Integration audit log ---------------------------------------------------
+
+const INTEGRATION_ENTITIES = ["salesforce_event", "salesforce_ingestion", "api_key"] as const;
+
+export const showIntegrationAudit = asyncHandler(async (req: Request, res: Response) => {
+  const entity = typeof req.query.entity === "string" ? req.query.entity : null;
+  const where = entity && INTEGRATION_ENTITIES.includes(entity as (typeof INTEGRATION_ENTITIES)[number])
+    ? { entity }
+    : { entity: { in: [...INTEGRATION_ENTITIES] } };
+  const rows = await prisma.auditLog.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    take: 200,
+    select: {
+      id: true,
+      entity: true,
+      entityId: true,
+      action: true,
+      newValue: true,
+      actorName: true,
+      actorRole: true,
+      createdAt: true,
+    },
+  });
+  res.json({ entries: rows });
 });

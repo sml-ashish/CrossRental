@@ -100,52 +100,7 @@ export interface SalesforceCraneEvent {
 }
 
 /** The crane fields included in the event payload, mapped from the DB row. */
-export function craneEventFields(crane: {
-  id: string;
-  craneCode: string;
-  typeOfCraneCode: string;
-  capacityT: Prisma.Decimal | number;
-  make: string | null;
-  model: string | null;
-  yom: number | null;
-  currentLocation: string;
-  stateCode: string;
-  mainBoomM: Prisma.Decimal | number | null;
-  fixedJibM: Prisma.Decimal | number | null;
-  luffingJibM: Prisma.Decimal | number | null;
-  availableFrom: Date | null;
-  currentStatus: string;
-}): Record<string, unknown> {
-  return {
-    id: crane.id,
-    craneCode: crane.craneCode,
-    typeOfCraneCode: crane.typeOfCraneCode,
-    capacityT: Number(crane.capacityT),
-    make: crane.make,
-    model: crane.model,
-    yom: crane.yom,
-    currentLocation: crane.currentLocation,
-    state: crane.stateCode,
-    mainBoomM: crane.mainBoomM === null ? null : Number(crane.mainBoomM),
-    fixedJibM: crane.fixedJibM === null ? null : Number(crane.fixedJibM),
-    luffingJibM: crane.luffingJibM === null ? null : Number(crane.luffingJibM),
-    availableFrom: crane.availableFrom ? crane.availableFrom.toISOString().slice(0, 10) : null,
-    status: crane.currentStatus,
-    // Stable key for Salesforce external-ID upserts, so a retried event
-    // updates the same record instead of creating a duplicate.
-    uniqueKey: `${crane.craneCode}`,
-  };
-}
-
-// --- dispatch (called from crane create/update) ------------------------------
-
-/**
- * Queues a crane event for Salesforce and writes an audit entry. Safe to call
- * on every create/update: it no-ops when the integration is not configured,
- * and a failure to queue or audit never breaks the crane write itself.
- */
-export async function dispatchCraneEvent(input: {
-  type: "crane_created" | "crane_updated";
+export function craneEventFields(
   crane: {
     id: string;
     craneCode: string;
@@ -156,27 +111,81 @@ export async function dispatchCraneEvent(input: {
     yom: number | null;
     currentLocation: string;
     stateCode: string;
+    stateName: string;
     mainBoomM: Prisma.Decimal | number | null;
     fixedJibM: Prisma.Decimal | number | null;
     luffingJibM: Prisma.Decimal | number | null;
     availableFrom: Date | null;
     currentStatus: string;
+  },
+  vendorCode: string,
+): Record<string, unknown> {
+  return {
+    id: crane.id,
+    craneCode: crane.craneCode,
+    typeOfCraneCode: crane.typeOfCraneCode,
+    capacityT: Number(crane.capacityT),
+    make: crane.make,
+    model: crane.model,
+    yom: crane.yom,
+    currentLocation: crane.currentLocation,
+    state: crane.stateName,
+    mainBoomM: crane.mainBoomM === null ? null : Number(crane.mainBoomM),
+    fixedJibM: crane.fixedJibM === null ? null : Number(crane.fixedJibM),
+    luffingJibM: crane.luffingJibM === null ? null : Number(crane.luffingJibM),
+    availableFrom: crane.availableFrom ? crane.availableFrom.toISOString().slice(0, 10) : null,
+    status: crane.currentStatus,
+    // Stable key for Salesforce external-ID upserts: {vendorCode}_{craneCode}.
+    // A retried event updates the same Salesforce record instead of duplicating.
+    uniqueKey: `${vendorCode}_${crane.craneCode}`,
   };
+}
+
+// --- dispatch (called from crane create/update) ------------------------------
+
+/** The crane fields needed to build a Salesforce event payload. */
+export interface SalesforceCraneInput {
+  id: string;
+  craneCode: string;
+  typeOfCraneCode: string;
+  capacityT: Prisma.Decimal | number;
+  make: string | null;
+  model: string | null;
+  yom: number | null;
+  currentLocation: string;
+  stateCode: string;
+  stateName: string;
+  mainBoomM: Prisma.Decimal | number | null;
+  fixedJibM: Prisma.Decimal | number | null;
+  luffingJibM: Prisma.Decimal | number | null;
+  availableFrom: Date | null;
+  currentStatus: string;
+}
+
+/**
+ * Queues a crane event for Salesforce and writes an audit entry. Safe to call
+ * on every create/update: it no-ops when the integration is not configured,
+ * and a failure to queue or audit never breaks the crane write itself.
+ */
+export async function dispatchCraneEvent(input: {
+  type: "crane_created" | "crane_updated";
+  crane: SalesforceCraneInput;
   vendor: { vendorCode: string | null; name: string | null };
   actor: AuthedRequest["user"];
 }): Promise<void> {
   if (!salesforceConfigured()) return;
   try {
+    const vendorCode = input.vendor.vendorCode ?? "";
     const payload: SalesforceCraneEvent = {
       eventId: randomUUID(),
       occurredAt: new Date().toISOString(),
       vendor: {
-        vendorCode: input.vendor.vendorCode ?? "",
+        vendorCode,
         vendorName: input.vendor.name ?? "",
       },
-      cranes: [craneEventFields(input.crane)],
+      cranes: [craneEventFields(input.crane, vendorCode)],
     };
-    await prisma.outboundEvent.create({
+    const event = await prisma.outboundEvent.create({
       data: {
         eventId: payload.eventId,
         type: input.type,
@@ -196,9 +205,61 @@ export async function dispatchCraneEvent(input: {
         vendorCode: payload.vendor.vendorCode,
       },
     });
+    // Send immediately — event-driven, not interval-based. If Salesforce is
+    // unreachable the event stays PENDING and the background job retries it.
+    await sendAndRecordEvent(event);
   } catch (error) {
-    // A queue failure must never fail the crane write it followed.
-    console.error("[salesforce] failed to queue crane event", error);
+    // A queue or send failure must never fail the crane write it followed.
+    console.error("[salesforce] failed to dispatch crane event", error);
+  }
+}
+
+/**
+ * Queues and sends one batched event containing multiple cranes from the same
+ * vendor (e.g. a bulk upload). All cranes share the vendor object at the top
+ * level; each crane carries its own uniqueKey for upserts.
+ */
+export async function dispatchCraneBatch(input: {
+  type: "crane_created" | "crane_updated";
+  cranes: SalesforceCraneInput[];
+  vendor: { vendorCode: string | null; name: string | null };
+  actor: AuthedRequest["user"];
+}): Promise<void> {
+  if (!salesforceConfigured() || input.cranes.length === 0) return;
+  try {
+    const vendorCode = input.vendor.vendorCode ?? "";
+    const payload: SalesforceCraneEvent = {
+      eventId: randomUUID(),
+      occurredAt: new Date().toISOString(),
+      vendor: {
+        vendorCode,
+        vendorName: input.vendor.name ?? "",
+      },
+      cranes: input.cranes.map((crane) => craneEventFields(crane, vendorCode)),
+    };
+    const event = await prisma.outboundEvent.create({
+      data: {
+        eventId: payload.eventId,
+        type: input.type,
+        craneId: null,
+        payload: payload as unknown as Prisma.InputJsonValue,
+      },
+    });
+    await recordAudit({
+      entity: "salesforce_event",
+      entityId: payload.eventId,
+      action: "queued",
+      actor: input.actor,
+      newValue: {
+        type: input.type,
+        craneCount: input.cranes.length,
+        craneCodes: input.cranes.map((c) => c.craneCode),
+        vendorCode: payload.vendor.vendorCode,
+      },
+    });
+    await sendAndRecordEvent(event);
+  } catch (error) {
+    console.error("[salesforce] failed to dispatch crane batch", error);
   }
 }
 
@@ -240,11 +301,71 @@ export async function sendEventPayload(payload: SalesforceCraneEvent): Promise<S
   }
 }
 
-// --- queue processing (called by the background job) -------------------------
+// --- queue processing (called on event and by the background job) -----------
 
 /** Exponential backoff between attempts, in minutes: 1, 5, 15, 60, 240. */
 const RETRY_DELAYS_MIN = [1, 5, 15, 60, 240];
 const MAX_ATTEMPTS = 5;
+
+interface OutboundEventRow {
+  id: string;
+  eventId: string;
+  type: string;
+  craneId: string | null;
+  attempts: number;
+  payload: Prisma.JsonValue;
+}
+
+/**
+ * Sends one queued event and records the outcome: marks it SENT on success,
+ * or reschedules/marks FAILED on failure. Every final outcome is written to
+ * the audit trail. Safe to call from both the immediate dispatch path and the
+ * background retry job.
+ */
+async function sendAndRecordEvent(event: OutboundEventRow): Promise<"sent" | "failed" | "retrying"> {
+  const payload = event.payload as unknown as SalesforceCraneEvent;
+  const result = await sendEventPayload(payload);
+  const attempts = event.attempts + 1;
+  const craneCode = payload.cranes[0]?.craneCode as string | undefined;
+  const metadata = { type: event.type, craneCode: craneCode ?? null, attempts };
+
+  if (result.sent) {
+    await prisma.outboundEvent.update({
+      where: { id: event.id },
+      data: { status: "SENT", attempts, sentAt: new Date(), lastError: null, nextRetryAt: null },
+    });
+    await recordAudit({
+      entity: "salesforce_event",
+      entityId: event.eventId,
+      action: "sent",
+      craneId: event.craneId ?? undefined,
+      actor: null,
+      newValue: metadata,
+    });
+    return "sent";
+  }
+
+  const exhausted = attempts >= MAX_ATTEMPTS;
+  const delayMin = RETRY_DELAYS_MIN[Math.min(attempts - 1, RETRY_DELAYS_MIN.length - 1)];
+  await prisma.outboundEvent.update({
+    where: { id: event.id },
+    data: exhausted
+      ? { status: "FAILED", attempts, lastError: result.error ?? null, nextRetryAt: null }
+      : { attempts, lastError: result.error ?? null, nextRetryAt: new Date(Date.now() + delayMin * 60_000) },
+  });
+  if (exhausted) {
+    await recordAudit({
+      entity: "salesforce_event",
+      entityId: event.eventId,
+      action: "failed",
+      craneId: event.craneId ?? undefined,
+      actor: null,
+      newValue: { ...metadata, error: result.error ?? null },
+    });
+    return "failed";
+  }
+  return "retrying";
+}
 
 /**
  * Sends every queued event that is due. Returns counts for logging.
@@ -271,54 +392,10 @@ export async function processOutboundQueue(): Promise<{ sent: number; failed: nu
   let retrying = 0;
 
   for (const event of due) {
-    const payload = event.payload as unknown as SalesforceCraneEvent;
-    const result = await sendEventPayload(payload);
-    const attempts = event.attempts + 1;
-    const craneCode = payload.cranes[0]?.craneCode as string | undefined;
-    const metadata = {
-      type: event.type,
-      craneCode: craneCode ?? null,
-      attempts,
-    };
-
-    if (result.sent) {
-      await prisma.outboundEvent.update({
-        where: { id: event.id },
-        data: { status: "SENT", attempts, sentAt: new Date(), lastError: null, nextRetryAt: null },
-      });
-      await recordAudit({
-        entity: "salesforce_event",
-        entityId: event.eventId,
-        action: "sent",
-        craneId: event.craneId ?? undefined,
-        actor: null,
-        newValue: metadata,
-      });
-      sent += 1;
-      continue;
-    }
-
-    const exhausted = attempts >= MAX_ATTEMPTS;
-    const delayMin = RETRY_DELAYS_MIN[Math.min(attempts - 1, RETRY_DELAYS_MIN.length - 1)];
-    await prisma.outboundEvent.update({
-      where: { id: event.id },
-      data: exhausted
-        ? { status: "FAILED", attempts, lastError: result.error ?? null, nextRetryAt: null }
-        : { attempts, lastError: result.error ?? null, nextRetryAt: new Date(Date.now() + delayMin * 60_000) },
-    });
-    if (exhausted) {
-      await recordAudit({
-        entity: "salesforce_event",
-        entityId: event.eventId,
-        action: "failed",
-        craneId: event.craneId ?? undefined,
-        actor: null,
-        newValue: { ...metadata, error: result.error ?? null },
-      });
-      failed += 1;
-    } else {
-      retrying += 1;
-    }
+    const outcome = await sendAndRecordEvent(event);
+    if (outcome === "sent") sent += 1;
+    else if (outcome === "failed") failed += 1;
+    else retrying += 1;
   }
 
   return { sent, failed, retrying };
