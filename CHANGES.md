@@ -1037,6 +1037,40 @@ producing a malformed `uniqueKey`.
 
 Verified by backend typecheck (clean) and payload generation test.
 
+## 67. Frontend base path: `/crossrental/` prefix for all routes
+
+The UAT environment serves the app under `https://sandbox.sanghvimovers.com/crossrental/`.
+All frontend routes, static assets, and API calls now use the `/crossrental/` prefix.
+
+**`vite.config.ts`** — `base: "/crossrental/"` (was already set). Added dev
+proxy for `/crossrental/api` → backend `/api` (with rewrite).
+
+**`src/router.tsx`** — added `basepath: "/crossrental"` to `createRouter`.
+Changed raw `<a href>` tags to TanStack Router `<Link>` (which handles
+basepath automatically).
+
+**`src/lib/api.ts`** — default `BASE_URL` changed from `/api` to
+`/crossrental/api`. `.env` and `.env.example` updated.
+
+**`frontend/nginx.conf`** — rewritten for the base path:
+- `/crossrental/api/*` → backend `/api/*` (prefix stripped)
+- `/crossrental/assets/*` → static assets
+- `/crossrental/*` → SPA fallback (index.html)
+- `/` → redirect to `/crossrental/`
+- `/api/*` → kept for direct backend access
+
+**Hardcoded links fixed** (raw `<a>` tags don't get basepath):
+- `router.tsx` — 2× `homeOf` links → `Link`, `/auth/login` → `/crossrental/auth/login`
+- `guards.tsx` — `homeOf` link → `Link`
+- `sign-in-card.tsx` — `homeOf` link → `Link`
+- `sso.tsx` — `/auth/otp` → `/crossrental/auth/otp`
+- `onboarding/start.tsx` — `/app` → `/crossrental/app`
+
+**`src/lib/navigationHistory.ts`** — strips `/crossrental` prefix before
+storing hrefs, so `Link` doesn't double-prefix on back navigation.
+
+Verified by frontend typecheck (only the 7 known pre-existing errors).
+
 ## Verification
 
 - `cd backend && npx tsc --noEmit -p .` — clean (¶57 unified matching logic).
