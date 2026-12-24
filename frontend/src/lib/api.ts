@@ -6,7 +6,7 @@
  * extend the API's guarantees (brief 6.6).
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/crossrental/api";
 
 /** Mirrors the backend's AppError codes so screens can branch on them. */
 export type ApiErrorCode =

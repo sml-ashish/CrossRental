@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Alert } from "@/components/ui/alert";
 import { FullPageSpinner } from "@/components/ui/spinner";
 import { homeOf, isPendingVendor, useAuth, type UserRole } from "@/lib/auth";
@@ -63,9 +63,9 @@ export function ForbiddenNotice({ children }: { children?: ReactNode }) {
         {children ?? "Your account is not permitted to view this page."}
       </Alert>
       {user ? (
-        <a href={homeOf(user)} className="btn-secondary mt-4 inline-block">
+        <Link to={homeOf(user)} className="btn-secondary mt-4 inline-block">
           Back to my page
-        </a>
+        </Link>
       ) : null}
       <button type="button" onClick={logout} className="btn-secondary ml-2 mt-4">
         Sign in with a different account

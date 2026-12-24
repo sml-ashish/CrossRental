@@ -2,6 +2,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Link,
   Outlet,
   redirect,
   useNavigate,
@@ -65,11 +66,11 @@ function NotFound() {
           That address does not match anything in the portal.
         </p>
         {isAuthenticated && user ? (
-          <a href={homeOf(user)} className="btn-secondary mt-5">
+          <Link to={homeOf(user)} className="btn-secondary mt-5">
             Back to {user.role === "vendor_user" ? "My RFQs" : "Enquiries"}
-          </a>
+          </Link>
         ) : (
-          <a href="/auth/login" className="btn-secondary mt-5">
+          <a href="/crossrental/auth/login" className="btn-secondary mt-5">
             Go to sign in
           </a>
         )}
@@ -766,6 +767,7 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
+  basepath: "/crossrental",
   defaultPreload: "intent",
   defaultPendingComponent: FullPageSpinner,
   defaultErrorComponent: function DefaultErrorComponent({ error }) {
@@ -778,11 +780,11 @@ export const router = createRouter({
             {error instanceof Error ? error.message : "An unexpected error occurred."}
           </p>
           {isAuthenticated && user ? (
-            <a href={homeOf(user)} className="btn-secondary mt-5">
+            <Link to={homeOf(user)} className="btn-secondary mt-5">
               Back to {user.role === "vendor_user" ? "My RFQs" : "Enquiries"}
-            </a>
+            </Link>
           ) : (
-            <a href="/auth/login" className="btn-secondary mt-5">
+            <a href="/crossrental/auth/login" className="btn-secondary mt-5">
               Back to sign in
             </a>
           )}

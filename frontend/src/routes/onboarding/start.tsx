@@ -511,7 +511,7 @@ export function OnboardingPage() {
     return (
       <StatusScreen title="Your registration is approved" message="The full vendor portal is now open to you.">
         {/* A full page load, so the session is read again with the approved status. */}
-        <a href="/app" className="btn-primary mt-8 inline-flex !py-2">
+        <a href="/crossrental/app" className="btn-primary mt-8 inline-flex !py-2">
           Go to the portal
           <ArrowRight className="size-4" aria-hidden />
         </a>
