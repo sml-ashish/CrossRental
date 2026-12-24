@@ -993,6 +993,23 @@ DEVELOPER_EMAIL=developer@yourcompany.com
 **Frontend env**: only `VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAP_ID`
 are needed (passed as build args). No frontend `.env` file is used in UAT.
 
+## 65. Salesforce outbound: numeric eventId in JSON payload
+
+The Salesforce Apex REST endpoint rejected our payload with
+`Invalid JSON: For input string` because it expects `eventId` as a **number**,
+not a UUID string. Changed eventId generation from `randomUUID()` to
+`Date.now()` (numeric timestamp).
+
+**`salesforce.service.ts`:**
+- `SalesforceCraneEvent.eventId` changed from `string` to `number`.
+- Event generation: `Date.now()` instead of `randomUUID()` (both single and
+  batch dispatch paths).
+- DB `eventId` column and audit `entityId` use `String(payload.eventId)`
+  since those columns are String type. The JSON payload sent to Salesforce
+  carries `eventId` as a number.
+
+Verified by backend typecheck (clean).
+
 ## Verification
 
 - `cd backend && npx tsc --noEmit -p .` — clean (¶57 unified matching logic).

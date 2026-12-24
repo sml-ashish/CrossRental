@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/database";
 import { env } from "../config/env";
@@ -93,7 +92,7 @@ export function clearTokenCache(): void {
 // --- event payload ----------------------------------------------------------
 
 export interface SalesforceCraneEvent {
-  eventId: string;
+  eventId: number;
   occurredAt: string;
   vendor: { vendorCode: string; vendorName: string };
   cranes: Array<Record<string, unknown>>;
@@ -177,7 +176,7 @@ export async function dispatchCraneEvent(input: {
   try {
     const vendorCode = input.vendor.vendorCode ?? "";
     const payload: SalesforceCraneEvent = {
-      eventId: randomUUID(),
+      eventId: Date.now(),
       occurredAt: new Date().toISOString(),
       vendor: {
         vendorCode,
@@ -187,7 +186,7 @@ export async function dispatchCraneEvent(input: {
     };
     const event = await prisma.outboundEvent.create({
       data: {
-        eventId: payload.eventId,
+        eventId: String(payload.eventId),
         type: input.type,
         craneId: input.crane.id,
         payload: payload as unknown as Prisma.InputJsonValue,
@@ -195,7 +194,7 @@ export async function dispatchCraneEvent(input: {
     });
     await recordAudit({
       entity: "salesforce_event",
-      entityId: payload.eventId,
+      entityId: String(payload.eventId),
       action: "queued",
       craneId: input.crane.id,
       actor: input.actor,
@@ -229,7 +228,7 @@ export async function dispatchCraneBatch(input: {
   try {
     const vendorCode = input.vendor.vendorCode ?? "";
     const payload: SalesforceCraneEvent = {
-      eventId: randomUUID(),
+      eventId: Date.now(),
       occurredAt: new Date().toISOString(),
       vendor: {
         vendorCode,
@@ -239,7 +238,7 @@ export async function dispatchCraneBatch(input: {
     };
     const event = await prisma.outboundEvent.create({
       data: {
-        eventId: payload.eventId,
+        eventId: String(payload.eventId),
         type: input.type,
         craneId: null,
         payload: payload as unknown as Prisma.InputJsonValue,
@@ -247,7 +246,7 @@ export async function dispatchCraneBatch(input: {
     });
     await recordAudit({
       entity: "salesforce_event",
-      entityId: payload.eventId,
+      entityId: String(payload.eventId),
       action: "queued",
       actor: input.actor,
       newValue: {
