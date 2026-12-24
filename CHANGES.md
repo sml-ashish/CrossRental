@@ -1010,6 +1010,33 @@ not a UUID string. Changed eventId generation from `randomUUID()` to
 
 Verified by backend typecheck (clean).
 
+## 66. Salesforce outbound: serial `id` from craneCode + vendorCode fallback
+
+The Salesforce Apex endpoint rejected the payload because the crane `id`
+field was a UUID string — it expects a **numeric serial number**. Also, the
+top-level `vendor.vendorCode` was empty for vendors without a vendorCode,
+producing a malformed `uniqueKey`.
+
+**`salesforce.service.ts`:**
+- `craneEventFields` now extracts the serial number from `craneCode`
+  (`VCD-000022` → `id: 22`) instead of sending the database UUID.
+- The crane code tag (`VCD`) is used as a fallback for `vendorCode` when the
+  vendor has no vendorCode set — both in the top-level vendor object and in
+  each crane's `uniqueKey`.
+- No schema change needed: the serial number already exists in `craneCode`.
+
+**Payload now:**
+```json
+{
+  "id": 22,
+  "craneCode": "VCD-000022",
+  "uniqueKey": "VCD_VCD-000022",
+  ...
+}
+```
+
+Verified by backend typecheck (clean) and payload generation test.
+
 ## Verification
 
 - `cd backend && npx tsc --noEmit -p .` — clean (¶57 unified matching logic).
