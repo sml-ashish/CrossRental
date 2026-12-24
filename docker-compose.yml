@@ -82,6 +82,15 @@ services:
       EXPOSE_INVITE_CREDENTIALS: ${EXPOSE_INVITE_CREDENTIALS:-true}
       RUN_SEED: ${RUN_SEED:-true}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      # Salesforce outbound integration (crane events pushed to Salesforce).
+      SALESFORCE_ENABLED: ${SALESFORCE_ENABLED:-false}
+      SALESFORCE_CLIENT_ID: ${SALESFORCE_CLIENT_ID:-}
+      SALESFORCE_CLIENT_SECRET: ${SALESFORCE_CLIENT_SECRET:-}
+      SALESFORCE_LOGIN_URL: ${SALESFORCE_LOGIN_URL:-https://login.salesforce.com}
+      SALESFORCE_INSTANCE_URL: ${SALESFORCE_INSTANCE_URL:-}
+      SALESFORCE_EVENTS_URL: ${SALESFORCE_EVENTS_URL:-}
+      # Dedicated developer account for API/integration configuration (OTP-only).
+      DEVELOPER_EMAIL: ${DEVELOPER_EMAIL:-}
     ports:
       - "3004:3004"
     extra_hosts:
