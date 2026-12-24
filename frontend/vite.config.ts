@@ -9,6 +9,7 @@ import path from "node:path";
 const proxyTarget = process.env.VITE_API_PROXY ?? "http://localhost:4000";
 
 export default defineConfig({
+  base : "/crossrental/",
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
