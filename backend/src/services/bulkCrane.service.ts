@@ -9,6 +9,7 @@ import { buildCraneTemplate } from "../lib/craneTemplate";
 import { createCraneSchema } from "../validation/craneFields";
 import { findListedCity } from "../lib/cityList";
 import { createCrane, resolveImportTarget, type Actor } from "./crane.service";
+import { dispatchCraneBatch } from "./salesforce.service";
 import { recordAudit } from "./audit.service";
 import {
   CRANE_STATUS_CHOICE_SENTENCE,
@@ -167,6 +168,7 @@ export async function importCranes(input: {
   let skipped = 0;
   let failed = 0;
   let unlocated = 0;
+  const createdCraneIds: string[] = [];
 
   for (const row of rows) {
     const values = row.values;
@@ -312,8 +314,11 @@ export async function importCranes(input: {
     }
 
     try {
-      const created = await createCrane(candidate, actor);
+      // skipSalesforce: individual events are suppressed; one batched event
+      // is dispatched after the loop for all imported cranes.
+      const created = await createCrane(candidate, actor, { skipSalesforce: true });
       imported += 1;
+      createdCraneIds.push(created.id);
       if (created.latitude === null) unlocated += 1;
       results.push({
         row: row.rowNumber,
@@ -338,6 +343,53 @@ export async function importCranes(input: {
         continue;
       }
       fail(error instanceof Error ? error.message : "The crane could not be saved");
+    }
+  }
+
+  // Dispatch one batched Salesforce event for all cranes imported in this
+  // upload (individual dispatches were suppressed via skipSalesforce).
+  if (!dryRun && createdCraneIds.length > 0) {
+    const [vendor, craneRows] = await Promise.all([
+      prisma.vendor.findUnique({
+        where: { id: target.vendorId },
+        select: { vendorCode: true, name: true },
+      }),
+      prisma.crane.findMany({
+        where: { id: { in: createdCraneIds } },
+        select: {
+          id: true,
+          craneCode: true,
+          typeOfCraneCode: true,
+          capacityT: true,
+          make: true,
+          model: true,
+          yom: true,
+          currentLocation: true,
+          stateCode: true,
+          state: { select: { name: true } },
+          mainBoomM: true,
+          fixedJibM: true,
+          luffingJibM: true,
+          availableFrom: true,
+          currentStatus: true,
+        },
+      }),
+    ]);
+    if (vendor && craneRows.length > 0) {
+      await dispatchCraneBatch({
+        type: "crane_created",
+        cranes: craneRows.map((row) => ({
+          ...row,
+          stateName: row.state?.name ?? row.stateCode,
+        })),
+        vendor: { vendorCode: vendor.vendorCode, name: vendor.name },
+        actor: {
+          id: actor.id,
+          email: actor.email,
+          role: actor.role,
+          vendorId: actor.vendorId,
+        } as AuthedRequest["user"],
+      });
     }
   }
 

@@ -1,0 +1,14 @@
+WHATSAPP EVENT MAP
+
+| Event                              | Direction           | What happens                                      |
+|------------------------------------|---------------------|---------------------------------------------------|
+| RFQ sent to vendor                 | Outbound            | Approved template: vendor name, RFQ no., site, link |
+| Vendor replies to RFQ              | Inbound             | Text / PDF / image -> matched -> parsed            |
+|                                    |                     | Complete -> auto quotation; else admin review queue |
+| SML logs vendor's WhatsApp offer   | Inbound (recorded)  | Received via = WhatsApp; quote document required   |
+
+Notes:
+- Only these events use WhatsApp. Everything else is Email only.
+- Outbound WhatsApp is sent only when an RFQ is dispatched with the WhatsApp channel.
+- All portal screens currently dispatch RFQs by Email only; WhatsApp outbound is API-only.
+- WhatsApp is disabled by default and needs Meta Cloud API credentials to enable.

@@ -183,3 +183,22 @@ export function setApiKeyActive(id: string, isActive: boolean) {
 export function revokeApiKey(id: string) {
   return api<{ ok: true }>(`/settings/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+// --- Integration audit log ---------------------------------------------------
+
+export interface IntegrationAuditEntry {
+  id: string;
+  entity: string;
+  entityId: string;
+  action: string;
+  newValue: Record<string, unknown> | null;
+  actorName: string | null;
+  actorRole: string | null;
+  createdAt: string;
+}
+
+export async function loadIntegrationAudit(entity?: string): Promise<IntegrationAuditEntry[]> {
+  const params = entity ? `?entity=${encodeURIComponent(entity)}` : "";
+  const res = await api<{ entries: IntegrationAuditEntry[] }>(`/settings/integration-audit${params}`);
+  return res.entries;
+}

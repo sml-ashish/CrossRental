@@ -841,6 +841,120 @@ also returned only a flat error string with no field-level detail.
 
 Verified by backend typecheck (clean).
 
+## 60. Integration audit log: fill the gaps
+
+Added audit coverage and a UI for the Salesforce/API integrations.
+
+**Backend — audit entries for all inbound outcomes** (`salesforceInbound.service.ts`):
+- `salesforce_ingestion` entity now records every outcome: `created`,
+  `existing` (idempotent retry), `failed` (validation errors with the full
+  `errors[]` array), and `error` (unexpected server errors).
+- Previously only successful creations were audited; failures and retries
+  were invisible.
+
+**Backend — new query endpoint** (`settings.controller.ts` +
+`settings.routes.ts`):
+- `GET /api/settings/integration-audit?entity=...` — returns the latest 200
+  audit entries for `salesforce_event`, `salesforce_ingestion`, and `api_key`
+  entities (optionally filtered by one entity). Gated by `vendor:approve`.
+
+**Frontend — audit log viewer** (in Settings → Integrations):
+- New `IntegrationAuditLog` component (`integration-audit-log.tsx`) renders a
+  table of audit entries: when, type, action (colour-coded badge), details,
+  and actor. Auto-refreshes on demand.
+- Added below the API keys table in the existing Integrations section.
+- New `loadIntegrationAudit()` API function in `settings.ts`.
+
+**Not changed:** per-call API key usage auditing. The DB already tracks
+`lastUsedAt` and `requestCount` on each key — per-call audit entries would
+flood the log. Key management actions (create/update/revoke) are audited.
+
+Verified by backend and frontend typechecks (only the 7 known pre-existing
+frontend errors).
+
+## 61. Salesforce outbound: payload format matched to API spec + .env configured
+
+Configured the outbound Salesforce integration with the client's Connected App
+credentials and fixed the event payload to match their Apex REST API spec.
+
+**`.env`** — added Salesforce config (enabled, client id/secret, login URL,
+instance URL, events URL pointing to `/services/apexrest/cranes/v1/`).
+
+**Payload mapping fixes** (`salesforce.service.ts`):
+- `uniqueKey` — was just the crane code; now `{vendorCode}_{craneCode}`
+  (e.g. `SGA_SGA-000002`), the external ID Salesforce uses for upserts.
+- `state` — was the state code (`MH`); now the full state name (`Maharashtra`).
+- `status` — kept as the internal status code (confirmed correct by client).
+- `id` — kept as the database UUID (confirmed correct by client).
+
+**Call sites** (`crane.service.ts`) — both `dispatchCraneEvent` calls now pass
+`stateName` from the crane's state relation.
+
+Verified by backend typecheck (clean).
+
+## 62. Salesforce outbound: event-driven send instead of 2-minute interval
+
+Changed the Salesforce crane event delivery from interval-based (background
+job every 2 minutes) to event-driven (send immediately on crane
+create/update). The background job remains as a fallback for retries when
+Salesforce is unreachable.
+
+**`salesforce.service.ts`:**
+- Extracted `sendAndRecordEvent(event)` — sends one queued event and records
+  the outcome (SENT / rescheduled / FAILED) with audit entries. Shared by
+  both the immediate dispatch path and the background retry job.
+- `dispatchCraneEvent` now calls `sendAndRecordEvent` right after queuing,
+  so the event reaches Salesforce within milliseconds of the crane write.
+  If the send fails, the event stays PENDING and the background job retries
+  it with exponential backoff (1, 5, 15, 60, 240 min, max 5 attempts).
+- `processOutboundQueue` (the 2-minute background job) now uses the same
+  helper — it only picks up events still in PENDING status.
+
+**Flow now:**
+```
+Crane created/updated
+  → queue event in OutboundEvent table (audit: "queued")
+  → send immediately to Salesforce (audit: "sent" or rescheduled)
+  → background job retries only if the immediate send failed
+```
+
+Verified by backend typecheck (clean).
+
+## 63. Salesforce outbound: batched event for bulk crane uploads
+
+Bulk crane uploads previously dispatched one Salesforce event per crane
+(50 cranes = 50 HTTP calls). Now all cranes from a bulk upload are sent in
+**one batched event** with the vendor object at the top level and all cranes
+in the `cranes` array — matching the Salesforce API spec.
+
+**`salesforce.service.ts`:**
+- Added `SalesforceCraneInput` interface (shared crane payload shape).
+- Added `dispatchCraneBatch()` — queues and sends one event containing
+  multiple cranes from the same vendor. The `craneId` on the OutboundEvent
+  row is `null` for batches (the payload carries all crane IDs).
+
+**`crane.service.ts`:**
+- `createCrane()` accepts an optional `options?: { skipSalesforce?: boolean }`
+  to suppress the individual Salesforce dispatch (used by bulk import).
+
+**`bulkCrane.service.ts`:**
+- Collects created crane IDs during the import loop, calling `createCrane`
+  with `skipSalesforce: true`.
+- After the loop, fetches the vendor and crane rows, then dispatches one
+  `dispatchCraneBatch` with all imported cranes.
+
+**Flow now:**
+```
+Bulk upload (N cranes)
+  → createCrane() per row (skipSalesforce: true) — no individual events
+  → after loop: fetch vendor + crane rows
+  → dispatchCraneBatch() — ONE event with N cranes → Salesforce
+```
+
+Single crane create/update still dispatches individually as before.
+
+Verified by backend typecheck (clean).
+
 ## Verification
 
 - `cd backend && npx tsc --noEmit -p .` — clean (¶57 unified matching logic).

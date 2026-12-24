@@ -55,4 +55,7 @@ router.post("/api-keys", requireCapability("vendor:approve"), settings.createKey
 router.patch("/api-keys/:id", requireCapability("vendor:approve"), settings.updateKey);
 router.delete("/api-keys/:id", requireCapability("vendor:approve"), settings.deleteKey);
 
+// Integration audit log: Salesforce events, inbound enquiries, API key management.
+router.get("/integration-audit", requireCapability("vendor:approve"), settings.showIntegrationAudit);
+
 export default router;

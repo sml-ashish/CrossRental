@@ -775,6 +775,7 @@ async function modelReviewNoteOf(input: {
 export async function createCrane(
   rawInput: unknown,
   actor: Actor,
+  options?: { skipSalesforce?: boolean },
 ) {
   const parsed = createCraneSchema.safeParse(rawInput);
   if (!parsed.success) throw parsed.error;
@@ -862,12 +863,15 @@ export async function createCrane(
   });
 
   // Push the new crane to Salesforce (queued; no-ops when not configured).
-  await dispatchCraneEvent({
-    type: "crane_created",
-    crane: row,
-    vendor: row.vendor,
-    actor: auditActor(actor),
-  });
+  // Bulk import sets skipSalesforce and dispatches one batched event instead.
+  if (!options?.skipSalesforce) {
+    await dispatchCraneEvent({
+      type: "crane_created",
+      crane: { ...row, stateName: row.state?.name ?? row.stateCode },
+      vendor: row.vendor,
+      actor: auditActor(actor),
+    });
+  }
 
   return await toView(row);
 }
@@ -1302,7 +1306,7 @@ export async function updateCrane(
   // Push the updated crane to Salesforce (queued; no-ops when not configured).
   await dispatchCraneEvent({
     type: "crane_updated",
-    crane: row,
+    crane: { ...row, stateName: row.state?.name ?? row.stateCode },
     vendor: row.vendor,
     actor: auditActor(actor),
   });

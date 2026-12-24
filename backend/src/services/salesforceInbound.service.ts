@@ -174,6 +174,18 @@ async function ingestOne(opportunity: SalesforceOpportunity, caller: ApiCaller):
         select: { id: true, enquiryNo: true },
       });
       if (existing) {
+        await recordAudit({
+          entity: "salesforce_ingestion",
+          entityId: opportunityId,
+          action: "existing",
+          newValue: {
+            enquiryNo: existing.enquiryNo,
+            salesforceOpportunityId: opportunityId,
+            apiKey: caller.keyName,
+            note: "Idempotent retry — enquiry already ingested",
+          },
+          actor: caller.actor,
+        });
         return {
           opportunityId,
           status: "existing",
@@ -246,6 +258,17 @@ async function ingestOne(opportunity: SalesforceOpportunity, caller: ApiCaller):
     });
 
     if (fieldErrors.length > 0) {
+      await recordAudit({
+        entity: "salesforce_ingestion",
+        entityId: opportunityId,
+        action: "failed",
+        newValue: {
+          salesforceOpportunityId: opportunityId,
+          apiKey: caller.keyName,
+          errors: fieldErrors,
+        },
+        actor: caller.actor,
+      });
       return {
         opportunityId,
         status: "error",
@@ -317,10 +340,11 @@ async function ingestOne(opportunity: SalesforceOpportunity, caller: ApiCaller):
     });
 
     await recordAudit({
-      entity: "enquiry",
-      entityId: row.id,
-      action: "create",
+      entity: "salesforce_ingestion",
+      entityId: opportunityId,
+      action: "created",
       newValue: {
+        enquiryId: row.id,
         enquiryNo: row.enquiryNo,
         source: "salesforce",
         salesforceOpportunityId: opportunityId,
@@ -333,16 +357,28 @@ async function ingestOne(opportunity: SalesforceOpportunity, caller: ApiCaller):
 
     return { opportunityId, status: "created", enquiryId: row.id, enquiryNo: row.enquiryNo };
   } catch (error) {
+    const message = error instanceof Error ? error.message : "Unexpected error";
+    await recordAudit({
+      entity: "salesforce_ingestion",
+      entityId: opportunityId,
+      action: "error",
+      newValue: {
+        salesforceOpportunityId: opportunityId,
+        apiKey: caller.keyName,
+        error: message,
+      },
+      actor: caller.actor,
+    });
     return {
       opportunityId,
       status: "error",
       errors: [
         {
           field: "(server)",
-          message: error instanceof Error ? error.message : "Unexpected error",
+          message,
         },
       ],
-      error: error instanceof Error ? error.message : "Unexpected error",
+      error: message,
     };
   }
 }
