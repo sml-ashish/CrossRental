@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, FileText, Pencil } from "lucide-react";
 import { getCrane, openLoadChart } from "@/lib/fleet";
 import { craneStatusDot, craneStatusLabel } from "@/lib/craneStatus";
-import { formatCalendarDate } from "@/lib/format";
+import { craneMakeModel, craneTypeLabel, formatCalendarDate, formatCapacityT } from "@/lib/format";
 import { getVendorCraneQuotes, VENDOR_CRANE_QUOTES_KEY } from "@/lib/vendorCraneQuotes";
 import { cn } from "@/lib/cn";
 import { useTheme } from "@/lib/theme";
@@ -89,8 +89,11 @@ export function VendorCraneDetailPage() {
                 <CraneCode code={c.craneCode} />{c.serialRegistrationNo}
               </h1>
               <p className="mt-1.5 text-[15px] text-slate-500">
-                {c.typeOfCrane?.name ?? c.typeOfCraneCode} · {c.capacityT} t · {c.make} {c.model}
+                {craneTypeLabel(c.typeOfCrane?.name ?? c.typeOfCraneCode)} · {formatCapacityT(c.capacityT)} · {craneMakeModel(c.make, c.model)}
               </p>
+              {c.modelReviewNote ? (
+                <p className="mt-1.5 text-[13px] font-medium text-amber-600">{c.modelReviewNote}</p>
+              ) : null}
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-ink-800 bg-ink-850 px-2.5 py-1 text-[13px] font-medium text-slate-600">
               <span className={cn("size-2 shrink-0 rounded-full", craneStatusDot(c.currentStatus))} aria-hidden />

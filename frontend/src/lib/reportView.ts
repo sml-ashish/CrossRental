@@ -1,5 +1,5 @@
 import { LINE_STATUS_ORDER, lineStatusDot, lineStatusFromValue } from "@/lib/enquiries";
-import { titleCase } from "@/lib/format";
+import { formatDate, formatDateRange, formatDateShort, formatDateTime, formatInr, titleCase } from "@/lib/format";
 import { REPORT_VIEW_LABELS, type Report, type ReportView } from "@/lib/reports";
 
 /**
@@ -56,29 +56,10 @@ export interface ResolvedPeriod extends DateRange {
   preset: PeriodPreset;
 }
 
-const MONTHS_SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
-}
-
-function monthShort(index: number): string {
-  return MONTHS_SHORT[index] ?? "Jan";
 }
 
 /** The local calendar day, never shifted by a UTC conversion. */
@@ -181,41 +162,19 @@ export function previousRange(range: ResolvedPeriod): DateRange | null {
   return { from: addDaysIso(to, -(length - 1)), to };
 }
 
-/** "13 Nov 2026". */
-export function formatDay(value: string | null | undefined): string {
-  const date = parseIsoDay(value);
-  if (!date) return "—";
-  return `${date.getDate()} ${monthShort(date.getMonth())} ${date.getFullYear()}`;
-}
+/** "13-Nov-2026". */
+export const formatDay = formatDate;
 
-/** "1 to 14 Nov 2026", shortening the parts both ends share. */
+/** "01-Nov-2026 – 14-Nov-2026". */
 export function formatRange(from: string | null, to: string | null): string {
   if (!from && !to) return "All time";
-  if (!from) return formatDay(to);
-  if (!to) return formatDay(from);
-  if (from === to) return formatDay(from);
-  const start = parseIsoDay(from);
-  const end = parseIsoDay(to);
-  if (!start || !end) return `${formatDay(from)} to ${formatDay(to)}`;
-  if (start.getFullYear() === end.getFullYear()) {
-    if (start.getMonth() === end.getMonth()) {
-      return `${start.getDate()} to ${end.getDate()} ${monthShort(end.getMonth())} ${end.getFullYear()}`;
-    }
-    return `${start.getDate()} ${monthShort(start.getMonth())} to ${end.getDate()} ${monthShort(end.getMonth())} ${end.getFullYear()}`;
-  }
-  return `${formatDay(from)} to ${formatDay(to)}`;
+  if (!from) return formatDate(to);
+  if (!to) return formatDate(from);
+  return formatDateRange(from, to);
 }
 
-/** "14 Nov 2026, 9:32 pm" — the report's generated stamp. */
-export function formatTimestamp(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  const hours = date.getHours();
-  const suffix = hours >= 12 ? "pm" : "am";
-  const hour = hours % 12 || 12;
-  return `${date.getDate()} ${monthShort(date.getMonth())} ${date.getFullYear()}, ${hour}:${pad2(date.getMinutes())} ${suffix}`;
-}
+/** "14-Nov-2026 21:32" — the report's generated stamp, always in India time. */
+export const formatTimestamp = formatDateTime;
 
 // ---------------------------------------------------------------------------
 // numbers
@@ -249,10 +208,7 @@ export function formatKm(value: number | null): string {
   return `${formatNumber(Math.round(value))} km`;
 }
 
-export function formatMoney(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return "—";
-  return `₹ ${formatNumber(Math.round(value))}`;
-}
+export const formatMoney = formatInr;
 
 export type KpiFormat = "count" | "percent" | "hours" | "km" | "money" | "ratio";
 
@@ -559,7 +515,7 @@ function deltaAmount(value: number, format: KpiFormat): string {
     case "km":
       return `${formatNumber(Math.round(value))} km`;
     case "money":
-      return `₹ ${formatNumber(Math.round(value))}`;
+      return formatInr(value);
   }
 }
 
@@ -636,10 +592,10 @@ function replySentence(report: Report): string | null {
   return `The first reply to an RFQ arrived after ${formatDuration(hours)} on average.`;
 }
 
-function regionSentence(report: Report): string | null {
+function topStateSentence(report: Report): string | null {
   const counts = new Map<string, number>();
   for (const row of report.rows) {
-    const place = asText(row.siteState) || asText(row.region);
+    const place = asText(row.siteState);
     if (!place) continue;
     const label = titleCase(place);
     counts.set(label, (counts.get(label) ?? 0) + 1);
@@ -714,7 +670,6 @@ function topCategorySentence(report: Report): string | null {
 export function buildInsights(
   report: Report,
   previous: Report | null,
-  options: { suppressRegion?: boolean } = {},
 ): string[] {
   const candidates: Array<string | null> = [];
   switch (report.view) {
@@ -722,7 +677,7 @@ export function buildInsights(
       candidates.push(
         responseSentence(report, previous),
         conversionSentence(report),
-        options.suppressRegion ? null : regionSentence(report),
+        topStateSentence(report),
       );
       break;
     case "line":
@@ -779,7 +734,6 @@ const KNOWN_COLUMNS: Record<string, ColumnMeta> = {
   enquiryNo: { kind: "enquiry", align: "left", numeric: false },
   enquiryDate: DATE_COLUMN,
   customerName: TEXT_COLUMN,
-  region: TEXT_COLUMN,
   siteState: TEXT_COLUMN,
   lines: NUMBER_COLUMN,
   lineNo: NUMBER_COLUMN,
@@ -855,7 +809,7 @@ export function formatCell(key: string, value: string | number | null): string {
     case "text": {
       const text = asText(value);
       if (text === "") return "—";
-      return key === "region" || key === "siteState" ? titleCase(text) : text;
+      return key === "siteState" ? titleCase(text) : text;
     }
   }
 }
@@ -863,21 +817,6 @@ export function formatCell(key: string, value: string | number | null): string {
 // ---------------------------------------------------------------------------
 // filtering, sorting and totals
 // ---------------------------------------------------------------------------
-
-export function supportsRegion(columns: Report["columns"]): boolean {
-  return columns.some((column) => column.key === "region");
-}
-
-/** Region is client-side: the endpoint does not accept a region parameter. */
-export function filterByRegion(rows: Report["rows"], region: string): Report["rows"] {
-  const needle = region.trim().toLowerCase();
-  if (!needle) return rows;
-  return rows.filter((row) => {
-    if (!("region" in row)) return true;
-    const value = row.region;
-    return typeof value === "string" && value.trim().toLowerCase() === needle;
-  });
-}
 
 export function searchReportRows(
   rows: Report["rows"],
@@ -1007,8 +946,8 @@ function addBucket(date: Date, granularity: Granularity): Date {
 }
 
 function bucketLabel(date: Date, granularity: Granularity): string {
-  if (granularity === "month") return `${monthShort(date.getMonth())} ${date.getFullYear()}`;
-  return `${date.getDate()} ${monthShort(date.getMonth())}`;
+  if (granularity === "month") return formatDate(date).slice(3);
+  return formatDateShort(date);
 }
 
 export function granularityFor(range: DateRange, spanDays: number): Granularity {
@@ -1224,7 +1163,6 @@ export interface ReportSearchState {
   from: string | null;
   to: string | null;
   category: string;
-  region: string;
 }
 
 const VIEWS = Object.keys(REPORT_VIEW_LABELS) as ReportView[];
@@ -1244,7 +1182,6 @@ export function parseReportSearch(search: Record<string, unknown>): ReportSearch
     from: isoOrNull(search.from),
     to: isoOrNull(search.to),
     category: typeof search.category === "string" ? search.category : "",
-    region: typeof search.region === "string" ? search.region : "",
   };
 }
 
@@ -1256,7 +1193,6 @@ export function reportSearchParams(
   if (range.from) params.from = range.from;
   if (range.to) params.to = range.to;
   if (state.category) params.category = state.category;
-  if (state.region) params.region = state.region;
   return params;
 }
 

@@ -98,6 +98,9 @@ export const env = Object.freeze({
 
   databaseUrl: required("DATABASE_URL"),
   testDatabaseUrl: process.env["TEST_DATABASE_URL"] ?? null,
+  // Email of the dedicated developer account (API/integration configuration).
+  // Seeded as an internal OTP-only admin user when set; empty disables it.
+  developerEmail: str("DEVELOPER_EMAIL", "").trim().toLowerCase(),
 
   auth: Object.freeze({
     jwtSecret: required("JWT_SECRET"),
@@ -235,6 +238,22 @@ export const env = Object.freeze({
     polyline: bool("ROUTE_POLYLINE", true),
   }),
 
+  // Outbound integration to Salesforce (CRM). When a crane is created or
+  // updated, an event is pushed to Salesforce using OAuth 2.0 client
+  // credentials. The integration stays disabled unless SALESFORCE_ENABLED is
+  // true and the client id, secret and events URL are all present.
+  salesforce: Object.freeze({
+    enabled: bool("SALESFORCE_ENABLED", false),
+    clientId: str("SALESFORCE_CLIENT_ID", ""),
+    clientSecret: str("SALESFORCE_CLIENT_SECRET", ""),
+    loginUrl: str("SALESFORCE_LOGIN_URL", "https://login.salesforce.com").replace(/\/+$/, ""),
+    instanceUrl: str("SALESFORCE_INSTANCE_URL", "").replace(/\/+$/, ""),
+    // The Salesforce URL that receives crane events (a custom Apex REST
+    // endpoint, a Platform Event, or a REST API resource). The event payload
+    // is POSTed here with the OAuth access token.
+    eventsUrl: str("SALESFORCE_EVENTS_URL", "").replace(/\/+$/, ""),
+  }),
+
   // Seeded into app_settings on first run; the DB copy is what the app reads
   // afterwards so the thresholds can be changed without a redeploy.
   defaultSettings: Object.freeze({
@@ -249,12 +268,18 @@ export const env = Object.freeze({
     // calendar default keeps M5's arithmetic; working days uses each RFQ's
     // captured working_days_per_month.
     RATE_DAY_BASIS: str("RATE_DAY_BASIS", "CALENDAR_DAYS"),
+    // Offer screen guard rails: the rental rate must land inside these bounds
+    // for its basis, on the client and again on the server. Seeded once; the
+    // database copy is authoritative afterwards (admin → Settings).
+    RATE_MIN_PER_DAY: num("RATE_MIN_PER_DAY", 1000),
+    RATE_MAX_PER_DAY: num("RATE_MAX_PER_DAY", 500000),
+    RATE_MIN_PER_MONTH: num("RATE_MIN_PER_MONTH", 25000),
+    RATE_MAX_PER_MONTH: num("RATE_MAX_PER_MONTH", 10000000),
     // P3: the comparison screen's default sort. Open item 5's working
     // assumption — total estimated cost ascending.
     QUOTE_RANK_RULE: str("QUOTE_RANK_RULE", "TOTAL_ESTIMATED_COST"),
-    // P5 alert SLAs (open item 11) and the report retention window. These are
+    // P5 alert settings and the report retention window. These are
     // seeded once; the database copy is authoritative afterwards.
-    ALERT_RFQ_SLA_HOURS: num("ALERT_RFQ_SLA_HOURS", 48),
     ALERT_BOOKING_LEAD_DAYS: num("ALERT_BOOKING_LEAD_DAYS", 7),
     ALERT_EMAILS_ENABLED: bool("ALERT_EMAILS_ENABLED", true),
     REPORT_RETENTION_MONTHS: num("REPORT_RETENTION_MONTHS", 84),

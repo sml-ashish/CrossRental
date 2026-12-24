@@ -27,9 +27,9 @@ export { CRANE_STATUS_VALUES, VENDOR_SELECTABLE_STATUSES } from "../lib/craneSta
 /**
  * The date rules each status carries (decided 2026-12-14), shared by the
  * create, edit and quick-update schemas:
- * - Reserved, On Rent and Under Maintenance need `availableFrom`; Not
- *   Available may have one. A given date must be valid and today or later.
- * - Only a Reserved crane can be marked Deployed.
+ * - Booked, On hire and Under maintenance need `availableFrom`; Not
+ *   available may have one. A given date must be valid and today or later.
+ * - Only a Booked crane can be marked Deployed.
  *
  * `partial` is the edit form, where an omitted status or date means "keep the
  * stored one": the service checks the merged result instead.
@@ -45,7 +45,7 @@ function statusDateRules(
 ): void {
   const status = value.currentStatus;
   if (value.isDeployed === true && status && !isReservedStatus(status)) {
-    ctx.addIssue({ code: "custom", path: ["isDeployed"], message: "Only a reserved crane can be marked deployed" });
+    ctx.addIssue({ code: "custom", path: ["isDeployed"], message: "Only a booked crane can be marked deployed" });
   }
   if (!status) return;
   const label = CRANE_STATUS_LABELS[status as keyof typeof CRANE_STATUS_LABELS] ?? status;
@@ -88,18 +88,32 @@ export const serialRegistrationField = z
     "Enter the actual serial or registration number — “NA” is not accepted",
   );
 
-export const capacityField = z.coerce
-  .number({ message: "Enter the capacity in tonnes" })
-  .positive("Capacity must be greater than 0");
+/**
+ * Blank inputs must read as "missing", not as zero: z.coerce turns "" into 0,
+ * which would report an empty year as "too early" and an empty capacity as
+ * "must be greater than 0" instead of asking for the value.
+ */
+const blankAsNaN = (v: unknown) =>
+  typeof v === "string" && v.trim() === "" ? Number.NaN : v;
 
-export const yomField = z.coerce
-  .number({ message: "Enter the year of manufacture" })
-  .int("Enter a four-digit year")
-  .min(1950, "That year is too early for a crane")
-  .max(
-    new Date().getFullYear(),
-    "The year of manufacture cannot be in the future",
-  );
+export const capacityField = z.preprocess(
+  blankAsNaN,
+  z.coerce
+    .number({ message: "Enter the capacity in tonnes" })
+    .positive("Capacity must be greater than 0"),
+);
+
+export const yomField = z.preprocess(
+  blankAsNaN,
+  z.coerce
+    .number({ message: "Enter the year of manufacture" })
+    .int("Enter a four-digit year")
+    .min(1950, "That year is too early for a crane")
+    .max(
+      new Date().getFullYear(),
+      "The year of manufacture cannot be in the future",
+    ),
+);
 
 /**
  * An optional boom or jib length. Brief 5.2 allows "number or NA".

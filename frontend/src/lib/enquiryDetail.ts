@@ -3,13 +3,23 @@ import {
   LINE_STEPS,
   lineStatusFromValue,
   lineStatusOf,
+  type Enquiry,
   type EnquiryDetail,
   type EnquiryLine,
   type EnquiryLineStatus,
 } from "@/lib/enquiries";
 import type { HistoryEntry } from "@/lib/enquiryHistory";
 import { RFQ_STATUS_LABELS, type RfqListRow } from "@/lib/rfqs";
-import { cityOf, titleCase } from "@/lib/format";
+import {
+  cityOf,
+  craneTypeLabel,
+  formatCapacityT,
+  formatDate,
+  formatDateShort,
+  formatItemLabel,
+  formatMinCapacityT,
+  titleCase,
+} from "@/lib/format";
 
 /**
  * Pure readings of one enquiry line.
@@ -27,26 +37,21 @@ const DAY_MS = 86_400_000;
 // Dates and plain text
 // ---------------------------------------------------------------------------
 
-const longDate = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-const shortDate = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
-
 /** The calendar day a stored date names. UTC, like every other date in the app. */
 export function dayOf(iso: string | null | undefined): string | null {
   return iso ? iso.slice(0, 10) : null;
 }
 
 export function todayDay(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
+  // IST calendar date, so "days until / since" matches the enquiries list
+  // (which counts in the browser's local — IST — calendar) instead of drifting
+  // by a day when UTC and IST fall on different dates near midnight.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
 }
 
 export function addDays(day: string, delta: number): string {
@@ -62,17 +67,11 @@ export function daysUntil(day: string, now: Date = new Date()): number {
   );
 }
 
-/** "22 Nov 2026" — a required start date, never shifted by the browser's zone. */
-export function formatLongDate(iso: string | null | undefined): string {
-  const day = dayOf(iso);
-  return day ? longDate.format(new Date(`${day}T00:00:00.000Z`)) : "—";
-}
+/** "22-Nov-2026" — a required start date, never shifted by the browser's zone. */
+export const formatLongDate = formatDate;
 
-/** "12 Nov" — activity and start-date copy. */
-export function formatShortDate(iso: string | null | undefined): string {
-  const day = dayOf(iso);
-  return day ? shortDate.format(new Date(`${day}T00:00:00.000Z`)) : "—";
-}
+/** "12-Nov" — activity and start-date copy. */
+export const formatShortDate = formatDateShort;
 
 export function plural(count: number, one: string, many = `${one}s`): string {
   return count === 1 ? one : many;
@@ -112,19 +111,17 @@ export function siteCity(enquiry: Pick<EnquiryDetail, "shipToCity">): string {
 // The line itself
 // ---------------------------------------------------------------------------
 
-/** "Line 1 · 250 t+ Crawler Crane". */
+/** "Item 1 · Min. 250 T Crawler crane". */
 export function lineTitle(line: EnquiryLine): string {
-  const type =
-    line.craneTypeName?.trim() ||
-    (line.craneTypeCode ? `${titleCase(line.craneTypeCode)} Crane` : "Crane");
-  const capacity = line.capacityT !== null ? `${number(line.capacityT)} t+` : null;
+  const type = craneTypeLabel(line.craneTypeName ?? line.craneTypeCode);
+  const capacity = line.capacityT !== null ? formatMinCapacityT(line.capacityT) : null;
   const subject = capacity ? `${capacity} ${type}` : type;
-  return `Line ${line.lineNo} · ${subject}`;
+  return `${formatItemLabel(line.lineNo)} · ${subject}`;
 }
 
-/** The line as the banner and activity list talk about it. */
+/** The item as the banner and activity list talk about it. */
 export function lineShort(line: EnquiryLine): string {
-  return `Line ${line.lineNo}`;
+  return formatItemLabel(line.lineNo);
 }
 
 /**
@@ -158,7 +155,10 @@ export function lineUrgency(
   const days = daysUntil(start, now);
   if (days < 0) {
     return {
-      text: days === -1 ? "started yesterday" : `started ${Math.abs(days)} days ago`,
+      text:
+        days === -1
+          ? "started yesterday"
+          : `started ${Math.abs(days)} ${plural(Math.abs(days), "day")} ago`,
       tone: "red",
     };
   }
@@ -169,10 +169,10 @@ export function lineUrgency(
   return null;
 }
 
-/** "Lift 120 t to 30 m height" — only the parts that were entered. */
+/** "Lift 120 T to 30 m height" — only the parts that were entered. */
 export function liftSummary(line: EnquiryLine): string | null {
   const parts: string[] = [];
-  if (line.liftLoadT !== null) parts.push(`Lift ${number(line.liftLoadT)} t`);
+  if (line.liftLoadT !== null) parts.push(`Lift ${formatCapacityT(line.liftLoadT)}`);
   if (line.liftHeightM !== null) parts.push(`to ${number(line.liftHeightM)} m height`);
   return parts.length > 0 ? parts.join(" ") : null;
 }
@@ -364,7 +364,10 @@ export function enquiryOverview(
     if (days < 0) {
       nextStart = {
         day,
-        relative: days === -1 ? "started yesterday" : `started ${Math.abs(days)} days ago`,
+        relative:
+          days === -1
+            ? "started yesterday"
+            : `started ${Math.abs(days)} ${plural(Math.abs(days), "day")} ago`,
         tone: "red",
       };
     } else {
@@ -540,11 +543,15 @@ function present(items: Array<RequirementItem | null>): RequirementItem[] {
   return items.filter((item): item is RequirementItem => item !== null);
 }
 
-/** The rest of the line, grouped and with empty fields left out. */
+/**
+ * The line's own requirement facts, grouped with empty fields left out. Since
+ * 2026-12-22 the terms and scopes live on the enquiry header (see
+ * `headerTermGroups`), so a line carries only what makes the crane different.
+ */
 export function requirementGroups(line: EnquiryLine): RequirementGroup[] {
   const scope = present([
     text(line.craneModel) ? { label: "Crane model", value: text(line.craneModel)! } : null,
-    line.yom !== null ? { label: "YOM", value: String(line.yom) } : null,
+    line.uom !== null ? { label: "UOM", value: line.uom } : null,
     text(line.craneConfiguration)
       ? { label: "Crane configuration", value: text(line.craneConfiguration)! }
       : null,
@@ -552,55 +559,65 @@ export function requirementGroups(line: EnquiryLine): RequirementGroup[] {
       ? { label: "Application", value: text(line.applicationDescription)! }
       : null,
     line.liftLoadT !== null
-      ? { label: "Weight to be lifted", value: `${number(line.liftLoadT)} t` }
+      ? { label: "Weight to be lifted", value: formatCapacityT(line.liftLoadT) }
       : null,
     metres(line.liftHeightM, "Height to be lifted"),
     durationText(line) ? { label: "Duration", value: durationText(line)! } : null,
-    line.workingDaysPerMonth !== null
-      ? { label: "Working days", value: `${line.workingDaysPerMonth} days/month` }
-      : null,
   ]);
 
-  const commercial = present([
-    text(line.otCharges) ? { label: "OT charges", value: text(line.otCharges)! } : null,
-    text(line.breakdownTerms)
-      ? { label: "Breakdown Charges", value: text(line.breakdownTerms)! }
+  return [{ title: "Scope", items: scope }].filter((group) => group.items.length > 0);
+}
+
+/**
+ * The terms and scopes the enquiry header shares across every line of the
+ * enquiry (moved up from the line items on 2026-12-22).
+ */
+export function headerTermGroups(enquiry: Enquiry): RequirementGroup[] {
+  const scheduleAndCommercial = present([
+    enquiry.workingDaysPerMonth !== null
+      ? { label: "Working days", value: `${enquiry.workingDaysPerMonth} days/month` }
       : null,
-    text(line.dieselScope) ? { label: "Diesel", value: text(line.dieselScope)! } : null,
-    text(line.workingHoursPerDay)
-      ? { label: "Working hours (per day)", value: text(line.workingHoursPerDay)! }
+    text(enquiry.otCharges) ? { label: "OT charges", value: text(enquiry.otCharges)! } : null,
+    text(enquiry.breakdownTerms)
+      ? { label: "Breakdown Charges", value: text(enquiry.breakdownTerms)! }
       : null,
-    text(line.shift) ? { label: "Shift", value: text(line.shift)! } : null,
-    !text(line.workingHoursPerDay) && !text(line.shift) && text(line.workingHoursShift)
-      ? { label: "Working hours / shift", value: text(line.workingHoursShift)! }
+    text(enquiry.dieselScope) ? { label: "Diesel", value: text(enquiry.dieselScope)! } : null,
+    text(enquiry.workingHoursPerDay)
+      ? { label: "Working hours (per day)", value: text(enquiry.workingHoursPerDay)! }
       : null,
-    text(line.insuranceTerms)
-      ? { label: "Insurance Coverage", value: text(line.insuranceTerms)! }
+    text(enquiry.shift) ? { label: "Shift", value: text(enquiry.shift)! } : null,
+    !text(enquiry.workingHoursPerDay) && !text(enquiry.shift) && text(enquiry.workingHoursShift)
+      ? { label: "Working hours / shift", value: text(enquiry.workingHoursShift)! }
       : null,
-    line.craneAgeCriteriaYears !== null
-      ? { label: "Crane age", value: `${line.craneAgeCriteriaYears} years or newer` }
+    text(enquiry.insuranceTerms)
+      ? { label: "Insurance Coverage", value: text(enquiry.insuranceTerms)! }
+      : null,
+    enquiry.craneAgeCriteriaYears !== null
+      ? { label: "Crane age", value: `${enquiry.craneAgeCriteriaYears} years or newer` }
+      : null,
+    text(enquiry.specialRemarks)
+      ? { label: "Special remarks", value: text(enquiry.specialRemarks)! }
       : null,
   ]);
 
   const siteAndCompliance = present([
-    text(line.steelMatsGroundPrepScope)
-      ? { label: "Steel mats & ground prep", value: text(line.steelMatsGroundPrepScope)! }
+    text(enquiry.steelMatsGroundPrepScope)
+      ? { label: "Steel mats & ground prep", value: text(enquiry.steelMatsGroundPrepScope)! }
       : null,
-    text(line.ehsHrCompliance)
-      ? { label: "EHS & HR", value: text(line.ehsHrCompliance)! }
+    text(enquiry.ehsHrCompliance)
+      ? { label: "EHS & HR", value: text(enquiry.ehsHrCompliance)! }
       : null,
-    text(line.rowScope) ? { label: "Right of way", value: text(line.rowScope)! } : null,
-    text(line.supportCraneScope)
-      ? { label: "Support crane", value: text(line.supportCraneScope)! }
+    text(enquiry.rowScope) ? { label: "Right of way", value: text(enquiry.rowScope)! } : null,
+    text(enquiry.supportCraneScope)
+      ? { label: "Support crane", value: text(enquiry.supportCraneScope)! }
       : null,
-    text(line.additionalManpowerScope)
-      ? { label: "Additional manpower", value: text(line.additionalManpowerScope)! }
+    text(enquiry.additionalManpowerScope)
+      ? { label: "Additional manpower", value: text(enquiry.additionalManpowerScope)! }
       : null,
   ]);
 
   return [
-    { title: "Scope", items: scope },
-    { title: "Commercial terms", items: commercial },
+    { title: "Schedule & commercial terms", items: scheduleAndCommercial },
     { title: "Site and compliance", items: siteAndCompliance },
   ].filter((group) => group.items.length > 0);
 }
@@ -716,12 +733,12 @@ export function mapActivity(
         const to = changeTo(entry, "trailStatus") ?? value.trailStatus;
         const label = typeof to === "string" ? lineStatusFromValue(to) : null;
         if (label && label !== "Sourcing pending") {
-          text = `Line ${line ?? "?"} moved to ${label.toLowerCase()}`;
+          text = `${formatItemLabel(line ?? "?")} moved to ${label.toLowerCase()}`;
         }
       } else if (entry.action === "update") {
-        text = line ? `Line ${line} edited` : null;
+        text = line ? `${formatItemLabel(line)} edited` : null;
       } else if (entry.action === "cancel") {
-        text = line ? `Line ${line} cancelled` : null;
+        text = line ? `${formatItemLabel(line)} cancelled` : null;
       }
     } else if (entry.entity === "enquiry" && entry.action === "create") {
       text = "Enquiry raised";

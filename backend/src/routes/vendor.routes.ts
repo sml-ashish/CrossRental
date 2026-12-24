@@ -20,10 +20,12 @@ const router = Router();
  *
  * - vendor:invite    admin + sales — may send a registration link.
  * - vendor:view_all  admin + sales — may list and read registrations.
- * - vendor:view_bank admin + sales      — the detail endpoint's decrypted bank
- *   block and the document downloads, since these files include cancelled
- *   cheques. `vendorDetail` re-checks this internally so the rule holds even if
- *   a route is mounted too loosely later.
+ * - vendor:view_bank admin + sales      — the masked bank block on the detail
+ *   view and the reveal endpoint, which serves the clear values with an audit
+ *   entry per reveal. Document downloads also sit behind this capability,
+ *   since those files include cancelled cheques. `vendorDetail` re-checks the
+ *   capability internally so the rule holds even if a route is mounted too
+ *   loosely later.
  * - vendor:approve   admin only       — approve and reject.
  *
  * Every route also requires auth, so these are unreachable with only a
@@ -89,6 +91,18 @@ router.get(
   requireAuth,
   requireCapability("vendor:view_all"),
   approval.vendorDetail,
+);
+/**
+ * Reveals the full bank account number and IFSC. The detail endpoint always
+ * masks these; the clear values leave the server only here, behind
+ * `vendor:view_bank`, with an audit entry written per reveal.
+ */
+router.post(
+  "/:vendorId/bank/reveal",
+  apiLimiter,
+  requireAuth,
+  requireCapability("vendor:view_bank"),
+  approval.revealBank,
 );
 /** BPD 6.10 discovery view: fleet, categories and participation (no bank). */
 router.get(

@@ -1,10 +1,12 @@
 import { prisma } from "../lib/database";
 import { statusReminder, type StatusReminder } from "../lib/craneStatus";
+import { formatCapacityT } from "../lib/emailFormat";
 import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
 import { getSettings } from "../utils/settings";
 import {
   activeReservationsByCrane,
+  effectiveCraneStatus,
   isLiveBooking,
 } from "./reservations.service";
 import {
@@ -150,9 +152,15 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
 
   const active = cranes.filter((c) => c.isActive);
 
+  // The reservations drive the status every screen reads (brief 6.1): a booking
+  // covering today reads Reserved, and a Reserved left over from an award whose
+  // booking starts later reads Available until that booking.
+  const reservationMap = await activeReservationsByCrane(active.map((c) => c.id));
+
   const byStatus: Record<string, number> = {};
   for (const crane of active) {
-    byStatus[crane.currentStatus] = (byStatus[crane.currentStatus] ?? 0) + 1;
+    const status = effectiveCraneStatus(crane, reservationMap.get(crane.id) ?? [], now);
+    byStatus[status] = (byStatus[status] ?? 0) + 1;
   }
 
   const label = (crane: {
@@ -161,7 +169,7 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
     serialRegistrationNo: string;
     craneCode: string;
   }) =>
-    `${crane.craneCode} · ${crane.typeOfCrane?.name ?? "Crane"} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo}`;
+    `${crane.craneCode} · ${crane.typeOfCrane?.name ?? "Crane"} ${formatCapacityT(Number(crane.capacityT))} — ${crane.serialRegistrationNo}`;
 
   // A dated status whose date has passed, or a crane moving for 30 days, is
   // stale by fact whatever the freshness clock says: the vendor must confirm
@@ -188,7 +196,6 @@ export async function vendorDashboard(actor: DashboardActor): Promise<VendorDash
   // Active and upcoming bookings (brief 7.5): a live booking reads Reserved,
   // derived from the reservations on the crane, never stored (brief 6.1,
   // phase B). The crane's own status stays the vendor's word underneath.
-  const reservationMap = await activeReservationsByCrane(active.map((c) => c.id));
   const todayMs = toUtcMidnightMs(now);
 
   const bookings: VendorDashboard["fleet"]["bookings"]["cranes"] = [];

@@ -1,4 +1,4 @@
-import { formatCalendarDate } from "@/lib/format";
+import { craneTypeLabel, formatCalendarDate, formatCapacityT, formatItemReference, pluralWord } from "@/lib/format";
 import type { VendorRfqDetail } from "@/lib/quotations";
 
 /**
@@ -14,18 +14,8 @@ type Rfq = VendorRfqDetail["rfq"];
 
 const DAY_MS = 86_400_000;
 
-/** "12 Dec 2026" — a calendar day, printed as the UTC day it names. */
-export function shortDate(iso: string | null): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString(undefined, {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+/** "12-Dec-2026" — a calendar day, printed as the UTC day it names. */
+export const shortDate = formatCalendarDate;
 
 export function durationLabel(rfq: Rfq): string {
   const unit = rfq.durationUnit === "MONTHS" ? "month" : "day";
@@ -80,7 +70,8 @@ export function startHint(rfq: Rfq): string {
   if (days === 1) return "Starts tomorrow";
   if (days > 1) return `Starts in ${days} days`;
   if (days === -1) return "Start date has passed";
-  return `Start date passed ${Math.abs(days)} days ago`;
+  const past = Math.abs(days);
+  return `Start date passed ${past} ${pluralWord(past, "day")} ago`;
 }
 
 /**
@@ -90,8 +81,8 @@ export function startHint(rfq: Rfq): string {
  */
 export function buildRfqSummary(rfq: Rfq): string {
   const lines = [
-    `RFQ ${rfq.rfqNumber} (${rfq.enquiryNo}${rfq.lineNo ? ` · line ${rfq.lineNo}` : ""})`,
-    `${rfq.craneTypeName} · ${rfq.capacityT} t`,
+    `RFQ ${rfq.rfqNumber} (${formatItemReference(rfq.enquiryNo, rfq.lineNo)})`,
+    `${craneTypeLabel(rfq.craneTypeName)} · ${formatCapacityT(rfq.capacityT)}`,
     `Start: ${rfq.startDateTbc ? "to be confirmed" : formatCalendarDate(rfq.requiredStartDate)} · Duration: ${durationLabel(rfq)}`,
     `Site: ${rfq.siteLocation}, ${rfq.siteStateName}${rfq.sitePincode ? ` ${rfq.sitePincode}` : ""}`,
   ];

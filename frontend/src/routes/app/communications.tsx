@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader, Panel } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
+import { formatDateTime } from "@/lib/format";
 
 /**
  * Communication history (P4, BPD 6.21).
@@ -92,7 +93,7 @@ export function CommunicationHistoryPage() {
                     <Badge tone="emerald">{message.businessEvent}</Badge>
                   ) : null}
                   <span className="text-xs text-slate-500">
-                    {new Date(message.sentAt).toLocaleString("en-IN")}
+                    {formatDateTime(message.sentAt)}
                   </span>
                 </div>
                 <p className="mt-0.5 text-sm text-slate-700">{message.subject}</p>

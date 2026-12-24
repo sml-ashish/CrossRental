@@ -9,7 +9,6 @@ import { recordAudit, diff } from "./audit.service";
  * Three tables are editable here without a deploy:
  * - `mobilisation_rates` — the per-km assumptions the estimator uses.
  * - `email_templates` — the wording of every transactional email.
- * - `states.region` — the state-to-region mapping reports group on.
  *
  * Every write is audited. Bank details never pass through this service.
  */
@@ -183,47 +182,6 @@ export async function updateEmailTemplate(
     newValue: { subject: after.subject },
     actor,
   });
-
-  return after;
-}
-
-export interface StateRegionRow {
-  code: string;
-  name: string;
-  region: string | null;
-}
-
-export async function listStateRegions(): Promise<StateRegionRow[]> {
-  return prisma.state.findMany({
-    select: { code: true, name: true, region: true },
-    orderBy: { name: "asc" },
-  });
-}
-
-export async function updateStateRegion(
-  code: string,
-  region: string | null,
-  actor: AuthedRequest["user"],
-): Promise<StateRegionRow> {
-  const before = await prisma.state.findUnique({ where: { code } });
-  if (!before) throw AppError.notFound("State not found");
-
-  const after = await prisma.state.update({
-    where: { code },
-    data: { region: region?.trim() ? region.trim() : null },
-    select: { code: true, name: true, region: true },
-  });
-
-  if (before.region !== after.region) {
-    await recordAudit({
-      entity: "State",
-      entityId: code,
-      action: "STATE_REGION_UPDATED",
-      oldValue: { region: before.region },
-      newValue: { region: after.region },
-      actor,
-    });
-  }
 
   return after;
 }

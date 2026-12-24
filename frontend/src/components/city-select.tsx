@@ -15,12 +15,14 @@ export function CitySelect({
   value,
   onChange,
   invalid,
+  disabled = false,
 }: {
   id: string;
   stateCode: string;
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
+  disabled?: boolean;
 }) {
   const cities = useQuery({
     queryKey: ["cities", stateCode],
@@ -52,7 +54,7 @@ export function CitySelect({
       options={options}
       placeholder={placeholder}
       invalid={invalid}
-      disabled={stateCode === "" || !cities.isSuccess}
+      disabled={disabled || stateCode === "" || !cities.isSuccess}
     />
   );
 }

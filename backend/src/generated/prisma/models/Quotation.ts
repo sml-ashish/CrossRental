@@ -68,6 +68,7 @@ export type QuotationMinAggregateOutputType = {
   offeredBy: $Enums.OfferParty | null
   onBehalfOfVendor: boolean | null
   channel: $Enums.MessageChannel | null
+  receivedAt: Date | null
   submittedAt: Date | null
   source: $Enums.QuoteSource | null
   distanceToSiteKm: runtime.Decimal | null
@@ -105,6 +106,7 @@ export type QuotationMaxAggregateOutputType = {
   offeredBy: $Enums.OfferParty | null
   onBehalfOfVendor: boolean | null
   channel: $Enums.MessageChannel | null
+  receivedAt: Date | null
   submittedAt: Date | null
   source: $Enums.QuoteSource | null
   distanceToSiteKm: runtime.Decimal | null
@@ -142,6 +144,7 @@ export type QuotationCountAggregateOutputType = {
   offeredBy: number
   onBehalfOfVendor: number
   channel: number
+  receivedAt: number
   warnings: number
   submittedAt: number
   source: number
@@ -201,6 +204,7 @@ export type QuotationMinAggregateInputType = {
   offeredBy?: true
   onBehalfOfVendor?: true
   channel?: true
+  receivedAt?: true
   submittedAt?: true
   source?: true
   distanceToSiteKm?: true
@@ -238,6 +242,7 @@ export type QuotationMaxAggregateInputType = {
   offeredBy?: true
   onBehalfOfVendor?: true
   channel?: true
+  receivedAt?: true
   submittedAt?: true
   source?: true
   distanceToSiteKm?: true
@@ -275,6 +280,7 @@ export type QuotationCountAggregateInputType = {
   offeredBy?: true
   onBehalfOfVendor?: true
   channel?: true
+  receivedAt?: true
   warnings?: true
   submittedAt?: true
   source?: true
@@ -401,6 +407,7 @@ export type QuotationGroupByOutputType = {
   offeredBy: $Enums.OfferParty
   onBehalfOfVendor: boolean
   channel: $Enums.MessageChannel | null
+  receivedAt: Date | null
   warnings: runtime.JsonValue | null
   submittedAt: Date
   source: $Enums.QuoteSource
@@ -463,6 +470,7 @@ export type QuotationWhereInput = {
   offeredBy?: Prisma.EnumOfferPartyFilter<"Quotation"> | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFilter<"Quotation"> | boolean
   channel?: Prisma.EnumMessageChannelNullableFilter<"Quotation"> | $Enums.MessageChannel | null
+  receivedAt?: Prisma.DateTimeNullableFilter<"Quotation"> | Date | string | null
   warnings?: Prisma.JsonNullableFilter<"Quotation">
   submittedAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   source?: Prisma.EnumQuoteSourceFilter<"Quotation"> | $Enums.QuoteSource
@@ -509,6 +517,7 @@ export type QuotationOrderByWithRelationInput = {
   offeredBy?: Prisma.SortOrder
   onBehalfOfVendor?: Prisma.SortOrder
   channel?: Prisma.SortOrderInput | Prisma.SortOrder
+  receivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   warnings?: Prisma.SortOrderInput | Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
   source?: Prisma.SortOrder
@@ -559,6 +568,7 @@ export type QuotationWhereUniqueInput = Prisma.AtLeast<{
   offeredBy?: Prisma.EnumOfferPartyFilter<"Quotation"> | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFilter<"Quotation"> | boolean
   channel?: Prisma.EnumMessageChannelNullableFilter<"Quotation"> | $Enums.MessageChannel | null
+  receivedAt?: Prisma.DateTimeNullableFilter<"Quotation"> | Date | string | null
   warnings?: Prisma.JsonNullableFilter<"Quotation">
   submittedAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   source?: Prisma.EnumQuoteSourceFilter<"Quotation"> | $Enums.QuoteSource
@@ -605,6 +615,7 @@ export type QuotationOrderByWithAggregationInput = {
   offeredBy?: Prisma.SortOrder
   onBehalfOfVendor?: Prisma.SortOrder
   channel?: Prisma.SortOrderInput | Prisma.SortOrder
+  receivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   warnings?: Prisma.SortOrderInput | Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
   source?: Prisma.SortOrder
@@ -652,6 +663,7 @@ export type QuotationScalarWhereWithAggregatesInput = {
   offeredBy?: Prisma.EnumOfferPartyWithAggregatesFilter<"Quotation"> | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolWithAggregatesFilter<"Quotation"> | boolean
   channel?: Prisma.EnumMessageChannelNullableWithAggregatesFilter<"Quotation"> | $Enums.MessageChannel | null
+  receivedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Quotation"> | Date | string | null
   warnings?: Prisma.JsonNullableWithAggregatesFilter<"Quotation">
   submittedAt?: Prisma.DateTimeWithAggregatesFilter<"Quotation"> | Date | string
   source?: Prisma.EnumQuoteSourceWithAggregatesFilter<"Quotation"> | $Enums.QuoteSource
@@ -687,6 +699,7 @@ export type QuotationCreateInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -733,6 +746,7 @@ export type QuotationUncheckedCreateInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -771,6 +785,7 @@ export type QuotationUpdateInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -817,6 +832,7 @@ export type QuotationUncheckedUpdateInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -859,6 +875,7 @@ export type QuotationCreateManyInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -894,6 +911,7 @@ export type QuotationUpdateManyMutationInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -933,6 +951,7 @@ export type QuotationUncheckedUpdateManyInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -994,6 +1013,7 @@ export type QuotationCountOrderByAggregateInput = {
   offeredBy?: Prisma.SortOrder
   onBehalfOfVendor?: Prisma.SortOrder
   channel?: Prisma.SortOrder
+  receivedAt?: Prisma.SortOrder
   warnings?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
   source?: Prisma.SortOrder
@@ -1042,6 +1062,7 @@ export type QuotationMaxOrderByAggregateInput = {
   offeredBy?: Prisma.SortOrder
   onBehalfOfVendor?: Prisma.SortOrder
   channel?: Prisma.SortOrder
+  receivedAt?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
   source?: Prisma.SortOrder
   distanceToSiteKm?: Prisma.SortOrder
@@ -1079,6 +1100,7 @@ export type QuotationMinOrderByAggregateInput = {
   offeredBy?: Prisma.SortOrder
   onBehalfOfVendor?: Prisma.SortOrder
   channel?: Prisma.SortOrder
+  receivedAt?: Prisma.SortOrder
   submittedAt?: Prisma.SortOrder
   source?: Prisma.SortOrder
   distanceToSiteKm?: Prisma.SortOrder
@@ -1368,6 +1390,7 @@ export type QuotationCreateWithoutVendorInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1412,6 +1435,7 @@ export type QuotationUncheckedCreateWithoutVendorInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1483,6 +1507,7 @@ export type QuotationScalarWhereInput = {
   offeredBy?: Prisma.EnumOfferPartyFilter<"Quotation"> | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFilter<"Quotation"> | boolean
   channel?: Prisma.EnumMessageChannelNullableFilter<"Quotation"> | $Enums.MessageChannel | null
+  receivedAt?: Prisma.DateTimeNullableFilter<"Quotation"> | Date | string | null
   warnings?: Prisma.JsonNullableFilter<"Quotation">
   submittedAt?: Prisma.DateTimeFilter<"Quotation"> | Date | string
   source?: Prisma.EnumQuoteSourceFilter<"Quotation"> | $Enums.QuoteSource
@@ -1518,6 +1543,7 @@ export type QuotationCreateWithoutCraneInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1562,6 +1588,7 @@ export type QuotationUncheckedCreateWithoutCraneInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1626,6 +1653,7 @@ export type QuotationCreateWithoutRfqInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1670,6 +1698,7 @@ export type QuotationUncheckedCreateWithoutRfqInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1734,6 +1763,7 @@ export type QuotationCreateWithoutReservationsInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1779,6 +1809,7 @@ export type QuotationUncheckedCreateWithoutReservationsInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1832,6 +1863,7 @@ export type QuotationUpdateWithoutReservationsInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -1877,6 +1909,7 @@ export type QuotationUncheckedUpdateWithoutReservationsInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -1914,6 +1947,7 @@ export type QuotationCreateWithoutAttachmentsInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -1959,6 +1993,7 @@ export type QuotationUncheckedCreateWithoutAttachmentsInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2012,6 +2047,7 @@ export type QuotationUpdateWithoutAttachmentsInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2057,6 +2093,7 @@ export type QuotationUncheckedUpdateWithoutAttachmentsInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2094,6 +2131,7 @@ export type QuotationCreateWithoutThreadInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2138,6 +2176,7 @@ export type QuotationUncheckedCreateWithoutThreadInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2202,6 +2241,7 @@ export type QuotationCreateWithoutInboundReplyInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2247,6 +2287,7 @@ export type QuotationUncheckedCreateWithoutInboundReplyInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2300,6 +2341,7 @@ export type QuotationUpdateWithoutInboundReplyInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2345,6 +2387,7 @@ export type QuotationUncheckedUpdateWithoutInboundReplyInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2385,6 +2428,7 @@ export type QuotationCreateManyVendorInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2420,6 +2464,7 @@ export type QuotationUpdateWithoutVendorInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2464,6 +2509,7 @@ export type QuotationUncheckedUpdateWithoutVendorInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2505,6 +2551,7 @@ export type QuotationUncheckedUpdateManyWithoutVendorInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2543,6 +2590,7 @@ export type QuotationCreateManyCraneInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2578,6 +2626,7 @@ export type QuotationUpdateWithoutCraneInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2622,6 +2671,7 @@ export type QuotationUncheckedUpdateWithoutCraneInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2663,6 +2713,7 @@ export type QuotationUncheckedUpdateManyWithoutCraneInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2701,6 +2752,7 @@ export type QuotationCreateManyRfqInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2736,6 +2788,7 @@ export type QuotationUpdateWithoutRfqInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2780,6 +2833,7 @@ export type QuotationUncheckedUpdateWithoutRfqInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2821,6 +2875,7 @@ export type QuotationUncheckedUpdateManyWithoutRfqInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2859,6 +2914,7 @@ export type QuotationCreateManyThreadInput = {
   offeredBy?: $Enums.OfferParty
   onBehalfOfVendor?: boolean
   channel?: $Enums.MessageChannel | null
+  receivedAt?: Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Date | string
   source?: $Enums.QuoteSource
@@ -2894,6 +2950,7 @@ export type QuotationUpdateWithoutThreadInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2938,6 +2995,7 @@ export type QuotationUncheckedUpdateWithoutThreadInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -2979,6 +3037,7 @@ export type QuotationUncheckedUpdateManyWithoutThreadInput = {
   offeredBy?: Prisma.EnumOfferPartyFieldUpdateOperationsInput | $Enums.OfferParty
   onBehalfOfVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   channel?: Prisma.NullableEnumMessageChannelFieldUpdateOperationsInput | $Enums.MessageChannel | null
+  receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   warnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   submittedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   source?: Prisma.EnumQuoteSourceFieldUpdateOperationsInput | $Enums.QuoteSource
@@ -3058,6 +3117,7 @@ export type QuotationSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   offeredBy?: boolean
   onBehalfOfVendor?: boolean
   channel?: boolean
+  receivedAt?: boolean
   warnings?: boolean
   submittedAt?: boolean
   source?: boolean
@@ -3105,6 +3165,7 @@ export type QuotationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   offeredBy?: boolean
   onBehalfOfVendor?: boolean
   channel?: boolean
+  receivedAt?: boolean
   warnings?: boolean
   submittedAt?: boolean
   source?: boolean
@@ -3148,6 +3209,7 @@ export type QuotationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   offeredBy?: boolean
   onBehalfOfVendor?: boolean
   channel?: boolean
+  receivedAt?: boolean
   warnings?: boolean
   submittedAt?: boolean
   source?: boolean
@@ -3191,6 +3253,7 @@ export type QuotationSelectScalar = {
   offeredBy?: boolean
   onBehalfOfVendor?: boolean
   channel?: boolean
+  receivedAt?: boolean
   warnings?: boolean
   submittedAt?: boolean
   source?: boolean
@@ -3206,7 +3269,7 @@ export type QuotationSelectScalar = {
   updatedAt?: boolean
 }
 
-export type QuotationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "craneId" | "threadId" | "version" | "isLatest" | "rentalRate" | "rateBasis" | "mobilisationCharges" | "demobilisationCharges" | "taxBasis" | "totalQuotedValue" | "calculationNote" | "availabilityConfirmed" | "availableFrom" | "acceptsCommercialTerms" | "deviationText" | "remarks" | "message" | "offeredBy" | "onBehalfOfVendor" | "channel" | "warnings" | "submittedAt" | "source" | "craneLocationSnapshot" | "distanceToSiteKm" | "distanceMethod" | "status" | "statusReasonCode" | "statusReasonText" | "statusChangedAt" | "statusChangedById" | "createdAt" | "updatedAt", ExtArgs["result"]["quotation"]>
+export type QuotationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "craneId" | "threadId" | "version" | "isLatest" | "rentalRate" | "rateBasis" | "mobilisationCharges" | "demobilisationCharges" | "taxBasis" | "totalQuotedValue" | "calculationNote" | "availabilityConfirmed" | "availableFrom" | "acceptsCommercialTerms" | "deviationText" | "remarks" | "message" | "offeredBy" | "onBehalfOfVendor" | "channel" | "receivedAt" | "warnings" | "submittedAt" | "source" | "craneLocationSnapshot" | "distanceToSiteKm" | "distanceMethod" | "status" | "statusReasonCode" | "statusReasonText" | "statusChangedAt" | "statusChangedById" | "createdAt" | "updatedAt", ExtArgs["result"]["quotation"]>
 export type QuotationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -3265,6 +3328,13 @@ export type $QuotationPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     offeredBy: $Enums.OfferParty
     onBehalfOfVendor: boolean
     channel: $Enums.MessageChannel | null
+    /**
+     * *
+     *    * When the offer actually reached us (email/phone/WhatsApp). Only set when
+     *    * SML logs a vendor offer: it can be earlier than submittedAt, the moment
+     *    * SML typed it in.
+     */
+    receivedAt: Date | null
     warnings: runtime.JsonValue | null
     submittedAt: Date
     source: $Enums.QuoteSource
@@ -3731,6 +3801,7 @@ export interface QuotationFieldRefs {
   readonly offeredBy: Prisma.FieldRef<"Quotation", 'OfferParty'>
   readonly onBehalfOfVendor: Prisma.FieldRef<"Quotation", 'Boolean'>
   readonly channel: Prisma.FieldRef<"Quotation", 'MessageChannel'>
+  readonly receivedAt: Prisma.FieldRef<"Quotation", 'DateTime'>
   readonly warnings: Prisma.FieldRef<"Quotation", 'Json'>
   readonly submittedAt: Prisma.FieldRef<"Quotation", 'DateTime'>
   readonly source: Prisma.FieldRef<"Quotation", 'QuoteSource'>

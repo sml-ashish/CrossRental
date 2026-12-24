@@ -24,6 +24,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Checkbox,
+  DateInput,
   CorrectionFieldsProvider,
   CorrectionTag,
   Field,
@@ -35,6 +36,7 @@ import { FormMeta, FormSection, FormTabs, type FormStep } from "@/components/ui/
 import { CraneMascot } from "@/components/crane-mascot";
 import { WaveGlow } from "@/components/wave-glow";
 import { cn } from "@/lib/cn";
+import { formatDate, formatIstDate } from "@/lib/format";
 import { SuggestInput } from "@/components/ui/suggest-input";
 import { SanghviMark } from "@/components/brand-logo";
 import { INDIAN_BANKS } from "@/lib/indianBanks";
@@ -1099,9 +1101,8 @@ export function OnboardingPage() {
                         htmlFor="msmeExemptionDate"
                         hint="Only if you hold a certificate of exemption from MSME registration. Optional."
                       >
-                        <TextInput
+                        <DateInput
                           id="msmeExemptionDate"
-                          type="date"
                           value={form.msmeExemptionDate}
                           onChange={(v) => set("msmeExemptionDate", v)}
                           disabled={readOnly}
@@ -1163,18 +1164,16 @@ export function OnboardingPage() {
                         />
                       </Field>
                       <Field label="Valid from" htmlFor="tdsValidFrom" required error={fieldErrors["tdsValidFrom"]}>
-                        <TextInput
+                        <DateInput
                           id="tdsValidFrom"
-                          type="date"
                           value={form.tdsValidFrom}
                           onChange={(v) => set("tdsValidFrom", v)}
                           disabled={readOnly}
                         />
                       </Field>
                       <Field label="Valid to" htmlFor="tdsValidTo" required error={fieldErrors["tdsValidTo"]}>
-                        <TextInput
+                        <DateInput
                           id="tdsValidTo"
-                          type="date"
                           value={form.tdsValidTo}
                           onChange={(v) => set("tdsValidTo", v)}
                           disabled={readOnly}
@@ -1372,9 +1371,8 @@ I undertake to inform you at the earliest any change in the details mentioned ab
                     required
                     error={fieldErrors["declarationDate"]}
                   >
-                    <TextInput
+                    <DateInput
                       id="declarationDate"
-                      type="date"
                       value={form.declarationDate}
                       onChange={(v) => set("declarationDate", v)}
                       disabled={readOnly}
@@ -1541,7 +1539,7 @@ function DocumentUploadRow({
           </p>
           {uploaded ? (
             <p className="truncate text-[13px] text-emerald-600" title={uploaded.fileName}>
-              {uploaded.fileName} · uploaded {new Date(uploaded.uploadedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+              {uploaded.fileName} · uploaded {formatIstDate(uploaded.uploadedAt)}
             </p>
           ) : (
             <p className="text-[13px] text-slate-500">PDF, JPG or PNG. Not yet uploaded.</p>
@@ -1883,12 +1881,9 @@ function CorrectionPanel({
   );
 }
 
-/** A date typed as 2026-12-14, written 14 Dec 2026; anything else is shown as typed. */
+/** A date typed as 2026-12-14, written 14-Dec-2026; anything else is shown as typed. */
 function reviewDate(value: string): string {
-  const parsed = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!parsed) return value;
-  const date = new Date(Number(parsed[1]), Number(parsed[2]) - 1, Number(parsed[3]));
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDate(value) : value;
 }
 
 /**

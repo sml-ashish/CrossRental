@@ -5,7 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { useSearch } from "@tanstack/react-router";
+import { useSearch, useNavigate } from "@tanstack/react-router";
 import { BorderBeam } from "border-beam";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import {
@@ -21,8 +21,10 @@ import {
 } from "lucide-react";
 import { homeOf, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
+import { formatCapacityT, formatInr } from "@/lib/format";
 import { BrandLogo } from "@/components/brand-logo";
 import { SignInCard } from "@/components/sign-in-card";
+import { FullPageSpinner } from "@/components/ui/spinner";
 
 /**
  * The public home page: light, with a floating pill menu, a centred hero with
@@ -229,21 +231,21 @@ function FindPreview() {
     {
       t: 60,
       code: "SGC-000124",
-      type: "All Terrain",
+      type: "All terrain crane",
       area: "Chakan",
       km: "12 km",
     },
     {
       t: 60,
       code: "OTC-000063",
-      type: "Crawler",
+      type: "Crawler crane",
       area: "Talegaon",
       km: "31 km",
     },
     {
       t: 75,
       code: "MKC-000210",
-      type: "Truck Mounted",
+      type: "Truck mounted crane",
       area: "Hinjewadi",
       km: "18 km",
     },
@@ -265,7 +267,7 @@ function FindPreview() {
       >
         <div className="flex items-center justify-between px-2 pt-1 pb-2">
           <span className="text-[11px] font-medium text-slate-500">
-            Cranes for 60 t
+            Cranes for {formatCapacityT(60)}
           </span>
           <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-[#fff]">
             Best fit
@@ -284,7 +286,7 @@ function FindPreview() {
                 {row.t}
               </span>
               <span className="mt-0.5 text-[8px] font-semibold tracking-[0.12em] text-slate-400">
-                TON
+                T
               </span>
             </span>
             <span className="min-w-0 flex-1">
@@ -317,20 +319,20 @@ function QuotesPreview() {
   const quotes = [
     {
       vendor: "Vendor A",
-      amount: "₹4.80 L",
-      status: "Awaiting SML",
+      amount: formatInr(480_000),
+      status: "Quoted",
       chip: "bg-amber-50 text-amber-700",
     },
     {
       vendor: "Vendor B",
-      amount: "₹4.35 L",
-      status: "Counter accepted",
+      amount: formatInr(435_000),
+      status: "Accepted",
       chip: "bg-sky-50 text-sky-700",
     },
     {
       vendor: "Vendor C",
-      amount: "₹5.10 L",
-      status: "Awaiting vendor",
+      amount: formatInr(510_000),
+      status: "Awaiting quote",
       chip: "bg-slate-100 text-slate-600",
     },
   ];
@@ -425,13 +427,13 @@ function AvailabilityPreview() {
       when: "Now",
     },
     {
-      label: "Reserved",
+      label: "Booked",
       dot: "bg-amber-500",
       chip: "bg-amber-50 text-amber-700",
       when: "Free 22 Dec",
     },
     {
-      label: "On rent",
+      label: "On hire",
       dot: "bg-sky-500",
       chip: "bg-sky-50 text-sky-700",
       when: "Free 9 Jan",
@@ -546,7 +548,8 @@ function VendorsPreview() {
 }
 
 export function LandingPage() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const navigate = useNavigate();
   const search = useSearch({ strict: false }) as {
     identifier?: string;
     activated?: boolean;
@@ -562,6 +565,17 @@ export function LandingPage() {
   useEffect(() => {
     if (deepLinked && !isAuthenticated) setSignInOpen(true);
   }, [deepLinked, isAuthenticated]);
+
+  // A signed-in user opening the site root goes straight to their home page,
+  // not the marketing landing and its sign-in card.
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && user) {
+      void navigate({ to: homeOf(user), replace: true });
+    }
+  }, [isLoading, isAuthenticated, user, navigate]);
+  if (!isLoading && isAuthenticated && user) {
+    return <FullPageSpinner label="Opening your page" />;
+  }
 
   useEffect(() => {
     if (reduced) return;
@@ -753,7 +767,7 @@ export function LandingPage() {
                 </div>
                 <figcaption className="px-1.5 pt-3 pb-1 text-left">
                   <p className="text-[15px] font-semibold text-slate-950">
-                    All Terrain crane · 60 t
+                    All terrain crane · {formatCapacityT(60)}
                   </p>
                   <p className="mt-1 inline-flex items-center gap-1 text-xs text-slate-500">
                     <MapPin className="size-3.5" aria-hidden />
@@ -835,7 +849,7 @@ export function LandingPage() {
                 delay={0}
                 className="md:col-span-4"
                 icon={MapPin}
-                title="Find cranes"
+                title="Match cranes"
                 body="Approved vendor cranes, ranked by fit and by road distance from their yard to your site."
               >
                 <FindPreview />

@@ -26,6 +26,7 @@ import {
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { craneCodeText } from "@/components/ui/crane-code";
+import { craneMakeModel } from "@/lib/format";
 
 /**
  * Find cranes on Google Maps.
@@ -98,6 +99,37 @@ interface MapPoint {
 
 const INDIA_CENTER = { lat: 22.5, lng: 79 };
 const INDIA_ZOOM = 5;
+
+/** India bounding box, so a pin geocoded to the wrong country cannot zoom the browse map out to a world view. */
+const INDIA_BOUNDS = { south: 6, west: 68, north: 38, east: 98 };
+
+/**
+ * The points to frame, intersected with India. A stray pin outside the box is
+ * simply left off the viewport instead of stretching it across the world; when
+ * no point falls inside India at all, the India frame is used.
+ */
+function indiaClampedBounds(
+  points: MapPoint[],
+  sitePoint: { lat: number; lng: number } | null,
+): google.maps.LatLngBounds {
+  const bounds = new google.maps.LatLngBounds();
+  for (const point of points) bounds.extend({ lat: point.lat, lng: point.lng });
+  if (sitePoint) bounds.extend(sitePoint);
+
+  const sw = bounds.getSouthWest();
+  const ne = bounds.getNorthEast();
+  const south = Math.max(sw.lat(), INDIA_BOUNDS.south);
+  const west = Math.max(sw.lng(), INDIA_BOUNDS.west);
+  const north = Math.min(ne.lat(), INDIA_BOUNDS.north);
+  const east = Math.min(ne.lng(), INDIA_BOUNDS.east);
+  if (south > north || west > east) {
+    return new google.maps.LatLngBounds(
+      { lat: INDIA_BOUNDS.south, lng: INDIA_BOUNDS.west },
+      { lat: INDIA_BOUNDS.north, lng: INDIA_BOUNDS.east },
+    );
+  }
+  return new google.maps.LatLngBounds({ lat: south, lng: west }, { lat: north, lng: east });
+}
 /** The site marker shares the marker map, with a key no crane id can collide with. */
 const SITE_MARKER_KEY = "__site__";
 const MAP_ID = (import.meta.env.VITE_GOOGLE_MAP_ID ?? "").trim() || "DEMO_MAP_ID";
@@ -180,6 +212,7 @@ export function GoogleCraneMap({
   const [showHeat, setShowHeat] = useState(false);
   /** The key starts folded into one pill so it never covers pins. */
   const [legendOpen, setLegendOpen] = useState(false);
+  const [unplacedOpen, setUnplacedOpen] = useState(false);
 
   const points = useMemo<MapPoint[]>(
     () =>
@@ -201,10 +234,11 @@ export function GoogleCraneMap({
     [site],
   );
 
-  const statesLive = useMemo(
-    () => new Set(points.map((point) => point.crane.stateName).filter(Boolean)).size,
-    [points],
-  );
+  /** Cranes with no coordinates: counted on the indicator and listed for fixing. */
+  const unplaced = useMemo(() => {
+    const placed = new Set(points.map((point) => point.crane.craneId));
+    return cranes.filter((crane) => !placed.has(crane.craneId));
+  }, [cranes, points]);
 
   // ------------------------------------------------------------ load the SDK
   useEffect(() => {
@@ -359,11 +393,9 @@ export function GoogleCraneMap({
     clusterer.addMarkers(showHeat ? [] : markers);
 
     // Frame the results once per result set, unless a route owns the viewport.
+    // Clamped to India so one bad pin cannot open a world view.
     if (!route && !fittedRef.current && points.length > 0) {
-      const bounds = new google.maps.LatLngBounds();
-      for (const point of points) bounds.extend({ lat: point.lat, lng: point.lng });
-      if (sitePoint) bounds.extend(sitePoint);
-      fitBounds(map, api, bounds, 56);
+      fitBounds(map, api, indiaClampedBounds(points, sitePoint), 56);
       fittedRef.current = true;
     }
     // `route` is intentionally read, but a route change must not rebuild pins.
@@ -637,10 +669,7 @@ export function GoogleCraneMap({
   const fitAll = () => {
     const map = mapRef.current;
     if (!api || !map || points.length === 0) return;
-    const bounds = new google.maps.LatLngBounds();
-    for (const point of points) bounds.extend({ lat: point.lat, lng: point.lng });
-    if (sitePoint) bounds.extend(sitePoint);
-    fitBounds(map, api, bounds, 56);
+    fitBounds(map, api, indiaClampedBounds(points, sitePoint), 56);
   };
 
   // The key is missing or the script failed: the screen keeps a map, just not
@@ -746,13 +775,8 @@ export function GoogleCraneMap({
           aria-expanded={legendOpen}
           className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-ink-800 bg-ink-900/95 px-3 py-1.5 text-[13px] font-medium text-neutral-300 shadow-lg backdrop-blur transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-white active:scale-[0.97]"
         >
-          {statesLive} state{statesLive === 1 ? "" : "s"} live
-          {points.length < cranes.length ? (
-            <span className="text-neutral-500">
-              · {points.length}/{cranes.length} placed
-            </span>
-          ) : null}
-          <span className="text-neutral-500">· Key</span>
+          {points.length} of {cranes.length} cranes on map
+          <span className="text-neutral-500">· Legend</span>
           <ChevronDown
             className={cn("size-3.5 text-neutral-500 transition-transform duration-150", legendOpen && "rotate-180")}
             aria-hidden
@@ -768,6 +792,40 @@ export function GoogleCraneMap({
               <span className="inline-block size-2.5 rounded-full bg-accent-500 ring-2 ring-ink-900" />
               Job site
             </li>
+          </ul>
+        ) : null}
+
+        {unplaced.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => setUnplacedOpen((open) => !open)}
+            aria-expanded={unplacedOpen}
+            className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-ink-900/95 px-3 py-1.5 text-[13px] font-medium text-amber-700 shadow-lg backdrop-blur transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-amber-600 active:scale-[0.97]"
+          >
+            {unplaced.length} not on map
+            <ChevronDown
+              className={cn("size-3.5 transition-transform duration-150", unplacedOpen && "rotate-180")}
+              aria-hidden
+            />
+          </button>
+        ) : null}
+        {unplacedOpen && unplaced.length > 0 ? (
+          <ul className="pointer-events-auto flex max-h-64 flex-col gap-1.5 overflow-auto rounded-lg border border-ink-800 bg-ink-900/95 px-3 py-2 text-[13px] shadow-lg backdrop-blur">
+            {unplaced.map((crane) => (
+              <li key={crane.craneId} className="flex flex-col border-b border-ink-800 pb-1.5 last:border-b-0 last:pb-0">
+                <span className="font-medium text-white">
+                  {craneMakeModel(crane.make, crane.model)}
+                  <span className="ml-1.5 font-mono text-[12px] font-normal text-neutral-500">
+                    {crane.craneCode}
+                  </span>
+                </span>
+                <span className="text-neutral-400">
+                  {crane.serialRegistrationNo}
+                  {crane.currentLocation ? ` · ${crane.currentLocation}` : ""}
+                  {crane.vendorName ? ` · ${crane.vendorName}` : ""}
+                </span>
+              </li>
+            ))}
           </ul>
         ) : null}
       </div>

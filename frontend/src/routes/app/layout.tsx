@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { SanghviMark } from "@/components/brand-logo";
 import {Agentation} from "agentation"
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
@@ -6,6 +7,7 @@ import {
   BarChart3,
   Building2,
   CalendarDays,
+  ChevronDown,
   Compass,
   FileText,
   Inbox,
@@ -34,18 +36,20 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
  * is presentation only: hiding a link is a courtesy to the person using the
  * portal; the backend still refuses the request if it is made by hand.
  */
-interface NavItem {
+export interface NavItem {
   to: string;
   label: string;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   roles: readonly string[];
   exact?: boolean;
+  /** Grouped under the "Admin" dropdown so the bar fits laptop widths. */
+  admin?: boolean;
 }
 
-const NAV_ITEMS: NavItem[] = [
+export const NAV_ITEMS: NavItem[] = [
   { to: "/app/enquiries", label: "Enquiries", icon: Inbox, roles: ["sales_user", "admin_user"] },
-  { to: "/app/discovery", label: "Find cranes", icon: Compass, roles: ["sales_user", "admin_user"] },
-  { to: "/app/cranes", label: "Fleet", icon: Truck, roles: ["sales_user", "admin_user"] },
+  { to: "/app/discovery", label: "Match cranes", icon: Compass, roles: ["sales_user", "admin_user"] },
+  { to: "/app/cranes", label: "All cranes", icon: Truck, roles: ["sales_user", "admin_user"] },
   {
     to: "/app/rfqs",
     label: "RFQs",
@@ -54,16 +58,17 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     to: "/app/bookings",
-    // The page is the crane-availability calendar, not a list of bookings.
-    label: "Crane availability",
+    // The page is the crane-schedule calendar, not a list of bookings.
+    label: "Crane schedule",
     icon: CalendarDays,
     roles: ["sales_user", "admin_user"],
   },
-  { to: "/app/calendar", label: "Calendar", icon: CalendarDays, roles: ["vendor_user"] },
+  { to: "/app/calendar", label: "Crane schedule", icon: CalendarDays, roles: ["vendor_user"] },
   { to: "/app/fleet", label: "My fleet", icon: Truck, roles: ["vendor_user"] },
+  { to: "/app/profile", label: "Company profile", icon: Building2, roles: ["vendor_user"] },
   {
     to: "/app/vendor-analytics",
-    label: "My analytics",
+    label: "My performance",
     icon: TrendingUp,
     roles: ["vendor_user"],
   },
@@ -85,8 +90,8 @@ const NAV_ITEMS: NavItem[] = [
     icon: TrendingUp,
     roles: ["admin_user", "sales_user"],
   },
-  { to: "/app/users", label: "Users", icon: Users, roles: ["admin_user"] },
-  { to: "/app/settings", label: "Settings", icon: ShieldCheck, roles: ["admin_user"] },
+  { to: "/app/users", label: "Users", icon: Users, roles: ["admin_user"], admin: true },
+  { to: "/app/settings", label: "Settings", icon: ShieldCheck, roles: ["admin_user"], admin: true },
 ];
 
 export function AppLayout() {
@@ -94,6 +99,9 @@ export function AppLayout() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const adminButtonRef = useRef<HTMLButtonElement>(null);
+  const [adminMenuPos, setAdminMenuPos] = useState<{ top: number; right: number } | null>(null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const href = useRouterState({ select: (state) => state.location.href });
 
@@ -115,23 +123,28 @@ export function AppLayout() {
   useEffect(() => {
     setOpen(false);
     setMenuOpen(false);
+    setAdminOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!open && !menuOpen) return;
+    if (!open && !menuOpen && !adminOpen) return;
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpen(false);
         setMenuOpen(false);
+        setAdminOpen(false);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, menuOpen]);
+  }, [open, menuOpen, adminOpen]);
 
   if (!user) return null;
 
   const items = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
+  const mainItems = items.filter((item) => !item.admin);
+  const adminItems = items.filter((item) => item.admin);
+  const adminActive = adminItems.some((item) => pathname.startsWith(item.to));
 
   function onSignOut() {
     clearHistory();
@@ -146,9 +159,8 @@ export function AppLayout() {
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
 
-  // The account pill shows a first name; an email-only account shows its name part.
-  const firstName = user.fullName?.trim().split(/\s+/)[0] ?? user.email.split("@")[0];
-
+  // The account chip shows the user's name and role; an email-only account
+  // shows its address rather than a name fragment.
   const identity = (
     <div className="min-w-0">
       <p className="truncate text-sm font-medium text-slate-900">{user.fullName ?? user.email}</p>
@@ -184,7 +196,7 @@ export function AppLayout() {
             aria-label="Main navigation"
             className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto lg:flex"
           >
-            {items.map((item) => (
+            {mainItems.map((item) => (
               <Link
                 key={`${item.to}:${item.label}`}
                 to={item.to}
@@ -195,6 +207,56 @@ export function AppLayout() {
                 {item.label}
               </Link>
             ))}
+            {adminItems.length > 0 ? (
+              <div className="relative shrink-0">
+                <button
+                  ref={adminButtonRef}
+                  type="button"
+                  onClick={() => {
+                    if (!adminOpen && adminButtonRef.current) {
+                      const rect = adminButtonRef.current.getBoundingClientRect();
+                      setAdminMenuPos({ top: rect.bottom + 8, right: window.innerWidth - rect.right });
+                    }
+                    setAdminOpen((open) => !open);
+                  }}
+                  aria-expanded={adminOpen}
+                  className={cn(
+                    "flex shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-[15px] font-medium transition-colors hover:text-white 2xl:px-4 2xl:text-[16px]",
+                    adminActive ? "bg-ink-850 text-white ring-1 ring-ink-800" : "text-slate-600",
+                  )}
+                >
+                  Admin
+                  <ChevronDown
+                    className={cn("size-3.5 transition-transform duration-150", adminOpen && "rotate-180")}
+                    aria-hidden
+                  />
+                </button>
+                {adminOpen && adminMenuPos
+                  ? createPortal(
+                      <>
+                        <div className="fixed inset-0 z-40" onClick={() => setAdminOpen(false)} aria-hidden />
+                        <div
+                          className="fixed z-50 flex w-44 flex-col rounded-xl border border-ink-800 bg-ink-900 py-1.5 shadow-xl"
+                          style={{ top: adminMenuPos.top, right: adminMenuPos.right }}
+                        >
+                          {adminItems.map((item) => (
+                            <Link
+                              key={item.to}
+                              to={item.to}
+                              onClick={() => setAdminOpen(false)}
+                              className="flex items-center gap-2.5 px-3.5 py-2 text-[15px] font-medium text-slate-600 transition-colors hover:bg-ink-850 hover:text-white"
+                            >
+                              <item.icon className="size-4" aria-hidden />
+                              {item.label}
+                            </Link>
+                          ))}
+                        </div>
+                      </>,
+                      document.body,
+                    )
+                  : null}
+              </div>
+            ) : null}
           </nav>
 
           <div className="relative ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
@@ -212,7 +274,14 @@ export function AppLayout() {
               <span className="grid size-7 place-items-center rounded-full bg-ink-950/15 text-[12px] font-semibold tracking-wide">
                 {initials || "U"}
               </span>
-              <span className="hidden max-w-[140px] truncate sm:inline">{firstName}</span>
+              <span className="hidden min-w-0 text-left sm:block">
+                <span className="block max-w-[160px] truncate text-[13px] font-medium">
+                  {user.fullName ?? user.email}
+                </span>
+                <span className="block text-[11px] font-normal text-slate-500">
+                  {roleLabel(user.role)}
+                </span>
+              </span>
             </button>
 
             {menuOpen ? (

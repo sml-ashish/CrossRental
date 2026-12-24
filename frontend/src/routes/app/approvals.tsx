@@ -43,7 +43,9 @@ const TD = "px-3 py-3.5 whitespace-nowrap text-neutral-300";
 export function ApprovalQueuePage() {
   const { theme } = useTheme();
 
-  const [status, setStatus] = useState<StatusTab>("SUBMITTED");
+  // Open on "All": the review queue can be empty while approved vendors exist,
+  // and a empty default tile would hide them behind a click.
+  const [status, setStatus] = useState<StatusTab>("ALL");
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -84,7 +86,7 @@ export function ApprovalQueuePage() {
         </div>
         <div className="mt-3">
           <p className="font-mono text-[14px] tracking-[0.12em] text-slate-500 uppercase">Vendors</p>
-          <h1 className="enq-serif mt-1 text-[32px] leading-tight font-semibold text-white">Vendor approvals</h1>
+          <h1 className="enq-serif mt-1 text-[32px] leading-tight font-semibold text-white">Vendors</h1>
         </div>
       </header>
 

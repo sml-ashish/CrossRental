@@ -12,6 +12,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/data-table";
 import { Spinner } from "@/components/ui/spinner";
+import { useEscapeKey } from "@/components/ui/use-escape-key";
 
 /**
  * Bulk crane upload: SML for the vendor it names, or a vendor for its own
@@ -155,6 +156,8 @@ export function BulkCraneUpload({
     setOpen(false);
     reset();
   }
+
+  useEscapeKey(open, close);
 
   function choose(next: File | undefined) {
     if (!next) return;

@@ -1,22 +1,48 @@
 import type { BadgeTone } from "@/components/ui/badge";
+import { formatDate, formatDateTime } from "@/lib/format";
 import type { OfferParty, ThreadStatus } from "@/lib/threads";
 
 /**
  * Shared words and tones for quote threads. Both audiences read the same
- * status and offer vocabulary, even though each sees only its own actions.
+ * status and offer vocabulary, even though each sees only its own actions:
+ * Awaiting quote → Quoted → Countered → Accepted → Awarded / Not awarded /
+ * Declined.
  */
 
-export function inr(value: number): string {
-  return value.toLocaleString("en-IN", { maximumFractionDigits: 2 });
-}
-
 export const THREAD_STATUS_LABELS: Record<ThreadStatus, string> = {
-  WAITING_FOR_VENDOR: "Awaiting vendor",
-  WAITING_FOR_SML: "Awaiting SML",
-  VENDOR_ACCEPTED: "Counter accepted",
+  WAITING_FOR_VENDOR: "Awaiting quote",
+  WAITING_FOR_SML: "Quoted",
+  VENDOR_ACCEPTED: "Accepted",
   AWARDED: "Awarded",
-  CLOSED: "Closed",
+  CLOSED: "Not awarded",
 };
+
+const THREAD_CLOSED_REASON_LABELS: Record<string, string> = {
+  DECLINED_BY_VENDOR: "Declined",
+  WITHDRAWN_BY_VENDOR: "Withdrawn",
+  REJECTED_BY_SML: "Not awarded",
+  OTHER_VENDOR_AWARDED: "Not awarded",
+  OTHER_CRANE_AWARDED: "Not awarded",
+  RFQ_CANCELLED: "RFQ cancelled",
+  RFQ_EXPIRED: "RFQ expired",
+};
+
+/**
+ * One label for a crane quote, whichever side reads it. The standing offer's
+ * author turns a waiting thread into "Countered"; a closed thread's reason
+ * names the outcome ("Declined", "Not awarded", "RFQ cancelled", …).
+ */
+export function threadStatusLabel(
+  status: ThreadStatus,
+  offeredBy?: OfferParty | null,
+  closedReason?: string | null,
+): string {
+  if (status === "WAITING_FOR_VENDOR" && offeredBy === "SML") return "Countered";
+  if (status === "CLOSED" && closedReason) {
+    return THREAD_CLOSED_REASON_LABELS[closedReason] ?? "Not awarded";
+  }
+  return THREAD_STATUS_LABELS[status];
+}
 
 export function threadStatusTone(status: ThreadStatus): BadgeTone {
   switch (status) {
@@ -33,14 +59,6 @@ export function threadStatusTone(status: ThreadStatus): BadgeTone {
   }
 }
 
-const THREAD_CLOSED_REASON_LABELS: Record<string, string> = {
-  WITHDRAWN_BY_VENDOR: "Withdrawn by vendor",
-  DECLINED_BY_VENDOR: "Declined by vendor",
-  REJECTED_BY_SML: "Closed by SML",
-  OTHER_VENDOR_AWARDED: "Another quotation accepted",
-  RFQ_CANCELLED: "RFQ cancelled",
-};
-
 /** The backend's closed reason, in words; null means the thread is still open. */
 export function closedReasonLabel(reason: string | null | undefined): string | null {
   if (!reason) return null;
@@ -51,6 +69,13 @@ export function offerPartyLabel(party: OfferParty, onBehalfOfVendor = false): st
   if (party === "VENDOR" || onBehalfOfVendor) return "Vendor";
   return "SML";
 }
+
+/** The channel an offer SML logged for the vendor was received on. */
+export const CHANNEL_LABELS: Record<string, string> = {
+  EMAIL: "email",
+  PHONE: "phone",
+  WHATSAPP: "WhatsApp",
+};
 
 export const RATE_BASIS_OPTIONS = [
   { value: "PER_DAY", label: "Per day" },
@@ -76,20 +101,5 @@ export function distanceLabel(km: number | null): string {
     : `≈ ${nearestKm} km`;
 }
 
-export function offerDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-export function shortOfferDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-}
+export const offerDate = formatDateTime;
+export const shortOfferDate = formatDate;

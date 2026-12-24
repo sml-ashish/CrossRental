@@ -83,11 +83,11 @@ export const ENQUIRY_SHEET_COLUMNS: EnquirySheetColumn[] = [
     help: "Customer's preferred crane model, when stated.",
   },
   {
-    key: "yom",
-    label: "YOM",
-    aliases: ["yom", "yearofmanufacture", "yearofmfg"],
+    key: "uom",
+    label: "UOM",
+    aliases: ["uom", "unitofmeasure", "unit"],
     required: false,
-    help: "Preferred year of manufacture, e.g. 2020.",
+    help: "Unit of measure for the requirement, e.g. Days, Months or Hours. Free text.",
   },
   {
     key: "capacityT",
@@ -258,6 +258,13 @@ export const ENQUIRY_SHEET_COLUMNS: EnquirySheetColumn[] = [
     aliases: ["rowscope", "rowrightofwayscope", "rightofway", "row"],
     required: false,
     help: "Who secures the right of way.",
+  },
+  {
+    key: "specialRemarks",
+    label: "Special remarks",
+    aliases: ["specialremarks", "remarks"],
+    required: false,
+    help: "Free-text remarks from the customer, shared by every line of the enquiry.",
   },
 ];
 

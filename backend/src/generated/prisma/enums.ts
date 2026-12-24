@@ -151,7 +151,8 @@ export const RfqStatus = {
   DRAFT: 'DRAFT',
   OPEN: 'OPEN',
   AWARDED: 'AWARDED',
-  CANCELLED: 'CANCELLED'
+  CANCELLED: 'CANCELLED',
+  EXPIRED: 'EXPIRED'
 } as const
 
 export type RfqStatus = (typeof RfqStatus)[keyof typeof RfqStatus]
@@ -217,7 +218,9 @@ export const ThreadClosedReason = {
   DECLINED_BY_VENDOR: 'DECLINED_BY_VENDOR',
   REJECTED_BY_SML: 'REJECTED_BY_SML',
   OTHER_VENDOR_AWARDED: 'OTHER_VENDOR_AWARDED',
-  RFQ_CANCELLED: 'RFQ_CANCELLED'
+  OTHER_CRANE_AWARDED: 'OTHER_CRANE_AWARDED',
+  RFQ_CANCELLED: 'RFQ_CANCELLED',
+  RFQ_EXPIRED: 'RFQ_EXPIRED'
 } as const
 
 export type ThreadClosedReason = (typeof ThreadClosedReason)[keyof typeof ThreadClosedReason]
@@ -233,7 +236,8 @@ export type OfferParty = (typeof OfferParty)[keyof typeof OfferParty]
 
 export const MessageChannel = {
   EMAIL: 'EMAIL',
-  WHATSAPP: 'WHATSAPP'
+  WHATSAPP: 'WHATSAPP',
+  PHONE: 'PHONE'
 } as const
 
 export type MessageChannel = (typeof MessageChannel)[keyof typeof MessageChannel]
@@ -283,7 +287,8 @@ export type OtpPurpose = (typeof OtpPurpose)[keyof typeof OtpPurpose]
 
 export const AttachmentKind = {
   LOAD_CHART: 'LOAD_CHART',
-  OTHER: 'OTHER'
+  OTHER: 'OTHER',
+  VENDOR_QUOTE: 'VENDOR_QUOTE'
 } as const
 
 export type AttachmentKind = (typeof AttachmentKind)[keyof typeof AttachmentKind]
@@ -296,3 +301,12 @@ export const DecisionOutcome = {
 } as const
 
 export type DecisionOutcome = (typeof DecisionOutcome)[keyof typeof DecisionOutcome]
+
+
+export const OutboundEventStatus = {
+  PENDING: 'PENDING',
+  SENT: 'SENT',
+  FAILED: 'FAILED'
+} as const
+
+export type OutboundEventStatus = (typeof OutboundEventStatus)[keyof typeof OutboundEventStatus]

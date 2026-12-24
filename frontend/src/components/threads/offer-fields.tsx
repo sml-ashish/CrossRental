@@ -48,8 +48,10 @@ export function OfferFieldsForm({
   onChange,
   disableTerms = false,
   errorFor,
+  rateHint,
   availabilityLabel = "Crane is available for the full required duration",
   hideAvailability = false,
+  messageRequired = false,
 }: {
   /** SML's counter: only the vendor can confirm its crane is free. */
   hideAvailability?: boolean;
@@ -60,7 +62,11 @@ export function OfferFieldsForm({
   /** Locks every term except the message (used by the accept flow, if reused). */
   disableTerms?: boolean;
   errorFor?: (field: string) => string | undefined;
+  /** The allowed rate range for the chosen basis, shown under the rate field. */
+  rateHint?: string;
   availabilityLabel?: string;
+  /** A counter above the vendor's offer must explain itself in the message. */
+  messageRequired?: boolean;
 }) {
   return (
     <div className="space-y-4">
@@ -69,6 +75,7 @@ export function OfferFieldsForm({
           label="Rental rate"
           htmlFor={`${prefix}-rate`}
           required
+          hint={rateHint}
           error={errorFor?.("rentalRate")}
         >
           <TextInput
@@ -162,9 +169,11 @@ export function OfferFieldsForm({
       </Field>
 
       <Field
-        label="Message (optional)"
+        label={messageRequired ? "Message — why this counter is above the vendor's offer" : "Message (optional)"}
         htmlFor={`${prefix}-message`}
-        hint="Shown with this offer on this crane quote."
+        required={messageRequired}
+        hint={messageRequired ? "Required: the vendor will see this reason." : "Shown with this offer on this crane quote."}
+        error={errorFor?.("message")}
       >
         <TextArea
           id={`${prefix}-message`}

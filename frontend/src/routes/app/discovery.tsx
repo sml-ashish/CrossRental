@@ -26,6 +26,7 @@ import {
   type GoogleMapMultiRoute,
 } from "@/components/google-crane-map";
 import { CRANE_STATUS_VALUES, craneFill, craneStatusLabel } from "@/lib/craneStatus";
+import { craneTypeLabel, formatCapacityT, formatMinCapacityT } from "@/lib/format";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import {
   LinePanel,
@@ -42,7 +43,7 @@ import {
 } from "@/components/discovery/recommendation-panel";
 import { RouteCard, type RouteSummary } from "@/components/discovery/route-card";
 import { useAuth } from "@/lib/auth";
-import { Field, TextInput } from "@/components/ui/form";
+import { DateInput, Field, TextInput } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
 import { useDiscoveryTheme } from "@/lib/discoveryTheme";
 import { CraneCode, craneCodeText } from "@/components/ui/crane-code";
@@ -201,7 +202,7 @@ function capacityOptions(current: string): Array<{ value: string; label: string 
     values.push(trimmed);
     values.sort((a, b) => Number(a) - Number(b));
   }
-  return values.map((value) => ({ value, label: `${value} t` }));
+  return values.map((value) => ({ value, label: formatCapacityT(value) }));
 }
 
 function countMore(filters: FilterState): number {
@@ -923,7 +924,7 @@ export function DiscoveryPage() {
         buttonClassName={filterButtonClass(Boolean(filters.capacityT))}
         minWidth={180}
         trigger={
-          <FilterTriggerText text={filters.capacityT ? `≥ ${filters.capacityT} t` : "Capacity"} />
+          <FilterTriggerText text={filters.capacityT ? formatMinCapacityT(filters.capacityT) : "Capacity"} />
         }
       >
         {(close) => (
@@ -932,7 +933,7 @@ export function DiscoveryPage() {
               { value: "", label: "Any capacity" },
               ...capacityOptions(filters.capacityT).map((option) => ({
                 ...option,
-                label: `≥ ${option.label}`,
+                label: formatMinCapacityT(option.value),
               })),
             ]}
             value={filters.capacityT}
@@ -1148,7 +1149,7 @@ export function DiscoveryPage() {
 
   return (
     <div className={cn("isolate -mx-4 -my-6 flex h-[calc(100dvh-var(--app-header-h))] flex-col overflow-hidden bg-ink-950 text-neutral-200 sm:-mx-8 sm:-my-8 lg:-mx-10", theme === "light" ? "theme-light" : "theme-dark")}>
-      <h1 className="sr-only">Find cranes</h1>
+      <h1 className="sr-only">Match cranes</h1>
       <div className="shrink-0 px-4 pt-1">
         <PageBackButton className="text-slate-400 hover:text-white" />
       </div>
@@ -1180,7 +1181,7 @@ export function DiscoveryPage() {
                       >
                         {selectedLine
                           ? lineFacts(selectedLine)
-                          : "Pick an enquiry line to see its best-fit cranes"}
+                          : "Pick an enquiry item to see its best-fit cranes"}
                       </span>
                     </span>
                     <ChevronDown className="size-4 shrink-0 text-neutral-500" aria-hidden />
@@ -1200,7 +1201,7 @@ export function DiscoveryPage() {
                 <button
                   type="button"
                   onClick={clearLine}
-                  aria-label="Clear enquiry line and browse all cranes"
+                  aria-label="Clear enquiry item and browse all cranes"
                   title="Browse all cranes"
                   className="flex size-8 shrink-0 items-center justify-center rounded-lg text-neutral-400 transition-[background-color,color,scale] duration-150 hover:bg-ink-850 hover:text-white active:scale-[0.97]"
                 >
@@ -1237,7 +1238,7 @@ export function DiscoveryPage() {
                 {selectedLine ? lineReference(selectedLine) : "Browse all cranes"}
               </span>
               <span className="block truncate text-[13px] text-neutral-500">
-                {selectedLine ? lineFacts(selectedLine) : "Pick an enquiry line"}
+                {selectedLine ? lineFacts(selectedLine) : "Pick an enquiry item"}
               </span>
             </span>
             <ChevronDown className="size-4 shrink-0 text-neutral-500" aria-hidden />
@@ -1246,7 +1247,7 @@ export function DiscoveryPage() {
             <button
               type="button"
               onClick={clearLine}
-              aria-label="Clear enquiry line"
+              aria-label="Clear enquiry item"
               className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-ink-800 text-neutral-400 transition-colors hover:bg-ink-850 hover:text-white"
             >
               <X className="size-4" aria-hidden />
@@ -1294,7 +1295,7 @@ export function DiscoveryPage() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Pick an enquiry line"
+          aria-label="Pick an enquiry item"
           className="fixed inset-0 z-[1000] flex items-end bg-black/60 xl:hidden"
           onClick={() => setLineSheetOpen(false)}
         >
@@ -1322,10 +1323,10 @@ const STATUS_OPTIONS: Array<{ value: string; label: string; fill?: string }> = [
   ...CRANE_STATUS_VALUES.map((status) => ({ value: status, label: craneStatusLabel(status), fill: craneFill(status) })),
 ];
 
-/** `Crawler · 300 t · Pune · 12 Jan · 3 months` — the line's ask, on one line. */
+/** `Crawler · 300 T · Pune · 12-Jan · 3 months` — the line's ask, on one line. */
 function lineFacts(line: RaisableLine): string {
   return [
-    line.craneTypeName ?? line.craneTypeCode ?? "Crane type not set",
+    craneTypeLabel(line.craneTypeName ?? line.craneTypeCode),
     capacityText(line),
     line.shipToCity,
     startText(line),
@@ -1555,17 +1556,15 @@ function MoreFilterFields({
         <div>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Free from" htmlFor="more-from">
-              <TextInput
+              <DateInput
                 id="more-from"
-                type="date"
                 value={filters.availableFrom}
                 onChange={(value) => set("availableFrom", value)}
               />
             </Field>
             <Field label="Free to" htmlFor="more-to">
-              <TextInput
+              <DateInput
                 id="more-to"
-                type="date"
                 value={filters.availableTo}
                 onChange={(value) => set("availableTo", value)}
               />
@@ -1669,7 +1668,7 @@ function CraneRow({
               selected ? "text-neutral-500" : "text-neutral-500",
             )}
           >
-            TON
+            T
           </span>
         </span>
 

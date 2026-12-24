@@ -1,6 +1,7 @@
 import { prisma } from "../lib/database";
 import { AppError } from "../middleware/errorHandler";
 import type { Actor } from "./crane.service";
+import type { MessageChannel } from "../generated/prisma/client";
 
 /**
  * Communication history (BPD 6.21): the chronological messages behind an
@@ -28,7 +29,7 @@ export interface CommunicationScope {
 
 export interface CommunicationMessage {
   id: string;
-  channel: "EMAIL" | "WHATSAPP";
+  channel: MessageChannel;
   direction: "OUTBOUND" | "INBOUND";
   template: string;
   templateLabel: string;

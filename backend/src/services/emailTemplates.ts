@@ -277,6 +277,23 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
     ),
   },
   {
+    key: "rfq_expired",
+    subject: "[{{rfqNumber}}] RFQ expired — start date has passed",
+    bodyHtml: plain(
+      "RFQ expired",
+      "",
+      "Dear {{vendorName}},",
+      "",
+      "This is to inform you that {{rfqNumber}} has expired. The tentative start date",
+      "for the crane requirement has passed, so the RFQ is no longer open and quotes",
+      "can no longer be submitted for it.",
+      "",
+      "If SML still needs this crane, a new RFQ will be raised with revised dates.",
+      "No action is needed from you.",
+      ...link("View RFQ", "{{rfqUrl}}"),
+    ),
+  },
+  {
     key: "rfq_quote_reminder",
     subject: "[{{rfqNumber}}] Reminder — quote awaited",
     bodyHtml: plain(
@@ -290,7 +307,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "{{craneList}}",
       "",
       `Site: {{siteLocation}}, {{siteState}}
-Crane requirement: {{craneType}}, {{capacityT}} t, quantity {{quantity}}
+Crane requirement: {{craneType}}, {{capacityT}}, quantity {{quantity}}
 Tentative deployment: {{requiredStartDate}}
 Hiring duration: {{durationText}}`,
       "",
@@ -315,11 +332,11 @@ Hiring duration: {{durationText}}`,
       "",
       `Crane: {{craneLabel}}
 Version: {{version}}
-Rate: INR {{rentalRate}} per {{rateBasis}}
-Mobilisation: INR {{mobilisationCharges}}
-Demobilisation: INR {{demobilisationCharges}}
+Rate: {{rentalRate}} per {{rateBasis}}
+Mobilisation: {{mobilisationCharges}}
+Demobilisation: {{demobilisationCharges}}
 Tax basis: {{taxBasis}}
-Total quoted value: INR {{totalQuotedValue}}`,
+Total quoted value: {{totalQuotedValue}}`,
       "",
       "{{calculationNote}}",
       "",
@@ -336,7 +353,7 @@ Total quoted value: INR {{totalQuotedValue}}`,
       "{{vendorName}} has submitted a quotation for {{rfqNumber}}.",
       "",
       `Crane: {{craneLabel}}
-Total quoted value: INR {{totalQuotedValue}}
+Total quoted value: {{totalQuotedValue}}
 Distance to site: {{distanceText}}
 Version: {{version}}`,
       "",
@@ -407,7 +424,7 @@ const THREAD_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "",
       "SML has sent a revised offer for {{rfqNumber}} ({{craneLabel}}).",
       "",
-      `Total quoted value: INR {{totalQuotedValue}}`,
+      `Total quoted value: {{totalQuotedValue}}`,
       "",
       "{{messageBlock}}",
       "",
@@ -433,6 +450,21 @@ const THREAD_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
     ),
   },
   {
+    key: "thread_vendor_closed",
+    subject: "[{{rfqNumber}}] {{vendorName}} {{actionWord}} the quote for {{craneLabel}}",
+    bodyHtml: plain(
+      "Crane quote closed by the vendor",
+      "",
+      "Dear SML,",
+      "",
+      "{{vendorName}} has {{actionWord}} the crane quote for {{craneLabel}} on {{rfqNumber}}.",
+      "The crane is no longer awaiting a quote from them.",
+      "",
+      "{{reasonBlock}}",
+      ...link("View crane quote", "{{threadUrl}}"),
+    ),
+  },
+  {
     key: "thread_awarded",
     subject: "[{{rfqNumber}}] Your offer has been awarded",
     bodyHtml: plain(
@@ -440,11 +472,11 @@ const THREAD_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "",
       "Dear {{vendorName}},",
       "",
-      "Your offer for {{rfqNumber}} has been selected. The crane below is now reserved.",
+      "Your offer for {{rfqNumber}} has been selected. The crane below is now booked.",
       "",
       `Crane: {{craneLabel}}
-Reserved for: {{periodText}}
-Total quoted value: INR {{totalQuotedValue}}`,
+Booked for: {{periodText}}
+Total quoted value: {{totalQuotedValue}}`,
       "",
       "{{reasonBlock}}",
       "",

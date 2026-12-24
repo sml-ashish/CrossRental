@@ -1,15 +1,16 @@
 import { prisma } from "../lib/database";
-import { isAvailableStatus, isReservedStatus } from "../lib/craneStatus";
+import { isAvailableStatus, AVAILABLE_FROM_STATUSES } from "../lib/craneStatus";
+import { formatCapacityT } from "../lib/emailFormat";
 import { distancesFrom, distancesToPlaces, type Distance } from "./distance.service";
 import { resolveSiteAnchor } from "./site-anchor.service";
 import { getSettings } from "../utils/settings";
-import { reservationWindowForRfq } from "./reservations.service";
+import { reservationWindowForRfq, activeReservationsByCrane, effectiveCraneStatus } from "./reservations.service";
 import {
   ReservationStatus,
   OnboardingStatus,
   CraneStatus,
 } from "../generated/prisma/client";
-import type { DurationUnit } from "../generated/prisma/client";
+import type { DurationUnit, Prisma } from "../generated/prisma/client";
 
 /**
  * The candidate picker (brief 6.9): which vendor cranes could answer this RFQ,
@@ -47,6 +48,8 @@ export interface CandidateCrane {
   capacityT: number;
   /** True when the crane is lighter than the RFQ asks for (distance mode only). */
   belowRequiredCapacity: boolean;
+  /** The RFQ's required tonnage, so a below-capacity label can name the gap. */
+  requiredCapacityT: number | null;
   make: string;
   model: string;
   /** The crane's equipment / serial registration number. */
@@ -229,11 +232,11 @@ export function compareBestFitCapacity(
 
 /** The user-facing summary shown with the Find cranes list. */
 export function recommendationCapacitySummary(required: number): string {
-  return `Cranes of the exact type within ${BEST_FIT_CAPACITY_TOLERANCE_T} t of ${required} t, free for the whole hire window`;
+  return `Cranes of the exact type within ${formatCapacityT(BEST_FIT_CAPACITY_TOLERANCE_T)} of ${formatCapacityT(required)}, free for the whole hire window`;
 }
 
 /** Whole days since the crane's status or location last moved (brief 6.5). */
-function daysSince(date: Date): number {
+export function daysSince(date: Date): number {
   return Math.max(
     0,
     Math.floor((Date.now() - date.getTime()) / (24 * 60 * 60 * 1000)),
@@ -262,83 +265,90 @@ export interface CandidateRfq {
   site: { name: string };
 }
 
-/**
- * Matching cranes for an RFQ or a Find cranes recommendation, grouped by vendor.
- * The RFQ picker orders by distance; Find cranes orders by capacity fit and lets
- * the screen reorder that same set by distance.
- *
- * The two buckets are the brief's: cranes with coordinates are ranked, and
- * cranes without are listed separately as "location unverified" rather than
- * being pushed to the bottom of a ranking they cannot participate in. Dropping
- * them would be worse — an unlocated crane is still a crane that can do the job.
- */
-export async function candidatesForRfq(
-  rfq: CandidateRfq,
-  options: { mode?: CandidateMode; availableOnly?: boolean } = {},
-): Promise<CandidateList> {
-  const settings = await getSettings();
+export interface CandidateMatchOptions {
+  mode?: CandidateMode;
+  availableOnly?: boolean;
+  /** Scope the match to a single vendor's cranes. */
+  vendorId?: string;
+}
+
+/** The RFQ fields that decide which cranes match (no site/distance needed). */
+export type CandidateMatchRfq = Pick<
+  CandidateRfq,
+  "craneType" | "capacityT" | "requiredStartDate" | "durationValue" | "durationUnit" | "startDateTbc"
+>;
+
+interface CandidateQuery {
+  required: number;
+  tbc: boolean;
+  mode: CandidateMode;
+  availableOnly: boolean;
+  bestFit: boolean;
+}
+
+function candidateQuery(rfq: CandidateMatchRfq, options: CandidateMatchOptions): CandidateQuery {
   const required = num(rfq.capacityT) ?? 0;
   const tbc = rfq.startDateTbc === true;
   const mode: CandidateMode = options.mode ?? "technical";
-  // `availableOnly` is the shared recommendation switch. Both Find cranes and
-  // the RFQ Vendors tab ask for a crane that is free for the whole hire window
-  // and inside the best-fit capacity band; only the presentation differs.
   const availableOnly = options.availableOnly === true;
   const bestFit = availableOnly && num(rfq.capacityT) !== null;
-  const bestFitRange = bestFit ? bestFitCapacityRange(required) : null;
+  return { required, tbc, mode, availableOnly, bestFit };
+}
 
+function candidateWhere(
+  rfq: CandidateMatchRfq,
+  q: CandidateQuery,
+  vendorId?: string,
+): Prisma.CraneWhereInput {
+  // The one capacity rule shared by every matching screen: the best-fit band
+  // (±50 t) around the required tonnage. When no capacity is required, any
+  // tonnage of the exact type matches.
+  const capacityBand =
+    num(rfq.capacityT) !== null ? bestFitCapacityRange(q.required) : null;
+  return {
+    isActive: true,
+    typeOfCraneCode: rfq.craneType,
+    ...(vendorId ? { vendorId } : {}),
+    ...(capacityBand
+      ? { capacityT: { gte: capacityBand.min, lte: capacityBand.max } }
+      : {}),
+    vendor: { onboardingStatus: OnboardingStatus.APPROVED },
+    // The one availability rule shared by every matching screen (same as
+    // discovery): the crane is AVAILABLE now, or carries a dated status and
+    // is free by the required start date. A TBC start date has no window to
+    // prove against, so only AVAILABLE cranes qualify. Overlapping ACTIVE
+    // reservations are removed afterwards in selectMatchingCraneRows.
+    OR: q.tbc
+      ? [{ currentStatus: CraneStatus.AVAILABLE }]
+      : [
+          { currentStatus: CraneStatus.AVAILABLE },
+          {
+            currentStatus: { in: [...AVAILABLE_FROM_STATUSES] },
+            availableFrom: { lte: rfq.requiredStartDate },
+          },
+        ],
+  };
+}
+
+/**
+ * The single matching service: exact type, the shared capacity rule, approved
+ * vendors (optionally scoped to one vendor), minus cranes with an overlapping
+ * ACTIVE reservation for the hire window. Count-only callers (the enquiry
+ * banner, the vendor inbox) use this so they never resolve distances or
+ * geocodes — just the matching set itself.
+ */
+export async function selectMatchingCraneRows(
+  rfq: CandidateMatchRfq,
+  options: CandidateMatchOptions = {},
+): Promise<CandidateRow[]> {
+  const q = candidateQuery(rfq, options);
   let rows = (await prisma.crane.findMany({
-    where: {
-      isActive: true,
-      typeOfCraneCode: rfq.craneType,
-      // Both recommendation surfaces get the full best-fit set: the exact type,
-      // capacity within 50 t either way, and free for the whole hire window.
-      // Nearest/Farthest reorder this set on screen; they do not widen it.
-      capacityT: bestFitRange
-        ? { gte: bestFitRange.min, lte: bestFitRange.max }
-        : mode === "distance"
-          ? undefined
-          : { gte: required },
-      vendor: {
-        onboardingStatus: OnboardingStatus.APPROVED,
-      },
-      // Recommendations offer only AVAILABLE cranes. The fall-back path (a
-      // caller that opts out of `availableOnly`, such as SML picking by hand)
-      // also carries RESERVED cranes free on or before the required start.
-      // Every other status (Not Available, Under Maintenance, On Rent,
-      // Mobilization, Demobilization) is never offered (decided 2026-12-14).
-      //
-      // RESERVED with a null available_from is *excluded*, not admitted. The form
-      // requires the date (brief 6.1) and the fleet service refuses to write a
-      // RESERVED crane without one, so such a row can only be legacy data or a
-      // direct database write — but it can exist, and admitting it would offer
-      // sales a crane whose release date nobody knows. An RFQ sent on that
-      // assumption is an RFQ that collapses after the vendor has already quoted.
-      //
-      // It is dropped rather than parked in "unverified": that bucket means
-      // "location unverified" (brief 6.9), and reusing it for an availability
-      // problem would mislabel why the crane is unusable.
-      OR: [
-        { currentStatus: CraneStatus.AVAILABLE },
-        ...(availableOnly
-          ? []
-          : [
-              tbc
-                ? { currentStatus: CraneStatus.RESERVED }
-                : {
-                    currentStatus: CraneStatus.RESERVED,
-                    availableFrom: { lte: rfq.requiredStartDate },
-                  },
-            ]),
-      ],
-    },
+    where: candidateWhere(rfq, q, options.vendorId),
     select: CANDIDATE_SELECT,
   })) as unknown as CandidateRow[];
 
-  // Brief B3: the booking that disqualifies a crane is an overlapping ACTIVE
-  // reservation, not a stored Booked/Hired status. Filtered in one extra query
-  // for the whole set rather than per crane. A TBC start date has no window to
-  // overlap, so nothing is filtered (brief C3 threads the notice through).
+  // Brief B3: an overlapping ACTIVE reservation disqualifies a crane; a TBC
+  // start date has no window to overlap, so nothing is filtered.
   const window = reservationWindowForRfq(rfq);
   if (window && rows.length > 0) {
     const conflicts = await prisma.reservation.findMany({
@@ -353,6 +363,29 @@ export async function candidatesForRfq(
     const busy = new Set(conflicts.map((c) => c.craneId));
     rows = rows.filter((row) => !busy.has(row.id));
   }
+  return rows;
+}
+
+/**
+ * Matching cranes for an RFQ or a Find cranes recommendation, grouped by vendor.
+ * The RFQ picker orders by distance; Find cranes orders by capacity fit and lets
+ * the screen reorder that same set by distance.
+ *
+ * The two buckets are the brief's: cranes with coordinates are ranked, and
+ * cranes without are listed separately as "location unverified" rather than
+ * being pushed to the bottom of a ranking they cannot participate in. Dropping
+ * them would be worse — an unlocated crane is still a crane that can do the job.
+ */
+export async function candidatesForRfq(
+  rfq: CandidateRfq,
+  options: CandidateMatchOptions = {},
+): Promise<CandidateList> {
+  const settings = await getSettings();
+  const { required, tbc, mode, availableOnly, bestFit } = candidateQuery(rfq, options);
+  // The matching set comes from the single shared selection (no distances here).
+  const rows = await selectMatchingCraneRows(rfq, options);
+  // The status each card reads is derived from the crane's reservations.
+  const reservationMap = await activeReservationsByCrane(rows.map((row) => row.id));
 
   // One resolver for every distance surface: confirmed pin, provider geocode,
   // then real city/state anchors. The estimate stays in memory and rows carry
@@ -397,12 +430,13 @@ export async function candidatesForRfq(
       typeOfCraneName: row.typeOfCrane.name,
       capacityT: num(row.capacityT) ?? 0,
       belowRequiredCapacity: (num(row.capacityT) ?? 0) < required,
+      requiredCapacityT: Number.isFinite(required) && required > 0 ? required : null,
       make: row.make,
       model: row.model,
       serialRegistrationNo: row.serialRegistrationNo,
       craneCode: row.craneCode,
       yom: row.yom,
-      currentStatus: row.currentStatus,
+      currentStatus: effectiveCraneStatus(row, reservationMap.get(row.id) ?? [], new Date()),
       currentLocation: row.currentLocation,
       stateCode: row.stateCode,
       stateName: row.state.name,
@@ -415,7 +449,9 @@ export async function candidatesForRfq(
       availableInTime:
         tbc ||
         isAvailableStatus(row.currentStatus) ||
-        (isReservedStatus(row.currentStatus) &&
+        (AVAILABLE_FROM_STATUSES.includes(
+          row.currentStatus as (typeof AVAILABLE_FROM_STATUSES)[number],
+        ) &&
           row.availableFrom !== null &&
           row.availableFrom.getTime() <= rfq.requiredStartDate.getTime()),
       latitude: num(row.latitude),
@@ -440,15 +476,17 @@ export async function candidatesForRfq(
   const notices: string[] = [];
   if (tbc) {
     notices.push(
-      availableOnly
-        ? "The start date is to be confirmed, so only cranes currently available are shown."
-        : "The start date is to be confirmed, so cranes are not checked against the work dates. Confirm availability with each vendor before committing.",
+      "The start date is to be confirmed, so only cranes currently available are shown.",
     );
   }
   // Both recommendation surfaces lead with the same capacity fit and use
   // distance only to break an identical pair. Nearest/Farthest reorder this
   // same server-owned set on screen. Nulls always sort last.
+  // A stale record (not confirmed for staleFlagDays or more) always ranks
+  // below a fresh one, whatever its capacity or distance: an unconfirmed
+  // crane must not look like the best offer.
   locatedCranes.sort((a, b) => {
+    if (a.stale !== b.stale) return a.stale ? 1 : -1;
     if (bestFit) return compareBestFitCapacity(a, b, required);
     if (mode === "technical" && a.capacityT !== b.capacityT) {
       return a.capacityT - b.capacityT;
@@ -477,7 +515,17 @@ export async function candidatesForRfq(
       daysSinceUpdate: days,
     };
   });
-  if (bestFit) unverifiedCranes.sort((a, b) => compareBestFitCapacity(a, b, required));
+  if (bestFit) {
+    unverifiedCranes.sort((a, b) => {
+      if (a.stale !== b.stale) return a.stale ? 1 : -1;
+      return compareBestFitCapacity(a, b, required);
+    });
+  } else {
+    unverifiedCranes.sort((a, b) => {
+      if (a.stale !== b.stale) return a.stale ? 1 : -1;
+      return a.capacityT - b.capacityT;
+    });
+  }
 
   // Group by vendor, keeping the global best-fit order inside each group.
   const groups = new Map<string, CandidateGroup>();
@@ -525,11 +573,13 @@ export async function candidatesForRfq(
     },
     distancesAvailable: !siteUnverified,
     located: [...groups.values()].sort((a, b) => {
-      // Vendor groups follow the best-fit crane that leads them.
+      // Vendor groups follow the best-fit crane that leads them; a group led
+      // by a stale crane ranks below one led by a fresh crane.
       if (bestFit || mode === "technical") {
         const ac = a.cranes[0];
         const bc = b.cranes[0];
         if (ac && bc) {
+          if (ac.stale !== bc.stale) return ac.stale ? 1 : -1;
           const byLead = bestFit
             ? compareBestFitCapacity(ac, bc, required)
             : (ac.capacityT - bc.capacityT ||
@@ -549,8 +599,8 @@ export async function candidatesForRfq(
     capacitySummary: bestFit
       ? recommendationCapacitySummary(required)
       : mode === "distance"
-        ? `Cranes of this type at any capacity, nearest first — ${required} t is the requirement, not a filter`
-        : `Cranes of this type that meet ${required} t, smallest first`,
+        ? `Cranes of this type at any capacity, nearest first — ${formatCapacityT(required)} is the requirement, not a filter`
+        : `Cranes of this type that meet ${formatCapacityT(required)}, smallest first`,
     startDateTbc: tbc,
     notice: notices.length > 0 ? notices.join(" ") : null,
   };

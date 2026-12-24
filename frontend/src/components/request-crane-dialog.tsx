@@ -25,7 +25,7 @@ import {
   listRaisableLines,
   type RaisableLine,
 } from "@/lib/enquiries";
-import { craneTypeLabel, siteLabel } from "@/lib/format";
+import { craneTypeLabel, formatCapacityT, formatItemReference, siteLabel } from "@/lib/format";
 import {
   checkCraneRequirementDistance,
   checkCraneWindowAvailability,
@@ -252,7 +252,7 @@ function RfqCard({
               <FitBadge level={match.level} />
             </div>
             <p className="mt-1.5 truncate text-[14px] text-slate-500">
-              {rfq.enquiryNo} · line {rfq.lineNo}
+              {formatItemReference(rfq.enquiryNo, rfq.lineNo)}
             </p>
           </div>
         </div>
@@ -261,7 +261,7 @@ function RfqCard({
       <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-5">
         <Fact
           label="Crane"
-          value={`${craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} · ${rfq.capacityT} t`}
+          value={`${craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} · ${formatCapacityT(rfq.capacityT)}`}
         />
         <Fact label="Site" value={siteLabel(rfq)} />
         <Fact
@@ -326,7 +326,7 @@ function LineCard({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="font-mono text-[15px] font-medium text-white">
-                {line.enquiryNo} · line {line.lineNo}
+                {formatItemReference(line.enquiryNo, line.lineNo)}
               </span>
               <FitBadge level={match.level} />
               {line.rfqCount > 0 ? (
@@ -343,7 +343,7 @@ function LineCard({
       <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-5">
         <Fact
           label="Crane"
-          value={`${craneTypeLabel(line.craneTypeName)} · ${line.capacityT === null ? "—" : `${line.capacityT} t`}`}
+          value={`${craneTypeLabel(line.craneTypeName)} · ${formatCapacityT(line.capacityT)}`}
         />
         <Fact
           label="Site"
@@ -389,8 +389,8 @@ function LineCard({
         open={fieldsOpen}
         lineId={line.id}
         title={`Create RFQ and invite ${vendorName}`}
-        lineLabel={`${line.enquiryNo} · line ${line.lineNo} · ${craneTypeLabel(line.craneTypeName)}${
-          line.capacityT === null ? "" : ` · ${line.capacityT} t`
+        lineLabel={`${formatItemReference(line.enquiryNo, line.lineNo)} · ${craneTypeLabel(line.craneTypeName)}${
+          line.capacityT === null ? "" : ` · ${formatCapacityT(line.capacityT)}`
         }`}
         confirmLabel="Create RFQ and invite"
         pending={pending}
@@ -692,7 +692,7 @@ export function RequestCraneDialog({
       if (response.result.sent > 0) {
         setSentByRfq((previous) => ({ ...previous, [rfq.id]: rfq.rfqNumber }));
         toast.success(`${rfq.rfqNumber} sent to ${crane.vendorName}`, {
-          description: `${rfq.enquiryNo} · line ${rfq.lineNo} · ${craneRef} tagged`,
+          description: `${formatItemReference(rfq.enquiryNo, rfq.lineNo)} · ${craneRef} tagged`,
           action: openRfqAction(rfq.id),
         });
       } else {
@@ -753,7 +753,7 @@ export function RequestCraneDialog({
       void queryClient.invalidateQueries({ queryKey: ["enquiries"] });
       const rfqId = created.rfq.id;
       const rfqNumber = created.rfq.rfqNumber;
-      const forLine = `${line.enquiryNo} · line ${line.lineNo}`;
+      const forLine = formatItemReference(line.enquiryNo, line.lineNo);
       if (delivered) {
         setSentByRfq((previous) => ({ ...previous, [rfqId]: rfqNumber }));
         toast.success(`${rfqNumber} sent to ${crane.vendorName}`, {
@@ -786,23 +786,23 @@ export function RequestCraneDialog({
   const headerAvailability = availabilityText(crane, freeWindow, availabilityNote);
   // The crane this window is about, as the first thing in it.
   const where = [crane.currentLocation, crane.stateName].filter(Boolean).join(", ");
-  const capacityText = Number.isInteger(crane.capacityT) ? String(crane.capacityT) : crane.capacityT.toFixed(1);
+  const capacityText = formatCapacityT(crane.capacityT);
   // One line: who and which unit first, then what it is and where, with availability last,
   // so a narrow window cuts that off first.
   const headerLine = [
     crane.vendorName,
     crane.equipmentNumber,
-    `${crane.typeOfCraneName} · ${capacityText}\u00a0t`,
+    `${craneTypeLabel(crane.typeOfCraneName)} · ${capacityText}`,
     where,
     headerAvailability,
   ]
     .filter(Boolean)
     .join(" · ");
   // The crane named in a confirmation.
-  const craneRef = [crane.equipmentNumber, `${crane.typeOfCraneName} ${capacityText}\u00a0t`].filter(Boolean).join(" · ");
+  const craneRef = [crane.equipmentNumber, `${craneTypeLabel(crane.typeOfCraneName)} ${capacityText}`].filter(Boolean).join(" · ");
   // Which crane a tag refers to, in the words the window header uses.
   const craneLine = [
-    `${crane.typeOfCraneName} · ${Number.isInteger(crane.capacityT) ? crane.capacityT : crane.capacityT.toFixed(1)} t`,
+    `${craneTypeLabel(crane.typeOfCraneName)} · ${capacityText}`,
     `Equipment no. ${crane.equipmentNumber || "not recorded"}`,
     `${crane.currentLocation}, ${crane.stateName}`,
   ].join(" · ");
@@ -856,7 +856,7 @@ export function RequestCraneDialog({
           </Alert>
         ) : null}
         {linesQuery.isError ? (
-          <Alert title="Could not load enquiry lines">
+          <Alert title="Could not load enquiry items">
             {(linesQuery.error as Error).message}
           </Alert>
         ) : null}
@@ -867,7 +867,7 @@ export function RequestCraneDialog({
           <EmptyState
             icon={<Mail className="size-5" aria-hidden />}
             title="Nothing to send this crane to yet"
-            description="There are no open RFQs and no enquiry lines waiting for an RFQ. Open the crane’s own screen instead."
+            description="There are no open RFQs and no enquiry items waiting for an RFQ. Open the crane’s own screen instead."
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Link
@@ -917,7 +917,7 @@ export function RequestCraneDialog({
             <section aria-labelledby="request-lines">
               <SectionHeading
                 id="request-lines"
-                title="Lines that need an RFQ"
+                title="Items that need an RFQ"
                 count={visibleRows.lines.length}
               >
                 Creating an RFQ here emails it to {crane.vendorName} straight away. You choose whether to tag this crane.
@@ -925,7 +925,7 @@ export function RequestCraneDialog({
               <div className="mt-4">
                 {visibleRows.lines.length === 0 ? (
                   <p className="py-4 text-[14px] text-slate-500">
-                    No enquiry line without an RFQ is a good fit.
+                    No enquiry item without an RFQ is a good fit.
                   </p>
                 ) : (
                   visibleRows.lines.map((row) => (

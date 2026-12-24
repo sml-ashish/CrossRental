@@ -4,6 +4,7 @@ import {
   ENQUIRY_SHEET_NAME,
   MAX_ENQUIRY_ROWS,
 } from "./enquirySheet";
+import { formatCraneTypeLabel } from "./emailFormat";
 
 /**
  * The downloadable bulk-enquiry template.
@@ -29,7 +30,6 @@ export interface EnquiryTemplateInput {
 }
 
 const DURATION_UNITS = ["Days", "Months"];
-
 /** Plain bold headers: no fill, no colour, so the sheet reads like any spreadsheet. */
 function styleHeader(row: ExcelJS.Row): void {
   row.font = { bold: true };
@@ -70,7 +70,7 @@ export async function buildEnquiryTemplate(
     header.note = `${column.required ? "Required" : "Optional"}. ${column.help}`;
   });
 
-  const firstType = input.craneTypes[0]?.name ?? "Crawler Crane";
+  const firstType = formatCraneTypeLabel(input.craneTypes[0]?.name ?? "Crawler crane");
   const firstState = input.states[0]?.name ?? "Gujarat";
   sheet.addRow({
     enquiryRef: "EXAMPLE-1",
@@ -79,7 +79,7 @@ export async function buildEnquiryTemplate(
     siteStateCode: firstState,
     craneTypeCode: firstType,
     craneModel: "Liebherr LR 1250",
-    yom: 2020,
+    uom: "Months",
     capacityT: 250,
     applicationDescription: "Example application — replace this row",
     liftLoadT: 120,
@@ -101,6 +101,7 @@ export async function buildEnquiryTemplate(
     insuranceTerms: "",
     additionalManpowerScope: "",
     rowScope: "Client scope",
+    specialRemarks: "",
   });
 
   // --- dropdowns -----------------------------------------------------------

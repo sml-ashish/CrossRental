@@ -29,19 +29,32 @@ export const DEFAULT_WORKING_DAYS_PER_MONTH = 26;
 
 /**
  * The day-basis context an RFQ contributes to the total (brief 6): the admin
- * setting decides which conversion applies, the RFQ supplies its own
- * working-days figure when the working basis is chosen.
+ * setting is the house default, and the RFQ supplies its own working-days
+ * figure when the customer stated one as a requirement term.
  */
 export interface DayBasisContext {
   rateDayBasis: "CALENDAR_DAYS" | "WORKING_DAYS_PER_MONTH";
   workingDaysPerMonth?: number | null;
 }
 
+/**
+ * Whether the month conversion counts working days. The RFQ's own captured
+ * figure always wins: the customer stated it as a requirement term ("26 working
+ * days/month"), so the quote must honour it. The admin setting decides only
+ * when the RFQ carries no figure of its own.
+ */
+export function usesWorkingDaysFor(basis?: DayBasisContext | null): boolean {
+  const captured = basis?.workingDaysPerMonth;
+  if (captured !== null && captured !== undefined && captured > 0) return true;
+  return basis?.rateDayBasis === "WORKING_DAYS_PER_MONTH";
+}
+
 /** Days a month counts as, under the configured basis. */
 export function daysPerMonthFor(basis?: DayBasisContext | null): number {
+  const captured = basis?.workingDaysPerMonth;
+  if (captured !== null && captured !== undefined && captured > 0) return captured;
   if (basis?.rateDayBasis === "WORKING_DAYS_PER_MONTH") {
-    const days = basis.workingDaysPerMonth ?? DEFAULT_WORKING_DAYS_PER_MONTH;
-    return days > 0 ? days : DEFAULT_WORKING_DAYS_PER_MONTH;
+    return DEFAULT_WORKING_DAYS_PER_MONTH;
   }
   return DAYS_PER_MONTH;
 }
@@ -51,10 +64,10 @@ export function daysPerMonthFor(basis?: DayBasisContext | null): number {
  *
  * A month is 30 days under the calendar basis (the brief's own instruction, not
  * any calendar reckoning: the number goes in an email to a customer and has to
- * be reproducible). Under the working-days basis the RFQ's captured figure —
- * or the 26-day fallback — is used instead. A duration that arrives as a
- * fraction is kept as a fraction here and rounded only at the point of
- * display, so the vendor can see the working.
+ * be reproducible). The RFQ's own captured working-days figure always wins when
+ * it has one; otherwise the working-days basis falls back to 26. A duration that
+ * arrives as a fraction is kept as a fraction here and rounded only at the point
+ * of display, so the vendor can see the working.
  */
 export function durationInDays(
   value: number,
@@ -108,6 +121,10 @@ export function calculateTotal(input: {
           : `plus mobilisation ${money(mobilisationCharges)} and demobilisation ${money(demobilisationCharges)} `;
 
   const days = durationInDays(durationValue, durationUnit, dayBasis);
+  // Names the conversion basis wherever a month becomes days, so the customer
+  // and the vendor reproduce the same arithmetic from the RFQ's own terms.
+  const perMonth = daysPerMonthFor(dayBasis);
+  const monthWord = usesWorkingDaysFor(dayBasis) ? "working days" : "days";
 
   let rentalCharge: number;
   let working: string;
@@ -117,8 +134,12 @@ export function calculateTotal(input: {
     // conversion belongs to the duration, never to the rate.
     rentalCharge = rentalRate * days;
     working =
-      `${money(rentalRate)} per day × ${trimNumber(days)} ` +
-      `${plural(DurationUnit.DAYS, days)} = ${money(rentalCharge)}`;
+      durationUnit === DurationUnit.MONTHS
+        ? `${money(rentalRate)} per day × ${trimNumber(durationValue)} ` +
+          `${plural(DurationUnit.MONTHS, durationValue)} × ${trimNumber(perMonth)} ${monthWord} = ` +
+          `${trimNumber(days)} ${plural(DurationUnit.DAYS, days)} = ${money(rentalCharge)}`
+        : `${money(rentalRate)} per day × ${trimNumber(days)} ` +
+          `${plural(DurationUnit.DAYS, days)} = ${money(rentalCharge)}`;
   } else if (durationUnit === DurationUnit.MONTHS) {
     rentalCharge = rentalRate * durationValue;
     working =
@@ -127,20 +148,24 @@ export function calculateTotal(input: {
   } else {
     // A monthly rate priced against a duration given in days: turn the rate into
     // a daily one first, so the arithmetic shown matches the rate the vendor set.
-    const perMonth = daysPerMonthFor(dayBasis);
     const perDay = rentalRate / perMonth;
     rentalCharge = perDay * days;
     working =
-      `${money(rentalRate)} per month ÷ ${trimNumber(perMonth)} days = ` +
+      `${money(rentalRate)} per month ÷ ${trimNumber(perMonth)} ${monthWord} = ` +
       `${money(perDay)} per day × ${trimNumber(days)} ` +
       `${plural(DurationUnit.DAYS, days)} = ${money(rentalCharge)}`;
   }
 
   const total = round2(rentalCharge + mobilisationCharges + demobilisationCharges);
+  // With no mobilisation or demobilisation the working already ends at the
+  // total, so appending another "= total" would only duplicate it.
+  const note = bothCharges
+    ? `${working}, ${bothCharges}= ${money(total)}.`
+    : `${working}.`;
   return {
     rentalCharge: round2(rentalCharge),
     total,
-    note: `${working}, ${bothCharges}= ${money(total)}.`,
+    note,
   };
 }
 
@@ -158,13 +183,14 @@ function trimNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : String(round2(value));
 }
 
-/** Indian-format rupees, so the working in the note matches the emails. */
-function money(value: number): string {
-  return `₹${round2(value).toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+/**
+ * Indian-format rupees with paise always shown, so the printed working
+ * reproduces by hand: ₹17,307.69 a day × 30 days really does add up to the
+ * printed total. Dropping the paise on round amounts (₹4,50,000) would make
+ * the arithmetic visibly disagree with the total.
+ */
+const money = (value: number): string =>
+  `₹${value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const trimmed = (max: number) => z.string().trim().max(max);
 

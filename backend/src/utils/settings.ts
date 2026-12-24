@@ -1,5 +1,8 @@
 import { prisma } from "../lib/database";
 import { env } from "../config/env";
+import { RateBasis } from "../generated/prisma/client";
+import { AppError } from "../middleware/errorHandler";
+import { formatInr } from "../lib/emailFormat";
 
 /**
  * Configurable business thresholds live in the `app_settings` table rather
@@ -15,12 +18,16 @@ export const SETTING_KEYS = [
   "RFQ_REMINDER_LEAD_HOURS",
   "RFQ_REMINDER_MIN_WINDOW_HOURS",
   "RATE_DAY_BASIS",
+  // Offer rate guard rails (per rate basis). The client shows them as inline
+  // errors; the server refuses a rate outside them.
+  "RATE_MIN_PER_DAY",
+  "RATE_MAX_PER_DAY",
+  "RATE_MIN_PER_MONTH",
+  "RATE_MAX_PER_MONTH",
   // P3: how the comparison screen ranks comparable quotations. Open item 5's
   // working assumption is total estimated cost ascending; kept configurable.
   "QUOTE_RANK_RULE",
-  // P5: alert SLAs and report retention (open item 11). Owner supplies the
-  // final values; these defaults keep the alerts meaningful until then.
-  "ALERT_RFQ_SLA_HOURS",
+  // P5: alert settings and report retention.
   "ALERT_BOOKING_LEAD_DAYS",
   "ALERT_EMAILS_ENABLED",
   "REPORT_RETENTION_MONTHS",
@@ -38,8 +45,11 @@ export interface PortalSettings {
   rfqReminderLeadHours: number;
   rfqReminderMinWindowHours: number;
   rateDayBasis: RateDayBasis;
+  rateMinPerDay: number;
+  rateMaxPerDay: number;
+  rateMinPerMonth: number;
+  rateMaxPerMonth: number;
   quoteRankRule: QuoteRankRule;
-  alertRfqSlaHours: number;
   alertBookingLeadDays: number;
   alertEmailsEnabled: boolean;
   reportRetentionMonths: number;
@@ -55,11 +65,14 @@ const FALLBACK: PortalSettings = {
     env.defaultSettings.RATE_DAY_BASIS === "WORKING_DAYS_PER_MONTH"
       ? "WORKING_DAYS_PER_MONTH"
       : "CALENDAR_DAYS",
+  rateMinPerDay: env.defaultSettings.RATE_MIN_PER_DAY,
+  rateMaxPerDay: env.defaultSettings.RATE_MAX_PER_DAY,
+  rateMinPerMonth: env.defaultSettings.RATE_MIN_PER_MONTH,
+  rateMaxPerMonth: env.defaultSettings.RATE_MAX_PER_MONTH,
   quoteRankRule:
     env.defaultSettings.QUOTE_RANK_RULE === "TOTAL_ESTIMATED_COST"
       ? "TOTAL_ESTIMATED_COST"
       : "TOTAL_ESTIMATED_COST",
-  alertRfqSlaHours: env.defaultSettings.ALERT_RFQ_SLA_HOURS,
   alertBookingLeadDays: env.defaultSettings.ALERT_BOOKING_LEAD_DAYS,
   alertEmailsEnabled: env.defaultSettings.ALERT_EMAILS_ENABLED,
   reportRetentionMonths: env.defaultSettings.REPORT_RETENTION_MONTHS,
@@ -108,14 +121,20 @@ export async function getSettings(): Promise<PortalSettings> {
         : map.get("RATE_DAY_BASIS") === "CALENDAR_DAYS"
           ? "CALENDAR_DAYS"
           : FALLBACK.rateDayBasis,
+    rateMinPerDay: parseNumber(map.get("RATE_MIN_PER_DAY") ?? "", FALLBACK.rateMinPerDay),
+    rateMaxPerDay: parseNumber(map.get("RATE_MAX_PER_DAY") ?? "", FALLBACK.rateMaxPerDay),
+    rateMinPerMonth: parseNumber(
+      map.get("RATE_MIN_PER_MONTH") ?? "",
+      FALLBACK.rateMinPerMonth,
+    ),
+    rateMaxPerMonth: parseNumber(
+      map.get("RATE_MAX_PER_MONTH") ?? "",
+      FALLBACK.rateMaxPerMonth,
+    ),
     quoteRankRule:
       map.get("QUOTE_RANK_RULE") === "TOTAL_ESTIMATED_COST"
         ? "TOTAL_ESTIMATED_COST"
         : FALLBACK.quoteRankRule,
-    alertRfqSlaHours: parseNumber(
-      map.get("ALERT_RFQ_SLA_HOURS") ?? "",
-      FALLBACK.alertRfqSlaHours,
-    ),
     alertBookingLeadDays: parseNumber(
       map.get("ALERT_BOOKING_LEAD_DAYS") ?? "",
       FALLBACK.alertBookingLeadDays,
@@ -153,4 +172,31 @@ export async function seedSettings(): Promise<void> {
     });
   }
   cache = null;
+}
+
+/** The offer rate bounds keyed by rate basis, as the API serves them. */
+export type RateLimits = Record<RateBasis, { min: number; max: number }>;
+
+export function rateLimitsOf(settings: PortalSettings): RateLimits {
+  return {
+    [RateBasis.PER_DAY]: { min: settings.rateMinPerDay, max: settings.rateMaxPerDay },
+    [RateBasis.PER_MONTH]: { min: settings.rateMinPerMonth, max: settings.rateMaxPerMonth },
+  };
+}
+
+/**
+ * Refuses a rental rate outside the configured bounds for its basis. The
+ * details path maps onto the rentalRate form field on the client, so the
+ * inline error and the server refusal say the same thing.
+ */
+export function assertRateLimits(
+  rentalRate: number,
+  rateBasis: RateBasis,
+  settings: PortalSettings,
+): void {
+  const { min, max } = rateLimitsOf(settings)[rateBasis];
+  if (rentalRate >= min && rentalRate <= max) return;
+  const unit = rateBasis === RateBasis.PER_MONTH ? "month" : "day";
+  const message = `Enter a rate between ${formatInr(min)} and ${formatInr(max)} per ${unit}`;
+  throw new AppError(message, 400, "RATE_OUT_OF_LIMITS", [{ path: "rentalRate", message }]);
 }

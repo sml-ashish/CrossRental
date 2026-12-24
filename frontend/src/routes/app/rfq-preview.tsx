@@ -10,10 +10,12 @@ import {
   cityOf,
   craneTypeLabel,
   formatCalendarDate,
+  formatCapacityT,
+  formatDateTime,
   titleCase,
 } from "@/lib/format";
 import { durationLabel, statusDisplay } from "@/lib/rfq-display";
-import { closedReasonLabel, THREAD_STATUS_LABELS } from "@/lib/thread-display";
+import { threadStatusLabel } from "@/lib/thread-display";
 import { pincodeStateMismatch } from "@/lib/geo";
 import { cn } from "@/lib/cn";
 
@@ -38,15 +40,7 @@ const THREAD_DOT: Record<RfqThread["status"], string> = {
 };
 
 function shortMoment(iso: string | null): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatDateTime(iso);
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
@@ -180,7 +174,7 @@ export function RfqPreview({
               <SectionLabel>Requirement</SectionLabel>
               <p className="mt-1.5 text-[17px] leading-tight font-semibold text-white">
                 {craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} ·{" "}
-                <span className="tabular-nums">{rfq.capacityT} t</span>
+                <span className="tabular-nums">{formatCapacityT(rfq.capacityT)}</span>
                 {rfq.quantity > 1 ? (
                   <span className="ml-2 text-[15px] font-normal text-slate-500 tabular-nums">
                     × {rfq.quantity}
@@ -301,16 +295,11 @@ export function RfqPreview({
                                 className={cn("size-1.5 rounded-full", THREAD_DOT[thread.status])}
                                 aria-hidden
                               />
-                              {THREAD_STATUS_LABELS[thread.status]}
+                              {threadStatusLabel(thread.status, thread.latestOfferedBy, thread.closedReason)}
                             </span>
                             <span aria-hidden>·</span>
                             <span>Updated {shortMoment(thread.lastActivityAt)}</span>
                           </p>
-                          {thread.closedReason ? (
-                            <p className="mt-0.5 text-[14px] text-slate-500">
-                              {closedReasonLabel(thread.closedReason)}
-                            </p>
-                          ) : null}
                         </div>
                         <span className="shrink-0 text-[14px] text-slate-500 tabular-nums">
                           {thread.offerCount} {thread.offerCount === 1 ? "offer" : "offers"}

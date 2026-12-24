@@ -1,12 +1,14 @@
-import type { EnquiryLine } from "./enquiries";
+import type { Enquiry, EnquiryLine } from "./enquiries";
+import { formatCapacityT } from "@/lib/format";
 
 /**
  * The line-item fields a sales user may choose to send into an RFQ.
  *
  * This mirrors the backend allow-list in `validation/enquiryFields.ts`. Core
  * sourcing facts (crane, capacity, site, dates and duration) are not here
- * because an RFQ cannot be raised without them; they are always copied. Vendor
- * terms that are not captured on the enquiry are chosen on the RFQ itself.
+ * because an RFQ cannot be raised without them; they are always copied. Since
+ * 2026-12-22 the terms and scopes live on the enquiry header, so the picker
+ * reads the line's own fields from the line and the terms from the enquiry.
  */
 export const RFQ_LINE_FIELD_KEYS = [
   "applicationDescription",
@@ -25,7 +27,26 @@ export const RFQ_LINE_FIELD_KEYS = [
   "insuranceTerms",
   "additionalManpowerScope",
   "rowScope",
+  "specialRemarks",
 ] as const;
+
+/** The enquiry header's terms, the part of the enquiry the picker reads. */
+export type EnquiryHeaderTerms = Pick<
+  Enquiry,
+  | "workingDaysPerMonth"
+  | "otCharges"
+  | "breakdownTerms"
+  | "dieselScope"
+  | "workingHoursShift"
+  | "craneAgeCriteriaYears"
+  | "supportCraneScope"
+  | "steelMatsGroundPrepScope"
+  | "ehsHrCompliance"
+  | "insuranceTerms"
+  | "additionalManpowerScope"
+  | "rowScope"
+  | "specialRemarks"
+>;
 
 export type RfqLineFieldKey = (typeof RFQ_LINE_FIELD_KEYS)[number];
 
@@ -64,6 +85,7 @@ export const RFQ_LINE_FIELDS: RfqLineFieldDef[] = [
     group: "Scopes and other terms",
   },
   { key: "rowScope", label: "ROW scope", group: "Scopes and other terms" },
+  { key: "specialRemarks", label: "Special remarks", group: "Scopes and other terms" },
 ];
 
 export interface RfqLineFieldOption extends RfqLineFieldDef {
@@ -73,7 +95,7 @@ export interface RfqLineFieldOption extends RfqLineFieldDef {
 
 function formatValue(key: RfqLineFieldKey, value: string | number): string {
   if (typeof value === "number") {
-    if (key === "liftLoadT") return `${value} t`;
+    if (key === "liftLoadT") return formatCapacityT(value);
     if (key === "craneAgeCriteriaYears") return `${value} years`;
     if (key === "workingDaysPerMonth") return `${value} days / month`;
     return `${value} m`;
@@ -81,19 +103,37 @@ function formatValue(key: RfqLineFieldKey, value: string | number): string {
   return value.trim();
 }
 
+/** Only the requirement fields are read from the line; every other key is a header term. */
+const LINE_SOURCED_KEYS: ReadonlySet<RfqLineFieldKey> = new Set([
+  "applicationDescription",
+  "liftLoadT",
+  "liftHeightM",
+  "craneConfiguration",
+]);
+
 /** Only fields with a real value are offered — an empty box has nothing to send. */
-export function rfqLineFieldOptions(line: EnquiryLine): RfqLineFieldOption[] {
+export function rfqLineFieldOptions(
+  line: EnquiryLine,
+  enquiry?: EnquiryHeaderTerms | null,
+): RfqLineFieldOption[] {
   return RFQ_LINE_FIELDS.flatMap((field) => {
-    const raw = line[field.key];
+    const raw = LINE_SOURCED_KEYS.has(field.key)
+      ? (line as unknown as Record<string, unknown>)[field.key]
+      : (enquiry as unknown as Record<string, unknown> | null | undefined)?.[field.key];
     if (raw === null || raw === undefined) return [];
     if (typeof raw === "string" && raw.trim() === "") return [];
-    return [{ ...field, value: formatValue(field.key, raw) }];
+    return [
+      { ...field, value: formatValue(field.key, raw as string | number) },
+    ];
   });
 }
 
 /** All populated fields are checked to start with; the user unchecks as needed. */
-export function defaultRfqLineFields(line: EnquiryLine): RfqLineFieldKey[] {
-  return rfqLineFieldOptions(line).map((field) => field.key);
+export function defaultRfqLineFields(
+  line: EnquiryLine,
+  enquiry?: EnquiryHeaderTerms | null,
+): RfqLineFieldKey[] {
+  return rfqLineFieldOptions(line, enquiry).map((field) => field.key);
 }
 
 export function groupRfqLineFields(

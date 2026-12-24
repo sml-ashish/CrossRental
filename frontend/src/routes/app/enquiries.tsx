@@ -36,12 +36,22 @@ import {
   type EnquiryOverallStatus,
 } from "@/lib/enquiries";
 import { Alert } from "@/components/ui/alert";
+import { DateInput } from "@/components/ui/form";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { CreateRfqWizard } from "@/components/create-rfq-wizard";
 import { EnquiryBulkUpload } from "@/components/enquiry-bulk-upload";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
-import { craneTypeLabel, titleCase } from "@/lib/format";
+import {
+  craneTypeLabel,
+  formatCapacityT,
+  formatDate,
+  formatDateShort,
+  formatDateTime,
+  formatItemLabel,
+  formatMinCapacityT,
+  titleCase,
+} from "@/lib/format";
 import { siteLine } from "@/lib/enquiryDetail";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
@@ -221,25 +231,17 @@ function startsByDate(row: EnquiryListRow, date: string): boolean {
 }
 
 function shortDate(value: string | null): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return formatDateShort(value);
 }
 
 function fullDate(value: string | null): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(value);
 }
 
 function rangeButtonLabel(from: string, to: string): string {
   if (!from && !to) return "Any date";
-  const fmt = (value: string) =>
-    new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  if (from && to) return from === to ? fmt(from) : `${fmt(from)} – ${fmt(to)}`;
-  return from ? `From ${fmt(from)}` : `Up to ${fmt(to)}`;
+  if (from && to) return `${formatDate(from)} – ${formatDate(to)}`;
+  return from ? `From ${formatDate(from)}` : `Up to ${formatDate(to)}`;
 }
 
 function daysUntil(value: string | null): number | null {
@@ -347,7 +349,7 @@ function siteOf(row: { shipToCity: string; siteStateName: string | null }): stri
 function requirementGroups(row: EnquiryListRow): string[] {
   return (row.requirement ?? []).map((group) => {
     const type = group.craneTypeName ? craneTypeLabel(group.craneTypeName) : "Crane";
-    const capacity = group.capacityT !== null ? ` ${group.capacityT}t` : "";
+    const capacity = group.capacityT !== null ? ` ${formatCapacityT(group.capacityT)}` : "";
     return `${group.count > 1 ? `${group.count}× ` : ""}${type}${capacity}`;
   });
 }
@@ -390,13 +392,29 @@ const ACTIVITY_LABEL: Record<string, Record<string, string>> = {
     award: "Vendor awarded",
     mark_lost: "Quote marked lost",
   },
+  quote_thread: {
+    send_quote: "Vendor quoted",
+    update_offer: "Quote updated",
+    counter: "Counter sent",
+    edit_counter: "Counter updated",
+    log_vendor_offer: "Vendor offer logged by SML",
+    accept_counter: "Counter accepted",
+    reject: "Quote rejected",
+    withdraw: "Quote withdrawn",
+    decline: "Quote declined",
+    close: "Quote closed",
+  },
 };
 
 function activityOf(row: EnquiryListRow): { label: string; by: string | null; at: string } {
   const event = row.lastActivity;
   if (!event) return { label: "Updated", by: null, at: row.updatedAt };
-  const label =
+  let label =
     ACTIVITY_LABEL[event.entity]?.[event.action] ?? titleCase(event.action.replaceAll("_", " "));
+  // A counter names whose side sent it: both SML and the vendor can counter.
+  if (event.entity === "quote_thread" && event.action === "counter") {
+    label = event.actorRole === "vendor_user" ? "Vendor countered" : "SML countered";
+  }
   // Audit rows store an email when the user has no full name; show the name part.
   const by = event.actorName ? (event.actorName.split("@")[0] ?? event.actorName) : null;
   return { label, by, at: event.at };
@@ -471,7 +489,7 @@ function exportCsv(rows: EnquiryListRow[]) {
       dateOnly(row.startDate) ?? "",
       ageOf(row)?.days ?? "",
       activity.label + (activity.by ? ` (${activity.by})` : ""),
-      new Date(activity.at).toLocaleString("en-IN"),
+      formatDateTime(activity.at),
       dateOnly(row.enquiryDate) ?? "",
     ]
       .map(csvCell)
@@ -865,10 +883,10 @@ export function EnquiryIndexPage() {
         <div className="flex items-start justify-between gap-3">
           <p className="min-w-0 text-[15px] 2xl:text-[17px] leading-snug font-semibold text-white">
             <span className="mr-1.5 font-mono text-[13px] 2xl:text-[14px] font-normal text-slate-500 tabular-nums">
-              L{line.lineNo}
+              {formatItemLabel(line.lineNo)}
             </span>
             {craneTypeLabel(line.craneTypeName)},{" "}
-            {line.capacityT !== null ? `${line.capacityT} t+` : "capacity TBC"}
+            {line.capacityT !== null ? formatMinCapacityT(line.capacityT) : "capacity TBC"}
           </p>
           <span className="inline-flex shrink-0 items-center gap-1.5 text-[14px] 2xl:text-[16px] text-slate-700">
             <span className={cn("size-2 rounded-full", lineStatusDot(status))} aria-hidden />
@@ -894,8 +912,13 @@ export function EnquiryIndexPage() {
               onClick={() => {
                 setRfqLine(line);
               }}
-              className={LINE_ACTION_CLASS}
-              title={`Raise an RFQ for line ${line.lineNo}`}
+              disabled={late}
+              className={cn(LINE_ACTION_CLASS, late && "cursor-not-allowed opacity-40 hover:bg-accent-500")}
+              title={
+                late
+                  ? "The start date has passed — move it to today or later before raising an RFQ"
+                  : `Raise an RFQ for ${formatItemLabel(line.lineNo)}`
+              }
             >
               {action.label}
               <ArrowRight className="size-3.5" aria-hidden />
@@ -905,7 +928,7 @@ export function EnquiryIndexPage() {
               to="/app/rfqs/$rfqId"
               params={{ rfqId: line.rfqId as string }}
               className={LINE_ACTION_CLASS}
-              title={`Open the RFQ for line ${line.lineNo}`}
+              title={`Open the RFQ for ${formatItemLabel(line.lineNo)}`}
             >
               {action.label}
               <ArrowRight className="size-3.5" aria-hidden />
@@ -1009,20 +1032,20 @@ export function EnquiryIndexPage() {
                     <div className="mt-1.5 grid gap-1.5 border-t border-ink-800 px-1 pt-2">
                       <label className="text-[13px] 2xl:text-[14px] text-slate-500">
                         From
-                        <input
-                          type="date"
+                        <DateInput
+                          id="enquiry-logged-from"
                           value={customFrom}
-                          onChange={(event) => setCustomFrom(event.target.value)}
-                          className="field-input mt-0.5 h-8 px-2 text-[14px] 2xl:text-[15px]"
+                          onChange={setCustomFrom}
+                          className="mt-0.5 h-8 px-2 text-[14px] 2xl:text-[15px]"
                         />
                       </label>
                       <label className="text-[13px] 2xl:text-[14px] text-slate-500">
                         To
-                        <input
-                          type="date"
+                        <DateInput
+                          id="enquiry-logged-to"
                           value={customTo}
-                          onChange={(event) => setCustomTo(event.target.value)}
-                          className="field-input mt-0.5 h-8 px-2 text-[14px] 2xl:text-[15px]"
+                          onChange={setCustomTo}
+                          className="mt-0.5 h-8 px-2 text-[14px] 2xl:text-[15px]"
                         />
                       </label>
                     </div>
@@ -1201,11 +1224,10 @@ export function EnquiryIndexPage() {
                         <label htmlFor="filter-start" className={FILTER_LABEL}>
                           Starts by
                         </label>
-                        <input
+                        <DateInput
                           id="filter-start"
-                          type="date"
                           value={startBy}
-                          onChange={(event) => setStartBy(event.target.value)}
+                          onChange={setStartBy}
                           className={FILTER_FIELD}
                         />
                       </div>
@@ -1303,8 +1325,8 @@ export function EnquiryIndexPage() {
               </div>
             ) : (
               <>
-                {/* phone: one compact card per enquiry */}
-                <ul className="divide-y divide-ink-800 md:hidden">
+                {/* phone and small laptop: one compact card per enquiry */}
+                <ul className="divide-y divide-ink-800 lg:hidden">
                   {visibleRows.map((row) => {
                     const urgency = urgencyOf(row);
                     return (
@@ -1345,8 +1367,8 @@ export function EnquiryIndexPage() {
                   })}
                 </ul>
 
-                {/* tablet and up */}
-                <table className="hidden w-full table-fixed border-separate border-spacing-0 text-[15px] md:table 2xl:text-[16px]">
+                {/* laptop and up */}
+                <table className="hidden w-full table-fixed border-separate border-spacing-0 text-[15px] lg:table 2xl:text-[16px]">
                   <caption className="sr-only">
                     Enquiries. Use the arrow keys to move between rows and Enter to preview one.
                   </caption>
@@ -1372,7 +1394,7 @@ export function EnquiryIndexPage() {
                   )}
                   <thead className="sticky top-0 z-10">
                     <tr className="bg-ink-950 [&>th:first-child]:rounded-l-lg [&>th:last-child]:rounded-r-lg">
-                      <SortHead label="Enquiry no" sortKey="enquiry" sort={sort} dir={dir} onSort={onSort} />
+                      <SortHead label="Enquiry no" sortKey="enquiry" sort={sort} dir={dir} onSort={onSort} className="w-40" />
                       <SortHead label="Site" sortKey="site" sort={sort} dir={dir} onSort={onSort} />
                       <th
                         scope="col"
@@ -1391,8 +1413,9 @@ export function EnquiryIndexPage() {
                             sort={sort}
                             dir={dir}
                             onSort={onSort}
+                            className="hidden xl:table-cell"
                           />
-                          <SortHead label="Logged" sortKey="logged" sort={sort} dir={dir} onSort={onSort} />
+                          <SortHead label="Logged" sortKey="logged" sort={sort} dir={dir} onSort={onSort} className="hidden xl:table-cell" />
                         </>
                       )}
                     </tr>
@@ -1421,7 +1444,7 @@ export function EnquiryIndexPage() {
                           title={`Click to preview ${row.enquiryNo}`}
                           className="fiori-row cursor-pointer"
                         >
-                          <td className={TD}>
+                          <td className="px-3 py-4 align-middle whitespace-nowrap">
                             <Link
                               to="/app/enquiries/$enquiryId"
                               params={{ enquiryId: row.id }}
@@ -1437,11 +1460,12 @@ export function EnquiryIndexPage() {
                             {cityName}
                             {showState ? <span className="text-slate-500">, {stateName}</span> : null}
                           </td>
-                          <td className={cn(TD, "truncate text-slate-700")} title={groups.join(", ")}>
-                            {groups[0] ?? <span className="text-slate-500">—</span>}
-                            {groups.length > 1 ? (
-                              <span className="text-slate-500"> +{groups.length - 1}</span>
-                            ) : null}
+                          <td className={cn(TD, "truncate text-slate-700")} title={groups.join(" · ")}>
+                            {groups.length > 0 ? (
+                              groups.join(" · ")
+                            ) : (
+                              <span className="text-slate-500">—</span>
+                            )}
                           </td>
                           <td className={TD}>
                             <StatusBadge status={row.overallStatus} />
@@ -1484,15 +1508,13 @@ export function EnquiryIndexPage() {
                             {age ? (age.days === 0 ? "Today" : `${age.days}d`) : "—"}
                           </td>
                           <td
-                            className={cn(TD, "truncate")}
-                            title={`${activity.label}${activity.by ? ` by ${activity.by}` : ""} · ${new Date(
-                              activity.at,
-                            ).toLocaleString("en-IN")}`}
+                            className={cn(TD, "truncate hidden xl:table-cell")}
+                            title={`${activity.label}${activity.by ? ` by ${activity.by}` : ""} · ${formatDateTime(activity.at)}`}
                           >
                             <span className="text-slate-700">{activity.label}</span>
                             <span className="text-slate-500"> · {relativeTime(activity.at)}</span>
                           </td>
-                          <td className={cn(TD, "text-slate-600 tabular-nums")}>
+                          <td className={cn(TD, "text-slate-600 tabular-nums hidden xl:table-cell")}>
                             {shortDate(row.enquiryDate)}
                           </td>
                             </>
@@ -1636,7 +1658,7 @@ export function EnquiryIndexPage() {
                       <dt className="enq-label !text-[13px] 2xl:!text-[14px]">Last updated</dt>
                       <dd
                         className="enq-value !text-[15px] 2xl:!text-[17px]"
-                        title={new Date(enquiry.updatedAt).toLocaleString("en-IN")}
+                        title={formatDateTime(enquiry.updatedAt)}
                       >
                         {relativeTime(enquiry.updatedAt)}
                       </dd>

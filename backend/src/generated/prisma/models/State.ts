@@ -28,21 +28,18 @@ export type StateMinAggregateOutputType = {
   code: string | null
   name: string | null
   isUnionTerritory: boolean | null
-  region: string | null
 }
 
 export type StateMaxAggregateOutputType = {
   code: string | null
   name: string | null
   isUnionTerritory: boolean | null
-  region: string | null
 }
 
 export type StateCountAggregateOutputType = {
   code: number
   name: number
   isUnionTerritory: number
-  region: number
   _all: number
 }
 
@@ -51,21 +48,18 @@ export type StateMinAggregateInputType = {
   code?: true
   name?: true
   isUnionTerritory?: true
-  region?: true
 }
 
 export type StateMaxAggregateInputType = {
   code?: true
   name?: true
   isUnionTerritory?: true
-  region?: true
 }
 
 export type StateCountAggregateInputType = {
   code?: true
   name?: true
   isUnionTerritory?: true
-  region?: true
   _all?: true
 }
 
@@ -145,7 +139,6 @@ export type StateGroupByOutputType = {
   code: string
   name: string
   isUnionTerritory: boolean
-  region: string | null
   _count: StateCountAggregateOutputType | null
   _min: StateMinAggregateOutputType | null
   _max: StateMaxAggregateOutputType | null
@@ -173,7 +166,6 @@ export type StateWhereInput = {
   code?: Prisma.StringFilter<"State"> | string
   name?: Prisma.StringFilter<"State"> | string
   isUnionTerritory?: Prisma.BoolFilter<"State"> | boolean
-  region?: Prisma.StringNullableFilter<"State"> | string | null
   rfqs?: Prisma.RfqListRelationFilter
   cranes?: Prisma.CraneListRelationFilter
   vendorsWithAddress?: Prisma.VendorListRelationFilter
@@ -184,7 +176,6 @@ export type StateOrderByWithRelationInput = {
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
   isUnionTerritory?: Prisma.SortOrder
-  region?: Prisma.SortOrderInput | Prisma.SortOrder
   rfqs?: Prisma.RfqOrderByRelationAggregateInput
   cranes?: Prisma.CraneOrderByRelationAggregateInput
   vendorsWithAddress?: Prisma.VendorOrderByRelationAggregateInput
@@ -198,7 +189,6 @@ export type StateWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.StateWhereInput[]
   NOT?: Prisma.StateWhereInput | Prisma.StateWhereInput[]
   isUnionTerritory?: Prisma.BoolFilter<"State"> | boolean
-  region?: Prisma.StringNullableFilter<"State"> | string | null
   rfqs?: Prisma.RfqListRelationFilter
   cranes?: Prisma.CraneListRelationFilter
   vendorsWithAddress?: Prisma.VendorListRelationFilter
@@ -209,7 +199,6 @@ export type StateOrderByWithAggregationInput = {
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
   isUnionTerritory?: Prisma.SortOrder
-  region?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.StateCountOrderByAggregateInput
   _max?: Prisma.StateMaxOrderByAggregateInput
   _min?: Prisma.StateMinOrderByAggregateInput
@@ -222,14 +211,12 @@ export type StateScalarWhereWithAggregatesInput = {
   code?: Prisma.StringWithAggregatesFilter<"State"> | string
   name?: Prisma.StringWithAggregatesFilter<"State"> | string
   isUnionTerritory?: Prisma.BoolWithAggregatesFilter<"State"> | boolean
-  region?: Prisma.StringNullableWithAggregatesFilter<"State"> | string | null
 }
 
 export type StateCreateInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
   rfqs?: Prisma.RfqCreateNestedManyWithoutSiteStateInput
   cranes?: Prisma.CraneCreateNestedManyWithoutStateInput
   vendorsWithAddress?: Prisma.VendorCreateNestedManyWithoutAddressStateInput
@@ -240,7 +227,6 @@ export type StateUncheckedCreateInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
   rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutSiteStateInput
   cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutStateInput
   vendorsWithAddress?: Prisma.VendorUncheckedCreateNestedManyWithoutAddressStateInput
@@ -251,7 +237,6 @@ export type StateUpdateInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqs?: Prisma.RfqUpdateManyWithoutSiteStateNestedInput
   cranes?: Prisma.CraneUpdateManyWithoutStateNestedInput
   vendorsWithAddress?: Prisma.VendorUpdateManyWithoutAddressStateNestedInput
@@ -262,7 +247,6 @@ export type StateUncheckedUpdateInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqs?: Prisma.RfqUncheckedUpdateManyWithoutSiteStateNestedInput
   cranes?: Prisma.CraneUncheckedUpdateManyWithoutStateNestedInput
   vendorsWithAddress?: Prisma.VendorUncheckedUpdateManyWithoutAddressStateNestedInput
@@ -273,42 +257,36 @@ export type StateCreateManyInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
 }
 
 export type StateUpdateManyMutationInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type StateUncheckedUpdateManyInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type StateCountOrderByAggregateInput = {
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
   isUnionTerritory?: Prisma.SortOrder
-  region?: Prisma.SortOrder
 }
 
 export type StateMaxOrderByAggregateInput = {
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
   isUnionTerritory?: Prisma.SortOrder
-  region?: Prisma.SortOrder
 }
 
 export type StateMinOrderByAggregateInput = {
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
   isUnionTerritory?: Prisma.SortOrder
-  region?: Prisma.SortOrder
 }
 
 export type StateNullableScalarRelationFilter = {
@@ -327,10 +305,6 @@ export type StringFieldUpdateOperationsInput = {
 
 export type BoolFieldUpdateOperationsInput = {
   set?: boolean
-}
-
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
 }
 
 export type StateCreateNestedOneWithoutVendorsWithAddressInput = {
@@ -395,7 +369,6 @@ export type StateCreateWithoutVendorsWithAddressInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
   rfqs?: Prisma.RfqCreateNestedManyWithoutSiteStateInput
   cranes?: Prisma.CraneCreateNestedManyWithoutStateInput
   enquiries?: Prisma.EnquiryCreateNestedManyWithoutSiteStateInput
@@ -405,7 +378,6 @@ export type StateUncheckedCreateWithoutVendorsWithAddressInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
   rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutSiteStateInput
   cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutStateInput
   enquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutSiteStateInput
@@ -431,7 +403,6 @@ export type StateUpdateWithoutVendorsWithAddressInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqs?: Prisma.RfqUpdateManyWithoutSiteStateNestedInput
   cranes?: Prisma.CraneUpdateManyWithoutStateNestedInput
   enquiries?: Prisma.EnquiryUpdateManyWithoutSiteStateNestedInput
@@ -441,7 +412,6 @@ export type StateUncheckedUpdateWithoutVendorsWithAddressInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqs?: Prisma.RfqUncheckedUpdateManyWithoutSiteStateNestedInput
   cranes?: Prisma.CraneUncheckedUpdateManyWithoutStateNestedInput
   enquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutSiteStateNestedInput
@@ -451,7 +421,6 @@ export type StateCreateWithoutCranesInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
   rfqs?: Prisma.RfqCreateNestedManyWithoutSiteStateInput
   vendorsWithAddress?: Prisma.VendorCreateNestedManyWithoutAddressStateInput
   enquiries?: Prisma.EnquiryCreateNestedManyWithoutSiteStateInput
@@ -461,7 +430,6 @@ export type StateUncheckedCreateWithoutCranesInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
   rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutSiteStateInput
   vendorsWithAddress?: Prisma.VendorUncheckedCreateNestedManyWithoutAddressStateInput
   enquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutSiteStateInput
@@ -487,7 +455,6 @@ export type StateUpdateWithoutCranesInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqs?: Prisma.RfqUpdateManyWithoutSiteStateNestedInput
   vendorsWithAddress?: Prisma.VendorUpdateManyWithoutAddressStateNestedInput
   enquiries?: Prisma.EnquiryUpdateManyWithoutSiteStateNestedInput
@@ -497,7 +464,6 @@ export type StateUncheckedUpdateWithoutCranesInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqs?: Prisma.RfqUncheckedUpdateManyWithoutSiteStateNestedInput
   vendorsWithAddress?: Prisma.VendorUncheckedUpdateManyWithoutAddressStateNestedInput
   enquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutSiteStateNestedInput
@@ -507,7 +473,6 @@ export type StateCreateWithoutRfqsInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
   cranes?: Prisma.CraneCreateNestedManyWithoutStateInput
   vendorsWithAddress?: Prisma.VendorCreateNestedManyWithoutAddressStateInput
   enquiries?: Prisma.EnquiryCreateNestedManyWithoutSiteStateInput
@@ -517,7 +482,6 @@ export type StateUncheckedCreateWithoutRfqsInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
   cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutStateInput
   vendorsWithAddress?: Prisma.VendorUncheckedCreateNestedManyWithoutAddressStateInput
   enquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutSiteStateInput
@@ -543,7 +507,6 @@ export type StateUpdateWithoutRfqsInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cranes?: Prisma.CraneUpdateManyWithoutStateNestedInput
   vendorsWithAddress?: Prisma.VendorUpdateManyWithoutAddressStateNestedInput
   enquiries?: Prisma.EnquiryUpdateManyWithoutSiteStateNestedInput
@@ -553,7 +516,6 @@ export type StateUncheckedUpdateWithoutRfqsInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cranes?: Prisma.CraneUncheckedUpdateManyWithoutStateNestedInput
   vendorsWithAddress?: Prisma.VendorUncheckedUpdateManyWithoutAddressStateNestedInput
   enquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutSiteStateNestedInput
@@ -563,7 +525,6 @@ export type StateCreateWithoutEnquiriesInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
   rfqs?: Prisma.RfqCreateNestedManyWithoutSiteStateInput
   cranes?: Prisma.CraneCreateNestedManyWithoutStateInput
   vendorsWithAddress?: Prisma.VendorCreateNestedManyWithoutAddressStateInput
@@ -573,7 +534,6 @@ export type StateUncheckedCreateWithoutEnquiriesInput = {
   code: string
   name: string
   isUnionTerritory?: boolean
-  region?: string | null
   rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutSiteStateInput
   cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutStateInput
   vendorsWithAddress?: Prisma.VendorUncheckedCreateNestedManyWithoutAddressStateInput
@@ -599,7 +559,6 @@ export type StateUpdateWithoutEnquiriesInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqs?: Prisma.RfqUpdateManyWithoutSiteStateNestedInput
   cranes?: Prisma.CraneUpdateManyWithoutStateNestedInput
   vendorsWithAddress?: Prisma.VendorUpdateManyWithoutAddressStateNestedInput
@@ -609,7 +568,6 @@ export type StateUncheckedUpdateWithoutEnquiriesInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isUnionTerritory?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  region?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqs?: Prisma.RfqUncheckedUpdateManyWithoutSiteStateNestedInput
   cranes?: Prisma.CraneUncheckedUpdateManyWithoutStateNestedInput
   vendorsWithAddress?: Prisma.VendorUncheckedUpdateManyWithoutAddressStateNestedInput
@@ -677,7 +635,6 @@ export type StateSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   code?: boolean
   name?: boolean
   isUnionTerritory?: boolean
-  region?: boolean
   rfqs?: boolean | Prisma.State$rfqsArgs<ExtArgs>
   cranes?: boolean | Prisma.State$cranesArgs<ExtArgs>
   vendorsWithAddress?: boolean | Prisma.State$vendorsWithAddressArgs<ExtArgs>
@@ -689,24 +646,21 @@ export type StateSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   code?: boolean
   name?: boolean
   isUnionTerritory?: boolean
-  region?: boolean
 }, ExtArgs["result"]["state"]>
 
 export type StateSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   code?: boolean
   name?: boolean
   isUnionTerritory?: boolean
-  region?: boolean
 }, ExtArgs["result"]["state"]>
 
 export type StateSelectScalar = {
   code?: boolean
   name?: boolean
   isUnionTerritory?: boolean
-  region?: boolean
 }
 
-export type StateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"code" | "name" | "isUnionTerritory" | "region", ExtArgs["result"]["state"]>
+export type StateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"code" | "name" | "isUnionTerritory", ExtArgs["result"]["state"]>
 export type StateInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfqs?: boolean | Prisma.State$rfqsArgs<ExtArgs>
   cranes?: boolean | Prisma.State$cranesArgs<ExtArgs>
@@ -729,7 +683,6 @@ export type $StatePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     code: string
     name: string
     isUnionTerritory: boolean
-    region: string | null
   }, ExtArgs["result"]["state"]>
   composites: {}
 }
@@ -1160,7 +1113,6 @@ export interface StateFieldRefs {
   readonly code: Prisma.FieldRef<"State", 'String'>
   readonly name: Prisma.FieldRef<"State", 'String'>
   readonly isUnionTerritory: Prisma.FieldRef<"State", 'Boolean'>
-  readonly region: Prisma.FieldRef<"State", 'String'>
 }
     
 

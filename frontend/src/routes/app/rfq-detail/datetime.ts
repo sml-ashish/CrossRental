@@ -1,35 +1,14 @@
+import { formatDate, formatDateShort } from "@/lib/format";
+
 /**
  * Calendar-day labels for the RFQ detail screen.
  *
- * Dates printed here are named days, not instants: they come from the brief and
- * are read in UTC so a start date does not shift when viewed from another zone.
+ * These are names of days, not instants, but they use the shared formatter so
+ * the same date reads the same way on every screen.
  */
 
-function valid(iso: string | null): Date | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
+/** "09-Dec" — a named calendar day. */
+export const dayMonth = formatDateShort;
 
-/** "20 Nov" — a calendar day, read in UTC like the rest of the brief's dates. */
-export function dayMonth(iso: string | null): string {
-  const date = valid(iso);
-  if (!date) return "—";
-  return date.toLocaleDateString("en-IN", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-  });
-}
-
-/** "18 Nov 2026" — a start date, printed as the calendar day it names. */
-export function startDateLabel(iso: string | null): string {
-  const date = valid(iso);
-  if (!date) return "—";
-  return date.toLocaleDateString("en-IN", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+/** "18-Nov-2026" — a named start date. */
+export const startDateLabel = formatDate;

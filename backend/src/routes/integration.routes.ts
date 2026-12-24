@@ -10,4 +10,11 @@ const router = Router();
  */
 router.post("/vendor-invitations", integration.pushVendorInvitation);
 
+/**
+ * Salesforce pushes enquiries here. The API key is checked inside the
+ * ingestion service via authenticateApiKey, the same way vendor-invitations
+ * is authenticated.
+ */
+router.post("/enquiries", integration.pushSalesforceEnquiries);
+
 export default router;

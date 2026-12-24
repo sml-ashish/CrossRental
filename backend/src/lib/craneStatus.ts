@@ -7,16 +7,16 @@ import { CraneStatus } from "../generated/prisma/client";
  * derived from it, so the form, the quote checks, the calendar and the
  * reminders cannot disagree about what a status means.
  *
- * The seven statuses (decided 2026-12-14):
+ * Stored enum values are decided by Prisma; displayed words use sentence case
+ * and UK spelling:
  * - Available: free now.
- * - Not Available: out of service for a reason other than maintenance; may say
+ * - Not available: out of service for a reason other than maintenance; may say
  *   when it is back (`availableFrom`, optional).
- * - Reserved: held for SML work, set by an award or by hand; needs
+ * - Booked: held for SML work, set by an award or by hand; needs
  *   `availableFrom`. The only status that may be marked Deployed.
- * - Under Maintenance: needs `availableFrom` (the date it is back in service).
- * - Mobilization in Progress / Demobilization in Progress: moving; no date, so
- *   their availability is unknown.
- * - On Rent: on rent for a project outside the portal; needs `availableFrom`.
+ * - Under maintenance: needs `availableFrom` (the date it is back in service).
+ * - Mobilising / Demobilising: moving; no date, so their availability is unknown.
+ * - On hire: on rent for a project outside the portal; needs `availableFrom`.
  */
 export const CRANE_STATUS_VALUES = [
   CraneStatus.AVAILABLE,
@@ -37,12 +37,12 @@ export const VENDOR_SELECTABLE_STATUSES = CRANE_STATUS_VALUES;
 
 export const CRANE_STATUS_LABELS: Record<CraneStatus, string> = {
   [CraneStatus.AVAILABLE]: "Available",
-  [CraneStatus.NOT_AVAILABLE]: "Not Available",
-  [CraneStatus.RESERVED]: "Reserved",
-  [CraneStatus.UNDER_MAINTENANCE]: "Under Maintenance",
-  [CraneStatus.MOBILIZATION_IN_PROGRESS]: "Mobilization in Progress",
-  [CraneStatus.ON_RENT]: "On Rent",
-  [CraneStatus.DEMOBILIZATION_IN_PROGRESS]: "Demobilization in Progress",
+  [CraneStatus.NOT_AVAILABLE]: "Not available",
+  [CraneStatus.RESERVED]: "Booked",
+  [CraneStatus.UNDER_MAINTENANCE]: "Under maintenance",
+  [CraneStatus.MOBILIZATION_IN_PROGRESS]: "Mobilising",
+  [CraneStatus.ON_RENT]: "On hire",
+  [CraneStatus.DEMOBILIZATION_IN_PROGRESS]: "Demobilising",
 };
 
 const labels = CRANE_STATUS_VALUES.map((status) => CRANE_STATUS_LABELS[status]);
@@ -74,10 +74,31 @@ export const AVAILABLE_ONLY_STATUSES = [CraneStatus.AVAILABLE] as const;
 /** The availability filter: one option per status, plus All. */
 export const BROWSE_AVAILABILITY_VALUES = [...CRANE_STATUS_VALUES, "ALL"] as const;
 
-/** Spreadsheet words: the seven labels only (case, spaces and punctuation ignored). */
-export const CRANE_STATUS_IMPORT_ALIASES: ReadonlyMap<string, CraneStatus> = new Map(
-  CRANE_STATUS_VALUES.map((status) => [CRANE_STATUS_LABELS[status].toLowerCase().replace(/[^a-z]/g, ""), status]),
-);
+/**
+ * Spreadsheet words: the displayed labels plus the older words vendors already
+ * have in their templates (case, spaces and punctuation ignored). Renaming the
+ * labels must not make an old upload fail.
+ */
+export const CRANE_STATUS_IMPORT_ALIASES: ReadonlyMap<string, CraneStatus> = new Map([
+  ...CRANE_STATUS_VALUES.map(
+    (status) =>
+      [CRANE_STATUS_LABELS[status].toLowerCase().replace(/[^a-z]/g, ""), status] as [string, CraneStatus],
+  ),
+  ["reserved", CraneStatus.RESERVED],
+  ["engaged", CraneStatus.RESERVED],
+  ["onrent", CraneStatus.ON_RENT],
+  ["mobilizationinprogress", CraneStatus.MOBILIZATION_IN_PROGRESS],
+  ["mobilizing", CraneStatus.MOBILIZATION_IN_PROGRESS],
+  ["mob", CraneStatus.MOBILIZATION_IN_PROGRESS],
+  ["demobilizationinprogress", CraneStatus.DEMOBILIZATION_IN_PROGRESS],
+  ["demobilization", CraneStatus.DEMOBILIZATION_IN_PROGRESS],
+  ["demobilisationinprogress", CraneStatus.DEMOBILIZATION_IN_PROGRESS],
+  ["demobilisation", CraneStatus.DEMOBILIZATION_IN_PROGRESS],
+  ["demobilizing", CraneStatus.DEMOBILIZATION_IN_PROGRESS],
+  ["demob", CraneStatus.DEMOBILIZATION_IN_PROGRESS],
+  ["maintenance", CraneStatus.UNDER_MAINTENANCE],
+  ["underrepair", CraneStatus.UNDER_MAINTENANCE],
+]);
 
 function hasStatus(status: string | null | undefined, values: readonly string[]): boolean {
   return values.includes(status ?? "");
@@ -99,12 +120,12 @@ export function isMovementStatus(status: string | null | undefined): boolean {
   return hasStatus(status, MOVEMENT_STATUSES);
 }
 
-/** Reserved, On Rent and Under Maintenance must carry `availableFrom`. */
+/** Booked, On hire and Under maintenance must carry `availableFrom`. */
 export function needsAvailableFrom(status: string | null | undefined): boolean {
   return hasStatus(status, AVAILABLE_FROM_REQUIRED_STATUSES);
 }
 
-/** Reserved, On Rent, Under Maintenance and Not Available keep `availableFrom`; every other status clears it. */
+/** Booked, On hire, Under maintenance and Not available keep `availableFrom`; every other status clears it. */
 export function keepsAvailableFrom(status: string | null | undefined): boolean {
   return hasStatus(status, AVAILABLE_FROM_STATUSES);
 }
@@ -138,9 +159,9 @@ export function isFreeBy(
 
 /**
  * Why a crane's status needs confirming, or null (decided 2026-12-14):
- * - "date_passed": Reserved, On Rent, Under Maintenance or Not Available whose
+ * - "date_passed": Booked, On hire, Under maintenance or Not available whose
  *   available-from date has passed.
- * - "moving_too_long": Mobilization or Demobilization for 30 days or more.
+ * - "moving_too_long": Mobilising or Demobilising for 30 days or more.
  * Shown on the vendor dashboard and counted on SML's admin overview.
  */
 export type StatusReminder = "date_passed" | "moving_too_long";

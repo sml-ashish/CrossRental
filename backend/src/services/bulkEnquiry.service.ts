@@ -7,10 +7,11 @@ import {
   parseSheetDate,
 } from "../lib/enquirySheet";
 import { buildEnquiryTemplate } from "../lib/enquiryTemplate";
+import { formatItemLabel, formatItemReference } from "../lib/emailFormat";
 import { createEnquirySchema, addLineSchema } from "../validation/enquiryFields";
 import { addLine, createEnquiry } from "./enquiry.service";
 import type { Actor } from "./rfq.service";
-import { DurationUnit } from "../generated/prisma/client";
+import { DurationUnit, EnquiryOverallStatus } from "../generated/prisma/client";
 
 /**
  * Bulk enquiry upload for the CR team (sales and admin).
@@ -60,7 +61,7 @@ export interface BulkEnquiryResult {
     total: number;
     /** Rows that would import in a dry run; 0 once the import has run. */
     valid: number;
-    /** Rows written (one per enquiry line). */
+    /** Rows written (one per enquiry item). */
     imported: number;
     failed: number;
     /** Enquiries created, or that would be created in a dry run. */
@@ -187,14 +188,10 @@ function buildLine(
     }
   }
 
-  const hours = textOrUndefined(values["workingHoursPerDay"]);
-  const shift = textOrUndefined(values["shift"]);
-  const workingHoursShift = [hours, shift].filter(Boolean).join(" · ");
-
   const line: Record<string, unknown> = {
     craneTypeCode,
     craneModel: textOrUndefined(values["craneModel"]),
-    yom: numberOrUndefined(values["yom"]),
+    uom: textOrUndefined(values["uom"]),
     capacityT: numberOrUndefined(values["capacityT"]),
     applicationDescription: textOrUndefined(values["applicationDescription"]),
     liftLoadT: numberOrUndefined(values["liftLoadT"]),
@@ -203,26 +200,12 @@ function buildLine(
     requiredStartDate: dateOrRaw(values["requiredStartDate"]),
     durationValue: numberOrUndefined(values["durationValue"]),
     durationUnit,
-    workingDaysPerMonth: numberOrUndefined(values["workingDaysPerMonth"]),
-    otCharges: textOrUndefined(values["otCharges"]),
-    breakdownTerms: textOrUndefined(values["breakdownTerms"]),
-    dieselScope: textOrUndefined(values["dieselScope"]),
-    workingHoursPerDay: hours,
-    shift,
-    workingHoursShift: workingHoursShift || undefined,
-    supportCraneScope: textOrUndefined(values["supportCraneScope"]),
-    steelMatsGroundPrepScope: textOrUndefined(values["steelMatsGroundPrepScope"]),
-    ehsHrCompliance: textOrUndefined(values["ehsHrCompliance"]),
-    insuranceTerms: textOrUndefined(values["insuranceTerms"]),
-    craneAgeCriteriaYears: numberOrUndefined(values["craneAgeCriteriaYears"]),
-    additionalManpowerScope: textOrUndefined(values["additionalManpowerScope"]),
-    rowScope: textOrUndefined(values["rowScope"]),
   };
 
   return { ok: true, craneTypeCode, line };
 }
 
-/** The header columns, read only by the create path. */
+/** The header columns, read only by the create path (terms included). */
 function buildHeader(values: Record<string, string>, stateCode: string): HeaderPayload {
   const header: HeaderPayload = {
     shipToCity: values["shipToCity"] ?? "",
@@ -232,6 +215,35 @@ function buildHeader(values: Record<string, string>, stateCode: string): HeaderP
   // blank enquiry date must mean "today", not 1970.
   const enquiryDate = dateOrRaw(values["enquiryDate"]);
   if (enquiryDate !== null) header.enquiryDate = enquiryDate;
+
+  // The terms and scopes are header-level since 2026-12-22: one set per
+  // enquiry, shared by every line. The first row of a group supplies them.
+  const hours = textOrUndefined(values["workingHoursPerDay"]);
+  const shift = textOrUndefined(values["shift"]);
+  const workingHoursShift = [hours, shift].filter(Boolean).join(" · ");
+  const workingDaysPerMonth = numberOrUndefined(values["workingDaysPerMonth"]);
+  if (workingDaysPerMonth !== undefined) header.workingDaysPerMonth = workingDaysPerMonth;
+  const textTerms: Array<[TextTermKey, string]> = [
+    ["otCharges", "otCharges"],
+    ["breakdownTerms", "breakdownTerms"],
+    ["dieselScope", "dieselScope"],
+    ["supportCraneScope", "supportCraneScope"],
+    ["steelMatsGroundPrepScope", "steelMatsGroundPrepScope"],
+    ["ehsHrCompliance", "ehsHrCompliance"],
+    ["insuranceTerms", "insuranceTerms"],
+    ["additionalManpowerScope", "additionalManpowerScope"],
+    ["rowScope", "rowScope"],
+    ["specialRemarks", "specialRemarks"],
+  ];
+  for (const [key, column] of textTerms) {
+    const value = textOrUndefined(values[column]);
+    if (value !== undefined) header[key] = value;
+  }
+  if (hours !== undefined) header.workingHoursPerDay = hours;
+  if (shift !== undefined) header.shift = shift;
+  if (workingHoursShift) header.workingHoursShift = workingHoursShift;
+  const craneAge = numberOrUndefined(values["craneAgeCriteriaYears"]);
+  if (craneAge !== undefined) header.craneAgeCriteriaYears = craneAge;
   return header;
 }
 
@@ -239,7 +251,35 @@ interface HeaderPayload {
   enquiryDate?: Date | string;
   shipToCity: string;
   siteStateCode: string;
+  // Numbers arrive as raw numeric text; the enquiry schema coerces them.
+  workingDaysPerMonth?: number | string;
+  otCharges?: string;
+  breakdownTerms?: string;
+  dieselScope?: string;
+  workingHoursPerDay?: string;
+  shift?: string;
+  workingHoursShift?: string;
+  supportCraneScope?: string;
+  steelMatsGroundPrepScope?: string;
+  ehsHrCompliance?: string;
+  insuranceTerms?: string;
+  craneAgeCriteriaYears?: number | string;
+  additionalManpowerScope?: string;
+  rowScope?: string;
+  specialRemarks?: string;
 }
+
+type TextTermKey =
+  | "otCharges"
+  | "breakdownTerms"
+  | "dieselScope"
+  | "supportCraneScope"
+  | "steelMatsGroundPrepScope"
+  | "ehsHrCompliance"
+  | "insuranceTerms"
+  | "additionalManpowerScope"
+  | "rowScope"
+  | "specialRemarks";
 
 type LinePayload = Record<string, unknown>;
 
@@ -264,6 +304,23 @@ function headerSignature(header: HeaderPayload): string {
     header.enquiryDate instanceof Date
       ? header.enquiryDate.toISOString()
       : (header.enquiryDate ?? ""),
+    // The terms are header-level too: a row whose terms drift from the first
+    // row of its enquiry is reported rather than silently merged.
+    header.workingDaysPerMonth ?? "",
+    header.otCharges ?? "",
+    header.breakdownTerms ?? "",
+    header.dieselScope ?? "",
+    header.workingHoursPerDay ?? "",
+    header.shift ?? "",
+    header.workingHoursShift ?? "",
+    header.supportCraneScope ?? "",
+    header.steelMatsGroundPrepScope ?? "",
+    header.ehsHrCompliance ?? "",
+    header.insuranceTerms ?? "",
+    header.craneAgeCriteriaYears ?? "",
+    header.additionalManpowerScope ?? "",
+    header.rowScope ?? "",
+    header.specialRemarks ?? "",
   ]
     .map((part) => normalise(String(part)))
     .join("|");
@@ -423,8 +480,8 @@ export async function importEnquiries(input: {
       if (headerSignature(header) !== existingGroup.headerKey) {
         warnings.push(
           ref
-            ? `The site in this row differs from the first row of “${ref}”, so the first row's header was used`
-            : "The site in this row was not used",
+            ? `The header details in this row differ from the first row of “${ref}”, so the first row's header was used`
+            : "The header details in this row were not used",
         );
       }
       existingGroup.lines.push({ row: row.rowNumber, line, warnings });
@@ -569,10 +626,21 @@ export async function importLines(input: {
     select: {
       id: true,
       enquiryNo: true,
+      overallStatus: true,
       lines: { select: { lineNo: true, craneTypeCode: true, capacityT: true } },
     },
   });
   if (!enquiry) throw AppError.notFound("That enquiry does not exist");
+  // A settled enquiry (lost or fully finalised) has no sourcing left, so no
+  // more lines can be appended to it.
+  if (
+    enquiry.overallStatus === EnquiryOverallStatus.LOST ||
+    enquiry.overallStatus === EnquiryOverallStatus.FULLY_FINALISED
+  ) {
+    throw AppError.conflict(
+      `This enquiry is ${enquiry.overallStatus === EnquiryOverallStatus.LOST ? "lost" : "fully finalised"}, so lines can no longer be added`,
+    );
+  }
 
   const [rows, craneTypes] = await Promise.all([
     parseEnquirySheet(buffer),
@@ -632,7 +700,7 @@ export async function importLines(input: {
     const duplicate = existing.find((line) => line.key === key);
     if (duplicate) {
       warnings.push(
-        `This enquiry already has line ${duplicate.lineNo} for the same crane type and capacity`,
+        `This enquiry already has ${formatItemLabel(duplicate.lineNo)} for the same crane type and capacity`,
       );
     }
 
@@ -642,7 +710,7 @@ export async function importLines(input: {
         row: row.rowNumber,
         lineNo: nextLineNo,
         status: "valid",
-        message: `Will be added as line ${nextLineNo} of ${enquiry.enquiryNo}`,
+        message: `Will be added as ${formatItemReference(enquiry.enquiryNo, nextLineNo)}`,
         warnings,
       });
       existing.push({ lineNo: nextLineNo, key });
@@ -660,7 +728,7 @@ export async function importLines(input: {
         row: row.rowNumber,
         lineNo,
         status: "imported",
-        message: `Added as line ${lineNo} of ${enquiry.enquiryNo}`,
+        message: `Added as ${formatItemReference(enquiry.enquiryNo, lineNo)}`,
         warnings,
       });
       existing.push({ lineNo, key });
@@ -672,7 +740,7 @@ export async function importLines(input: {
         lineNo: null,
         status: "failed",
         message:
-          error instanceof Error ? error.message : "The line could not be saved",
+          error instanceof Error ? error.message : "The item could not be saved",
         warnings,
       });
     }

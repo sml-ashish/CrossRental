@@ -6,7 +6,7 @@ import { ApiError } from "@/lib/api";
 import { acceptThreadOffer } from "@/lib/threads";
 import { formatInr } from "@/lib/quotations";
 import { formatCalendarDate } from "@/lib/format";
-import { THREAD_STATUS_LABELS, threadStatusTone } from "@/lib/thread-display";
+import { threadStatusLabel, threadStatusTone } from "@/lib/thread-display";
 import {
   VENDOR_CRANE_QUOTES_KEY,
   type VendorCraneQuote,
@@ -111,7 +111,7 @@ export function CraneQuoteComparison({ entry }: { entry: VendorCraneQuotes }) {
                   </td>
                   <td className={TD}>
                     <Badge tone={threadStatusTone(quote.status)} className="whitespace-nowrap">
-                      {THREAD_STATUS_LABELS[quote.status]}
+                      {threadStatusLabel(quote.status, quote.latest.offeredBy)}
                     </Badge>
                   </td>
                   <td className={cn(TD, "text-right")}>

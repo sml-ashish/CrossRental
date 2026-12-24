@@ -80,7 +80,8 @@ export const ModelName = {
   EmailTemplate: 'EmailTemplate',
   RecommendationSnapshot: 'RecommendationSnapshot',
   MobilisationRate: 'MobilisationRate',
-  ApiKey: 'ApiKey'
+  ApiKey: 'ApiKey',
+  OutboundEvent: 'OutboundEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -102,8 +103,7 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 export const StateScalarFieldEnum = {
   code: 'code',
   name: 'name',
-  isUnionTerritory: 'isUnionTerritory',
-  region: 'region'
+  isUnionTerritory: 'isUnionTerritory'
 } as const
 
 export type StateScalarFieldEnum = (typeof StateScalarFieldEnum)[keyof typeof StateScalarFieldEnum]
@@ -288,6 +288,7 @@ export const CraneScalarFieldEnum = {
   make: 'make',
   model: 'model',
   yom: 'yom',
+  modelReviewNote: 'modelReviewNote',
   mainBoomM: 'mainBoomM',
   fixedJibM: 'fixedJibM',
   luffingJibM: 'luffingJibM',
@@ -453,6 +454,7 @@ export const QuotationScalarFieldEnum = {
   offeredBy: 'offeredBy',
   onBehalfOfVendor: 'onBehalfOfVendor',
   channel: 'channel',
+  receivedAt: 'receivedAt',
   warnings: 'warnings',
   submittedAt: 'submittedAt',
   source: 'source',
@@ -508,6 +510,24 @@ export const EnquiryScalarFieldEnum = {
   shipToCity: 'shipToCity',
   siteStateCode: 'siteStateCode',
   overallStatus: 'overallStatus',
+  workingDaysPerMonth: 'workingDaysPerMonth',
+  otCharges: 'otCharges',
+  breakdownTerms: 'breakdownTerms',
+  dieselScope: 'dieselScope',
+  workingHoursPerDay: 'workingHoursPerDay',
+  shift: 'shift',
+  workingHoursShift: 'workingHoursShift',
+  supportCraneScope: 'supportCraneScope',
+  steelMatsGroundPrepScope: 'steelMatsGroundPrepScope',
+  ehsHrCompliance: 'ehsHrCompliance',
+  insuranceTerms: 'insuranceTerms',
+  craneAgeCriteriaYears: 'craneAgeCriteriaYears',
+  craneAgeCriteria: 'craneAgeCriteria',
+  additionalManpowerScope: 'additionalManpowerScope',
+  rowScope: 'rowScope',
+  groundPreparationScope: 'groundPreparationScope',
+  salesforceOpportunityId: 'salesforceOpportunityId',
+  specialRemarks: 'specialRemarks',
   createdById: 'createdById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -522,29 +542,20 @@ export const EnquiryLineItemScalarFieldEnum = {
   lineNo: 'lineNo',
   craneTypeCode: 'craneTypeCode',
   craneModel: 'craneModel',
-  yom: 'yom',
+  uom: 'uom',
   capacityT: 'capacityT',
   applicationDescription: 'applicationDescription',
   liftLoadT: 'liftLoadT',
   liftHeightM: 'liftHeightM',
   craneConfiguration: 'craneConfiguration',
   requiredStartDate: 'requiredStartDate',
+  requiredEndDate: 'requiredEndDate',
   durationValue: 'durationValue',
   durationUnit: 'durationUnit',
-  workingDaysPerMonth: 'workingDaysPerMonth',
-  otCharges: 'otCharges',
-  breakdownTerms: 'breakdownTerms',
-  dieselScope: 'dieselScope',
-  workingHoursPerDay: 'workingHoursPerDay',
   shift: 'shift',
-  workingHoursShift: 'workingHoursShift',
-  supportCraneScope: 'supportCraneScope',
-  steelMatsGroundPrepScope: 'steelMatsGroundPrepScope',
-  ehsHrCompliance: 'ehsHrCompliance',
-  insuranceTerms: 'insuranceTerms',
-  craneAgeCriteriaYears: 'craneAgeCriteriaYears',
-  additionalManpowerScope: 'additionalManpowerScope',
-  rowScope: 'rowScope',
+  workingHoursPerDay: 'workingHoursPerDay',
+  dieselScope: 'dieselScope',
+  salesforceLineItemId: 'salesforceLineItemId',
   trailStatus: 'trailStatus',
   closureStatus: 'closureStatus',
   cancelledAt: 'cancelledAt',
@@ -727,6 +738,23 @@ export const ApiKeyScalarFieldEnum = {
 } as const
 
 export type ApiKeyScalarFieldEnum = (typeof ApiKeyScalarFieldEnum)[keyof typeof ApiKeyScalarFieldEnum]
+
+
+export const OutboundEventScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  type: 'type',
+  craneId: 'craneId',
+  payload: 'payload',
+  status: 'status',
+  attempts: 'attempts',
+  lastError: 'lastError',
+  nextRetryAt: 'nextRetryAt',
+  createdAt: 'createdAt',
+  sentAt: 'sentAt'
+} as const
+
+export type OutboundEventScalarFieldEnum = (typeof OutboundEventScalarFieldEnum)[keyof typeof OutboundEventScalarFieldEnum]
 
 
 export const SortOrder = {

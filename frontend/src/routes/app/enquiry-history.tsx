@@ -8,6 +8,7 @@ import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
 import { useTheme } from "@/lib/theme";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
+import { formatDateTime } from "@/lib/format";
 
 /**
  * The sourcing history of one enquiry, in one panel like the enquiry list.
@@ -131,7 +132,7 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
       <div className="flex flex-wrap items-baseline gap-x-2 text-slate-500 tabular-nums">
         <span>{actor}</span>
         <span aria-hidden>·</span>
-        <span>{new Date(entry.at).toLocaleString("en-IN")}</span>
+        <span>{formatDateTime(entry.at)}</span>
         {entry.onBehalfOfVendor ? <span className="text-blue-600">(on vendor&apos;s behalf)</span> : null}
       </div>
     </li>

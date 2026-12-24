@@ -41,6 +41,7 @@ import type { RouteSummary } from "@/components/discovery/route-card";
 import { MULTI_COLOURS } from "@/components/google-crane-map";
 import { SendRfqDialog } from "@/components/discovery/send-rfq-dialog";
 import { cn } from "@/lib/cn";
+import { craneTypeLabel, belowCapacityLabel, formatDateTime } from "@/lib/format";
 import { visibleCandidateNotice } from "@/lib/notices";
 import { CraneCode, craneCodeText } from "@/components/ui/crane-code";
 
@@ -72,12 +73,7 @@ export function useLineRecommendations(lineId: string | null, mode: Recommendati
 function evaluatedLabel(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "Evaluated just now";
-  return `Evaluated ${date.toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  })}`;
+  return `Evaluated ${formatDateTime(iso)}`;
 }
 
 function listMethodLabel(crane: RecommendationCrane): string {
@@ -215,7 +211,7 @@ export function RecommendationPanel({
         {line ? (
           <>
             <p className="mt-0.5 truncate text-[14px] text-neutral-300">
-              {line.craneTypeName ?? line.craneTypeCode ?? "Crane type not set"} · {capacityText(line)}
+              {craneTypeLabel(line.craneTypeName ?? line.craneTypeCode)} · {capacityText(line)}
               {line.shipToCity ? ` · ${line.shipToCity}` : ""}
             </p>
             <p className="mt-0.5 truncate text-[13px] text-neutral-500">
@@ -571,7 +567,7 @@ function RecommendationRow({
               {Math.round(crane.capacityT)}
             </span>
             <span className="mt-1 text-[11px] font-semibold tracking-[0.14em] text-neutral-500">
-              TON
+              T
             </span>
           </span>
 
@@ -621,7 +617,7 @@ function RecommendationRow({
           </span>
           {crane.belowRequiredCapacity ? (
             <Badge tone="amber" className="px-2 py-0 text-[12px]">
-              {RECOMMENDATION_COPY.belowCapacity}
+              {belowCapacityLabel(crane.requiredCapacityT, crane.capacityT)}
             </Badge>
           ) : null}
           {crane.locationUnverified ? (

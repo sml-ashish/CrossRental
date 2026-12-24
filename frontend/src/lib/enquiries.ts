@@ -1,4 +1,5 @@
 import { api, apiUpload, getStoredToken } from "@/lib/api";
+import { formatDate as formatSharedDate } from "@/lib/format";
 
 /**
  * Client for the native enquiry endpoints (P1).
@@ -145,7 +146,7 @@ export interface EnquiryLine {
   craneTypeCode: string | null;
   craneTypeName: string | null;
   craneModel: string | null;
-  yom: number | null;
+  uom: string | null;
   capacityT: number | null;
   applicationDescription: string | null;
   liftLoadT: number | null;
@@ -154,20 +155,6 @@ export interface EnquiryLine {
   requiredStartDate: string | null;
   durationValue: number | null;
   durationUnit: DurationUnit | null;
-  workingDaysPerMonth: number | null;
-  otCharges: string | null;
-  breakdownTerms: string | null;
-  dieselScope: string | null;
-  workingHoursPerDay: string | null;
-  shift: string | null;
-  workingHoursShift: string | null;
-  supportCraneScope: string | null;
-  steelMatsGroundPrepScope: string | null;
-  ehsHrCompliance: string | null;
-  insuranceTerms: string | null;
-  craneAgeCriteriaYears: number | null;
-  additionalManpowerScope: string | null;
-  rowScope: string | null;
   trailStatus: EnquiryLineTrailStatus;
   closureStatus: string | null;
   cancelledAt: string | null;
@@ -197,6 +184,25 @@ export interface Enquiry {
   siteStateCode: string;
   siteStateName: string | null;
   overallStatus: EnquiryOverallStatus;
+  /**
+   * The terms and scopes the header shares across every line of the enquiry
+   * (moved up from the line items on 2026-12-22).
+   */
+  workingDaysPerMonth: number | null;
+  otCharges: string | null;
+  breakdownTerms: string | null;
+  dieselScope: string | null;
+  workingHoursPerDay: string | null;
+  shift: string | null;
+  workingHoursShift: string | null;
+  supportCraneScope: string | null;
+  steelMatsGroundPrepScope: string | null;
+  ehsHrCompliance: string | null;
+  insuranceTerms: string | null;
+  craneAgeCriteriaYears: number | null;
+  additionalManpowerScope: string | null;
+  rowScope: string | null;
+  specialRemarks: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -285,20 +291,7 @@ export interface EnquiryForm {
   enquiryDate: string;
   shipToCity: string;
   siteStateCode: string;
-}
-
-export interface EnquiryLineForm {
-  craneTypeCode: string;
-  craneModel: string;
-  yom: string;
-  capacityT: string;
-  applicationDescription: string;
-  liftLoadT: string;
-  liftHeightM: string;
-  craneConfiguration: string;
-  requiredStartDate: string;
-  durationValue: string;
-  durationUnit: DurationUnit;
+  /** The terms and scopes shared by every line of the enquiry. */
   workingDaysPerMonth: string;
   otCharges: string;
   breakdownTerms: string;
@@ -313,19 +306,61 @@ export interface EnquiryLineForm {
   craneAgeCriteriaYears: string;
   additionalManpowerScope: string;
   rowScope: string;
+  specialRemarks: string;
+}
+
+/** Shift options for the enquiry header's Shift dropdown. */
+export const ENQUIRY_SHIFT_OPTIONS = [
+  "Single Shift (12 Hrs)",
+  "Double Shift (24Hrs)",
+  "8 Hours Shift",
+  "9 Hours Shift",
+  "10 Hours Shift",
+] as const;
+
+/** SML / Client / SMME options for the supply-manpower and support-crane scope dropdowns. */
+export const ENQUIRY_SCOPE_OPTIONS = ["SML", "Client", "SMME"] as const;
+
+export interface EnquiryLineForm {
+  craneTypeCode: string;
+  craneModel: string;
+  uom: string;
+  capacityT: string;
+  applicationDescription: string;
+  liftLoadT: string;
+  liftHeightM: string;
+  craneConfiguration: string;
+  requiredStartDate: string;
+  durationValue: string;
+  durationUnit: DurationUnit;
 }
 
 export const EMPTY_ENQUIRY_FORM: EnquiryForm = {
   enquiryDate: "",
   shipToCity: "",
   siteStateCode: "",
+  workingDaysPerMonth: "",
+  otCharges: "",
+  breakdownTerms: "",
+  dieselScope: "",
+  workingHoursPerDay: "",
+  shift: "",
+  workingHoursShift: "",
+  supportCraneScope: "",
+  steelMatsGroundPrepScope: "",
+  ehsHrCompliance: "",
+  insuranceTerms: "",
+  craneAgeCriteriaYears: "",
+  additionalManpowerScope: "",
+  rowScope: "",
+  specialRemarks: "",
 };
 
 export function emptyLine(): EnquiryLineForm {
   return {
     craneTypeCode: "",
     craneModel: "",
-    yom: "",
+    uom: "",
     capacityT: "",
     applicationDescription: "",
     liftLoadT: "",
@@ -334,20 +369,6 @@ export function emptyLine(): EnquiryLineForm {
     requiredStartDate: "",
     durationValue: "",
     durationUnit: "DAYS",
-    workingDaysPerMonth: "",
-    otCharges: "",
-    breakdownTerms: "",
-    dieselScope: "",
-    workingHoursPerDay: "",
-    shift: "",
-    workingHoursShift: "",
-    supportCraneScope: "",
-    steelMatsGroundPrepScope: "",
-    ehsHrCompliance: "",
-    insuranceTerms: "",
-    craneAgeCriteriaYears: "",
-    additionalManpowerScope: "",
-    rowScope: "",
   };
 }
 
@@ -357,7 +378,7 @@ export function lineToForm(line: EnquiryLine): EnquiryLineForm {
   return {
     craneTypeCode: text(line.craneTypeCode),
     craneModel: text(line.craneModel),
-    yom: numberish(line.yom),
+    uom: text(line.uom),
     capacityT: numberish(line.capacityT),
     applicationDescription: text(line.applicationDescription),
     liftLoadT: numberish(line.liftLoadT),
@@ -366,20 +387,6 @@ export function lineToForm(line: EnquiryLine): EnquiryLineForm {
     requiredStartDate: line.requiredStartDate ? line.requiredStartDate.slice(0, 10) : "",
     durationValue: numberish(line.durationValue),
     durationUnit: line.durationUnit ?? "DAYS",
-    workingDaysPerMonth: numberish(line.workingDaysPerMonth),
-    otCharges: text(line.otCharges),
-    breakdownTerms: text(line.breakdownTerms),
-    dieselScope: text(line.dieselScope),
-    workingHoursPerDay: text(line.workingHoursPerDay),
-    shift: text(line.shift),
-    workingHoursShift: text(line.workingHoursShift),
-    supportCraneScope: text(line.supportCraneScope),
-    steelMatsGroundPrepScope: text(line.steelMatsGroundPrepScope),
-    ehsHrCompliance: text(line.ehsHrCompliance),
-    insuranceTerms: text(line.insuranceTerms),
-    craneAgeCriteriaYears: numberish(line.craneAgeCriteriaYears),
-    additionalManpowerScope: text(line.additionalManpowerScope),
-    rowScope: text(line.rowScope),
   };
 }
 
@@ -398,7 +405,7 @@ function toLinePayload(form: EnquiryLineForm) {
   return {
     craneTypeCode: form.craneTypeCode,
     craneModel: blankToNull(form.craneModel),
-    yom: numberOrNull(form.yom),
+    uom: blankToNull(form.uom),
     capacityT: Number(form.capacityT),
     applicationDescription: blankToNull(form.applicationDescription),
     liftLoadT: numberOrNull(form.liftLoadT),
@@ -407,6 +414,15 @@ function toLinePayload(form: EnquiryLineForm) {
     requiredStartDate: calendarDate(form.requiredStartDate),
     durationValue: numberOrNull(form.durationValue),
     durationUnit: form.durationUnit,
+  };
+}
+
+function toHeaderPayload(form: EnquiryForm) {
+  return {
+    enquiryDate: form.enquiryDate ? calendarDate(form.enquiryDate) : undefined,
+    shipToCity: form.shipToCity.trim(),
+    siteStateCode: form.siteStateCode,
+    // The terms and scopes are header-level: one set per enquiry.
     workingDaysPerMonth: numberOrNull(form.workingDaysPerMonth),
     otCharges: blankToNull(form.otCharges),
     breakdownTerms: blankToNull(form.breakdownTerms),
@@ -421,22 +437,32 @@ function toLinePayload(form: EnquiryLineForm) {
     craneAgeCriteriaYears: numberOrNull(form.craneAgeCriteriaYears),
     additionalManpowerScope: blankToNull(form.additionalManpowerScope),
     rowScope: blankToNull(form.rowScope),
-  };
-}
-
-function toHeaderPayload(form: EnquiryForm) {
-  return {
-    enquiryDate: form.enquiryDate ? calendarDate(form.enquiryDate) : undefined,
-    shipToCity: form.shipToCity.trim(),
-    siteStateCode: form.siteStateCode,
+    specialRemarks: blankToNull(form.specialRemarks),
   };
 }
 
 export function enquiryToForm(enquiry: Enquiry): EnquiryForm {
+  const text = (v: string | null) => v ?? "";
+  const numberish = (v: number | null) => (v === null ? "" : String(v));
   return {
     enquiryDate: enquiry.enquiryDate ? enquiry.enquiryDate.slice(0, 10) : "",
     shipToCity: enquiry.shipToCity,
     siteStateCode: enquiry.siteStateCode,
+    workingDaysPerMonth: numberish(enquiry.workingDaysPerMonth),
+    otCharges: text(enquiry.otCharges),
+    breakdownTerms: text(enquiry.breakdownTerms),
+    dieselScope: text(enquiry.dieselScope),
+    workingHoursPerDay: text(enquiry.workingHoursPerDay),
+    shift: text(enquiry.shift),
+    workingHoursShift: text(enquiry.workingHoursShift),
+    supportCraneScope: text(enquiry.supportCraneScope),
+    steelMatsGroundPrepScope: text(enquiry.steelMatsGroundPrepScope),
+    ehsHrCompliance: text(enquiry.ehsHrCompliance),
+    insuranceTerms: text(enquiry.insuranceTerms),
+    craneAgeCriteriaYears: numberish(enquiry.craneAgeCriteriaYears),
+    additionalManpowerScope: text(enquiry.additionalManpowerScope),
+    rowScope: text(enquiry.rowScope),
+    specialRemarks: text(enquiry.specialRemarks),
   };
 }
 
@@ -496,10 +522,11 @@ export interface RaisableLine {
   /** How many RFQs this line already carries, so a re-tender is visible. */
   rfqCount: number;
   /**
-   * Cranes in the line's latest stored recommendation (Find cranes scope only).
+   * Cranes in the line's latest stored recommendation (Find cranes scope only),
+   * split into those meeting the line's tonnage and those below it.
    * Null when the line has never been evaluated.
    */
-  matchCount: number | null;
+  match: { meet: number; below: number } | null;
 }
 
 export type RaisableLineScope = "raise" | "discovery";
@@ -637,14 +664,7 @@ export function getLine(lineId: string): Promise<LineDetail> {
 }
 
 export function formatDate(value: string | null): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  return formatSharedDate(value);
 }
 
 // --- bulk upload (sales and admin) ----------------------------------------

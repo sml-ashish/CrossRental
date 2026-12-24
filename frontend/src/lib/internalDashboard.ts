@@ -7,8 +7,6 @@ import { api } from "@/lib/api";
  */
 
 export type AlertKind =
-  | "RFQ_SLA"
-  | "NO_VENDOR_RESPONSE"
   | "BOOKING_UNCONFIRMED"
   | "STALE_FLEET"
   | "ONBOARDING_REQUEST"
@@ -33,11 +31,8 @@ export interface SalesDashboard {
     quotesReceived: number;
     finalised: number;
     lostEnquiries: number;
-    overdueRfqs: number;
-    needsAction: number;
   };
   linesAtEachStage: Record<string, number>;
-  thresholds: { alertRfqSlaHours: number };
   alerts: AlertItem[];
 }
 

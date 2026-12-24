@@ -2,12 +2,13 @@ import { z } from "zod";
 import { DurationUnit, EnquiryOverallStatus } from "../generated/prisma/client";
 
 /**
- * Enquiry intake fields. The enquiry captures the crane requirement, the site
- * city/state and the terms SML may choose to carry into an RFQ. Vendor terms,
- * customer details and the site pin are not stored here; they live on the RFQ.
+ * Enquiry intake fields. The enquiry captures the crane requirement and the
+ * site (city/state, PIN and an optional map pin); the terms a vendor is asked
+ * to price live on the RFQ, where they can be chosen per invitation.
  */
 
 const trimmed = (max: number) => z.string().trim().max(max);
+
 const dateField = z.coerce.date({ message: "Enter a valid date" });
 
 const optionalText = (max: number) =>
@@ -43,7 +44,8 @@ const blankToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v
 const baseLineFields = {
   craneTypeCode: trimmed(50).min(1, "Choose the crane type"),
   craneModel: optionalText(100),
-  yom: optionalInt("Year of manufacture", 1950, new Date().getUTCFullYear()),
+  // Unit of measure for the requirement, free text (e.g. Days, Months, Hours).
+  uom: optionalText(50),
   capacityT: z.coerce
     .number({ message: "Enter the required capacity in tonnes" })
     .positive("Required capacity must be greater than 0"),
@@ -69,15 +71,24 @@ const baseLineFields = {
     blankToUndefined,
     z.enum([DurationUnit.DAYS, DurationUnit.MONTHS], { message: "Choose Days or Months" }),
   ),
+};
+
+/**
+ * The terms and scopes an enquiry header shares across all of its lines.
+ * Moved up from the line items (2026-12-22): a customer states one set of
+ * terms per enquiry, not per crane requirement.
+ */
+const termsFields = {
   workingDaysPerMonth: z.preprocess(
     blankToUndefined,
     z.coerce
       .number({ message: "Enter the working days per month" })
       .int("Working days per month must be a whole number")
       .min(1, "Working days per month cannot be below 1")
-      .max(31, "Working days per month cannot exceed 31"),
+      .max(31, "Working days per month cannot exceed 31")
+      .nullish()
+      .transform((v): number | null => v ?? null),
   ),
-
   otCharges: optionalText(200),
   breakdownTerms: optionalText(200),
   dieselScope: optionalText(200),
@@ -89,9 +100,9 @@ const baseLineFields = {
   ehsHrCompliance: optionalText(1000),
   insuranceTerms: optionalText(1000),
   craneAgeCriteriaYears: optionalInt("Crane age criterion", 0, 80),
-
   additionalManpowerScope: optionalText(500),
   rowScope: optionalText(500),
+  specialRemarks: optionalText(2000),
 };
 
 /**
@@ -127,6 +138,7 @@ const headerFields = {
   enquiryDate: dateField.optional(),
   shipToCity: trimmed(100).min(2, "Enter the delivery city"),
   siteStateCode: trimmed(10).min(1, "Choose the state"),
+  ...termsFields,
 };
 
 /**
@@ -137,7 +149,7 @@ export const createEnquirySchema = z.object({
   ...headerFields,
   lines: z
     .array(newLineObject)
-    .min(1, "Add at least one line item"),
+    .min(1, "Add at least one item"),
 });
 
 export type CreateEnquiryInput = z.infer<typeof createEnquirySchema>;
@@ -213,6 +225,7 @@ export const RFQ_LINE_FIELD_KEYS = [
   "insuranceTerms",
   "additionalManpowerScope",
   "rowScope",
+  "specialRemarks",
 ] as const;
 
 export type RfqLineFieldKey = (typeof RFQ_LINE_FIELD_KEYS)[number];

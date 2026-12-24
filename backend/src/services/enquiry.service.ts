@@ -2,6 +2,8 @@ import { prisma } from "../lib/database";
 import type { Prisma } from "../generated/prisma/client";
 import { env } from "../config/env";
 import { AppError } from "../middleware/errorHandler";
+import { formatItemLabel } from "../lib/emailFormat";
+import { findListedCity, type ListedCity } from "../lib/cityList";
 import type { AuthedRequest } from "../middleware/auth";
 import { recordAudit } from "./audit.service";
 import { nextEnquiryNumber } from "./enquiryNumber.service";
@@ -17,6 +19,7 @@ import { cancelRfqRecord, createRfq, type Actor } from "./rfq.service";
 import {
   createLineFieldPatch,
   selectedRfqLineFields,
+  RFQ_HEADER_TERMS_SELECT,
 } from "../lib/rfq-line-fields";
 import * as trail from "./enquiryTrail.service";
 import {
@@ -44,6 +47,7 @@ import {
   type ListRaisableLinesQuery,
 } from "../validation/enquiryFields";
 import {
+  CoordinateSource,
   DurationUnit,
   EnquiryLineTrailStatus,
   EnquiryOverallStatus,
@@ -97,26 +101,7 @@ const ENQUIRY_SELECT = {
   shipToCity: true,
   siteStateCode: true,
   overallStatus: true,
-  createdAt: true,
-  updatedAt: true,
-  siteState: { select: { name: true } },
-} as const;
-
-const LINE_SELECT = {
-  id: true,
-  enquiryId: true,
-  lineNo: true,
-  craneTypeCode: true,
-  craneModel: true,
-  yom: true,
-  capacityT: true,
-  applicationDescription: true,
-  liftLoadT: true,
-  liftHeightM: true,
-  craneConfiguration: true,
-  requiredStartDate: true,
-  durationValue: true,
-  durationUnit: true,
+  // The terms and scopes the header shares across all of its lines.
   workingDaysPerMonth: true,
   otCharges: true,
   breakdownTerms: true,
@@ -131,6 +116,27 @@ const LINE_SELECT = {
   craneAgeCriteriaYears: true,
   additionalManpowerScope: true,
   rowScope: true,
+  specialRemarks: true,
+  createdAt: true,
+  updatedAt: true,
+  siteState: { select: { name: true } },
+} as const;
+
+const LINE_SELECT = {
+  id: true,
+  enquiryId: true,
+  lineNo: true,
+  craneTypeCode: true,
+  craneModel: true,
+  uom: true,
+  capacityT: true,
+  applicationDescription: true,
+  liftLoadT: true,
+  liftHeightM: true,
+  craneConfiguration: true,
+  requiredStartDate: true,
+  durationValue: true,
+  durationUnit: true,
   trailStatus: true,
   closureStatus: true,
   cancelledAt: true,
@@ -196,8 +202,23 @@ export function toLineView(row: LineRow) {
 }
 
 export function toEnquiryView(row: EnquiryRow) {
+  const lines = Array.isArray(row.lines) ? (row.lines as LineRow[]) : null;
   return {
     ...row,
+    // The list embeds its lines. `toLineView` converts the Decimal fields for the
+    // detail screen but also folds `rfqs` away, which the list keeps inline, so
+    // convert the Decimal fields on each embedded line here instead.
+    ...(lines
+      ? {
+          lines: lines.map((line) => ({
+            ...line,
+            capacityT: num(line.capacityT),
+            liftLoadT: num(line.liftLoadT),
+            liftHeightM: num(line.liftHeightM),
+            durationValue: num(line.durationValue),
+          })),
+        }
+      : {}),
     siteStateName: (row.siteState as { name: string } | null)?.name ?? null,
   };
 }
@@ -228,31 +249,55 @@ function headerData(input: CreateEnquiryInput | UpdateEnquiryInput) {
   };
 }
 
+function invalidCity(): never {
+  const message = "Choose a city from the state's list";
+  throw new AppError(message, 400, "INVALID_CITY", [{ path: "shipToCity", message }]);
+}
+
 /**
- * Keep the two new working-hours values and the combined RFQ value in step.
+ * Keep the two working-hours values and the combined RFQ value in step.
  *
  * `workingHoursShift` is still what an RFQ receives; older records and sheet
  * imports that only carry the combined value must keep working. When the form
  * supplies the separate values they win, so the vendor sees the same wording
  * the enquiry captured.
  */
-function normaliseLine<T extends {
+function normaliseTerms<T extends {
   workingHoursPerDay?: string | null;
   shift?: string | null;
   workingHoursShift?: string | null;
-  craneConfiguration?: string | null;
-}>(line: T): T {
-  const parts = [line.workingHoursPerDay, line.shift]
+}>(terms: T): T {
+  const parts = [terms.workingHoursPerDay, terms.shift]
     .map((part) => part?.trim())
     .filter((part): part is string => Boolean(part));
   const combined = parts.length > 0 ? parts.join(" · ") : null;
   return {
-    ...line,
-    workingHoursPerDay: line.workingHoursPerDay?.trim() || null,
-    shift: line.shift?.trim() || null,
-    workingHoursShift: combined ?? (line.workingHoursShift?.trim() || null),
-    craneConfiguration: line.craneConfiguration?.trim() || null,
+    ...terms,
+    workingHoursPerDay: terms.workingHoursPerDay?.trim() || null,
+    shift: terms.shift?.trim() || null,
+    workingHoursShift: combined ?? (terms.workingHoursShift?.trim() || null),
   };
+}
+
+/** The terms and scopes columns the header shares, shared by create and update. */
+function termsData(input: CreateEnquiryInput | UpdateEnquiryInput) {
+  return normaliseTerms({
+    workingDaysPerMonth: input.workingDaysPerMonth ?? null,
+    otCharges: input.otCharges ?? null,
+    breakdownTerms: input.breakdownTerms ?? null,
+    dieselScope: input.dieselScope ?? null,
+    workingHoursPerDay: input.workingHoursPerDay ?? null,
+    shift: input.shift ?? null,
+    workingHoursShift: input.workingHoursShift ?? null,
+    supportCraneScope: input.supportCraneScope ?? null,
+    steelMatsGroundPrepScope: input.steelMatsGroundPrepScope ?? null,
+    ehsHrCompliance: input.ehsHrCompliance ?? null,
+    insuranceTerms: input.insuranceTerms ?? null,
+    craneAgeCriteriaYears: input.craneAgeCriteriaYears ?? null,
+    additionalManpowerScope: input.additionalManpowerScope ?? null,
+    rowScope: input.rowScope ?? null,
+    specialRemarks: input.specialRemarks ?? null,
+  });
 }
 
 // --- create / update ------------------------------------------------------
@@ -264,6 +309,11 @@ export async function createEnquiry(raw: unknown, actor: Actor) {
   await stateNameOf(input.siteStateCode);
   for (const line of input.lines) await assertCraneType(line.craneTypeCode);
 
+  // The city is a choice from the state's listed towns, not free text; the
+  // list's canonical spelling is what gets stored.
+  const listed = findListedCity(input.siteStateCode, input.shipToCity);
+  if (!listed) invalidCity();
+
   const enquiryNo = await nextEnquiryNumber();
 
   const row = await prisma.enquiry.create({
@@ -274,9 +324,11 @@ export async function createEnquiry(raw: unknown, actor: Actor) {
       enquiryDate: input.enquiryDate ?? new Date(`${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}T00:00:00.000Z`),
       createdById: actor.id,
       ...headerData(input),
+      ...termsData(input),
+      shipToCity: listed.name,
       lines: {
         create: input.lines.map((line, index) => ({
-          ...normaliseLine(line),
+          ...line,
           lineNo: index + 1,
         })),
       },
@@ -317,6 +369,14 @@ export async function updateEnquiry(enquiryId: string, raw: unknown, actor: Acto
   if (existing.overallStatus === EnquiryOverallStatus.LOST) {
     throw AppError.conflict("This enquiry is lost, so it can no longer be edited");
   }
+  // Once every line has reached an outcome (award or closure), the enquiry is
+  // a settled record: editing it — or its shared terms — would rewrite what
+  // the awarded RFQ and the vendor were told. It is locked from here on.
+  if (existing.overallStatus === EnquiryOverallStatus.FULLY_FINALISED) {
+    throw AppError.conflict(
+      "This enquiry is fully finalised — every line has reached an outcome, so it can no longer be edited",
+    );
+  }
   // A booked crane is going to this site; moving the site would leave it behind.
   const siteChanged =
     input.shipToCity.trim() !== existing.shipToCity ||
@@ -328,9 +388,22 @@ export async function updateEnquiry(enquiryId: string, raw: unknown, actor: Acto
   }
   await stateNameOf(input.siteStateCode);
 
+  // An unchanged legacy city keeps its stored spelling; a city moved to must
+  // come from the state's list.
+  let shipToCity = existing.shipToCity;
+  if (siteChanged) {
+    const listed = findListedCity(input.siteStateCode, input.shipToCity);
+    if (!listed) invalidCity();
+    shipToCity = listed.name;
+  }
+
   await prisma.enquiry.update({
     where: { id: enquiryId },
-    data: headerData(input),
+    data: {
+      shipToCity,
+      siteStateCode: input.siteStateCode,
+      ...termsData(input),
+    },
   });
 
   await recordAudit({
@@ -341,7 +414,7 @@ export async function updateEnquiry(enquiryId: string, raw: unknown, actor: Acto
       shipToCity: existing.shipToCity,
       siteStateCode: existing.siteStateCode,
     },
-    newValue: { shipToCity: input.shipToCity, siteStateCode: input.siteStateCode },
+    newValue: { shipToCity, siteStateCode: input.siteStateCode },
     actor: auditActor(actor),
   });
 
@@ -371,6 +444,7 @@ const LIST_LINE_SELECT = {
       _count: { select: { threads: { where: { quotations: { some: { offeredBy: "VENDOR" } } } } } },
       // Ids only: the list's "Last activity" looks these up in the audit log.
       quotations: { select: { id: true } },
+      threads: { select: { id: true } },
     },
   },
 } as const;
@@ -387,6 +461,7 @@ interface ListLineRow {
     id: string;
     _count?: { threads?: number };
     quotations?: Array<{ id: string }>;
+    threads?: Array<{ id: string }>;
   }>;
 }
 
@@ -408,7 +483,9 @@ const SILENT_AUDIT_ACTIONS = ["trail", "rollup"];
 
 /**
  * The newest audit event per enquiry, across the enquiry, its lines, their
- * RFQs and the quotations on those RFQs (the same scope as the History page).
+ * RFQs, the quotations on those RFQs and the quote threads (counters,
+ * acceptances and closes are audited on the thread) — the same scope as the
+ * History page.
  *
  * One query: `DISTINCT ON` keeps the newest row per audited object, and the
  * per-enquiry maximum is taken here. Uses the (entity, entityId) index.
@@ -424,6 +501,9 @@ async function lastActivityByEnquiry(
       for (const rfq of line.rfqs) {
         owner.set(rfq.id, row.id);
         for (const quotation of rfq.quotations ?? []) owner.set(quotation.id, row.id);
+        // Counters, acceptances and closes are audited on the quote thread,
+        // so its id must reach the audit lookup too.
+        for (const thread of rfq.threads ?? []) owner.set(thread.id, row.id);
       }
     }
   }
@@ -444,7 +524,7 @@ async function lastActivityByEnquiry(
     SELECT DISTINCT ON ("entityId")
       "entity", "entityId", "action", "actorName", "actorRole", "createdAt"
     FROM "audit_logs"
-    WHERE "entity" IN ('enquiry', 'enquiry_line', 'rfq', 'quotation')
+    WHERE "entity" IN ('enquiry', 'enquiry_line', 'rfq', 'quotation', 'quote_thread')
       AND "entityId" = ANY(${ids})
       AND "action" <> ALL(${SILENT_AUDIT_ACTIONS})
     ORDER BY "entityId", "createdAt" DESC
@@ -923,8 +1003,8 @@ export async function listRaisableLines(rawQuery: unknown, actor: Actor) {
     siteStateName: row.enquiry.siteState?.name ?? null,
     trailStatus: row.trailStatus,
     rfqCount: row._count.rfqs,
-    /** Cranes in the latest stored shortlist; null when never evaluated. */
-    matchCount: matchCounts?.get(row.id) ?? null,
+    /** Cranes in the latest stored shortlist, split by tonnage; null when never evaluated. */
+    match: matchCounts?.get(row.id) ?? null,
   }));
 }
 
@@ -962,7 +1042,7 @@ async function loadLine(lineId: string): Promise<{
       trailStatus: true,
     },
   });
-  if (!line) throw AppError.notFound("That enquiry line does not exist");
+  if (!line) throw AppError.notFound("That enquiry item does not exist");
   return line;
 }
 
@@ -979,6 +1059,11 @@ export async function addLine(enquiryId: string, raw: unknown, actor: Actor) {
   if (enquiry.overallStatus === EnquiryOverallStatus.LOST) {
     throw AppError.conflict("This enquiry is lost, so lines can no longer be added");
   }
+  if (enquiry.overallStatus === EnquiryOverallStatus.FULLY_FINALISED) {
+    throw AppError.conflict(
+      "This enquiry is fully finalised, so lines can no longer be added",
+    );
+  }
 
   const last = await prisma.enquiryLineItem.findFirst({
     where: { enquiryId },
@@ -987,7 +1072,7 @@ export async function addLine(enquiryId: string, raw: unknown, actor: Actor) {
   });
 
   const row = await prisma.enquiryLineItem.create({
-    data: { ...normaliseLine(input), enquiryId, lineNo: (last?.lineNo ?? 0) + 1 },
+    data: { ...input, enquiryId, lineNo: (last?.lineNo ?? 0) + 1 },
     select: LINE_SELECT,
   });
 
@@ -1025,7 +1110,7 @@ export async function updateLine(lineId: string, raw: unknown, actor: Actor) {
 
   const row = await prisma.enquiryLineItem.update({
     where: { id: lineId },
-    data: normaliseLine(input),
+    data: { ...input },
     select: LINE_SELECT,
   });
 
@@ -1079,9 +1164,9 @@ export async function markEnquiryLost(enquiryId: string, raw: unknown, actor: Ac
   // crane. Lines still open can be cancelled one by one instead.
   const booked = enquiry.lines.filter((line) => isBookedLine(line.trailStatus));
   if (booked.length > 0) {
-    const which = booked.map((line) => line.lineNo).join(", ");
+    const which = booked.map((line) => formatItemLabel(line.lineNo)).join(", ");
     throw AppError.conflict(
-      `A crane is booked on line ${which}, so this enquiry can't be marked lost. Cancel the lines that are still open instead.`,
+      `A crane is booked on ${which}, so this enquiry can't be marked lost. Cancel the items that are still open instead.`,
     );
   }
 
@@ -1217,7 +1302,7 @@ export async function markUnderEvaluation(lineId: string, actor: Actor) {
 // --- RFQ from a line ------------------------------------------------------
 
 /**
- * Raise an RFQ from an enquiry line (P1 section 2).
+ * Raise an RFQ from an enquiry item (P1 section 2).
  *
  * Prefills from the line and the enquiry's city/state. The RFQ is a snapshot;
  * later edits to the line do not rewrite it. Coordinates are resolved by
@@ -1241,25 +1326,36 @@ export async function createRfqFromLine(lineId: string, raw: unknown, actor: Act
           enquiryNo: true,
           shipToCity: true,
           siteStateCode: true,
+          ...RFQ_HEADER_TERMS_SELECT,
         },
       },
     },
   });
-  if (!line) throw AppError.notFound("That enquiry line does not exist");
+  if (!line) throw AppError.notFound("That enquiry item does not exist");
   if (!line.craneTypeCode || num(line.capacityT) === null) {
     throw AppError.badRequest(
       "This line needs a crane type and capacity before an RFQ can be raised from it",
     );
   }
+  // A line whose start date has passed has no job left to quote for: the RFQ
+  // cannot be raised until the start date is moved to today or later.
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  if (line.requiredStartDate && line.requiredStartDate.getTime() < today.getTime()) {
+    throw AppError.conflict(
+      "This line's start date has passed — move it to today or later before raising an RFQ",
+    );
+  }
+
+  // The terms and scopes live on the enquiry header; the line keeps only its
+  // own requirement fields. The picker reads one merged row of both.
+  const source = { ...line, ...line.enquiry } as Record<string, unknown>;
 
   // Omitted includeFields means "copy everything", which keeps every older
   // caller (and the enquiry-screen shortcuts) behaving exactly as before. The
   // resolved keys are stored on the draft so its field picker opens with the
   // same choice that was used to raise it.
-  const includedLineFields = selectedRfqLineFields(
-    line as Record<string, unknown>,
-    input.includeFields,
-  );
+  const includedLineFields = selectedRfqLineFields(source, input.includeFields);
 
   // The sales user's optional remark is the only free-text note on the RFQ.
   const notes = input.remark?.trim() || null;
@@ -1284,7 +1380,7 @@ export async function createRfqFromLine(lineId: string, raw: unknown, actor: Act
       // The shared mapping owns the line-name → RFQ-column differences. Keys
       // not chosen here are absent, so createRfq stores their columns as null.
       includedLineFields,
-      ...createLineFieldPatch(line as Record<string, unknown>, includedLineFields),
+      ...createLineFieldPatch(source, includedLineFields),
       notes: notes ?? undefined,
     },
     actor,
@@ -1309,7 +1405,7 @@ export async function getLine(lineId: string, actor: Actor) {
     where: { id: lineId },
     select: LINE_SELECT,
   });
-  if (!line) throw AppError.notFound("That enquiry line does not exist");
+  if (!line) throw AppError.notFound("That enquiry item does not exist");
   return { line: toLineView(line as unknown as LineRow) };
 }
 

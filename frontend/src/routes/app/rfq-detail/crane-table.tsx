@@ -1,5 +1,6 @@
 import { Check, Clock, FileText, MapPin, MapPinOff, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { belowCapacityLabel, formatCapacityT, lastConfirmedLabel } from "@/lib/format";
 import type { CandidateCrane } from "@/lib/rfqs";
 import { craneAvailability } from "./crane-cells";
 import {
@@ -10,11 +11,11 @@ import {
 } from "./picker-model";
 import { craneCodeText } from "@/components/ui/crane-code";
 
-/** "exact", "+50 t", "50 t short" — measured against the RFQ. */
+/** "exact", "+50 T", "Below capacity (−50 T)" — measured against the RFQ. */
 function capacityVerdict(crane: CandidateCrane, requiredT: number): string {
-  if (crane.belowRequiredCapacity) return `${Math.round(requiredT - crane.capacityT)} t short`;
+  if (crane.belowRequiredCapacity) return belowCapacityLabel(requiredT, crane.capacityT);
   const headroom = crane.capacityT - requiredT;
-  return headroom <= 0 ? "exact" : `+${headroom} t`;
+  return headroom <= 0 ? "exact" : `+${formatCapacityT(headroom)}`;
 }
 
 /** Only the lengths the vendor recorded; an unrecorded one is left out, not shown as 0. */
@@ -28,13 +29,6 @@ function specList(crane: CandidateCrane): { label: string; value: string }[] {
   return specs
     .filter(([, value]) => value !== null && value > 0)
     .map(([label, value]) => ({ label, value: `${value} m` }));
-}
-
-/** "12 Nov 2026" — always with the year. */
-function updatedOn(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
 function Badge({
@@ -87,7 +81,7 @@ export function TopCranesTable({
   selectedCranes: string[];
   /** Cranes already tagged on this RFQ; shown as a note, never a block. */
   sentCranes: Set<string>;
-  /** Vendors already sent another RFQ for this enquiry line, by vendor id. */
+  /** Vendors already sent another RFQ for this enquiry item, by vendor id. */
   contacted: Set<string>;
   onToggleCrane: (craneId: string, vendorId: string) => void;
 }) {
@@ -160,7 +154,7 @@ export function TopCranesTable({
                 {/* 2 · Capacity */}
                 <div className="min-w-0">
                   <p className="text-[19px] 2xl:text-[20px] font-semibold leading-tight text-slate-900 tabular-nums">
-                    {crane.capacityT} t
+                    {formatCapacityT(crane.capacityT)}
                   </p>
                   <p
                     className={cn(
@@ -205,7 +199,11 @@ export function TopCranesTable({
                     </p>
                   ) : null}
                   <p className="text-[14px] 2xl:text-[15px] text-slate-500">
-                    Location updated {updatedOn(crane.locationUpdatedAt)}
+                    {lastConfirmedLabel({
+                      confirmedAt: crane.locationUpdatedAt,
+                      daysSinceUpdate: crane.daysSinceUpdate,
+                      stale: crane.stale,
+                    })}
                   </p>
                 </div>
 
@@ -226,7 +224,7 @@ export function TopCranesTable({
                     {crane.loadChartFileName ? <Badge icon={FileText}>Load chart</Badge> : null}
                     {crane.belowRequiredCapacity ? (
                       <Badge icon={TriangleAlert} tone="warning">
-                        Lighter
+                        {belowCapacityLabel(requiredT, crane.capacityT)}
                       </Badge>
                     ) : null}
                     {crane.locationUnverified ? <Badge icon={MapPinOff}>Unverified</Badge> : null}

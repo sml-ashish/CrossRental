@@ -7,8 +7,10 @@ import type { RateDayBasis } from "@/lib/settings";
  * `DAYS_PER_MONTH`, `DEFAULT_WORKING_DAYS_PER_MONTH`, `daysPerMonthFor`,
  * `durationInDays` and `calculateTotal`; this module reproduces the pieces the
  * Settings page needs for a worked example, and it has to stay in step with that
- * file. A preview that disagrees with the total the vendor is sent is worse than
- * no preview, so nothing here invents a rule of its own.
+ * file. The RFQ's own working-days figure always wins on both sides; the admin
+ * setting is the fallback for RFQs that carry none. A preview that disagrees
+ * with the total the vendor is sent is worse than no preview, so nothing here
+ * invents a rule of its own.
  */
 
 /** Brief 6.7 fixes a calendar month at 30 days for unit conversion. */
@@ -22,11 +24,14 @@ export interface DayBasis {
   workingDaysPerMonth?: number | null;
 }
 
-/** Days a month counts as, under the given basis. */
+/** Days a month counts as, under the given basis. The RFQ's own captured
+ * working-days figure always wins; the setting is the fallback when the RFQ
+ * carries none (mirrors the backend). */
 export function daysPerMonthFor(basis: DayBasis): number {
+  const captured = basis.workingDaysPerMonth;
+  if (captured !== null && captured !== undefined && captured > 0) return captured;
   if (basis.rateDayBasis === "WORKING_DAYS_PER_MONTH") {
-    const days = basis.workingDaysPerMonth ?? DEFAULT_WORKING_DAYS_PER_MONTH;
-    return days > 0 ? days : DEFAULT_WORKING_DAYS_PER_MONTH;
+    return DEFAULT_WORKING_DAYS_PER_MONTH;
   }
   return DAYS_PER_MONTH;
 }
@@ -57,6 +62,4 @@ export function perDayHireTotal(ratePerDay: number, months: number, basis: DayBa
 export const WORKED_EXAMPLE = { ratePerDay: 8_000, months: 2 } as const;
 
 /** Indian-format rupees without the paise, since the example is round. */
-export function formatRupees(value: number): string {
-  return `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
-}
+export { formatInr as formatRupees } from "@/lib/format";

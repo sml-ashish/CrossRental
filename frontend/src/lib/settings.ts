@@ -37,7 +37,6 @@ export type MasterLists = Record<MasterListKey, string[]>;
 export interface PortalSettings {
   rateDayBasis: RateDayBasis;
   quoteRankRule: QuoteRankRule;
-  alertRfqSlaHours: number;
   alertBookingLeadDays: number;
   alertEmailsEnabled: boolean;
   reportRetentionMonths: number;
@@ -71,10 +70,9 @@ export async function updateMasterList(
   });
 }
 
-/** P5 alert SLAs and retention, all editable on the settings screen. */
+/** P5 alert settings and retention, all editable on the settings screen. */
 export type AlertSettings = Pick<
   PortalSettings,
-  | "alertRfqSlaHours"
   | "alertBookingLeadDays"
   | "alertEmailsEnabled"
   | "reportRetentionMonths"
@@ -151,28 +149,6 @@ export async function updateEmailTemplate(
     body: input,
   });
   return res.template;
-}
-
-export interface StateRegionRow {
-  code: string;
-  name: string;
-  region: string | null;
-}
-
-export async function loadStateRegions(): Promise<StateRegionRow[]> {
-  const res = await api<{ states: StateRegionRow[] }>("/settings/states");
-  return res.states;
-}
-
-export async function updateStateRegion(
-  code: string,
-  region: string | null,
-): Promise<StateRegionRow> {
-  const res = await api<{ state: StateRegionRow }>(`/settings/states/${code}`, {
-    method: "PATCH",
-    body: { region },
-  });
-  return res.state;
 }
 
 /** A credential another system uses to push vendor invitations to us. */

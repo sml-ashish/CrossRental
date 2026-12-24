@@ -18,10 +18,11 @@ import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
+import { craneTypeLabel, formatCapacityT, formatDateShort, formatItemReference } from "@/lib/format";
 import type { DiscoveryTheme } from "@/lib/discoveryTheme";
 
 /**
- * Panel 1: the enquiry lines a crane can be found for.
+ * Panel 1: the enquiry items a crane can be found for.
  *
  * A line is a question already asked — it carries the crane type, tonnage, boom
  * lengths and the job site — so it is the natural place to start a search. The
@@ -42,15 +43,14 @@ export function useRaisableLines() {
   });
 }
 
-/** `ENQ-2026-0001 / line 2` — the shared label for a line in this section. */
+/** `CR-2026-0002 · Item 1` — the shared reference for an item in this section. */
 export function lineReference(line: RaisableLine): string {
-  const number = line.enquiryNo.replace(/^CR-/, "");
-  return `ENQ-${number} / line ${line.lineNo}`;
+  return formatItemReference(line.enquiryNo, line.lineNo);
 }
 
 export function capacityText(line: Pick<RaisableLine, "capacityT">): string {
   if (line.capacityT === null) return "Capacity not set";
-  return `${line.capacityT} t`;
+  return formatCapacityT(line.capacityT);
 }
 
 export function durationText(line: Pick<RaisableLine, "durationValue" | "durationUnit">): string {
@@ -61,14 +61,8 @@ export function durationText(line: Pick<RaisableLine, "durationValue" | "duratio
 }
 
 function shortDay(iso: string | null): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    timeZone: "UTC",
-  });
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return null;
+  return formatDateShort(iso);
 }
 
 export function startText(line: Pick<RaisableLine, "startDateTbc" | "requiredStartDate">): string {
@@ -218,14 +212,14 @@ export function LinePanel({
             className="min-w-0 truncate text-[18px] leading-tight font-semibold tracking-tight text-white"
             title={`${greeting}, ${displayName}`}
           >
-            Find cranes
+            Match cranes
           </h1>
           <div className="flex shrink-0 items-center gap-0.5">
             <ThemeToggle theme={theme} onToggle={onToggleTheme} />
             <button
               type="button"
               onClick={onToggleCollapsed}
-              aria-label="Collapse enquiry lines"
+              aria-label="Collapse enquiry items"
               title="Collapse"
               className="flex size-8 shrink-0 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-ink-850 hover:text-white"
             >
@@ -246,7 +240,7 @@ export function LinePanel({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search enquiry no., site or crane type"
-            aria-label="Search enquiry lines by number, site or crane type"
+            aria-label="Search enquiry items by number, site or crane type"
             className="h-9 w-full rounded-lg border border-transparent bg-ink-850 pr-3 pl-9 text-[14px] text-neutral-100 placeholder:text-neutral-500 focus:border-ink-700 focus:outline-none"
           />
         </div>
@@ -254,7 +248,7 @@ export function LinePanel({
         {/* One row, never wraps: a segmented filter instead of three loose chips. */}
         <div
           role="group"
-          aria-label="Filter enquiry lines"
+          aria-label="Filter enquiry items"
           className="mt-2 flex rounded-lg bg-ink-850 p-0.5"
         >
           {LINE_FILTERS.map((option) => (
@@ -295,7 +289,7 @@ export function LinePanel({
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto px-3 pb-5">
         {error ? (
           <div className="p-2">
-            <Alert tone="error" title="Could not load enquiry lines">
+            <Alert tone="error" title="Could not load enquiry items">
               <p>{error.message}</p>
               <button
                 type="button"
@@ -384,11 +378,11 @@ function LineRow({
           >
             {lineReference(line)}
           </span>
-          <MatchBadge count={line.matchCount} />
+          <MatchBadge match={line.match} requiredT={line.capacityT} />
         </span>
 
         <span className="mt-1 block truncate text-[14px] text-neutral-400">
-          {line.craneTypeName ?? line.craneTypeCode ?? "Crane type not set"} ·{" "}
+          {craneTypeLabel(line.craneTypeName ?? line.craneTypeCode)} ·{" "}
           {capacityText(line)}
         </span>
 
@@ -412,24 +406,35 @@ function LineRow({
 /**
  * How many cranes fit, before the line is opened. Read from the last saved
  * evaluation, so a line nobody has opened yet says so instead of guessing.
+ * Splits the shortlist into those meeting the line's tonnage and those below
+ * it inside the best-fit band: "3 meet 300 T · 4 below".
  */
-function MatchBadge({ count }: { count: number | null | undefined }) {
-  if (count === null || count === undefined) {
+function MatchBadge({
+  match,
+  requiredT,
+}: {
+  match: { meet: number; below: number } | null | undefined;
+  requiredT: number | null;
+}) {
+  if (match === null || match === undefined || requiredT === null) {
     return (
       <span className="shrink-0 text-[12px] text-neutral-500" title="Open the line to run the match">
         Not checked
       </span>
     );
   }
+  const total = match.meet + match.below;
+  const parts = [`${match.meet} meet ${formatCapacityT(requiredT)}`];
+  if (match.below > 0) parts.push(`${match.below} below`);
   return (
     <span
       className={cn(
         "shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums",
-        count > 0 ? "bg-emerald-500/15 text-emerald-600" : "bg-red-500/10 text-red-600",
+        total > 0 ? "bg-emerald-500/15 text-emerald-600" : "bg-red-500/10 text-red-600",
       )}
       title="Cranes in the last saved match for this line"
     >
-      {count > 0 ? `${count} fit` : "None fit"}
+      {parts.join(" · ")}
     </span>
   );
 }

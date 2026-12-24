@@ -24,10 +24,11 @@ import { updateSettings, type RateDayBasis } from "@/lib/settings";
 /**
  * Quotation rules (brief 6.7).
  *
- * One setting, but the most consequential on the page: it decides how a quoted
- * month becomes days for every total calculated from now on. So it is a pair of
- * explained options rather than a dropdown, it shows the arithmetic before it is
- * saved, and it asks before it writes.
+ * One setting, but the most consequential on the page: it is the fallback for
+ * how a quoted month becomes days when an RFQ states no working days of its
+ * own — an RFQ's own figure always wins. So it is a pair of explained options
+ * rather than a dropdown, it shows the arithmetic before it is saved, and it
+ * asks before it writes.
  */
 
 const RANK_LABELS: Record<string, string> = {
@@ -38,17 +39,17 @@ const OPTIONS: Array<{ value: RateDayBasis; label: string; explanation: string }
   {
     value: "CALENDAR_DAYS",
     label: "Calendar days",
-    explanation: `A month counts as ${DAYS_PER_MONTH} days, whatever the month. Reproducible by hand and the same in every quotation.`,
+    explanation: `When an RFQ states no working days of its own, a month counts as ${DAYS_PER_MONTH} days. An RFQ that states its own working days per month always uses that figure.`,
   },
   {
     value: "WORKING_DAYS_PER_MONTH",
     label: "Working days per month",
-    explanation: `A month counts as the working days captured on the RFQ — ${DEFAULT_WORKING_DAYS_PER_MONTH} when the RFQ carries none.`,
+    explanation: `When an RFQ states no working days of its own, a month counts as ${DEFAULT_WORKING_DAYS_PER_MONTH} days. An RFQ that states its own working days per month always uses that figure.`,
   },
 ];
 
 const CHANGE_NOTE =
-  "Changes the total on every quotation calculated after saving.";
+  "Changes the fallback total on quotations calculated after saving, wherever the RFQ states no working days of its own.";
 
 export function QuotationsSection({ query }: { query: SettingsQuery }) {
   const queryClient = useQueryClient();
@@ -60,10 +61,15 @@ export function QuotationsSection({ query }: { query: SettingsQuery }) {
   const servedBasis = useRef<RateDayBasis | undefined>(undefined);
 
   // Follow the server unless the admin has chosen something it has not seen yet.
+  // The first serve always wins: before it there is no admin choice to protect,
+  // and keeping the initial state would read as an unsaved change.
   useEffect(() => {
     const served = settings?.rateDayBasis;
     if (!served) return;
-    setBasis((previous) => (previous === servedBasis.current ? served : previous));
+    setBasis((previous) => {
+      if (servedBasis.current === undefined) return served;
+      return previous === servedBasis.current ? served : previous;
+    });
     servedBasis.current = served;
   }, [settings?.rateDayBasis]);
 

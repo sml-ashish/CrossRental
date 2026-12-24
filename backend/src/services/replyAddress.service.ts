@@ -75,7 +75,7 @@ export function emailReplyBlock(): string {
     "Prefer to quote by email? Reply to this message, keep the subject line, and fill in:",
     "",
     "Crane registration:",
-    "Rental rate: INR            per day / per month",
+    "Rental rate: ₹            per day / per month",
     "Mobilisation: INR",
     "Demobilisation: INR",
     "Available from:",

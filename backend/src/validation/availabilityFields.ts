@@ -3,17 +3,17 @@ import { z } from "zod";
 /**
  * One crane against one requirement.
  *
- * A requirement is either a sent/draft RFQ or a live enquiry line. The service
+ * A requirement is either a sent/draft RFQ or a live enquiry item. The service
  * reads the dates itself so the client cannot quietly switch a month to 30 days
  * or forget the inclusive end date when it asks whether a crane is free.
  */
 export const availabilityQuerySchema = z
   .object({
     rfqId: z.string().uuid("That is not a valid RFQ reference").optional(),
-    lineId: z.string().uuid("That is not a valid enquiry line reference").optional(),
+    lineId: z.string().uuid("That is not a valid enquiry item reference").optional(),
   })
   .refine((value) => Boolean(value.rfqId) !== Boolean(value.lineId), {
-    message: "Choose exactly one RFQ or enquiry line",
+    message: "Choose exactly one RFQ or enquiry item",
   });
 
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;

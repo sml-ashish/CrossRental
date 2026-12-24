@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, apiUpload, getStoredToken } from "@/lib/api";
 
 /**
  * The single quote-thread client.
@@ -41,6 +41,16 @@ export type TaxBasis = "EXCLUSIVE_OF_GST" | "INCLUSIVE_OF_GST";
 
 export type OfferSource = "PORTAL" | "EMAIL" | "WHATSAPP" | "MANUAL";
 
+export type OfferChannel = "EMAIL" | "WHATSAPP" | "PHONE";
+
+export interface OfferAttachment {
+  id: string;
+  kind: string;
+  fileName: string;
+  mimeType: string | null;
+  sizeBytes: number | null;
+}
+
 export type DistanceMethod = "road" | "straight_line";
 
 export interface OfferWarning {
@@ -68,6 +78,10 @@ export interface OfferView extends OfferTerms {
   offeredBy: OfferParty;
   source: OfferSource;
   onBehalfOfVendor: boolean;
+  /** Provenance when SML logged this offer for the vendor. */
+  channel: OfferChannel | null;
+  receivedAt: string | null;
+  attachments: OfferAttachment[];
   totalQuotedValue: number;
   calculationNote: string | null;
   warnings: OfferWarning[];
@@ -118,8 +132,13 @@ export interface ThreadDetail {
   thread: ThreadSummary & {
     offers: OfferView[];
     rfq: ThreadRfqSummary;
+    /** Offer rate bounds per basis; the quote form validates against these. */
+    rateLimits: RateLimits;
   };
 }
+
+/** Allowed rental-rate bounds per rate basis (₹), from the server settings. */
+export type RateLimits = Record<RateBasis, { min: number; max: number }>;
 
 export interface ThreadList {
   threads: ThreadSummary[];
@@ -175,6 +194,15 @@ export interface OfferSubmitInput extends OfferTerms {
   acknowledgeWarnings: boolean;
   onBehalfOfVendor?: boolean;
   source?: OfferSource;
+  /** Required when action is "log_vendor_offer". */
+  channel?: OfferChannel;
+  receivedAt?: string;
+  attachment?: {
+    fileRef: string;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+  };
 }
 
 export interface VersionResult {
@@ -264,6 +292,41 @@ export function postThreadOffer(threadId: string, input: OfferSubmitInput) {
     method: "POST",
     body: input,
   });
+}
+
+/** Uploads the vendor's quote document for a logged offer (SML only). */
+export function uploadQuoteDocument(threadId: string, file: File) {
+  return apiUpload<{ attachment: { fileRef: string; fileName: string; mimeType: string; sizeBytes: number } }>(
+    `/threads/${threadId}/quote-document`,
+    file,
+    { method: "POST" },
+  );
+}
+
+/** Download URL for a quotation attachment (requires the auth token). */
+export function quotationAttachmentUrl(threadId: string, attachmentId: string): string {
+  return `/threads/${threadId}/attachments/${attachmentId}`;
+}
+
+/** Downloads a quotation attachment through the authenticated API. */
+export async function downloadQuotationAttachment(
+  threadId: string,
+  attachment: OfferAttachment,
+): Promise<void> {
+  const base = import.meta.env.VITE_API_BASE_URL ?? "/api";
+  const response = await fetch(`${base}${quotationAttachmentUrl(threadId, attachment.id)}`, {
+    headers: { Authorization: `Bearer ${getStoredToken() ?? ""}` },
+  });
+  if (!response.ok) throw new Error("The attachment could not be downloaded.");
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = attachment.fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
 
 export function acceptThreadOffer(

@@ -26,6 +26,7 @@ export type TemplateKey =
   | "fleet_update_reminder"
   | "fleet_updated_on_behalf"
   | "rfq_invitation"
+  | "rfq_expired"
   | "rfq_quote_reminder"
   | "quotation_receipt"
   | "quotation_received"
@@ -35,6 +36,7 @@ export type TemplateKey =
   // Quote threads
   | "thread_counter_to_vendor"
   | "thread_rejected"
+  | "thread_vendor_closed"
   | "thread_awarded"
   | "thread_closed";
 

@@ -1,6 +1,6 @@
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { inr } from "@/lib/thread-display";
+import { formatInr } from "@/lib/format";
 import type { ThreadPreview } from "@/lib/threads";
 
 /**
@@ -43,7 +43,7 @@ export function OfferPreview({
         <div>
           <p className="enq-label">Computed total</p>
           <p className="text-[26px] leading-8 font-semibold text-slate-900 tabular-nums">
-            ₹{inr(preview.totalQuotedValue)}
+            {formatInr(preview.totalQuotedValue)}
           </p>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { craneStatusLabel } from "@/lib/craneStatus";
+import { formatCapacityT, formatInr } from "@/lib/format";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Plus } from "lucide-react";
@@ -8,6 +9,8 @@ import { Field, Select } from "@/components/ui/form";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/data-table";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  CLOSE_ACTIONS,
+  OFFER_ACTIONS,
   ThreadActionButtons,
   ThreadActionForm,
   ThreadCurrentOffer,
@@ -16,7 +19,6 @@ import {
 } from "@/components/threads/thread-offer-form";
 import {
   distanceLabel,
-  inr,
   offerPartyLabel,
   shortOfferDate,
 } from "@/lib/thread-display";
@@ -68,13 +70,12 @@ const QUOTATIONS_COPY = {
   addQuote: "Quote another crane",
   addTitle: "Quote another crane",
   addDescription:
-    "Cranes from your fleet. Those SML tagged for this RFQ are marked.",
+    "Pick a crane from your fleet to start a new quote. Cranes of a different type than the RFQ require are disabled.",
   addCrane: "Crane",
   addPlaceholder: "Select a crane",
   addLoading: "Loading cranes…",
   addEmpty: "Every active crane in your fleet is already in this RFQ.",
   addAction: "Start quote",
-  addTagged: "Tagged by SML",
   addError: "Could not start this crane quote.",
 } as const;
 
@@ -84,7 +85,7 @@ function basisLabel(thread: ThreadSummary): string {
   // The figure above is the hire total, so the caption names the rate it came
   // from ("₹4,00,000 / month") rather than reading as "total per month".
   const unit = offer.rateBasis === "PER_MONTH" ? "month" : "day";
-  return `Total · ₹${inr(offer.rentalRate)} / ${unit} · ${TAX_LABELS[offer.taxBasis]}`;
+  return `Total · ${formatInr(offer.rentalRate)} / ${unit} · ${TAX_LABELS[offer.taxBasis]}`;
 }
 
 /**
@@ -102,7 +103,6 @@ export function ThreadComparisonSection({
   onDone,
   renderBeforeOffer,
   canQuoteAnother = false,
-  taggedCraneIds = [],
 }: {
   rfqId: string;
   actor: ThreadActor;
@@ -113,7 +113,6 @@ export function ThreadComparisonSection({
   renderBeforeOffer?: (thread: ThreadSummary) => ReactNode;
   /** Vendor-only: the RFQ is still open for a crane the vendor chose itself. */
   canQuoteAnother?: boolean;
-  taggedCraneIds?: string[];
 }) {
   const [activeThread, setActiveThread] = useState<ThreadSummary | null>(null);
   const [adding, setAdding] = useState(false);
@@ -232,7 +231,7 @@ export function ThreadComparisonSection({
                 </TD>
                 <TD>
                   <span className="font-medium text-white tabular-nums">
-                    {thread.currentOffer ? `₹${inr(thread.currentOffer.totalQuotedValue)}` : "—"}
+                    {thread.currentOffer ? `${formatInr(thread.currentOffer.totalQuotedValue)}` : "—"}
                   </span>
                   <span className="mt-0.5 block text-[14px] 2xl:text-[15px] text-slate-500">
                     {basisLabel(thread)}
@@ -240,11 +239,17 @@ export function ThreadComparisonSection({
                 </TD>
                 <TD>
                   {thread.currentOffer
-                    ? offerPartyLabel(thread.currentOffer.offeredBy, thread.currentOffer.onBehalfOfVendor)
+                    ? thread.currentOffer.onBehalfOfVendor
+                      ? "Logged by SML"
+                      : offerPartyLabel(thread.currentOffer.offeredBy, false)
                     : "—"}
                 </TD>
                 <TD>
-                  <ThreadStatusChip status={thread.status} />
+                  <ThreadStatusChip
+                    status={thread.status}
+                    offeredBy={thread.currentOffer?.offeredBy}
+                    closedReason={thread.closedReason}
+                  />
                 </TD>
                 <TD>{shortOfferDate(thread.lastActivityAt)}</TD>
                 <TD>{distanceLabel(thread.distanceToSiteKm)}</TD>
@@ -270,7 +275,6 @@ export function ThreadComparisonSection({
       {adding ? (
         <AddCraneDialog
           rfqId={rfqId}
-          taggedCraneIds={taggedCraneIds}
           existingCraneIds={all.map((thread) => thread.craneId)}
           onClose={() => setAdding(false)}
           onStarted={(thread) => {
@@ -323,6 +327,9 @@ function ThreadDialog({
   }, [action]);
 
   const loaded = detail.data?.thread;
+  const hasCloseActions = Boolean(
+    loaded && loaded.allowedActions.some((action) => CLOSE_ACTIONS.has(action)),
+  );
 
   return (
     <Dialog
@@ -353,18 +360,16 @@ function ThreadDialog({
       viewportClassName="sm:items-stretch sm:justify-end sm:p-0"
       className="transition-transform duration-200 ease-out data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full motion-reduce:transition-none sm:h-[100dvh] sm:max-h-[100dvh] sm:max-w-[760px] sm:rounded-none sm:border-0 sm:border-l 2xl:max-w-[840px]"
       footer={
-        // Actions live in the pinned footer so they are always in reach; while
-        // a form is open its own Cancel / Submit take over.
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {loaded && !action ? (
-            <ThreadActionButtons thread={loaded} actor={actor} onPick={setAction} />
-          ) : (
-            <span />
-          )}
-          <button type="button" className="btn-secondary !py-2 !text-[15px] 2xl:text-[16px]" onClick={onClose}>
-            {QUOTATIONS_COPY.close}
-          </button>
-        </div>
+        // One way out of the panel: while a form is open its own Cancel /
+        // Submit take over, so the footer (and its Close) stays out of the way.
+        loaded && !action ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ThreadActionButtons thread={loaded} actor={actor} onPick={setAction} closeActions="none" />
+            <button type="button" className="btn-secondary !py-2 !text-[15px] 2xl:text-[16px]" onClick={onClose}>
+              {QUOTATIONS_COPY.close}
+            </button>
+          </div>
+        ) : undefined
       }
     >
       <div ref={topRef} className="scroll-mt-4" />
@@ -397,22 +402,42 @@ function ThreadDialog({
               onDone();
             }}
           />
+          {/* The drawer auto-opens the quote form for a crane not yet priced,
+              which hides the Decline button kept with the close actions. A
+              vendor who cannot quote gets the way out right inside the form. */}
+          {actor === "VENDOR" && OFFER_ACTIONS.has(action) && loaded.allowedActions.includes("decline") ? (
+            <button
+              type="button"
+              onClick={() => setAction("decline")}
+              className="text-[14px] font-medium text-red-600 transition-colors hover:text-red-500 2xl:text-[15px]"
+            >
+              Can’t quote this crane? Decline it
+            </button>
+          ) : null}
         </div>
       ) : (
         <div className="space-y-5">
           {renderBeforeOffer?.(loaded)}
-          <ThreadCurrentOffer thread={loaded} />
+          <ThreadCurrentOffer thread={loaded} actor={actor} />
           <ThreadHistory thread={loaded} />
+          {loaded && !action && hasCloseActions ? (
+            <div className="mt-6 border-t border-ink-800 pt-4">
+              <p className="text-[13px] font-medium text-slate-500">Quote actions</p>
+              <div className="mt-2">
+                <ThreadActionButtons thread={loaded} actor={actor} onPick={setAction} closeActions="only" />
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
     </Dialog>
   );
 }
 
-function craneOptionLabel(crane: QuoteCrane, tagged: boolean): string {
+function craneOptionLabel(crane: QuoteCrane): string {
   const type = crane.typeOfCraneName || crane.typeOfCraneCode;
   const owner = crane.isOwn ? "" : ` · ${crane.vendorName}`;
-  const base = `${craneCodeText(crane.craneCode, crane.serialRegistrationNo)} · ${type} · ${crane.capacityT} t · ${crane.currentLocation} · ${craneStatusLabel(crane.currentStatus)}${owner}`;
+  const base = `${craneCodeText(crane.craneCode, crane.serialRegistrationNo)} · ${type} · ${formatCapacityT(crane.capacityT)} · ${crane.currentLocation} · ${craneStatusLabel(crane.currentStatus)}${owner}`;
   // Every crane is listed (decided 2026-12-14); one that cannot be quoted yet says so.
   const blocked =
     crane.blockers.some((b) => b.code === "CRANE_TYPE_DIFFERS")
@@ -420,22 +445,22 @@ function craneOptionLabel(crane: QuoteCrane, tagged: boolean): string {
       : crane.blockers.length > 0
         ? " · update its status to quote"
         : "";
-  return `${tagged ? `${QUOTATIONS_COPY.addTagged} · ` : ""}${base}${blocked}`;
+  return `${base}${blocked}`;
 }
 
 /**
- * The vendor's crane picker. SML's tagged cranes arrive as threads already, so
- * this list is the rest of the vendor's own fleet (decided 2026-12-15).
+ * The vendor's crane picker. Cranes SML tagged for this RFQ already have a
+ * quote thread (created when the RFQ was sent) and appear in the table above,
+ * so this list shows only the vendor's remaining fleet. Cranes whose type
+ * differs from the RFQ requirement are disabled — they can never be quoted.
  */
 function AddCraneDialog({
   rfqId,
-  taggedCraneIds,
   existingCraneIds,
   onClose,
   onStarted,
 }: {
   rfqId: string;
-  taggedCraneIds: string[];
   existingCraneIds: string[];
   onClose: () => void;
   onStarted: (thread: ThreadSummary) => void;
@@ -453,10 +478,6 @@ function AddCraneDialog({
   const candidates = (fleet.data?.cranes ?? []).filter(
     (crane) => !existingCraneIds.includes(crane.id),
   );
-  const ordered = [
-    ...candidates.filter((crane) => taggedCraneIds.includes(crane.id)),
-    ...candidates.filter((crane) => !taggedCraneIds.includes(crane.id)),
-  ];
 
   return (
     <Dialog
@@ -488,7 +509,7 @@ function AddCraneDialog({
           <div className="flex items-center gap-2 py-4 text-[14px] 2xl:text-[15px] text-slate-500">
             <Spinner /> {QUOTATIONS_COPY.addLoading}
           </div>
-        ) : ordered.length === 0 ? (
+        ) : candidates.length === 0 ? (
           <p className="border-y border-ink-800 py-6 text-center text-[15px] 2xl:text-[16px] text-slate-500">
             {QUOTATIONS_COPY.addEmpty}
           </p>
@@ -498,9 +519,10 @@ function AddCraneDialog({
               id="quote-another-crane"
               value={craneId}
               onChange={setCraneId}
-              options={ordered.map((crane) => ({
+              options={candidates.map((crane) => ({
                 value: crane.id,
-                label: craneOptionLabel(crane, taggedCraneIds.includes(crane.id)),
+                label: craneOptionLabel(crane),
+                disabled: crane.blockers.some((b) => b.code === "CRANE_TYPE_DIFFERS"),
               }))}
               placeholder={QUOTATIONS_COPY.addPlaceholder}
             />
@@ -517,7 +539,7 @@ function AddCraneDialog({
           <button
             type="submit"
             className="btn-primary min-h-10 px-4 text-[15px] 2xl:text-[16px] disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={!craneId || start.isPending || ordered.length === 0}
+            disabled={!craneId || start.isPending || candidates.length === 0}
           >
             {start.isPending ? <Spinner /> : null}
             {QUOTATIONS_COPY.addAction}

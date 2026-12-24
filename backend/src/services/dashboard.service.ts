@@ -1,5 +1,4 @@
 import { prisma } from "../lib/database";
-import { getSettings } from "../utils/settings";
 import { adminAlerts, salesAlerts, type AlertItem } from "./alert.service";
 
 /**
@@ -7,8 +6,8 @@ import { adminAlerts, salesAlerts, type AlertItem } from "./alert.service";
  *
  * The sales dashboard is operational: counters that link straight into the
  * filtered list. `managementDashboard` is the aggregate view with filters behind
- * the Reports screen; it only reports enquiries by their state's configured region. Both
- * are computed on demand from the same rows the rest of the portal writes.
+ * the Reports screen. Both are computed on demand from the same rows the rest
+ * of the portal writes.
  */
 
 export interface SalesDashboard {
@@ -19,13 +18,8 @@ export interface SalesDashboard {
     quotesReceived: number;
     finalised: number;
     lostEnquiries: number;
-    overdueRfqs: number;
-    needsAction: number;
   };
   linesAtEachStage: Record<string, number>;
-  thresholds: {
-    alertRfqSlaHours: number;
-  };
   alerts: AlertItem[];
 }
 
@@ -35,32 +29,15 @@ const QUOTE_STAGES = ["QUOTES_RECEIVED", "UNDER_EVALUATION"] as const;
 const FINAL_STAGES = ["VENDOR_FINALISED", "BOOKED", "FULFILLED_INTERNALLY"] as const;
 
 export async function salesDashboard(): Promise<SalesDashboard> {
-  const settings = await getSettings();
-  const now = new Date();
-
   const [
     newEnquiries,
     lostEnquiries,
     stageGroups,
-    overdueRfqs,
     alerts,
   ] = await Promise.all([
     prisma.enquiry.count({ where: { overallStatus: "RECEIVED_PENDING_SOURCING" } }),
     prisma.enquiry.count({ where: { overallStatus: "LOST" } }),
     prisma.enquiryLineItem.groupBy({ by: ["trailStatus"], _count: { _all: true } }),
-    prisma.quoteThread.count({
-      where: {
-        status: "WAITING_FOR_VENDOR",
-        quotations: { none: {} },
-        rfq: {
-          status: { in: ["OPEN", "AWARDED"] },
-          sentAt: {
-            not: null,
-            lt: new Date(now.getTime() - settings.alertRfqSlaHours * 3_600_000),
-          },
-        },
-      },
-    }),
     salesAlerts(),
   ]);
 
@@ -74,7 +51,6 @@ export async function salesDashboard(): Promise<SalesDashboard> {
   const rfqSent = sum(SENT_STAGES);
   const quotesReceived = sum(QUOTE_STAGES);
   const finalised = sum(FINAL_STAGES);
-  const silentLines = alerts.filter((alert) => alert.kind === "NO_VENDOR_RESPONSE").length;
 
   return {
     counts: {
@@ -84,13 +60,8 @@ export async function salesDashboard(): Promise<SalesDashboard> {
       quotesReceived,
       finalised,
       lostEnquiries,
-      overdueRfqs,
-      needsAction: overdueRfqs + silentLines,
     },
     linesAtEachStage: Object.fromEntries(stage),
-    thresholds: {
-      alertRfqSlaHours: settings.alertRfqSlaHours,
-    },
     alerts,
   };
 }
@@ -100,7 +71,6 @@ export async function salesDashboard(): Promise<SalesDashboard> {
 export interface ManagementFilters {
   from?: Date;
   to?: Date;
-  region?: string;
   craneCategory?: string;
   /** Sales reports are scoped to the user who created the enquiry; admin/management see all. */
   ownerId?: string;
@@ -110,7 +80,6 @@ export interface ManagementDashboard {
   filters: {
     from: string | null;
     to: string | null;
-    region: string | null;
     craneCategory: string | null;
   };
   metrics: {
@@ -130,9 +99,7 @@ export interface ManagementDashboard {
     averageMobilisationDistanceKm: number | null;
     averageTransportCost: number | null;
   };
-  byRegion: Array<{ region: string | null; count: number }>;
   options: {
-    regions: string[];
     craneCategories: Array<{ code: string; name: string }>;
   };
 }
@@ -159,7 +126,6 @@ export async function managementDashboard(
           },
         }
       : {}),
-    ...(filters.region ? { siteState: { is: { region: filters.region } } } : {}),
     ...(filters.ownerId ? { createdById: filters.ownerId } : {}),
   };
 
@@ -187,8 +153,6 @@ export async function managementDashboard(
     rfqs,
     selectedQuotations,
     quotationStatuses,
-    byStateCode,
-    states,
     craneCategories,
   ] = await Promise.all([
     prisma.enquiry.count({ where }),
@@ -223,7 +187,13 @@ export async function managementDashboard(
         sentAt: { not: null },
         enquiryLine: { is: lineWhere },
       },
-      select: { id: true, threads: { select: { id: true } } },
+      select: {
+        id: true,
+        // A response is a vendor quotation on the RFQ, not a thread: threads
+        // are created at dispatch, so counting them would read 100% answered
+        // even when no quote has ever arrived.
+        quotations: { where: { offeredBy: "VENDOR" }, select: { id: true }, take: 1 },
+      },
       take: 10_000,
     }),
     prisma.quotation.findMany({
@@ -247,14 +217,6 @@ export async function managementDashboard(
       },
       _count: { _all: true },
     }),
-    // The enquiry no longer stores a region. The state's configured region is
-    // the single source of truth, so group by state and fold into regions here.
-    prisma.enquiry.groupBy({
-      by: ["siteStateCode"],
-      where,
-      _count: { _all: true },
-    }),
-    prisma.state.findMany({ select: { code: true, region: true } }),
     prisma.craneType.findMany({
       select: { code: true, name: true },
       orderBy: { sortOrder: "asc" },
@@ -297,25 +259,12 @@ export async function managementDashboard(
     (row) => Number(row.mobilisationCharges) + Number(row.demobilisationCharges),
   );
 
-  const rfqsWithQuotes = rfqs.filter((rfq) => rfq.threads.length > 0).length;
-
-  const regionByState = new Map(states.map((state) => [state.code, state.region ?? null]));
-  const regionCounts = new Map<string | null, number>();
-  for (const row of byStateCode) {
-    const region = regionByState.get(row.siteStateCode) ?? null;
-    regionCounts.set(region, (regionCounts.get(region) ?? 0) + row._count._all);
-  }
-  const byRegion = [...regionCounts.entries()]
-    .map(([region, count]) => ({ region, count }))
-    .sort((a, b) => b.count - a.count);
-  const regions = [...new Set(states.map((state) => state.region).filter((r): r is string => Boolean(r)))]
-    .sort((a, b) => a.localeCompare(b));
+  const rfqsWithQuotes = rfqs.filter((rfq) => rfq.quotations.length > 0).length;
 
   return {
     filters: {
       from: filters.from ? filters.from.toISOString() : null,
       to: filters.to ? filters.to.toISOString() : null,
-      region: filters.region ?? null,
       craneCategory: filters.craneCategory ?? null,
     },
     metrics: {
@@ -336,8 +285,7 @@ export async function managementDashboard(
       averageMobilisationDistanceKm: mean(distances),
       averageTransportCost: mean(transportCosts),
     },
-    byRegion,
-    options: { regions, craneCategories },
+    options: { craneCategories },
   };
 }
 

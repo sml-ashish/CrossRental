@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { formatCompactInr, formatDate, formatDateShort } from "@/lib/format";
 import {
   addDaysIso,
   formatDay,
@@ -118,8 +119,6 @@ export interface VendorAttentionItem {
   craneTypeName: string;
   siteLocation: string;
   kind: "QUOTE" | "COUNTER";
-  dueAt: string;
-  hoursLeft: number;
   roundsUsed: number;
   roundsMax: number;
 }
@@ -306,47 +305,16 @@ export async function loadVendorAnalyticsHistory(
 // display helpers
 // ---------------------------------------------------------------------------
 
-const MONTHS_SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
 export function formatBucket(
   bucket: string,
   granularity: VendorAnalyticsGranularity,
 ): string {
-  const date = new Date(bucket);
-  if (Number.isNaN(date.getTime())) return bucket;
-  const month = MONTHS_SHORT[date.getUTCMonth()] ?? "Jan";
-  if (granularity === "month") return `${month} ${String(date.getUTCFullYear()).slice(2)}`;
-  return `Wk ${date.getUTCDate()} ${month}`;
+  if (Number.isNaN(new Date(bucket).getTime())) return bucket;
+  if (granularity === "month") return formatDate(bucket).slice(3);
+  return `Wk ${formatDateShort(bucket)}`;
 }
 
-export function formatCompactMoney(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return "—";
-  if (Math.abs(value) >= 1_00_00_000) return `₹${(value / 1_00_00_000).toFixed(2)} Cr`;
-  if (Math.abs(value) >= 1_00_000) return `₹${(value / 1_00_000).toFixed(2)} L`;
-  if (Math.abs(value) >= 1_000) return `₹${(value / 1_000).toFixed(1)}K`;
-  return `₹${Math.round(value).toLocaleString("en-IN")}`;
-}
-
-export function formatCountdown(hoursLeft: number): string {
-  if (!Number.isFinite(hoursLeft)) return "—";
-  if (hoursLeft < 0) return `Overdue by ${formatDuration(Math.abs(hoursLeft))}`;
-  if (hoursLeft < 1) return `${Math.max(1, Math.round(hoursLeft * 60))} min left`;
-  if (hoursLeft < 24) return `${Math.round(hoursLeft)} h left`;
-  return `${Math.round(hoursLeft / 24)} days left`;
-}
+export const formatCompactMoney = formatCompactInr;
 
 export function outcomeTone(
   outcome: VendorOutcomeFilter,

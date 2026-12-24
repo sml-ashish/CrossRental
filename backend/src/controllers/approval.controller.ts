@@ -4,7 +4,8 @@ import { asyncHandler } from "../middleware/asyncHandler";
 import { AppError } from "../middleware/errorHandler";
 import { AuthedRequest } from "../middleware/auth";
 import { can } from "../utils/rbac";
-import { decryptField } from "../utils/crypto";
+import { decryptField, maskAccountNumber } from "../utils/crypto";
+import { recordAudit } from "../services/audit.service";
 import {
   inviteVendor,
   REQUIRED_DOCUMENT_LABELS,
@@ -20,11 +21,11 @@ import { correctionFieldGroupsFor } from "../utils/correctionFields";
 /**
  * Admin and sales onboarding screens (brief 7.3).
  *
- * The rule that shapes this file is brief 6.6: bank details are admin-only.
- * `vendor:view_bank` is checked in exactly one place — `vendorDetail` — which
- * is also the only place the encrypted bank columns are decrypted. Sales users
- * get the same page with the bank block omitted rather than masked, so the
- * value is never loaded into the response at all.
+ * The rule that shapes this file is brief 6.6: bank details are privileged.
+ * `vendor:view_bank` is checked in exactly two places — `vendorDetail`, which
+ * always masks the account number and IFSC, and `revealBank`, the only
+ * endpoint that returns the clear values. Every reveal is written to the audit
+ * trail; the decrypted values themselves are never logged.
  */
 
 function actorOf(req: Request): AuthedRequest["user"] {
@@ -288,8 +289,9 @@ async function statusCounts() {
 
 /**
  * The detail screen behind an approval decision: the whole submitted form, the
- * uploaded documents, the decision history, and — for admins only — the
- * decrypted bank block.
+ * uploaded documents, the decision history, and — for callers with
+ * `vendor:view_bank` — the bank block with the account number and IFSC
+ * masked. The clear values are available only through `revealBank`.
  */
 export const vendorDetail = asyncHandler(async (req: Request, res: Response) => {
   const user = actorOf(req);
@@ -348,8 +350,10 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
       // Encrypted bank columns. Prisma cannot narrow a select on a runtime
       // condition, so they are always selected here and stripped from the
       // response below unless the caller has vendor:view_bank. They never
-      // reach a sales user's payload.
+      // reach a sales user's payload. The clear-text last4 lets the detail
+      // response mask the account number without decrypting anything.
       bankAccountNoEnc: true,
+      bankAccountNoLast4: true,
       bankIfscEnc: true,
       contacts: {
         select: {
@@ -395,7 +399,7 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
   if (!vendor) throw AppError.notFound("Vendor not found");
 
   const uploaded = new Set<string>(vendor.documents.map((d) => d.docType));
-  const { bankAccountNoEnc, bankIfscEnc, ...rest } = vendor;
+  const { bankAccountNoEnc, bankIfscEnc, bankAccountNoLast4, ...rest } = vendor;
 
   res.json({
     vendor: {
@@ -407,13 +411,15 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
       })),
       decisions: vendor.decisions.map((d) => ({ ...d, createdAt: d.createdAt.toISOString() })),
       activity: await loadVendorActivity(vendor.id),
-      // Decrypted here and nowhere else. For a sales user the encrypted columns
-      // above are dropped by the destructure and `bankVisible` is false, so the
-      // account number never leaves the server.
+      // The account number and IFSC are always masked in this response, even
+      // for a caller with vendor:view_bank. The full values are served only by
+      // the reveal endpoint, which re-checks the capability and writes an
+      // audit entry per reveal. MICR/IBAN/SWIFT are stored in clear and pass
+      // through in `rest` unchanged.
       ...(canSeeBank
         ? {
-            bankAccountNo: bankAccountNoEnc ? decryptField(bankAccountNoEnc) : null,
-            bankIfsc: bankIfscEnc ? decryptField(bankIfscEnc) : null,
+            bankAccountNo: bankAccountNoLast4 ? maskAccountNumber(bankAccountNoLast4) : null,
+            bankIfsc: bankIfscEnc ? "hidden" : null,
             bankVisible: true,
           }
         : { bankVisible: false }),
@@ -426,6 +432,43 @@ export const vendorDetail = asyncHandler(async (req: Request, res: Response) => 
     // shown are left out: the GST, MSME and lower-TDS blocks only exist once
     // the matching answer is "yes".
     correctionFieldGroups: correctionFieldGroupsFor(vendor),
+  });
+});
+
+/**
+ * Reveals the full bank account number and IFSC for a vendor.
+ *
+ * The detail endpoint always masks these fields; the clear values leave the
+ * server only through this endpoint. The route requires `vendor:view_bank`,
+ * the capability is re-checked here defensively, and every reveal is written
+ * to the audit trail. The decrypted values are never written to the audit log
+ * — only the fact and the field names are recorded.
+ */
+export const revealBank = asyncHandler(async (req: Request, res: Response) => {
+  const user = actorOf(req);
+  if (!can(user.role, "vendor:view_bank")) {
+    throw AppError.forbidden("You do not have permission to view bank details");
+  }
+  const vendorId = param(req, "vendorId");
+
+  const vendor = await prisma.vendor.findUnique({
+    where: { id: vendorId },
+    select: { name: true, bankAccountNoEnc: true, bankIfscEnc: true },
+  });
+  if (!vendor) throw AppError.notFound("Vendor not found");
+
+  await recordAudit({
+    entity: "vendor",
+    entityId: vendorId,
+    action: "bank_revealed",
+    actor: user,
+    ipAddress: req.ip,
+    newValue: { vendorName: vendor.name, fields: ["bankAccountNo", "bankIfsc"] },
+  });
+
+  res.json({
+    bankAccountNo: vendor.bankAccountNoEnc ? decryptField(vendor.bankAccountNoEnc) : null,
+    bankIfsc: vendor.bankIfscEnc ? decryptField(vendor.bankIfscEnc) : null,
   });
 });
 

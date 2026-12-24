@@ -1,6 +1,9 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { DayPicker } from "react-day-picker";
+import { Calendar } from "lucide-react";
 import { Panel } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
+import { formatDate, parseDateInput } from "@/lib/format";
 
 /**
  * Small form primitives shared by the onboarding form and the approval screens.
@@ -136,6 +139,175 @@ export function TextInput({
   );
 }
 
+/**
+ * A date field that reads the same as every other date on screen.
+ *
+ * The native `type="date"` control prints the browser's own locale (a recent
+ * screenshot showed `20/12/2026`), which sits badly beside `DD-MMM-YYYY`
+ * everywhere else. This keeps `YYYY-MM-DD` in the form state — the API contract
+ * does not change — but shows and accepts the shared display format. ISO and
+ * numeric dates are accepted too, so a pasted value still works.
+ */
+/** "YYYY-MM-DD" -> a local-noon Date for the calendar, or undefined. Noon avoids timezone day shifts. */
+function toCalendarDate(value: string): Date | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return undefined;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+/** A calendar Date -> "YYYY-MM-DD" using its local calendar day. */
+function fromCalendarDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export function DateInput({
+  id,
+  value,
+  onChange,
+  onFocus,
+  onBlur,
+  placeholder = "DD-MMM-YYYY",
+  invalid,
+  disabled,
+  className,
+  ariaLabel,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  placeholder?: string;
+  invalid?: boolean;
+  disabled?: boolean;
+  className?: string;
+  ariaLabel?: string;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const shown = draft ?? (value ? formatDate(value) : "");
+
+  // The popup closes on an outside click or Escape.
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPickerOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [pickerOpen]);
+
+  function commit() {
+    if (draft === null) return;
+    const next = parseDateInput(draft);
+    setDraft(null);
+    if (next === null) {
+      // An emptied draft clears the field; text that does not parse keeps the
+      // previous value instead of silently wiping what was there.
+      if (draft.trim() === "" && value) onChange("");
+      return;
+    }
+    if (next !== value) onChange(next);
+  }
+
+  const selectedDate = toCalendarDate(value);
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <input
+        id={id}
+        type="text"
+        value={shown}
+        placeholder={placeholder}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? `${id}-error` : undefined}
+        onFocus={() => {
+          setDraft(shown);
+          onFocus?.();
+        }}
+        onChange={(event) => {
+          const text = event.target.value;
+          setDraft(text);
+          // Keep the form model in step for Enter-to-submit, which does not blur.
+          const parsed = parseDateInput(text);
+          if (parsed !== null && parsed !== value) onChange(parsed);
+          else if (!text && value) onChange("");
+        }}
+        onBlur={() => {
+          commit();
+          onBlur?.();
+        }}
+        className={cn("field-input pr-9", invalid && "border-red-300 focus:border-red-400", className)}
+      />
+      <button
+        type="button"
+        onClick={() => setPickerOpen((open) => !open)}
+        disabled={disabled}
+        aria-label="Open calendar"
+        aria-expanded={pickerOpen}
+        className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-500 transition-colors hover:text-white disabled:opacity-40"
+      >
+        <Calendar className="size-4" aria-hidden />
+      </button>
+      {pickerOpen ? (
+        <div className="absolute z-50 mt-1.5 rounded-xl border border-ink-800 bg-ink-900 p-2 shadow-2xl">
+          <DayPicker
+            mode="single"
+            selected={selectedDate}
+            defaultMonth={selectedDate}
+            weekStartsOn={1}
+            onSelect={(date) => {
+              if (!date) return;
+              setDraft(null);
+              onChange(fromCalendarDate(date));
+              setPickerOpen(false);
+            }}
+            classNames={{
+              root: "text-slate-300",
+              months: "flex flex-col gap-2",
+              month: "relative",
+              month_caption: "relative flex items-center justify-center px-8 py-1",
+              caption_label: "text-[14px] font-medium text-white",
+              nav: "absolute inset-x-1 top-1 flex items-center justify-between",
+              button_previous:
+                "inline-flex size-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-ink-800 hover:text-white",
+              button_next:
+                "inline-flex size-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-ink-800 hover:text-white",
+              chevron: "size-4 fill-current",
+              month_grid: "border-collapse",
+              weekdays: "text-[12px] text-slate-500",
+              weekday: "w-8 py-1 text-center font-medium",
+              day: "p-0 text-center",
+              day_button:
+                "inline-flex size-8 items-center justify-center rounded-md text-[13px] text-slate-300 transition-colors hover:bg-ink-800 hover:text-white",
+              selected: "[&>button]:bg-accent-500 [&>button]:text-white [&>button]:hover:bg-accent-500",
+              today: "[&>button]:font-semibold [&>button]:text-accent-400",
+              outside: "opacity-40",
+              disabled: "opacity-30",
+              hidden: "invisible",
+            }}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function TextArea({
   id,
   value,
@@ -181,7 +353,7 @@ export function Select({
   id: string;
   value: string;
   onChange: (value: string) => void;
-  options: readonly { value: string; label: string }[];
+  options: readonly { value: string; label: string; disabled?: boolean }[];
   placeholder?: string;
   invalid?: boolean;
   disabled?: boolean;
@@ -201,7 +373,7 @@ export function Select({
     >
       <option value="">{placeholder}</option>
       {options.map((option) => (
-        <option key={option.value} value={option.value}>
+        <option key={option.value} value={option.value} disabled={option.disabled}>
           {option.label}
         </option>
       ))}

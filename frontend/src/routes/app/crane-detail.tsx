@@ -5,6 +5,7 @@ import { ArrowUpRight, CalendarDays, FileText, Pencil } from "lucide-react";
 import { getCraneProfile } from "@/lib/craneProfile";
 import { openLoadChart } from "@/lib/fleet";
 import { craneStatusDot, craneStatusLabel } from "@/lib/craneStatus";
+import { craneTypeLabel, formatCapacityT, lastConfirmedDateAge } from "@/lib/format";
 import { DAY_STATE_LABELS, DAY_STATE_TONES, DAY_STATES } from "@/lib/calendar";
 import { collapseDays, formatDay, formatSpan } from "@/lib/availability";
 import { formatDate } from "@/lib/enquiries";
@@ -74,7 +75,7 @@ export function CraneDetailPage() {
     profile.data.profile;
   const days = calendar.cranes[0]?.days ?? [];
   const segments = collapseDays(days);
-  const craneType = crane.typeOfCrane?.name ?? crane.typeOfCraneCode;
+  const craneType = craneTypeLabel(crane.typeOfCrane?.name ?? crane.typeOfCraneCode);
 
   return (
     <div className={workspacePageClass(theme)}>
@@ -111,7 +112,7 @@ export function CraneDetailPage() {
                 ) : (
                   "The vendor"
                 )}{" "}
-                · {craneType} · {crane.capacityT} t
+                · {craneType} · {formatCapacityT(crane.capacityT)}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -152,10 +153,13 @@ export function CraneDetailPage() {
             <DetailSection index="01" title="Specification">
               <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
                 <Fact label="Type" value={craneType} />
-                <Fact label="Capacity" value={`${crane.capacityT} t`} />
+                <Fact label="Capacity" value={formatCapacityT(crane.capacityT)} />
                 <Fact label="Make" value={crane.make} />
                 <Fact label="Model" value={crane.model} />
                 <Fact label="Year of manufacture" value={String(crane.yom)} />
+                {crane.modelReviewNote ? (
+                  <Fact label="Make/model review" value={crane.modelReviewNote} />
+                ) : null}
                 <Fact
                   label="Main boom"
                   value={crane.mainBoomM !== null ? `${crane.mainBoomM} m` : ""}
@@ -226,8 +230,8 @@ export function CraneDetailPage() {
                   value={nextAvailableDate ? formatDate(nextAvailableDate) : "No date recorded"}
                 />
                 <Fact
-                  label="Data confirmed"
-                  value={`${formatDate(crane.statusUpdatedAt)} · ${crane.freshness.daysSinceUpdate} day(s) ago`}
+                  label="Last confirmed"
+                  value={`${lastConfirmedDateAge(crane.statusUpdatedAt, crane.freshness.daysSinceUpdate)}${crane.freshness.stale ? " · stale" : ""}`}
                   wide
                 />
               </dl>

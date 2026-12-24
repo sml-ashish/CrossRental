@@ -25,8 +25,17 @@ import {
   durationLabel,
   formatStartShort,
   statusDisplay,
+  rfqStatusPillTone,
 } from "@/lib/rfq-display";
-import { craneTypeLabel, siteLabel as formatSiteLabel } from "@/lib/format";
+import {
+  craneTypeLabel,
+  formatCapacityT,
+  formatDateTime,
+  formatInr,
+  formatIstDayMonth,
+  formatItemReference,
+  siteLabel as formatSiteLabel,
+} from "@/lib/format";
 import { useTheme } from "@/lib/theme";
 import { VendorRfqIndexPage } from "@/routes/app/vendor-rfqs";
 
@@ -47,6 +56,7 @@ const TABS: ReadonlyArray<{ value: Tab; label: string }> = [
   { value: "OPEN", label: "Open" },
   { value: "AWARDED", label: "Awarded" },
   { value: "CANCELLED", label: "Cancelled" },
+  { value: "EXPIRED", label: "Expired" },
 ];
 
 const TH =
@@ -94,6 +104,7 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
       OPEN: 0,
       AWARDED: 0,
       CANCELLED: 0,
+      EXPIRED: 0,
     };
     for (const row of rows) next[row.status] += 1;
     return next;
@@ -132,7 +143,7 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
           <div className="min-w-0">
             <PageBackButton className="mb-1 text-slate-500 hover:text-white" />
             <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
-              RFQ tracking
+              RFQs
             </h1>
           </div>
           {canCreate ? (
@@ -298,7 +309,7 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                               {row.rfqNumber}
                             </p>
                             <p className="mt-1 text-[13px] 2xl:text-[14px] text-slate-500">
-                              {row.enquiryNo} / line {row.lineNo}
+                              {formatItemReference(row.enquiryNo, row.lineNo)}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -404,7 +415,7 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
                             {row.rfqNumber}
                           </Link>
                           <p className="mt-1 text-[13px] 2xl:text-[14px] whitespace-nowrap text-slate-500">
-                            {row.enquiryNo} <span className="text-slate-700">/</span> line {row.lineNo}
+                            {formatItemReference(row.enquiryNo, row.lineNo)}
                           </p>
                         </td>
                         <td className="px-3 py-4 align-top 2xl:py-[18px]">
@@ -463,13 +474,6 @@ export function RfqTrackingPage({ canCreate }: { canCreate: boolean }) {
   );
 }
 
-/** "₹12.4 L", "₹1.25 Cr", "₹85,000": how sales reads rental totals. */
-function compactInr(value: number): string {
-  if (value >= 1_00_00_000) return `₹${(value / 1_00_00_000).toFixed(2).replace(/\.?0+$/, "")} Cr`;
-  if (value >= 1_00_000) return `₹${(value / 1_00_000).toFixed(1).replace(/\.0$/, "")} L`;
-  return `₹${Math.round(value).toLocaleString("en-IN")}`;
-}
-
 /** "just now", "12m ago", "3h ago", "2d ago", then the date. */
 function timeAgo(iso: string): string {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
@@ -479,7 +483,7 @@ function timeAgo(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.round(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return formatIstDayMonth(iso);
 }
 
 /** The lowest live vendor quote, who sent it, and how many quotes are in. */
@@ -499,7 +503,7 @@ function BestQuoteCell({ row }: { row: RfqListRow }) {
   const { total, vendorName, liveQuotes, awarded } = row.bestQuote;
   return (
     <div className="min-w-0">
-      <p className="font-semibold text-white tabular-nums">{compactInr(total)}</p>
+      <p className="font-semibold text-white tabular-nums">{formatInr(total)}</p>
       <p className="mt-1 truncate text-[13px] text-slate-500 2xl:text-[14px]" title={vendorName}>
         {awarded ? <span className="font-medium text-emerald-600">Awarded · </span> : null}
         {vendorName}
@@ -522,7 +526,7 @@ function LastActivityCell({ row }: { row: RfqListRow }) {
         <span className={cn("mt-2 size-1.5 shrink-0 rounded-full", dot)} aria-hidden />
         <span className="line-clamp-2">{activity.text}</span>
       </p>
-      <p className="mt-1 pl-3 text-[13px] text-slate-500 2xl:text-[14px]" title={new Date(activity.at).toLocaleString("en-IN")}>
+      <p className="mt-1 pl-3 text-[13px] text-slate-500 2xl:text-[14px]" title={formatDateTime(activity.at)}>
         {timeAgo(activity.at)}
       </p>
     </div>
@@ -530,21 +534,12 @@ function LastActivityCell({ row }: { row: RfqListRow }) {
 }
 
 function capacityLabel(row: RfqListRow): string {
-  const capacity = `${row.capacityT} t`;
+  const capacity = formatCapacityT(row.capacityT);
   return row.quantity > 1 ? `${capacity} · ${row.quantity} cranes` : capacity;
 }
 
 function rfqStatusTone(row: RfqListRow): StatusPillTone {
-  switch (row.status) {
-    case "DRAFT":
-      return "neutral";
-    case "AWARDED":
-      return "emerald";
-    case "CANCELLED":
-      return "muted";
-    default:
-      return "blue";
-  }
+  return rfqStatusPillTone(row.status);
 }
 
 // Re-exported for the detail screen, which imports these from here.

@@ -195,7 +195,7 @@ export async function getLineRoute(
       },
     },
   });
-  if (!line) throw AppError.notFound("That enquiry line does not exist");
+  if (!line) throw AppError.notFound("That enquiry item does not exist");
 
   const crane = await prisma.crane.findUnique({
     where: { id: craneId },

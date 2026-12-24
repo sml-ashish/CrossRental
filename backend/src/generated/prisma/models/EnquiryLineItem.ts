@@ -31,24 +31,20 @@ export type AggregateEnquiryLineItem = {
 
 export type EnquiryLineItemAvgAggregateOutputType = {
   lineNo: number | null
-  yom: number | null
   capacityT: runtime.Decimal | null
   liftLoadT: runtime.Decimal | null
   liftHeightM: runtime.Decimal | null
   durationValue: runtime.Decimal | null
-  workingDaysPerMonth: number | null
-  craneAgeCriteriaYears: number | null
+  workingHoursPerDay: runtime.Decimal | null
 }
 
 export type EnquiryLineItemSumAggregateOutputType = {
   lineNo: number | null
-  yom: number | null
   capacityT: runtime.Decimal | null
   liftLoadT: runtime.Decimal | null
   liftHeightM: runtime.Decimal | null
   durationValue: runtime.Decimal | null
-  workingDaysPerMonth: number | null
-  craneAgeCriteriaYears: number | null
+  workingHoursPerDay: runtime.Decimal | null
 }
 
 export type EnquiryLineItemMinAggregateOutputType = {
@@ -57,29 +53,20 @@ export type EnquiryLineItemMinAggregateOutputType = {
   lineNo: number | null
   craneTypeCode: string | null
   craneModel: string | null
-  yom: number | null
+  uom: string | null
   capacityT: runtime.Decimal | null
   applicationDescription: string | null
   liftLoadT: runtime.Decimal | null
   liftHeightM: runtime.Decimal | null
   craneConfiguration: string | null
   requiredStartDate: Date | null
+  requiredEndDate: Date | null
   durationValue: runtime.Decimal | null
   durationUnit: $Enums.DurationUnit | null
-  workingDaysPerMonth: number | null
-  otCharges: string | null
-  breakdownTerms: string | null
-  dieselScope: string | null
-  workingHoursPerDay: string | null
   shift: string | null
-  workingHoursShift: string | null
-  supportCraneScope: string | null
-  steelMatsGroundPrepScope: string | null
-  ehsHrCompliance: string | null
-  insuranceTerms: string | null
-  craneAgeCriteriaYears: number | null
-  additionalManpowerScope: string | null
-  rowScope: string | null
+  workingHoursPerDay: runtime.Decimal | null
+  dieselScope: string | null
+  salesforceLineItemId: string | null
   trailStatus: $Enums.EnquiryLineTrailStatus | null
   closureStatus: string | null
   cancelledAt: Date | null
@@ -94,29 +81,20 @@ export type EnquiryLineItemMaxAggregateOutputType = {
   lineNo: number | null
   craneTypeCode: string | null
   craneModel: string | null
-  yom: number | null
+  uom: string | null
   capacityT: runtime.Decimal | null
   applicationDescription: string | null
   liftLoadT: runtime.Decimal | null
   liftHeightM: runtime.Decimal | null
   craneConfiguration: string | null
   requiredStartDate: Date | null
+  requiredEndDate: Date | null
   durationValue: runtime.Decimal | null
   durationUnit: $Enums.DurationUnit | null
-  workingDaysPerMonth: number | null
-  otCharges: string | null
-  breakdownTerms: string | null
-  dieselScope: string | null
-  workingHoursPerDay: string | null
   shift: string | null
-  workingHoursShift: string | null
-  supportCraneScope: string | null
-  steelMatsGroundPrepScope: string | null
-  ehsHrCompliance: string | null
-  insuranceTerms: string | null
-  craneAgeCriteriaYears: number | null
-  additionalManpowerScope: string | null
-  rowScope: string | null
+  workingHoursPerDay: runtime.Decimal | null
+  dieselScope: string | null
+  salesforceLineItemId: string | null
   trailStatus: $Enums.EnquiryLineTrailStatus | null
   closureStatus: string | null
   cancelledAt: Date | null
@@ -131,29 +109,20 @@ export type EnquiryLineItemCountAggregateOutputType = {
   lineNo: number
   craneTypeCode: number
   craneModel: number
-  yom: number
+  uom: number
   capacityT: number
   applicationDescription: number
   liftLoadT: number
   liftHeightM: number
   craneConfiguration: number
   requiredStartDate: number
+  requiredEndDate: number
   durationValue: number
   durationUnit: number
-  workingDaysPerMonth: number
-  otCharges: number
-  breakdownTerms: number
-  dieselScope: number
-  workingHoursPerDay: number
   shift: number
-  workingHoursShift: number
-  supportCraneScope: number
-  steelMatsGroundPrepScope: number
-  ehsHrCompliance: number
-  insuranceTerms: number
-  craneAgeCriteriaYears: number
-  additionalManpowerScope: number
-  rowScope: number
+  workingHoursPerDay: number
+  dieselScope: number
+  salesforceLineItemId: number
   trailStatus: number
   closureStatus: number
   cancelledAt: number
@@ -166,24 +135,20 @@ export type EnquiryLineItemCountAggregateOutputType = {
 
 export type EnquiryLineItemAvgAggregateInputType = {
   lineNo?: true
-  yom?: true
   capacityT?: true
   liftLoadT?: true
   liftHeightM?: true
   durationValue?: true
-  workingDaysPerMonth?: true
-  craneAgeCriteriaYears?: true
+  workingHoursPerDay?: true
 }
 
 export type EnquiryLineItemSumAggregateInputType = {
   lineNo?: true
-  yom?: true
   capacityT?: true
   liftLoadT?: true
   liftHeightM?: true
   durationValue?: true
-  workingDaysPerMonth?: true
-  craneAgeCriteriaYears?: true
+  workingHoursPerDay?: true
 }
 
 export type EnquiryLineItemMinAggregateInputType = {
@@ -192,29 +157,20 @@ export type EnquiryLineItemMinAggregateInputType = {
   lineNo?: true
   craneTypeCode?: true
   craneModel?: true
-  yom?: true
+  uom?: true
   capacityT?: true
   applicationDescription?: true
   liftLoadT?: true
   liftHeightM?: true
   craneConfiguration?: true
   requiredStartDate?: true
+  requiredEndDate?: true
   durationValue?: true
   durationUnit?: true
-  workingDaysPerMonth?: true
-  otCharges?: true
-  breakdownTerms?: true
-  dieselScope?: true
-  workingHoursPerDay?: true
   shift?: true
-  workingHoursShift?: true
-  supportCraneScope?: true
-  steelMatsGroundPrepScope?: true
-  ehsHrCompliance?: true
-  insuranceTerms?: true
-  craneAgeCriteriaYears?: true
-  additionalManpowerScope?: true
-  rowScope?: true
+  workingHoursPerDay?: true
+  dieselScope?: true
+  salesforceLineItemId?: true
   trailStatus?: true
   closureStatus?: true
   cancelledAt?: true
@@ -229,29 +185,20 @@ export type EnquiryLineItemMaxAggregateInputType = {
   lineNo?: true
   craneTypeCode?: true
   craneModel?: true
-  yom?: true
+  uom?: true
   capacityT?: true
   applicationDescription?: true
   liftLoadT?: true
   liftHeightM?: true
   craneConfiguration?: true
   requiredStartDate?: true
+  requiredEndDate?: true
   durationValue?: true
   durationUnit?: true
-  workingDaysPerMonth?: true
-  otCharges?: true
-  breakdownTerms?: true
-  dieselScope?: true
-  workingHoursPerDay?: true
   shift?: true
-  workingHoursShift?: true
-  supportCraneScope?: true
-  steelMatsGroundPrepScope?: true
-  ehsHrCompliance?: true
-  insuranceTerms?: true
-  craneAgeCriteriaYears?: true
-  additionalManpowerScope?: true
-  rowScope?: true
+  workingHoursPerDay?: true
+  dieselScope?: true
+  salesforceLineItemId?: true
   trailStatus?: true
   closureStatus?: true
   cancelledAt?: true
@@ -266,29 +213,20 @@ export type EnquiryLineItemCountAggregateInputType = {
   lineNo?: true
   craneTypeCode?: true
   craneModel?: true
-  yom?: true
+  uom?: true
   capacityT?: true
   applicationDescription?: true
   liftLoadT?: true
   liftHeightM?: true
   craneConfiguration?: true
   requiredStartDate?: true
+  requiredEndDate?: true
   durationValue?: true
   durationUnit?: true
-  workingDaysPerMonth?: true
-  otCharges?: true
-  breakdownTerms?: true
-  dieselScope?: true
-  workingHoursPerDay?: true
   shift?: true
-  workingHoursShift?: true
-  supportCraneScope?: true
-  steelMatsGroundPrepScope?: true
-  ehsHrCompliance?: true
-  insuranceTerms?: true
-  craneAgeCriteriaYears?: true
-  additionalManpowerScope?: true
-  rowScope?: true
+  workingHoursPerDay?: true
+  dieselScope?: true
+  salesforceLineItemId?: true
   trailStatus?: true
   closureStatus?: true
   cancelledAt?: true
@@ -390,29 +328,20 @@ export type EnquiryLineItemGroupByOutputType = {
   lineNo: number
   craneTypeCode: string | null
   craneModel: string | null
-  yom: number | null
+  uom: string | null
   capacityT: runtime.Decimal | null
   applicationDescription: string | null
   liftLoadT: runtime.Decimal | null
   liftHeightM: runtime.Decimal | null
   craneConfiguration: string | null
   requiredStartDate: Date | null
+  requiredEndDate: Date | null
   durationValue: runtime.Decimal | null
   durationUnit: $Enums.DurationUnit | null
-  workingDaysPerMonth: number | null
-  otCharges: string | null
-  breakdownTerms: string | null
-  dieselScope: string | null
-  workingHoursPerDay: string | null
   shift: string | null
-  workingHoursShift: string | null
-  supportCraneScope: string | null
-  steelMatsGroundPrepScope: string | null
-  ehsHrCompliance: string | null
-  insuranceTerms: string | null
-  craneAgeCriteriaYears: number | null
-  additionalManpowerScope: string | null
-  rowScope: string | null
+  workingHoursPerDay: runtime.Decimal | null
+  dieselScope: string | null
+  salesforceLineItemId: string | null
   trailStatus: $Enums.EnquiryLineTrailStatus
   closureStatus: string | null
   cancelledAt: Date | null
@@ -450,29 +379,20 @@ export type EnquiryLineItemWhereInput = {
   lineNo?: Prisma.IntFilter<"EnquiryLineItem"> | number
   craneTypeCode?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   craneModel?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  yom?: Prisma.IntNullableFilter<"EnquiryLineItem"> | number | null
+  uom?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   capacityT?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   liftLoadT?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   requiredStartDate?: Prisma.DateTimeNullableFilter<"EnquiryLineItem"> | Date | string | null
+  requiredEndDate?: Prisma.DateTimeNullableFilter<"EnquiryLineItem"> | Date | string | null
   durationValue?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.EnumDurationUnitNullableFilter<"EnquiryLineItem"> | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.IntNullableFilter<"EnquiryLineItem"> | number | null
-  otCharges?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  breakdownTerms?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  dieselScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  workingHoursPerDay?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   shift?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  workingHoursShift?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  supportCraneScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  steelMatsGroundPrepScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  ehsHrCompliance?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  insuranceTerms?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  craneAgeCriteriaYears?: Prisma.IntNullableFilter<"EnquiryLineItem"> | number | null
-  additionalManpowerScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  rowScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
+  workingHoursPerDay?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
+  salesforceLineItemId?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFilter<"EnquiryLineItem"> | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"EnquiryLineItem"> | Date | string | null
@@ -493,29 +413,20 @@ export type EnquiryLineItemOrderByWithRelationInput = {
   lineNo?: Prisma.SortOrder
   craneTypeCode?: Prisma.SortOrderInput | Prisma.SortOrder
   craneModel?: Prisma.SortOrderInput | Prisma.SortOrder
-  yom?: Prisma.SortOrderInput | Prisma.SortOrder
+  uom?: Prisma.SortOrderInput | Prisma.SortOrder
   capacityT?: Prisma.SortOrderInput | Prisma.SortOrder
   applicationDescription?: Prisma.SortOrderInput | Prisma.SortOrder
   liftLoadT?: Prisma.SortOrderInput | Prisma.SortOrder
   liftHeightM?: Prisma.SortOrderInput | Prisma.SortOrder
   craneConfiguration?: Prisma.SortOrderInput | Prisma.SortOrder
   requiredStartDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  requiredEndDate?: Prisma.SortOrderInput | Prisma.SortOrder
   durationValue?: Prisma.SortOrderInput | Prisma.SortOrder
   durationUnit?: Prisma.SortOrderInput | Prisma.SortOrder
-  workingDaysPerMonth?: Prisma.SortOrderInput | Prisma.SortOrder
-  otCharges?: Prisma.SortOrderInput | Prisma.SortOrder
-  breakdownTerms?: Prisma.SortOrderInput | Prisma.SortOrder
-  dieselScope?: Prisma.SortOrderInput | Prisma.SortOrder
-  workingHoursPerDay?: Prisma.SortOrderInput | Prisma.SortOrder
   shift?: Prisma.SortOrderInput | Prisma.SortOrder
-  workingHoursShift?: Prisma.SortOrderInput | Prisma.SortOrder
-  supportCraneScope?: Prisma.SortOrderInput | Prisma.SortOrder
-  steelMatsGroundPrepScope?: Prisma.SortOrderInput | Prisma.SortOrder
-  ehsHrCompliance?: Prisma.SortOrderInput | Prisma.SortOrder
-  insuranceTerms?: Prisma.SortOrderInput | Prisma.SortOrder
-  craneAgeCriteriaYears?: Prisma.SortOrderInput | Prisma.SortOrder
-  additionalManpowerScope?: Prisma.SortOrderInput | Prisma.SortOrder
-  rowScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrderInput | Prisma.SortOrder
+  dieselScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  salesforceLineItemId?: Prisma.SortOrderInput | Prisma.SortOrder
   trailStatus?: Prisma.SortOrder
   closureStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -540,29 +451,20 @@ export type EnquiryLineItemWhereUniqueInput = Prisma.AtLeast<{
   lineNo?: Prisma.IntFilter<"EnquiryLineItem"> | number
   craneTypeCode?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   craneModel?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  yom?: Prisma.IntNullableFilter<"EnquiryLineItem"> | number | null
+  uom?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   capacityT?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   liftLoadT?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   requiredStartDate?: Prisma.DateTimeNullableFilter<"EnquiryLineItem"> | Date | string | null
+  requiredEndDate?: Prisma.DateTimeNullableFilter<"EnquiryLineItem"> | Date | string | null
   durationValue?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.EnumDurationUnitNullableFilter<"EnquiryLineItem"> | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.IntNullableFilter<"EnquiryLineItem"> | number | null
-  otCharges?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  breakdownTerms?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  dieselScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  workingHoursPerDay?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   shift?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  workingHoursShift?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  supportCraneScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  steelMatsGroundPrepScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  ehsHrCompliance?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  insuranceTerms?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  craneAgeCriteriaYears?: Prisma.IntNullableFilter<"EnquiryLineItem"> | number | null
-  additionalManpowerScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  rowScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
+  workingHoursPerDay?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
+  salesforceLineItemId?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFilter<"EnquiryLineItem"> | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"EnquiryLineItem"> | Date | string | null
@@ -583,29 +485,20 @@ export type EnquiryLineItemOrderByWithAggregationInput = {
   lineNo?: Prisma.SortOrder
   craneTypeCode?: Prisma.SortOrderInput | Prisma.SortOrder
   craneModel?: Prisma.SortOrderInput | Prisma.SortOrder
-  yom?: Prisma.SortOrderInput | Prisma.SortOrder
+  uom?: Prisma.SortOrderInput | Prisma.SortOrder
   capacityT?: Prisma.SortOrderInput | Prisma.SortOrder
   applicationDescription?: Prisma.SortOrderInput | Prisma.SortOrder
   liftLoadT?: Prisma.SortOrderInput | Prisma.SortOrder
   liftHeightM?: Prisma.SortOrderInput | Prisma.SortOrder
   craneConfiguration?: Prisma.SortOrderInput | Prisma.SortOrder
   requiredStartDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  requiredEndDate?: Prisma.SortOrderInput | Prisma.SortOrder
   durationValue?: Prisma.SortOrderInput | Prisma.SortOrder
   durationUnit?: Prisma.SortOrderInput | Prisma.SortOrder
-  workingDaysPerMonth?: Prisma.SortOrderInput | Prisma.SortOrder
-  otCharges?: Prisma.SortOrderInput | Prisma.SortOrder
-  breakdownTerms?: Prisma.SortOrderInput | Prisma.SortOrder
-  dieselScope?: Prisma.SortOrderInput | Prisma.SortOrder
-  workingHoursPerDay?: Prisma.SortOrderInput | Prisma.SortOrder
   shift?: Prisma.SortOrderInput | Prisma.SortOrder
-  workingHoursShift?: Prisma.SortOrderInput | Prisma.SortOrder
-  supportCraneScope?: Prisma.SortOrderInput | Prisma.SortOrder
-  steelMatsGroundPrepScope?: Prisma.SortOrderInput | Prisma.SortOrder
-  ehsHrCompliance?: Prisma.SortOrderInput | Prisma.SortOrder
-  insuranceTerms?: Prisma.SortOrderInput | Prisma.SortOrder
-  craneAgeCriteriaYears?: Prisma.SortOrderInput | Prisma.SortOrder
-  additionalManpowerScope?: Prisma.SortOrderInput | Prisma.SortOrder
-  rowScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrderInput | Prisma.SortOrder
+  dieselScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  salesforceLineItemId?: Prisma.SortOrderInput | Prisma.SortOrder
   trailStatus?: Prisma.SortOrder
   closureStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -628,29 +521,20 @@ export type EnquiryLineItemScalarWhereWithAggregatesInput = {
   lineNo?: Prisma.IntWithAggregatesFilter<"EnquiryLineItem"> | number
   craneTypeCode?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
   craneModel?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  yom?: Prisma.IntNullableWithAggregatesFilter<"EnquiryLineItem"> | number | null
+  uom?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
   capacityT?: Prisma.DecimalNullableWithAggregatesFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
   liftLoadT?: Prisma.DecimalNullableWithAggregatesFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.DecimalNullableWithAggregatesFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
   requiredStartDate?: Prisma.DateTimeNullableWithAggregatesFilter<"EnquiryLineItem"> | Date | string | null
+  requiredEndDate?: Prisma.DateTimeNullableWithAggregatesFilter<"EnquiryLineItem"> | Date | string | null
   durationValue?: Prisma.DecimalNullableWithAggregatesFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.EnumDurationUnitNullableWithAggregatesFilter<"EnquiryLineItem"> | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.IntNullableWithAggregatesFilter<"EnquiryLineItem"> | number | null
-  otCharges?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  breakdownTerms?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  dieselScope?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  workingHoursPerDay?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
   shift?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  workingHoursShift?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  supportCraneScope?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  steelMatsGroundPrepScope?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  ehsHrCompliance?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  insuranceTerms?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  craneAgeCriteriaYears?: Prisma.IntNullableWithAggregatesFilter<"EnquiryLineItem"> | number | null
-  additionalManpowerScope?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
-  rowScope?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
+  workingHoursPerDay?: Prisma.DecimalNullableWithAggregatesFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
+  salesforceLineItemId?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusWithAggregatesFilter<"EnquiryLineItem"> | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.StringNullableWithAggregatesFilter<"EnquiryLineItem"> | string | null
   cancelledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"EnquiryLineItem"> | Date | string | null
@@ -663,29 +547,20 @@ export type EnquiryLineItemCreateInput = {
   id?: string
   lineNo: number
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -706,29 +581,20 @@ export type EnquiryLineItemUncheckedCreateInput = {
   lineNo: number
   craneTypeCode?: string | null
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -745,29 +611,20 @@ export type EnquiryLineItemUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -788,29 +645,20 @@ export type EnquiryLineItemUncheckedUpdateInput = {
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneTypeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -829,29 +677,20 @@ export type EnquiryLineItemCreateManyInput = {
   lineNo: number
   craneTypeCode?: string | null
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -864,29 +703,20 @@ export type EnquiryLineItemUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -901,29 +731,20 @@ export type EnquiryLineItemUncheckedUpdateManyInput = {
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneTypeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -958,29 +779,20 @@ export type EnquiryLineItemCountOrderByAggregateInput = {
   lineNo?: Prisma.SortOrder
   craneTypeCode?: Prisma.SortOrder
   craneModel?: Prisma.SortOrder
-  yom?: Prisma.SortOrder
+  uom?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   applicationDescription?: Prisma.SortOrder
   liftLoadT?: Prisma.SortOrder
   liftHeightM?: Prisma.SortOrder
   craneConfiguration?: Prisma.SortOrder
   requiredStartDate?: Prisma.SortOrder
+  requiredEndDate?: Prisma.SortOrder
   durationValue?: Prisma.SortOrder
   durationUnit?: Prisma.SortOrder
-  workingDaysPerMonth?: Prisma.SortOrder
-  otCharges?: Prisma.SortOrder
-  breakdownTerms?: Prisma.SortOrder
-  dieselScope?: Prisma.SortOrder
-  workingHoursPerDay?: Prisma.SortOrder
   shift?: Prisma.SortOrder
-  workingHoursShift?: Prisma.SortOrder
-  supportCraneScope?: Prisma.SortOrder
-  steelMatsGroundPrepScope?: Prisma.SortOrder
-  ehsHrCompliance?: Prisma.SortOrder
-  insuranceTerms?: Prisma.SortOrder
-  craneAgeCriteriaYears?: Prisma.SortOrder
-  additionalManpowerScope?: Prisma.SortOrder
-  rowScope?: Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrder
+  dieselScope?: Prisma.SortOrder
+  salesforceLineItemId?: Prisma.SortOrder
   trailStatus?: Prisma.SortOrder
   closureStatus?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
@@ -991,13 +803,11 @@ export type EnquiryLineItemCountOrderByAggregateInput = {
 
 export type EnquiryLineItemAvgOrderByAggregateInput = {
   lineNo?: Prisma.SortOrder
-  yom?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   liftLoadT?: Prisma.SortOrder
   liftHeightM?: Prisma.SortOrder
   durationValue?: Prisma.SortOrder
-  workingDaysPerMonth?: Prisma.SortOrder
-  craneAgeCriteriaYears?: Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrder
 }
 
 export type EnquiryLineItemMaxOrderByAggregateInput = {
@@ -1006,29 +816,20 @@ export type EnquiryLineItemMaxOrderByAggregateInput = {
   lineNo?: Prisma.SortOrder
   craneTypeCode?: Prisma.SortOrder
   craneModel?: Prisma.SortOrder
-  yom?: Prisma.SortOrder
+  uom?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   applicationDescription?: Prisma.SortOrder
   liftLoadT?: Prisma.SortOrder
   liftHeightM?: Prisma.SortOrder
   craneConfiguration?: Prisma.SortOrder
   requiredStartDate?: Prisma.SortOrder
+  requiredEndDate?: Prisma.SortOrder
   durationValue?: Prisma.SortOrder
   durationUnit?: Prisma.SortOrder
-  workingDaysPerMonth?: Prisma.SortOrder
-  otCharges?: Prisma.SortOrder
-  breakdownTerms?: Prisma.SortOrder
-  dieselScope?: Prisma.SortOrder
-  workingHoursPerDay?: Prisma.SortOrder
   shift?: Prisma.SortOrder
-  workingHoursShift?: Prisma.SortOrder
-  supportCraneScope?: Prisma.SortOrder
-  steelMatsGroundPrepScope?: Prisma.SortOrder
-  ehsHrCompliance?: Prisma.SortOrder
-  insuranceTerms?: Prisma.SortOrder
-  craneAgeCriteriaYears?: Prisma.SortOrder
-  additionalManpowerScope?: Prisma.SortOrder
-  rowScope?: Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrder
+  dieselScope?: Prisma.SortOrder
+  salesforceLineItemId?: Prisma.SortOrder
   trailStatus?: Prisma.SortOrder
   closureStatus?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
@@ -1043,29 +844,20 @@ export type EnquiryLineItemMinOrderByAggregateInput = {
   lineNo?: Prisma.SortOrder
   craneTypeCode?: Prisma.SortOrder
   craneModel?: Prisma.SortOrder
-  yom?: Prisma.SortOrder
+  uom?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   applicationDescription?: Prisma.SortOrder
   liftLoadT?: Prisma.SortOrder
   liftHeightM?: Prisma.SortOrder
   craneConfiguration?: Prisma.SortOrder
   requiredStartDate?: Prisma.SortOrder
+  requiredEndDate?: Prisma.SortOrder
   durationValue?: Prisma.SortOrder
   durationUnit?: Prisma.SortOrder
-  workingDaysPerMonth?: Prisma.SortOrder
-  otCharges?: Prisma.SortOrder
-  breakdownTerms?: Prisma.SortOrder
-  dieselScope?: Prisma.SortOrder
-  workingHoursPerDay?: Prisma.SortOrder
   shift?: Prisma.SortOrder
-  workingHoursShift?: Prisma.SortOrder
-  supportCraneScope?: Prisma.SortOrder
-  steelMatsGroundPrepScope?: Prisma.SortOrder
-  ehsHrCompliance?: Prisma.SortOrder
-  insuranceTerms?: Prisma.SortOrder
-  craneAgeCriteriaYears?: Prisma.SortOrder
-  additionalManpowerScope?: Prisma.SortOrder
-  rowScope?: Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrder
+  dieselScope?: Prisma.SortOrder
+  salesforceLineItemId?: Prisma.SortOrder
   trailStatus?: Prisma.SortOrder
   closureStatus?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
@@ -1076,13 +868,11 @@ export type EnquiryLineItemMinOrderByAggregateInput = {
 
 export type EnquiryLineItemSumOrderByAggregateInput = {
   lineNo?: Prisma.SortOrder
-  yom?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
   liftLoadT?: Prisma.SortOrder
   liftHeightM?: Prisma.SortOrder
   durationValue?: Prisma.SortOrder
-  workingDaysPerMonth?: Prisma.SortOrder
-  craneAgeCriteriaYears?: Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrder
 }
 
 export type EnquiryLineItemScalarRelationFilter = {
@@ -1248,29 +1038,20 @@ export type EnquiryLineItemCreateWithoutCraneTypeInput = {
   id?: string
   lineNo: number
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -1289,29 +1070,20 @@ export type EnquiryLineItemUncheckedCreateWithoutCraneTypeInput = {
   enquiryId: string
   lineNo: number
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -1359,29 +1131,20 @@ export type EnquiryLineItemScalarWhereInput = {
   lineNo?: Prisma.IntFilter<"EnquiryLineItem"> | number
   craneTypeCode?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   craneModel?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  yom?: Prisma.IntNullableFilter<"EnquiryLineItem"> | number | null
+  uom?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   capacityT?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   liftLoadT?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   requiredStartDate?: Prisma.DateTimeNullableFilter<"EnquiryLineItem"> | Date | string | null
+  requiredEndDate?: Prisma.DateTimeNullableFilter<"EnquiryLineItem"> | Date | string | null
   durationValue?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.EnumDurationUnitNullableFilter<"EnquiryLineItem"> | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.IntNullableFilter<"EnquiryLineItem"> | number | null
-  otCharges?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  breakdownTerms?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  dieselScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  workingHoursPerDay?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   shift?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  workingHoursShift?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  supportCraneScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  steelMatsGroundPrepScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  ehsHrCompliance?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  insuranceTerms?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  craneAgeCriteriaYears?: Prisma.IntNullableFilter<"EnquiryLineItem"> | number | null
-  additionalManpowerScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
-  rowScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
+  workingHoursPerDay?: Prisma.DecimalNullableFilter<"EnquiryLineItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
+  salesforceLineItemId?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFilter<"EnquiryLineItem"> | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.StringNullableFilter<"EnquiryLineItem"> | string | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"EnquiryLineItem"> | Date | string | null
@@ -1394,29 +1157,20 @@ export type EnquiryLineItemCreateWithoutRfqsInput = {
   id?: string
   lineNo: number
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -1436,29 +1190,20 @@ export type EnquiryLineItemUncheckedCreateWithoutRfqsInput = {
   lineNo: number
   craneTypeCode?: string | null
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -1490,29 +1235,20 @@ export type EnquiryLineItemUpdateWithoutRfqsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1532,29 +1268,20 @@ export type EnquiryLineItemUncheckedUpdateWithoutRfqsInput = {
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneTypeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1570,29 +1297,20 @@ export type EnquiryLineItemCreateWithoutReservationsInput = {
   id?: string
   lineNo: number
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -1612,29 +1330,20 @@ export type EnquiryLineItemUncheckedCreateWithoutReservationsInput = {
   lineNo: number
   craneTypeCode?: string | null
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -1666,29 +1375,20 @@ export type EnquiryLineItemUpdateWithoutReservationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1708,29 +1408,20 @@ export type EnquiryLineItemUncheckedUpdateWithoutReservationsInput = {
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneTypeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1746,29 +1437,20 @@ export type EnquiryLineItemCreateWithoutEnquiryInput = {
   id?: string
   lineNo: number
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -1787,29 +1469,20 @@ export type EnquiryLineItemUncheckedCreateWithoutEnquiryInput = {
   lineNo: number
   craneTypeCode?: string | null
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -1852,29 +1525,20 @@ export type EnquiryLineItemCreateWithoutInboundRepliesInput = {
   id?: string
   lineNo: number
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -1894,29 +1558,20 @@ export type EnquiryLineItemUncheckedCreateWithoutInboundRepliesInput = {
   lineNo: number
   craneTypeCode?: string | null
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -1948,29 +1603,20 @@ export type EnquiryLineItemUpdateWithoutInboundRepliesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1990,29 +1636,20 @@ export type EnquiryLineItemUncheckedUpdateWithoutInboundRepliesInput = {
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneTypeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2028,29 +1665,20 @@ export type EnquiryLineItemCreateWithoutRecommendationsInput = {
   id?: string
   lineNo: number
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -2070,29 +1698,20 @@ export type EnquiryLineItemUncheckedCreateWithoutRecommendationsInput = {
   lineNo: number
   craneTypeCode?: string | null
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -2124,29 +1743,20 @@ export type EnquiryLineItemUpdateWithoutRecommendationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2166,29 +1776,20 @@ export type EnquiryLineItemUncheckedUpdateWithoutRecommendationsInput = {
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneTypeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2205,29 +1806,20 @@ export type EnquiryLineItemCreateManyCraneTypeInput = {
   enquiryId: string
   lineNo: number
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -2240,29 +1832,20 @@ export type EnquiryLineItemUpdateWithoutCraneTypeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2281,29 +1864,20 @@ export type EnquiryLineItemUncheckedUpdateWithoutCraneTypeInput = {
   enquiryId?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2321,29 +1895,20 @@ export type EnquiryLineItemUncheckedUpdateManyWithoutCraneTypeInput = {
   enquiryId?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2357,29 +1922,20 @@ export type EnquiryLineItemCreateManyEnquiryInput = {
   lineNo: number
   craneTypeCode?: string | null
   craneModel?: string | null
-  yom?: number | null
+  uom?: string | null
   capacityT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: string | null
   liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: string | null
   requiredStartDate?: Date | string | null
+  requiredEndDate?: Date | string | null
   durationValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: $Enums.DurationUnit | null
-  workingDaysPerMonth?: number | null
-  otCharges?: string | null
-  breakdownTerms?: string | null
-  dieselScope?: string | null
-  workingHoursPerDay?: string | null
   shift?: string | null
-  workingHoursShift?: string | null
-  supportCraneScope?: string | null
-  steelMatsGroundPrepScope?: string | null
-  ehsHrCompliance?: string | null
-  insuranceTerms?: string | null
-  craneAgeCriteriaYears?: number | null
-  additionalManpowerScope?: string | null
-  rowScope?: string | null
+  workingHoursPerDay?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: string | null
+  salesforceLineItemId?: string | null
   trailStatus?: $Enums.EnquiryLineTrailStatus
   closureStatus?: string | null
   cancelledAt?: Date | string | null
@@ -2392,29 +1948,20 @@ export type EnquiryLineItemUpdateWithoutEnquiryInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2433,29 +1980,20 @@ export type EnquiryLineItemUncheckedUpdateWithoutEnquiryInput = {
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneTypeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2473,29 +2011,20 @@ export type EnquiryLineItemUncheckedUpdateManyWithoutEnquiryInput = {
   lineNo?: Prisma.IntFieldUpdateOperationsInput | number
   craneTypeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   craneModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  yom?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  uom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   capacityT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   craneConfiguration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requiredStartDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requiredEndDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   durationValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationUnit?: Prisma.NullableEnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit | null
-  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceLineItemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   trailStatus?: Prisma.EnumEnquiryLineTrailStatusFieldUpdateOperationsInput | $Enums.EnquiryLineTrailStatus
   closureStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2568,29 +2097,20 @@ export type EnquiryLineItemSelect<ExtArgs extends runtime.Types.Extensions.Inter
   lineNo?: boolean
   craneTypeCode?: boolean
   craneModel?: boolean
-  yom?: boolean
+  uom?: boolean
   capacityT?: boolean
   applicationDescription?: boolean
   liftLoadT?: boolean
   liftHeightM?: boolean
   craneConfiguration?: boolean
   requiredStartDate?: boolean
+  requiredEndDate?: boolean
   durationValue?: boolean
   durationUnit?: boolean
-  workingDaysPerMonth?: boolean
-  otCharges?: boolean
-  breakdownTerms?: boolean
-  dieselScope?: boolean
-  workingHoursPerDay?: boolean
   shift?: boolean
-  workingHoursShift?: boolean
-  supportCraneScope?: boolean
-  steelMatsGroundPrepScope?: boolean
-  ehsHrCompliance?: boolean
-  insuranceTerms?: boolean
-  craneAgeCriteriaYears?: boolean
-  additionalManpowerScope?: boolean
-  rowScope?: boolean
+  workingHoursPerDay?: boolean
+  dieselScope?: boolean
+  salesforceLineItemId?: boolean
   trailStatus?: boolean
   closureStatus?: boolean
   cancelledAt?: boolean
@@ -2612,29 +2132,20 @@ export type EnquiryLineItemSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   lineNo?: boolean
   craneTypeCode?: boolean
   craneModel?: boolean
-  yom?: boolean
+  uom?: boolean
   capacityT?: boolean
   applicationDescription?: boolean
   liftLoadT?: boolean
   liftHeightM?: boolean
   craneConfiguration?: boolean
   requiredStartDate?: boolean
+  requiredEndDate?: boolean
   durationValue?: boolean
   durationUnit?: boolean
-  workingDaysPerMonth?: boolean
-  otCharges?: boolean
-  breakdownTerms?: boolean
-  dieselScope?: boolean
-  workingHoursPerDay?: boolean
   shift?: boolean
-  workingHoursShift?: boolean
-  supportCraneScope?: boolean
-  steelMatsGroundPrepScope?: boolean
-  ehsHrCompliance?: boolean
-  insuranceTerms?: boolean
-  craneAgeCriteriaYears?: boolean
-  additionalManpowerScope?: boolean
-  rowScope?: boolean
+  workingHoursPerDay?: boolean
+  dieselScope?: boolean
+  salesforceLineItemId?: boolean
   trailStatus?: boolean
   closureStatus?: boolean
   cancelledAt?: boolean
@@ -2651,29 +2162,20 @@ export type EnquiryLineItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   lineNo?: boolean
   craneTypeCode?: boolean
   craneModel?: boolean
-  yom?: boolean
+  uom?: boolean
   capacityT?: boolean
   applicationDescription?: boolean
   liftLoadT?: boolean
   liftHeightM?: boolean
   craneConfiguration?: boolean
   requiredStartDate?: boolean
+  requiredEndDate?: boolean
   durationValue?: boolean
   durationUnit?: boolean
-  workingDaysPerMonth?: boolean
-  otCharges?: boolean
-  breakdownTerms?: boolean
-  dieselScope?: boolean
-  workingHoursPerDay?: boolean
   shift?: boolean
-  workingHoursShift?: boolean
-  supportCraneScope?: boolean
-  steelMatsGroundPrepScope?: boolean
-  ehsHrCompliance?: boolean
-  insuranceTerms?: boolean
-  craneAgeCriteriaYears?: boolean
-  additionalManpowerScope?: boolean
-  rowScope?: boolean
+  workingHoursPerDay?: boolean
+  dieselScope?: boolean
+  salesforceLineItemId?: boolean
   trailStatus?: boolean
   closureStatus?: boolean
   cancelledAt?: boolean
@@ -2690,29 +2192,20 @@ export type EnquiryLineItemSelectScalar = {
   lineNo?: boolean
   craneTypeCode?: boolean
   craneModel?: boolean
-  yom?: boolean
+  uom?: boolean
   capacityT?: boolean
   applicationDescription?: boolean
   liftLoadT?: boolean
   liftHeightM?: boolean
   craneConfiguration?: boolean
   requiredStartDate?: boolean
+  requiredEndDate?: boolean
   durationValue?: boolean
   durationUnit?: boolean
-  workingDaysPerMonth?: boolean
-  otCharges?: boolean
-  breakdownTerms?: boolean
-  dieselScope?: boolean
-  workingHoursPerDay?: boolean
   shift?: boolean
-  workingHoursShift?: boolean
-  supportCraneScope?: boolean
-  steelMatsGroundPrepScope?: boolean
-  ehsHrCompliance?: boolean
-  insuranceTerms?: boolean
-  craneAgeCriteriaYears?: boolean
-  additionalManpowerScope?: boolean
-  rowScope?: boolean
+  workingHoursPerDay?: boolean
+  dieselScope?: boolean
+  salesforceLineItemId?: boolean
   trailStatus?: boolean
   closureStatus?: boolean
   cancelledAt?: boolean
@@ -2721,7 +2214,7 @@ export type EnquiryLineItemSelectScalar = {
   updatedAt?: boolean
 }
 
-export type EnquiryLineItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "enquiryId" | "lineNo" | "craneTypeCode" | "craneModel" | "yom" | "capacityT" | "applicationDescription" | "liftLoadT" | "liftHeightM" | "craneConfiguration" | "requiredStartDate" | "durationValue" | "durationUnit" | "workingDaysPerMonth" | "otCharges" | "breakdownTerms" | "dieselScope" | "workingHoursPerDay" | "shift" | "workingHoursShift" | "supportCraneScope" | "steelMatsGroundPrepScope" | "ehsHrCompliance" | "insuranceTerms" | "craneAgeCriteriaYears" | "additionalManpowerScope" | "rowScope" | "trailStatus" | "closureStatus" | "cancelledAt" | "cancelReason" | "createdAt" | "updatedAt", ExtArgs["result"]["enquiryLineItem"]>
+export type EnquiryLineItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "enquiryId" | "lineNo" | "craneTypeCode" | "craneModel" | "uom" | "capacityT" | "applicationDescription" | "liftLoadT" | "liftHeightM" | "craneConfiguration" | "requiredStartDate" | "requiredEndDate" | "durationValue" | "durationUnit" | "shift" | "workingHoursPerDay" | "dieselScope" | "salesforceLineItemId" | "trailStatus" | "closureStatus" | "cancelledAt" | "cancelReason" | "createdAt" | "updatedAt", ExtArgs["result"]["enquiryLineItem"]>
 export type EnquiryLineItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   enquiry?: boolean | Prisma.EnquiryDefaultArgs<ExtArgs>
   craneType?: boolean | Prisma.EnquiryLineItem$craneTypeArgs<ExtArgs>
@@ -2759,10 +2252,14 @@ export type $EnquiryLineItemPayload<ExtArgs extends runtime.Types.Extensions.Int
     lineNo: number
     craneTypeCode: string | null
     /**
-     * Customer's preferred crane model and year, when specified at intake.
+     * Customer's preferred crane model, when specified at intake.
      */
     craneModel: string | null
-    yom: number | null
+    /**
+     * Unit of measure for the requirement when the customer states one
+     * (Days, Months or Hours). Replaces the old preferred-year (YOM) field.
+     */
+    uom: string | null
     capacityT: runtime.Decimal | null
     applicationDescription: string | null
     liftLoadT: runtime.Decimal | null
@@ -2772,26 +2269,20 @@ export type $EnquiryLineItemPayload<ExtArgs extends runtime.Types.Extensions.Int
      */
     craneConfiguration: string | null
     requiredStartDate: Date | null
+    /**
+     * The customer's required end date, when Salesforce sends one. The duration
+     * columns are still derived from start + end for RFQ raising.
+     */
+    requiredEndDate: Date | null
     durationValue: runtime.Decimal | null
     durationUnit: $Enums.DurationUnit | null
-    workingDaysPerMonth: number | null
-    otCharges: string | null
-    breakdownTerms: string | null
+    shift: string | null
+    workingHoursPerDay: runtime.Decimal | null
     dieselScope: string | null
     /**
-     * Working hours and shift are captured separately; workingHoursShift is the
-     * combined value carried into an RFQ for the vendor.
+     * Salesforce OpportunityLineItem Id, when the line arrived from Salesforce.
      */
-    workingHoursPerDay: string | null
-    shift: string | null
-    workingHoursShift: string | null
-    supportCraneScope: string | null
-    steelMatsGroundPrepScope: string | null
-    ehsHrCompliance: string | null
-    insuranceTerms: string | null
-    craneAgeCriteriaYears: number | null
-    additionalManpowerScope: string | null
-    rowScope: string | null
+    salesforceLineItemId: string | null
     trailStatus: $Enums.EnquiryLineTrailStatus
     closureStatus: string | null
     cancelledAt: Date | null
@@ -3232,29 +2723,20 @@ export interface EnquiryLineItemFieldRefs {
   readonly lineNo: Prisma.FieldRef<"EnquiryLineItem", 'Int'>
   readonly craneTypeCode: Prisma.FieldRef<"EnquiryLineItem", 'String'>
   readonly craneModel: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly yom: Prisma.FieldRef<"EnquiryLineItem", 'Int'>
+  readonly uom: Prisma.FieldRef<"EnquiryLineItem", 'String'>
   readonly capacityT: Prisma.FieldRef<"EnquiryLineItem", 'Decimal'>
   readonly applicationDescription: Prisma.FieldRef<"EnquiryLineItem", 'String'>
   readonly liftLoadT: Prisma.FieldRef<"EnquiryLineItem", 'Decimal'>
   readonly liftHeightM: Prisma.FieldRef<"EnquiryLineItem", 'Decimal'>
   readonly craneConfiguration: Prisma.FieldRef<"EnquiryLineItem", 'String'>
   readonly requiredStartDate: Prisma.FieldRef<"EnquiryLineItem", 'DateTime'>
+  readonly requiredEndDate: Prisma.FieldRef<"EnquiryLineItem", 'DateTime'>
   readonly durationValue: Prisma.FieldRef<"EnquiryLineItem", 'Decimal'>
   readonly durationUnit: Prisma.FieldRef<"EnquiryLineItem", 'DurationUnit'>
-  readonly workingDaysPerMonth: Prisma.FieldRef<"EnquiryLineItem", 'Int'>
-  readonly otCharges: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly breakdownTerms: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly dieselScope: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly workingHoursPerDay: Prisma.FieldRef<"EnquiryLineItem", 'String'>
   readonly shift: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly workingHoursShift: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly supportCraneScope: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly steelMatsGroundPrepScope: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly ehsHrCompliance: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly insuranceTerms: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly craneAgeCriteriaYears: Prisma.FieldRef<"EnquiryLineItem", 'Int'>
-  readonly additionalManpowerScope: Prisma.FieldRef<"EnquiryLineItem", 'String'>
-  readonly rowScope: Prisma.FieldRef<"EnquiryLineItem", 'String'>
+  readonly workingHoursPerDay: Prisma.FieldRef<"EnquiryLineItem", 'Decimal'>
+  readonly dieselScope: Prisma.FieldRef<"EnquiryLineItem", 'String'>
+  readonly salesforceLineItemId: Prisma.FieldRef<"EnquiryLineItem", 'String'>
   readonly trailStatus: Prisma.FieldRef<"EnquiryLineItem", 'EnquiryLineTrailStatus'>
   readonly closureStatus: Prisma.FieldRef<"EnquiryLineItem", 'String'>
   readonly cancelledAt: Prisma.FieldRef<"EnquiryLineItem", 'DateTime'>

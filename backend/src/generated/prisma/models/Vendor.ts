@@ -1531,6 +1531,10 @@ export type VendorUncheckedUpdateManyWithoutAddressStateNestedInput = {
   deleteMany?: Prisma.VendorScalarWhereInput | Prisma.VendorScalarWhereInput[]
 }
 
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
 export type NullableEnumNatureOfCompanyFieldUpdateOperationsInput = {
   set?: $Enums.NatureOfCompany | null
 }

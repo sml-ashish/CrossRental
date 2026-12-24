@@ -41,7 +41,6 @@ export interface AdminDashboard {
   };
   thresholds: {
     staleFlagDays: number;
-    alertRfqSlaHours: number;
     alertBookingLeadDays: number;
   };
   alerts: AlertItem[];
@@ -97,7 +96,6 @@ export async function adminDashboard(): Promise<AdminDashboard> {
     },
     thresholds: {
       staleFlagDays: settings.staleFlagDays,
-      alertRfqSlaHours: settings.alertRfqSlaHours,
       alertBookingLeadDays: settings.alertBookingLeadDays,
     },
     alerts,

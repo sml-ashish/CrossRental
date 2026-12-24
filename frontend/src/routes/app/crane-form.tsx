@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useRouterState, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -35,7 +35,8 @@ import {
   FormStatusShell,
 } from "@/components/ui/form-sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { Field, Select, TextInput } from "@/components/ui/form";
+import { DiscardDialog } from "@/components/ui/discard-dialog";
+import { DateInput, Field, Select, TextInput } from "@/components/ui/form";
 import { CitySelect } from "@/components/city-select";
 
 /**
@@ -47,9 +48,9 @@ import { CitySelect } from "@/components/city-select";
  * serial is left blank so the copy cannot silently collide with the original.
  *
  * The status dropdown offers the seven statuses (decided 2026-12-14).
- * Reserved, On Rent and Under Maintenance need "Available from"; Not
- * Available may have one. Deployed is a flag on a
- * reserved crane — turning it on moves the crane to the booked RFQ's site.
+ * Booked, On hire and Under maintenance need "Available from"; Not
+ * available may have one. Deployed is a flag on a
+ * booked crane — turning it on moves the crane to the booked RFQ's site.
  *
  * The page is one ruled worksheet, shared with the enquiry form: no nested
  * panels, no stacked cards — just sections on a single sheet.
@@ -57,12 +58,12 @@ import { CitySelect } from "@/components/city-select";
 
 const LENGTH_HINT = "Metres. Leave blank or enter NA if this crane has none.";
 
-/** Reserved, On Rent and Under Maintenance must give "Available from". */
+/** Booked, On hire and Under maintenance must give "Available from". */
 function needsAvailableFrom(form: CraneForm): boolean {
   return statusNeedsAvailableFrom(form.currentStatus);
 }
 
-/** Reserved, On Rent, Under Maintenance and Not Available show "Available from" (Not Available: optional). */
+/** Booked, On hire, Under maintenance and Not available show "Available from" (Not available: optional). */
 function showsAvailableFrom(form: CraneForm): boolean {
   return keepsAvailableFrom(form.currentStatus);
 }
@@ -71,6 +72,86 @@ function defaultAvailableFrom(): string {
   const date = new Date();
   date.setDate(date.getDate() + 1);
   return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Client-side field rules, mirroring the server's craneFields messages so an
+ * error reads the same on blur as it does after a refused submit. Blank
+ * numbers are "missing" here too — never let "" coerce to 0 and report a wrong
+ * message.
+ */
+function craneFieldError(form: CraneForm, key: keyof CraneForm): string | undefined {
+  const text = (k: keyof CraneForm) => String(form[k] ?? "").trim();
+  switch (key) {
+    case "typeOfCraneCode":
+      return text(key) ? undefined : "Choose the crane type";
+    case "serialRegistrationNo": {
+      const v = text(key);
+      if (v.length < 4) return "Enter the serial or registration number (at least 4 characters)";
+      if (/^(n\/?a|none|not\s*available|tbd|-+|\?+)$/i.test(v))
+        return "Enter the actual serial or registration number — “NA” is not accepted";
+      return undefined;
+    }
+    case "make":
+      return text(key).length >= 2 ? undefined : "Enter the make";
+    case "model":
+      return text(key).length >= 1 ? undefined : "Enter the model";
+    case "yom": {
+      const v = text(key);
+      if (v === "") return "Enter the year of manufacture";
+      const n = Number(v);
+      if (!Number.isInteger(n)) return "Enter a four-digit year";
+      if (n < 1950) return "That year is too early for a crane";
+      if (n > new Date().getFullYear()) return "The year of manufacture cannot be in the future";
+      return undefined;
+    }
+    case "capacityT": {
+      const v = text(key);
+      if (v === "") return "Enter the capacity in tonnes";
+      const n = Number(v);
+      if (!Number.isFinite(n) || n <= 0) return "Capacity must be greater than 0";
+      return undefined;
+    }
+    case "currentLocation":
+      return text(key).length >= 3 ? undefined : "Enter the current location";
+    case "stateCode":
+      return text(key) ? undefined : "Choose the state";
+    case "mainBoomM": {
+      const v = text(key);
+      if (v === "") return "Enter the main boom length in metres";
+      const n = Number(v);
+      if (!Number.isFinite(n) || n <= 0) return "Main boom length must be greater than 0";
+      return undefined;
+    }
+    case "fixedJibM":
+    case "luffingJibM":
+    case "windJibM": {
+      const v = text(key);
+      if (v === "" || /^n\/?a$/i.test(v)) return undefined;
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 ? undefined : "Length must be greater than 0";
+    }
+    case "pincode": {
+      const v = text(key);
+      if (v === "") return undefined;
+      return /^\d{6}$/.test(v) ? undefined : "Enter a six-digit pincode";
+    }
+    case "latitude":
+    case "longitude": {
+      const lat = text("latitude");
+      const lng = text("longitude");
+      if ((lat === "") !== (lng === "")) return "Give both latitude and longitude, or neither";
+      const v = key === "latitude" ? lat : lng;
+      if (v === "") return undefined;
+      const n = Number(v);
+      if (Number.isNaN(n)) return `Enter a valid ${key}`;
+      if (key === "latitude" && (n < 6 || n > 38)) return "Latitude is outside India";
+      if (key === "longitude" && (n < 68 || n > 98)) return "Longitude is outside India";
+      return undefined;
+    }
+    default:
+      return undefined;
+  }
 }
 
 export function CraneFormPage() {
@@ -104,6 +185,8 @@ export function CraneFormPage() {
   const [availableFrom, setAvailableFrom] = useState<string>("");
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const dirtyRef = useRef(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const reference = useQuery({
     queryKey: ["fleet", "reference-data"],
     queryFn: fetchReferenceData,
@@ -170,8 +253,8 @@ export function CraneFormPage() {
   const save = useMutation({
     mutationFn: () => {
       const payload = withAvailableFrom(form, availableFrom);
-      // Reserved, On Rent and Not Available carry the date (blank clears it for
-      // Not Available); every other status clears it.
+      // Booked, On hire and Not available carry the date (blank clears it for
+      // Not available); every other status clears it.
       const editAvailableFrom = showsAvailableFrom(form) ? availableFrom || null : null;
       if (isEdit) {
         return updateCrane(craneId as string, form, { availableFrom: editAvailableFrom }).then(
@@ -234,6 +317,7 @@ export function CraneFormPage() {
   const stateOptions = (reference.data?.states ?? []).map((s) => ({ value: s.code, label: s.name }));
 
   const set = <K extends keyof CraneForm>(key: K, value: CraneForm[K]) => {
+    dirtyRef.current = true;
     setForm((prev) => ({ ...prev, [key]: value }));
     setFieldErrors((prev) => {
       if (!(key in prev)) return prev;
@@ -241,6 +325,24 @@ export function CraneFormPage() {
       delete next[key as string];
       return next;
     });
+  };
+
+  /** Validate one field when it loses focus, so errors surface while typing. */
+  const blur = (key: keyof CraneForm) => {
+    const message = craneFieldError(form, key);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (message) next[key] = message;
+      else delete next[key];
+      return next;
+    });
+  };
+
+  /** Selects validate on change: there is no text field to leave. */
+  const setChecked = <K extends keyof CraneForm>(key: K, value: CraneForm[K]) => {
+    set(key, value);
+    const message = craneFieldError({ ...form, [key]: value }, key);
+    if (message) setFieldErrors((prev) => ({ ...prev, [key]: message }));
   };
 
   const loading = (isEdit && existing.isLoading) || (duplicateOf ? duplicate.isLoading : false);
@@ -268,6 +370,7 @@ export function CraneFormPage() {
   }
 
   return (
+    <>
     <FormShell
       title={isEdit ? "Edit crane" : duplicateOf ? "Add a similar crane" : "Add a crane"}
       description={
@@ -292,6 +395,17 @@ export function CraneFormPage() {
       onSubmit={(event) => {
         event.preventDefault();
         setFormError(null);
+        // Same rules as the server, run before the call so a bad form never
+        // leaves the browser at all.
+        const next: Record<string, string> = {};
+        for (const key of Object.keys(form) as Array<keyof CraneForm>) {
+          const message = craneFieldError(form, key);
+          if (message) next[key] = message;
+        }
+        if (Object.keys(next).length > 0) {
+          setFieldErrors(next);
+          return;
+        }
         save.mutate();
       }}
       submitLabel={save.isPending ? "Saving…" : isEdit ? "Save changes" : "Add crane"}
@@ -300,7 +414,7 @@ export function CraneFormPage() {
         <button
           type="button"
           className="btn-secondary !py-2"
-          onClick={() => goBack()}
+          onClick={() => (dirtyRef.current ? setConfirmDiscard(true) : goBack())}
           disabled={save.isPending}
         >
           Cancel
@@ -332,7 +446,7 @@ export function CraneFormPage() {
             <Select
               id="typeOfCraneCode"
               value={form.typeOfCraneCode}
-              onChange={(v) => set("typeOfCraneCode", v)}
+              onChange={(v) => setChecked("typeOfCraneCode", v)}
               options={craneTypeOptions}
               placeholder="Select a type"
               invalid={Boolean(fieldErrors.typeOfCraneCode)}
@@ -350,6 +464,7 @@ export function CraneFormPage() {
               id="serialRegistrationNo"
               value={form.serialRegistrationNo}
               onChange={(v) => set("serialRegistrationNo", v)}
+              onBlur={() => blur("serialRegistrationNo")}
               invalid={Boolean(fieldErrors.serialRegistrationNo)}
             />
           </Field>
@@ -359,6 +474,7 @@ export function CraneFormPage() {
               id="make"
               value={form.make}
               onChange={(v) => set("make", v)}
+              onBlur={() => blur("make")}
               invalid={Boolean(fieldErrors.make)}
             />
           </Field>
@@ -368,6 +484,7 @@ export function CraneFormPage() {
               id="model"
               value={form.model}
               onChange={(v) => set("model", v)}
+              onBlur={() => blur("model")}
               invalid={Boolean(fieldErrors.model)}
             />
           </Field>
@@ -381,8 +498,10 @@ export function CraneFormPage() {
           >
             <TextInput
               id="yom"
+              type="number"
               value={form.yom}
               onChange={(v) => set("yom", v)}
+              onBlur={() => blur("yom")}
               inputMode="numeric"
               placeholder="2021"
               invalid={Boolean(fieldErrors.yom)}
@@ -398,9 +517,11 @@ export function CraneFormPage() {
           >
             <TextInput
               id="capacityT"
+              type="number"
               value={form.capacityT}
               onChange={(v) => set("capacityT", v)}
-              inputMode="numeric"
+              onBlur={() => blur("capacityT")}
+              inputMode="decimal"
               placeholder="120"
               invalid={Boolean(fieldErrors.capacityT)}
             />
@@ -428,7 +549,7 @@ export function CraneFormPage() {
               value={form.stateCode}
               onChange={(v) => {
                 // The city list depends on the state, so a new state needs a new city.
-                set("stateCode", v);
+                setChecked("stateCode", v);
                 set("currentLocation", "");
               }}
               options={stateOptions}
@@ -448,7 +569,7 @@ export function CraneFormPage() {
               id="currentLocation"
               stateCode={form.stateCode}
               value={form.currentLocation}
-              onChange={(v) => set("currentLocation", v)}
+              onChange={(v) => setChecked("currentLocation", v)}
               invalid={Boolean(fieldErrors.currentLocation)}
             />
           </Field>
@@ -463,6 +584,7 @@ export function CraneFormPage() {
               id="pincode"
               value={form.pincode}
               onChange={(v) => set("pincode", v)}
+              onBlur={() => blur("pincode")}
               inputMode="numeric"
               placeholder="380015"
               invalid={Boolean(fieldErrors.pincode)}
@@ -474,6 +596,7 @@ export function CraneFormPage() {
           latitude={form.latitude}
           longitude={form.longitude}
           error={fieldErrors.latitude ?? fieldErrors.longitude}
+          onBlur={blur}
           onChange={(lat, lng) => {
             set("latitude", lat);
             set("longitude", lng);
@@ -486,9 +609,11 @@ export function CraneFormPage() {
           <Field label="Main boom (m)" htmlFor="mainBoomM" required error={fieldErrors.mainBoomM}>
             <TextInput
               id="mainBoomM"
+              type="number"
               value={form.mainBoomM}
               onChange={(v) => set("mainBoomM", v)}
-              inputMode="numeric"
+              onBlur={() => blur("mainBoomM")}
+              inputMode="decimal"
               invalid={Boolean(fieldErrors.mainBoomM)}
             />
           </Field>
@@ -500,9 +625,11 @@ export function CraneFormPage() {
           >
             <TextInput
               id="fixedJibM"
+              type="number"
               value={form.fixedJibM}
               onChange={(v) => set("fixedJibM", v)}
-              inputMode="numeric"
+              onBlur={() => blur("fixedJibM")}
+              inputMode="decimal"
             />
           </Field>
           <Field
@@ -513,9 +640,11 @@ export function CraneFormPage() {
           >
             <TextInput
               id="luffingJibM"
+              type="number"
               value={form.luffingJibM}
               onChange={(v) => set("luffingJibM", v)}
-              inputMode="numeric"
+              onBlur={() => blur("luffingJibM")}
+              inputMode="decimal"
             />
           </Field>
           <Field
@@ -526,9 +655,11 @@ export function CraneFormPage() {
           >
             <TextInput
               id="windJibM"
+              type="number"
               value={form.windJibM}
               onChange={(v) => set("windJibM", v)}
-              inputMode="numeric"
+              onBlur={() => blur("windJibM")}
+              inputMode="decimal"
             />
           </Field>
         </div>
@@ -589,9 +720,8 @@ export function CraneFormPage() {
                   : "Optional. The date this crane is back in service, if known. Today or later."
               }
             >
-              <TextInput
+              <DateInput
                 id="availableFrom"
-                type="date"
                 value={availableFrom}
                 onChange={setAvailableFrom}
                 invalid={Boolean(fieldErrors.availableFrom)}
@@ -602,6 +732,12 @@ export function CraneFormPage() {
         </div>
       </FormSection>
     </FormShell>
+    <DiscardDialog
+      open={confirmDiscard}
+      onKeepEditing={() => setConfirmDiscard(false)}
+      onDiscard={goBack}
+    />
+    </>
   );
 }
 
@@ -695,11 +831,13 @@ function Coordinates({
   longitude,
   error,
   onChange,
+  onBlur,
 }: {
   latitude: string;
   longitude: string;
   error?: string;
   onChange: (latitude: string, longitude: string) => void;
+  onBlur: (key: "latitude" | "longitude") => void;
 }) {
   return (
     <div className="mt-5 border-t border-ink-800 pt-5">
@@ -707,8 +845,10 @@ function Coordinates({
         <Field label="Latitude" htmlFor="latitude" error={error} hint="Between 6 and 38.">
           <TextInput
             id="latitude"
+            type="number"
             value={latitude}
             onChange={(v) => onChange(v, longitude)}
+            onBlur={() => onBlur("latitude")}
             inputMode="decimal"
             invalid={Boolean(error)}
           />
@@ -716,8 +856,10 @@ function Coordinates({
         <Field label="Longitude" htmlFor="longitude" error={error} hint="Between 68 and 98.">
           <TextInput
             id="longitude"
+            type="number"
             value={longitude}
             onChange={(v) => onChange(latitude, v)}
+            onBlur={() => onBlur("longitude")}
             inputMode="decimal"
             invalid={Boolean(error)}
           />

@@ -17,7 +17,7 @@ import {
 } from "./mobilisationCost.service";
 import { distancesFrom, distancesToPlaces, type Distance, type UnpinnedPlace } from "./distance.service";
 import { resolveSiteAnchor, type SiteAnchorRfq } from "./site-anchor.service";
-import { CraneStatus, DurationUnit } from "../generated/prisma/client";
+import { DurationUnit } from "../generated/prisma/client";
 import type { Actor } from "./rfq.service";
 
 /**
@@ -117,12 +117,12 @@ interface LineForRecommendation {
   startDateTbc: boolean;
   durationValue: unknown;
   durationUnit: DurationUnit | null;
-  workingDaysPerMonth: number | null;
   trailStatus: string;
   closureStatus: string | null;
   enquiry: {
     shipToCity: string;
     siteStateCode: string;
+    workingDaysPerMonth: number | null;
     siteState: { name: string } | null;
   };
 }
@@ -134,13 +134,13 @@ const LINE_FOR_RECOMMENDATION = {
   requiredStartDate: true,
   durationValue: true,
   durationUnit: true,
-  workingDaysPerMonth: true,
   trailStatus: true,
   closureStatus: true,
   enquiry: {
     select: {
       shipToCity: true,
       siteStateCode: true,
+      workingDaysPerMonth: true,
       siteState: { select: { name: true } },
     },
   },
@@ -306,7 +306,7 @@ async function buildRecommendation(
     durationValue: line.durationValue ?? 1,
     durationUnit: line.durationUnit ?? DurationUnit.DAYS,
     startDateTbc: line.requiredStartDate === null,
-    workingDaysPerMonth: line.workingDaysPerMonth,
+    workingDaysPerMonth: line.enquiry.workingDaysPerMonth,
     siteLocation: line.enquiry.shipToCity,
     siteStateCode: line.enquiry.siteStateCode,
     siteLatitude: pin.latitude,
@@ -372,13 +372,15 @@ async function buildRecommendation(
   };
 }
 
-/** The only statuses Find cranes offers, applied to fresh and stored lists. */
-const RECOMMENDED_STATUSES = new Set<string>([CraneStatus.AVAILABLE]);
-
 /**
  * Re-apply the best-fit rule to a stored list. Old snapshots can predate the
  * full-window check, the 50 t band or the capacity-first order, so a read must
  * not replay a shortlist that no longer satisfies today's rule.
+ *
+ * The eligibility rule is the shared one: the crane's `availableInTime` flag
+ * (AVAILABLE now, or a dated status free by the required start) and its
+ * capacity within the ±50 t best-fit band. This is the same rule the live
+ * matching query applies, so a stored snapshot and a fresh search agree.
  */
 function applyBestFitRule(
   groups: RecommendedGroup[],
@@ -387,9 +389,7 @@ function applyBestFitRule(
 ): { groups: RecommendedGroup[]; unverified: RecommendedCrane[] } {
   if (requiredT === null) return { groups: [], unverified: [] };
   const eligible = (crane: RecommendedCrane) =>
-    crane.availableInTime &&
-    RECOMMENDED_STATUSES.has(crane.currentStatus) &&
-    withinBestFitCapacity(requiredT, crane.capacityT);
+    crane.availableInTime && withinBestFitCapacity(requiredT, crane.capacityT);
   const ordered = (cranes: RecommendedCrane[]) =>
     [...cranes].sort((a, b) => compareBestFitCapacity(a, b, requiredT));
   const keptGroups = groups
@@ -516,9 +516,16 @@ export async function getLatestRecommendation(
  * out (the caller shows it as not checked); nothing is evaluated here, so a
  * list of lines stays one cheap read.
  */
+export interface MatchSplit {
+  /** Shortlisted cranes that meet the line's tonnage. */
+  meet: number;
+  /** Shortlisted cranes below it (inside the best-fit band). */
+  below: number;
+}
+
 export async function latestMatchCounts(
   lines: ReadonlyArray<{ id: string; capacityT: number | null }>,
-): Promise<Map<string, number>> {
+): Promise<Map<string, MatchSplit>> {
   if (lines.length === 0) return new Map();
   const rows = await prisma.recommendationSnapshot.findMany({
     where: { enquiryLineId: { in: lines.map((line) => line.id) } },
@@ -527,23 +534,27 @@ export async function latestMatchCounts(
     select: { enquiryLineId: true, vendorSet: true },
   });
   const requiredById = new Map(lines.map((line) => [line.id, line.capacityT]));
-  const counts = new Map<string, number>();
+  const counts = new Map<string, MatchSplit>();
   for (const row of rows) {
     const vendorSet = row.vendorSet as {
       groups?: RecommendedGroup[];
       unverified?: RecommendedCrane[];
     };
+    const required = requiredById.get(row.enquiryLineId) ?? null;
     const bestFit = applyBestFitRule(
       vendorSet.groups ?? [],
       vendorSet.unverified ?? [],
-      requiredById.get(row.enquiryLineId) ?? null,
+      required,
     );
     const shortlist = limitRecommendation(bestFit.groups, bestFit.unverified);
-    counts.set(
-      row.enquiryLineId,
-      shortlist.groups.reduce((total, group) => total + group.cranes.length, 0) +
-        shortlist.unverified.length,
-    );
+    const cranes = [
+      ...shortlist.groups.flatMap((group) => group.cranes),
+      ...shortlist.unverified,
+    ];
+    counts.set(row.enquiryLineId, {
+      meet: cranes.filter((crane) => required === null || crane.capacityT >= required).length,
+      below: cranes.filter((crane) => required !== null && crane.capacityT < required).length,
+    });
   }
   return counts;
 }
@@ -581,7 +592,7 @@ export async function evaluateAndStore(
     where: { id: lineId },
     select: LINE_FOR_RECOMMENDATION,
   })) as unknown as LineForRecommendation | null;
-  if (!line) throw AppError.notFound("That enquiry line does not exist");
+  if (!line) throw AppError.notFound("That enquiry item does not exist");
 
   const built = await buildRecommendation(line);
 
@@ -801,7 +812,7 @@ async function loadLine(lineId: string): Promise<LineForRecommendation> {
     where: { id: lineId },
     select: LINE_FOR_RECOMMENDATION,
   })) as unknown as LineForRecommendation | null;
-  if (!line) throw AppError.notFound("That enquiry line does not exist");
+  if (!line) throw AppError.notFound("That enquiry item does not exist");
   return line;
 }
 

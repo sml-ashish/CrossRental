@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { QuoteSource, RateBasis } from "../generated/prisma/enums";
+import { MessageChannel, QuoteSource, RateBasis } from "../generated/prisma/enums";
 import { parseDateInput } from "../lib/dates";
 import { optionalText } from "./quotationFields";
 
@@ -52,6 +52,28 @@ const concurrency = {
     .default(false),
 };
 
+/**
+ * Provenance of an offer SML logs on the vendor's behalf: how it was received,
+ * when, and the vendor's quote document (uploaded beforehand to this thread's
+ * quote-document endpoint; the service checks the reference belongs to it).
+ * Optional on the shared schema — required only for the log_vendor_offer action.
+ */
+const loggedOfferProvenance = {
+  channel: z.enum([MessageChannel.EMAIL, MessageChannel.WHATSAPP, MessageChannel.PHONE]).optional(),
+  receivedAt: z
+    .union([z.string(), z.date()])
+    .optional()
+    .transform((v): Date | null => (v == null || v === "" ? null : (parseDateInput(v) ?? null))),
+  attachment: z
+    .object({
+      fileRef: z.string().trim().min(1),
+      fileName: z.string().trim().min(1).max(255),
+      mimeType: z.string().trim().max(100),
+      sizeBytes: z.coerce.number().int().nonnegative(),
+    })
+    .optional(),
+};
+
 /** Preview takes the offer without needing a version token. */
 export const previewOfferSchema = z.object(offerFields);
 
@@ -67,6 +89,7 @@ export const startThreadSchema = z.object({
 export const offerSchema = z.object({
   ...offerFields,
   ...concurrency,
+  ...loggedOfferProvenance,
   source: z
     .enum([QuoteSource.PORTAL, QuoteSource.EMAIL, QuoteSource.WHATSAPP, QuoteSource.MANUAL])
     .default(QuoteSource.PORTAL),

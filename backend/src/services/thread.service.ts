@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
-import { emailAmount } from "../lib/emailFormat";
+import { emailAmount, formatCapacityT, formatDate, formatInr } from "../lib/emailFormat";
 import { env } from "../config/env";
 import { prisma } from "../lib/database";
+import { storage } from "../lib/storage";
 import { Prisma } from "../generated/prisma/client";
 import {
+  AttachmentKind,
   CraneStatus,
+  MessageChannel,
   OfferParty,
   QuotationStatus,
   QuoteSource,
@@ -14,6 +17,8 @@ import {
 } from "../generated/prisma/client";
 import type { AuthedRequest } from "../middleware/auth";
 import { AppError } from "../middleware/errorHandler";
+import { validateUpload, type ValidatedUpload } from "../middleware/upload";
+import { assertRateLimits, getSettings, rateLimitsOf, type RateLimits } from "../utils/settings";
 import { can } from "../utils/rbac";
 import {
   calculateTotal,
@@ -42,6 +47,7 @@ import {
   assertAvailability,
   assertCraneQuotable,
   computeWarnings,
+  creatorEmailOf,
   quoteBlockers,
   craneSnapshot,
   dayBasisFor,
@@ -98,7 +104,14 @@ const THREAD_SELECT = {
       craneTypeRef: { select: { name: true } },
     },
   },
-  quotations: { orderBy: [{ version: "desc" }, { id: "desc" }] },
+  quotations: {
+    orderBy: [{ version: "desc" }, { id: "desc" }],
+    include: {
+      attachments: {
+        select: { id: true, kind: true, fileName: true, mimeType: true, sizeBytes: true },
+      },
+    },
+  },
 } satisfies Prisma.QuoteThreadSelect;
 
 type ThreadRow = Prisma.QuoteThreadGetPayload<{ select: typeof THREAD_SELECT }>;
@@ -182,6 +195,16 @@ function offerView(offer: OfferRow, thread: ThreadRow) {
     remarks: offer.remarks,
     warnings: warningsOf(offer.warnings),
     calculationNote: offer.calculationNote,
+    /** Provenance when SML logged this offer for the vendor. */
+    channel: offer.channel,
+    receivedAt: offer.receivedAt?.toISOString() ?? null,
+    attachments: offer.attachments.map((attachment) => ({
+      id: attachment.id,
+      kind: attachment.kind,
+      fileName: attachment.fileName,
+      mimeType: attachment.mimeType,
+      sizeBytes: attachment.sizeBytes,
+    })),
     submittedAt: offer.submittedAt.toISOString(),
     isLatest: offer.id === latest?.id,
     craneLocationSnapshot: offer.craneLocationSnapshot,
@@ -231,7 +254,7 @@ function threadSummary(thread: ThreadRow, actor: ActorInput) {
     vendorId: thread.vendorId,
     vendorName: thread.vendor.name,
     craneId: thread.craneId,
-    craneLabel: `${thread.crane.typeOfCraneCode} · ${Number(thread.crane.capacityT)} t · ${thread.crane.currentLocation}`,
+    craneLabel: `${thread.crane.typeOfCraneCode} · ${formatCapacityT(Number(thread.crane.capacityT))} · ${thread.crane.currentLocation}`,
     serialRegistrationNo: thread.crane.serialRegistrationNo,
     craneCode: thread.crane.craneCode,
     status: thread.status,
@@ -365,11 +388,11 @@ function offerWarnings(input: {
       input.offeredBy === OfferParty.SML
         ? {
             code: "COUNTER_ABOVE_VENDOR_PRICE",
-            message: `This counter is above the standing offer of ₹${input.previousTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}.`,
+            message: `This counter is above the standing offer of ${formatInr(input.previousTotal)}.`,
           }
         : {
             code: "VENDOR_RAISED_PRICE",
-            message: `This offer is above your previous price of ₹${input.previousTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}.`,
+            message: `This offer is above your previous price of ${formatInr(input.previousTotal)}.`,
           },
     );
   }
@@ -398,13 +421,13 @@ async function emailsForVendor(vendorId: string, rfqId: string): Promise<string[
 async function notify(
   thread: ThreadRow,
   addresses: string[],
-  template: "thread_counter_to_vendor" | "thread_rejected" | "thread_awarded" | "thread_closed",
+  template: "thread_counter_to_vendor" | "thread_rejected" | "thread_awarded" | "thread_closed" | "thread_vendor_closed",
   vars: TemplateVars,
 ): Promise<void> {
   const base = {
     rfqNumber: thread.rfq.rfqNumber,
     vendorName: thread.vendor.name ?? "The vendor",
-    craneLabel: `${thread.crane.typeOfCraneCode} · ${Number(thread.crane.capacityT)} t`,
+    craneLabel: `${thread.crane.typeOfCraneCode} · ${formatCapacityT(Number(thread.crane.capacityT))}`,
     threadUrl: threadUrl(thread),
     ...vars,
   };
@@ -619,6 +642,8 @@ export async function listThreads(rfqId: string, actor: ActorInput): Promise<{
 export async function getThread(id: string, actor: ActorInput): Promise<{
   thread: ReturnType<typeof threadSummary> & {
     offers: ReturnType<typeof offerView>[];
+    /** Offer rate bounds, so the quote form can validate before sending. */
+    rateLimits: RateLimits;
     rfq: {
       rfqNumber: string;
       status: RfqStatus;
@@ -635,6 +660,7 @@ export async function getThread(id: string, actor: ActorInput): Promise<{
   const thread = await loadThread(id, actor);
   return {
     thread: {
+      rateLimits: rateLimitsOf(await getSettings()),
       ...(await withAwardBlocker(threadSummary(thread, actor), thread, actor)),
       offers: thread.quotations.map((offer) => offerView(offer, thread)),
       rfq: {
@@ -678,6 +704,7 @@ export async function craneQuoteCheck(threadId: string, actor: ActorInput) {
 export async function previewOffer(threadId: string, actor: ActorInput, raw: unknown) {
   const thread = await loadThread(threadId, actor);
   const input = previewOfferSchema.parse(raw ?? {});
+  assertRateLimits(input.rentalRate, input.rateBasis, await getSettings());
   const crane = await loadCraneForQuote(thread.craneId);
   const dayBasis: DayBasisContext = await dayBasisFor(thread.rfq as RecipientRow["rfq"]);
   const total = calculateTotal({
@@ -720,12 +747,34 @@ export async function appendOffer(
   raw: unknown,
 ): Promise<{ result: { threadId: string; offerId: string; version: number; status: ThreadStatus } }> {
   const input: SubmitOfferInput = offerSchema.parse(raw ?? {});
+  assertRateLimits(input.rentalRate, input.rateBasis, await getSettings());
   const thread = await loadThread(threadId, actor);
   // Before the version check: an award bumps the version, and the vendor should
   // hear that the RFQ is awarded, not that the quote "just changed".
   assertRfqOpen(thread.rfq.status);
   assertVersion(thread, input.expectedVersion);
   assertOfferAction(thread, actor, action);
+
+  // An offer SML logs for the vendor must carry its provenance: the channel it
+  // was received on, when it arrived, and the vendor's quote document. A logged
+  // offer without these is unverifiable, so the action refuses to save it.
+  if (action === "log_vendor_offer") {
+    if (!input.channel) {
+      fail("Choose how the offer was received: email, phone or WhatsApp", "CHANNEL_REQUIRED", 400);
+    }
+    if (!input.receivedAt) {
+      fail("Enter when the offer was received", "RECEIVED_AT_REQUIRED", 400);
+    }
+    if (!input.attachment) {
+      fail("Attach the vendor's quote document (PDF, JPG or PNG)", "QUOTE_DOCUMENT_REQUIRED", 400);
+    }
+    // The reference must point at an upload made through this thread, never at
+    // some other file whose key the caller happens to know.
+    const scope = `threads/${thread.id}/quote-documents/`;
+    if (!input.attachment.fileRef.startsWith(scope)) {
+      fail("The quote document must be uploaded through this thread", "INVALID_ATTACHMENT", 400);
+    }
+  }
 
   const offeredBy =
     action === "log_vendor_offer" || !isSml(actor) ? OfferParty.VENDOR : OfferParty.SML;
@@ -772,16 +821,41 @@ export async function appendOffer(
   // Advisories are stored on the offer and shown to both sides; they never
   // block sending (decided 2026-12-15).
 
+  // A counter may not simply repeat or exceed the vendor's price: an equal
+  // counter is refused outright, and a higher one must say why in its message.
+  // The reference is the vendor's standing offer, not SML's own earlier counter.
+  const vendorOffer = thread.quotations.find((q) => q.offeredBy === OfferParty.VENDOR) ?? null;
+  if ((action === "counter" || action === "edit_counter") && vendorOffer) {
+    const vendorTotal = Number(vendorOffer.totalQuotedValue);
+    if (total.total === vendorTotal) {
+      fail(
+        `Same as current offer of ${formatInr(vendorTotal)} — change the rate before countering.`,
+        "COUNTER_SAME_AS_OFFER",
+        400,
+      );
+    }
+    if (total.total > vendorTotal && (!input.message || input.message.trim() === "")) {
+      fail(
+        `Explain why this counter is above the vendor's offer of ${formatInr(vendorTotal)}.`,
+        "COUNTER_ABOVE_REASON_REQUIRED",
+        400,
+      );
+    }
+  }
+
   const distance = await distanceToSite(thread.rfq as RecipientRow["rfq"], crane);
   const version = thread.version + 1;
   const nextStatus =
     offeredBy === OfferParty.VENDOR ? ThreadStatus.WAITING_FOR_SML : ThreadStatus.WAITING_FOR_VENDOR;
   const source =
     action === "log_vendor_offer"
-      // Typed in by SML, so never "portal"; email and WhatsApp stay as given.
-      ? input.source === QuoteSource.PORTAL
-        ? QuoteSource.MANUAL
-        : input.source
+      // Derived from the channel the offer was received on: email and WhatsApp
+      // keep their source; a phone call is logged manually. Never "portal".
+      ? input.channel === MessageChannel.EMAIL
+        ? QuoteSource.EMAIL
+        : input.channel === MessageChannel.WHATSAPP
+          ? QuoteSource.WHATSAPP
+          : QuoteSource.MANUAL
       : isSml(actor)
         ? QuoteSource.MANUAL
         : QuoteSource.PORTAL;
@@ -812,6 +886,9 @@ export async function appendOffer(
         offeredBy,
         source,
         onBehalfOfVendor,
+        // Provenance is stored only on an offer SML logs for the vendor.
+        channel: action === "log_vendor_offer" ? input.channel : null,
+        receivedAt: action === "log_vendor_offer" ? input.receivedAt : null,
         message: input.message,
         rentalRate: input.rentalRate,
         rateBasis: input.rateBasis,
@@ -843,6 +920,20 @@ export async function appendOffer(
       select: { id: true },
     });
     offerId = offer.id;
+
+    // The vendor's quote document travels with the logged offer.
+    if (action === "log_vendor_offer" && input.attachment) {
+      await tx.quotationAttachment.create({
+        data: {
+          quotationId: offer.id,
+          kind: AttachmentKind.VENDOR_QUOTE,
+          fileRef: input.attachment.fileRef,
+          fileName: input.attachment.fileName,
+          mimeType: input.attachment.mimeType,
+          sizeBytes: input.attachment.sizeBytes,
+        },
+      });
+    }
   });
 
   await recordAudit({
@@ -850,10 +941,27 @@ export async function appendOffer(
     entityId: thread.id,
     action,
     oldValue: { version: thread.version, status: thread.status },
-    newValue: { version, status: nextStatus, offerId, offeredBy },
+    newValue: {
+      version,
+      status: nextStatus,
+      offerId,
+      offeredBy,
+      // A logged offer's audit entry names its provenance, so the trail shows
+      // how the vendor's offer arrived and which document backed it.
+      ...(action === "log_vendor_offer"
+        ? {
+            channel: input.channel ?? null,
+            receivedAt: input.receivedAt?.toISOString() ?? null,
+            attachment: input.attachment?.fileName ?? null,
+          }
+        : {}),
+    },
     craneId: thread.craneId,
     actor: asActor(actor),
-    onBehalfOfVendor: onBehalfOfVendor || offeredBy === OfferParty.VENDOR,
+    // "On behalf of the vendor" means SML typed the offer in for them
+    // (log_vendor_offer) — the vendor's own offers are the vendor's own
+    // actions and must not carry that flag.
+    onBehalfOfVendor,
   });
 
   // A vendor's offer (portal quote, revision, or one logged for them) is a quote on
@@ -888,6 +996,48 @@ export async function appendOffer(
 }
 
 /**
+ * Stores the vendor's quote document for an offer SML is about to log. SML-only:
+ * vendors attach their own documents through the crane load-chart flow. The file
+ * is held under this thread's scope; the offer that references it is created by
+ * `appendOffer`, which also checks the reference belongs to this scope.
+ */
+export async function uploadQuoteDocument(
+  threadId: string,
+  file: ValidatedUpload,
+  actor: ActorInput,
+) {
+  if (!isSml(actor)) fail("Only SML can attach a vendor's quote document", "FORBIDDEN", 403);
+  const thread = await loadThread(threadId, actor);
+  const stored = await storage().save(file.buffer, {
+    fileName: file.fileName,
+    mimeType: file.mimeType,
+    scope: `threads/${thread.id}/quote-documents`,
+  });
+  return { attachment: stored };
+}
+
+/**
+ * Downloads one of a quotation's attachments (the vendor's quote document, or
+ * any other kind) to whoever can read the thread — the owning vendor or SML.
+ */
+export async function downloadAttachment(
+  threadId: string,
+  attachmentId: string,
+  actor: ActorInput,
+) {
+  const thread = await loadThread(threadId, actor);
+  const attachment = await prisma.quotationAttachment.findFirst({
+    where: {
+      id: attachmentId,
+      quotation: { threadId: thread.id },
+    },
+  });
+  if (!attachment) fail("That attachment was not found", "NOT_FOUND", 404);
+  const buffer = await storage().read(attachment.fileRef);
+  return { attachment, buffer };
+}
+
+/**
  * Validates an SML acceptance and returns the quotation the shared award path
  * must award. Vendors use `acceptCounter` instead; theirs is not an award.
  */
@@ -915,10 +1065,6 @@ export async function prepareAccept(
  * back to SML. It never books a crane: only `prepareAccept` + `awardQuotation`
  * may do that, and those are SML-only.
  */
-function day(date: Date): string {
-  return date.toLocaleDateString("en-IN", { timeZone: "UTC" });
-}
-
 /**
  * Why this crane cannot be offered for this RFQ's dates, or null.
  *
@@ -944,7 +1090,7 @@ export async function acceptanceClash(thread: {
   const booking = await findOverlappingReservation(thread.craneId, window.start, window.end);
   if (booking) {
     const what = booking.type === "BLOCKED" ? "blocked" : "booked";
-    return `This crane is ${what} from ${day(booking.startDate)} to ${day(booking.endDate)}, which overlaps this RFQ's dates. It cannot be offered here.`;
+    return `This crane is ${what} from ${formatDate(booking.startDate)} to ${formatDate(booking.endDate)}, which overlaps this RFQ's dates. It cannot be offered here.`;
   }
   return null;
 }
@@ -1035,8 +1181,8 @@ async function notifyCounterAccepted(thread: ThreadRow, total: number, reason: s
         requesterName: counter?.actor?.fullName ?? "",
         rfqNumber: thread.rfq.rfqNumber,
         vendorName: thread.vendor.name ?? "The vendor",
-        craneLabel: `${thread.crane.typeOfCraneCode} · ${Number(thread.crane.capacityT)} t`,
-        totalText: formatInrText(total),
+        craneLabel: `${thread.crane.typeOfCraneCode} · ${formatCapacityT(Number(thread.crane.capacityT))}`,
+        totalText: formatInr(total),
         reasonText: reason ? `Vendor's note: ${reason}` : "",
         threadUrl: threadUrl(thread),
       },
@@ -1044,11 +1190,6 @@ async function notifyCounterAccepted(thread: ThreadRow, total: number, reason: s
   } catch (err) {
     console.error("[thread] counter-accepted email failed", err instanceof Error ? err.message : err);
   }
-}
-
-/** "₹90,000" for an email, in Indian grouping. */
-function formatInrText(value: number): string {
-  return `₹${Math.round(value).toLocaleString("en-IN")}`;
 }
 
 /** Marks the accepted thread AWARDED. Called after awardQuotation succeeds. */
@@ -1089,6 +1230,11 @@ export async function closeThread(
   if (!allowedActions(thread, actor).includes(action)) {
     fail(`You cannot ${action} this offer right now.`, "NOT_ALLOWED");
   }
+  // Closing a quote ends it for the other side, so the reason is mandatory —
+  // the form asks for it and the API must not let it slide.
+  if (!input.reason || input.reason.trim() === "") {
+    fail(`Give a reason for ${action === "decline" ? "declining" : action === "withdraw" ? "withdrawing" : "closing"} this quote.`, "REASON_REQUIRED", 400);
+  }
 
   const version = thread.version + 1;
   const closedReason = CLOSE_REASON[action];
@@ -1116,10 +1262,22 @@ export async function closeThread(
     actor: asActor(actor),
   });
 
-  const addresses = await emailsForVendor(thread.vendorId, thread.rfqId);
-  await notify(thread, addresses, action === "reject" || action === "decline" ? "thread_rejected" : "thread_closed", {
-    reasonBlock: input.reason ? new Raw(input.reason) : "",
-  });
+  // A vendor closing its own quote (decline or withdraw) tells SML, not
+  // itself: the vendor already knows. SML-initiated closes email the vendor.
+  if (action === "decline" || action === "withdraw") {
+    const to = await creatorEmailOf(thread.rfqId);
+    if (to) {
+      await notify(thread, [to], "thread_vendor_closed", {
+        actionWord: action === "decline" ? "declined" : "withdrew",
+        reasonBlock: new Raw(input.reason),
+      });
+    }
+  } else {
+    const addresses = await emailsForVendor(thread.vendorId, thread.rfqId);
+    await notify(thread, addresses, action === "reject" ? "thread_rejected" : "thread_closed", {
+      reasonBlock: new Raw(input.reason),
+    });
+  }
 
   return { result: { threadId: thread.id, status: ThreadStatus.CLOSED, closedReason, version } };
 }
@@ -1188,25 +1346,43 @@ export async function closeThreadsForAward(
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     if (closeOthers) {
-      await tx.quoteThread.updateMany({
-        where: {
-          rfqId,
-          id: { not: awardedThreadId },
-          status: {
-            in: [
-              ThreadStatus.WAITING_FOR_VENDOR,
-              ThreadStatus.WAITING_FOR_SML,
-              ThreadStatus.VENDOR_ACCEPTED,
-            ],
-          },
-        },
-        data: {
-          status: ThreadStatus.CLOSED,
-          closedReason: ThreadClosedReason.OTHER_VENDOR_AWARDED,
-          closedAt: new Date(),
-          version: { increment: 1 },
-        },
+      const awarded = await tx.quoteThread.findUnique({
+        where: { id: awardedThreadId },
+        select: { vendorId: true },
       });
+      const liveWhere: Prisma.QuoteThreadWhereInput = {
+        rfqId,
+        id: { not: awardedThreadId },
+        status: {
+          in: [
+            ThreadStatus.WAITING_FOR_VENDOR,
+            ThreadStatus.WAITING_FOR_SML,
+            ThreadStatus.VENDOR_ACCEPTED,
+          ],
+        },
+      };
+      const base = {
+        status: ThreadStatus.CLOSED,
+        closedAt: new Date(),
+        version: { increment: 1 },
+      } as const;
+      if (awarded) {
+        // Another crane of the SAME vendor was awarded: the reason must say so,
+        // not that another vendor won the RFQ.
+        await tx.quoteThread.updateMany({
+          where: { ...liveWhere, vendorId: awarded.vendorId },
+          data: { ...base, closedReason: ThreadClosedReason.OTHER_CRANE_AWARDED },
+        });
+        await tx.quoteThread.updateMany({
+          where: { ...liveWhere, vendorId: { not: awarded.vendorId } },
+          data: { ...base, closedReason: ThreadClosedReason.OTHER_VENDOR_AWARDED },
+        });
+      } else {
+        await tx.quoteThread.updateMany({
+          where: liveWhere,
+          data: { ...base, closedReason: ThreadClosedReason.OTHER_VENDOR_AWARDED },
+        });
+      }
     }
     await tx.quoteThread.updateMany({
       where: { id: awardedThreadId },
@@ -1246,7 +1422,7 @@ export async function rejectThreadsOverlappingBooking(input: {
 
   const reason =
     `Crane ${[threads[0]?.crane.craneCode, threads[0]?.crane.serialRegistrationNo].filter(Boolean).join(" · ")} was booked on ${input.bookedRfqNumber} ` +
-    `from ${day(input.start)} to ${day(input.end)}, which overlaps this RFQ's dates.`;
+    `from ${formatDate(input.start)} to ${formatDate(input.end)}, which overlaps this RFQ's dates.`;
 
   const closed: string[] = [];
   for (const thread of threads) {
@@ -1316,9 +1492,13 @@ export async function rejectThreadsOverlappingBooking(input: {
 /**
  * Cancellation closes every live thread — including an awarded one whose quote
  * is about to be rejected — and returns them for the email loop. A thread that
- * is already CLOSED keeps its original reason.
+ * is already CLOSED keeps its original reason. Expiry passes RFQ_EXPIRED so
+ * the thread history says why it ended.
  */
-export async function closeOpenThreadsForRfq(rfqId: string): Promise<ThreadRow[]> {
+export async function closeOpenThreadsForRfq(
+  rfqId: string,
+  reason: ThreadClosedReason = ThreadClosedReason.RFQ_CANCELLED,
+): Promise<ThreadRow[]> {
   const open = await prisma.quoteThread.findMany({
     where: {
       rfqId,
@@ -1333,7 +1513,7 @@ export async function closeOpenThreadsForRfq(rfqId: string): Promise<ThreadRow[]
     },
     data: {
       status: ThreadStatus.CLOSED,
-      closedReason: ThreadClosedReason.RFQ_CANCELLED,
+      closedReason: reason,
       closedAt: new Date(),
       version: { increment: 1 },
     },

@@ -3,6 +3,13 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Inbox, Search, X } from "lucide-react";
 import {
+  craneTypeLabel,
+  formatCapacityT,
+  formatDateTime,
+  formatDateShort,
+  formatIstDayMonth,
+} from "@/lib/format";
+import {
   formatInr,
   listVendorRfqs,
   type VendorInboxRow,
@@ -14,36 +21,38 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { useTheme } from "@/lib/theme";
-import {
-  VENDOR_RESPONSE_COPY,
-  VENDOR_STATUS_LABELS,
-  VENDOR_STATUS_TONES,
-  VENDOR_STATUS_VALUES,
-  isVendorRfqStatus,
-} from "@/lib/vendor-rfq-display";
+import { RFQ_STATUS_LABELS, type RfqStatus } from "@/lib/rfqs";
+import { rfqStatusPillTone } from "@/lib/rfq-display";
+import { VENDOR_RESPONSE_COPY } from "@/lib/vendor-rfq-display";
 
 /**
  * The vendor's RFQ inbox (briefs 7.6 and 7.8).
  *
  * Every fact comes from `/api/vendor/rfqs`. The server scopes the rows to the
- * signed-in vendor and shapes the thread counts, so the browser never invents a
- * response status or does arithmetic over offer versions. Each row carries the
- * same `rollupStatus` the detail header uses; the list only names it.
+ * signed-in vendor and shapes the thread counts, so the browser never invents
+ * a response status or does arithmetic over offer versions.
+ *
+ * The status tabs and pills name the RFQ's own status — the same Draft / Open /
+ * Awarded / Expired / Cancelled words the SML side uses. The response rollup
+ * only drives the default sort and the row's action button.
  *
  * The reading order matches the internal RFQ report: which RFQ, what crane,
  * where and when, how many quotes and requirements, then the response state.
  * The view lives in the URL so Back from a detail screen returns to this list.
  */
 
-type StatusFilter = VendorRfqStatus | "ALL";
+type StatusFilter = RfqStatus | "ALL";
 type SortKey = "turn" | "threads" | "newest" | "rfq";
-type InboxSearch = { status?: VendorRfqStatus; q?: string; delivery?: "FAILED" };
+type InboxSearch = { status?: RfqStatus; q?: string; delivery?: "FAILED"; sort?: string };
+
+/** The RFQ statuses a vendor can actually see (a draft is never sent to one). */
+const VENDOR_RFQ_STATUSES: ReadonlyArray<RfqStatus> = ["OPEN", "AWARDED", "EXPIRED", "CANCELLED"];
 
 const STATUS_FILTERS: ReadonlyArray<{ value: StatusFilter; label: string }> = [
   { value: "ALL", label: "All statuses" },
-  ...VENDOR_STATUS_VALUES.map((value) => ({
+  ...VENDOR_RFQ_STATUSES.map((value) => ({
     value,
-    label: VENDOR_STATUS_LABELS[value],
+    label: RFQ_STATUS_LABELS[value],
   })),
 ];
 
@@ -68,7 +77,14 @@ const CELL_CONTROL =
   "rounded-sm transition-colors hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
 
 function parseStatus(value: unknown): StatusFilter {
-  return isVendorRfqStatus(value) ? value : "ALL";
+  return typeof value === "string" && VENDOR_RFQ_STATUSES.includes(value as RfqStatus)
+    ? (value as RfqStatus)
+    : "ALL";
+}
+
+/** Sort keys are validated against the URL so a hand-typed value is dropped. */
+function parseSort(value: unknown): SortKey {
+  return SORTS.some((option) => option.value === value) ? (value as SortKey) : "turn";
 }
 
 function byRfqNumber(a: VendorInboxRow, b: VendorInboxRow): number {
@@ -120,13 +136,8 @@ function placeOf(row: VendorInboxRow): string {
 }
 
 function startLabel(iso: string): string | null {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
+  if (Number.isNaN(new Date(iso).getTime())) return null;
+  return formatDateShort(iso);
 }
 
 function startHasPassed(iso: string): boolean {
@@ -170,15 +181,11 @@ function timeAgo(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.round(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return formatIstDayMonth(iso);
 }
 
 function shortDate(calendarDate: string): string {
-  return new Date(`${calendarDate}T00:00:00Z`).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
+  return formatDateShort(calendarDate);
 }
 
 /**
@@ -192,7 +199,7 @@ function MatchingCranesCell({ row }: { row: VendorInboxRow }) {
       <>
         <p className="text-slate-500">None in your fleet</p>
         <p className={SUB}>
-          No available {Math.max(0, row.capacityT - 50)}–{row.capacityT + 50} t crane of this type
+          No available {formatCapacityT(Math.max(0, row.capacityT - 50))}–{formatCapacityT(row.capacityT + 50)} crane of this type
         </p>
       </>
     );
@@ -225,7 +232,7 @@ function LastActivityCell({ row }: { row: VendorInboxRow }) {
         <span className={cn("mt-2 size-1.5 shrink-0 rounded-full", dot)} aria-hidden />
         <span>{activity.text}</span>
       </p>
-      <p className={cn(SUB, "pl-3")} title={new Date(activity.at).toLocaleString("en-IN")}>
+      <p className={cn(SUB, "pl-3")} title={formatDateTime(activity.at)}>
         {timeAgo(activity.at)}
       </p>
     </>
@@ -240,18 +247,10 @@ function waitedFor(iso: string): string {
 }
 
 /**
- * The to-do line above the table: what is waiting on the vendor, how old the
- * oldest item is, and one click to see just those rows.
+ * The to-do line above the table: what is waiting on the vendor and how old the
+ * oldest item is. The default sort already puts these rows first.
  */
-function WaitingOnYou({
-  rows,
-  filtered,
-  onShow,
-}: {
-  rows: VendorInboxRow[];
-  filtered: boolean;
-  onShow: () => void;
-}) {
+function WaitingOnYou({ rows }: { rows: VendorInboxRow[] }) {
   const waiting = rows.filter((row) => row.rollupStatus === "YOUR_TURN");
   if (waiting.length === 0) {
     return (
@@ -288,11 +287,6 @@ function WaitingOnYou({
       {parts.length > 0 ? (
         <span className="text-slate-600 tabular-nums">{parts.join(" · ")}</span>
       ) : null}
-      {!filtered ? (
-        <button type="button" onClick={onShow} className={cn(TOOL_CONTROL, "ml-auto")}>
-          Show them
-        </button>
-      ) : null}
     </div>
   );
 }
@@ -305,6 +299,7 @@ const ACTION_TONES: Record<VendorRfqStatus, string> = {
   AWARDED:
     "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 hover:border-emerald-500/60 hover:bg-emerald-500/20",
   CLOSED: "border-ink-700 bg-ink-900 text-slate-700 hover:border-slate-400 hover:text-white",
+  EXPIRED: "border-ink-700 bg-ink-900 text-slate-700 hover:border-slate-400 hover:text-white",
 };
 
 /**
@@ -354,14 +349,14 @@ function RowAction({ row }: { row: VendorInboxRow }) {
 
 function emptyMessage(filter: StatusFilter): string {
   switch (filter) {
-    case "YOUR_TURN":
-      return "Nothing needs your response right now. New requests from SML appear here.";
-    case "AWAITING_SML":
-      return "Nothing is waiting on SML right now.";
+    case "OPEN":
+      return "No RFQs are open right now. New requests from SML appear here.";
     case "AWARDED":
       return "No RFQs have been awarded yet.";
-    case "CLOSED":
-      return "No RFQs are closed.";
+    case "EXPIRED":
+      return "No RFQs have expired.";
+    case "CANCELLED":
+      return "No RFQs have been cancelled.";
     default:
       return "Nothing has been sent to your company yet.";
   }
@@ -376,7 +371,7 @@ export function VendorRfqIndexPage() {
   const search = routeSearch.q?.trim() ?? "";
 
   const [searchInput, setSearchInput] = useState(search);
-  const [sort, setSort] = useState<SortKey>("turn");
+  const [sort, setSort] = useState<SortKey>(() => parseSort(routeSearch.sort));
 
   useEffect(() => {
     const nextQuery = searchInput.trim();
@@ -390,33 +385,54 @@ export function VendorRfqIndexPage() {
           delivery: routeSearch.delivery,
           status: statusFilter === "ALL" ? undefined : statusFilter,
           q: nextQuery || undefined,
+          sort: sort === "turn" ? undefined : sort,
         },
       });
     }, 250);
 
     return () => window.clearTimeout(timer);
-  }, [searchInput, search, statusFilter, routeSearch.delivery, navigate]);
+  }, [searchInput, search, statusFilter, sort, routeSearch.delivery, navigate]);
 
   useEffect(() => {
     setSearchInput((current) => (current.trim() === search ? current : search));
   }, [search]);
+
+  // Drop an invalid sort parameter from the URL on load (e.g. a hand-typed
+  // ?sort=xyz); a valid one is kept so the view stays shareable.
+  useEffect(() => {
+    const rawSort = routeSearch.sort;
+    if (rawSort === undefined) return;
+    const validSort = parseSort(rawSort);
+    if (rawSort === validSort) return;
+    void navigate({
+      to: "/app/rfqs",
+      replace: true,
+      search: {
+        delivery: routeSearch.delivery,
+        status: statusFilter === "ALL" ? undefined : statusFilter,
+        q: search || undefined,
+        sort: validSort === "turn" ? undefined : validSort,
+      },
+    });
+  }, [routeSearch.sort, routeSearch.delivery, statusFilter, search, navigate]);
 
   const rfqs = useQuery({
     queryKey: ["vendor-rfqs", "inbox"],
     queryFn: () => listVendorRfqs({}),
   });
 
-  // The filter, its count and the status pill all read the server's rollup, so
-  // an RFQ can never appear under "Awaiting your response" while showing a different status.
+  // The filter, its count and the status pill all read the RFQ's own status, so
+  // an RFQ can never appear under one tab while showing a different status.
   const rows = rfqs.data?.rfqs ?? [];
 
   const counts = useMemo<Record<StatusFilter, number>>(
     () => ({
       ALL: rows.length,
-      YOUR_TURN: rows.filter((row) => row.rollupStatus === "YOUR_TURN").length,
-      AWAITING_SML: rows.filter((row) => row.rollupStatus === "AWAITING_SML").length,
-      AWARDED: rows.filter((row) => row.rollupStatus === "AWARDED").length,
-      CLOSED: rows.filter((row) => row.rollupStatus === "CLOSED").length,
+      OPEN: rows.filter((row) => row.rfqStatus === "OPEN").length,
+      AWARDED: rows.filter((row) => row.rfqStatus === "AWARDED").length,
+      EXPIRED: rows.filter((row) => row.rfqStatus === "EXPIRED").length,
+      CANCELLED: rows.filter((row) => row.rfqStatus === "CANCELLED").length,
+      DRAFT: 0,
     }),
     [rows],
   );
@@ -425,16 +441,14 @@ export function VendorRfqIndexPage() {
     const needle = search.toLowerCase();
     return rows
       .filter((row) => {
-        if (statusFilter !== "ALL" && row.rollupStatus !== statusFilter) return false;
+        if (statusFilter !== "ALL" && row.rfqStatus !== statusFilter) return false;
         if (!needle) return true;
-        return [row.rfqNumber, row.siteLocation, row.siteStateName, row.craneTypeName].some(
+        return [row.rfqNumber, row.siteLocation, row.siteStateName, craneTypeLabel(row.craneTypeName)].some(
           (value) => value.toLowerCase().includes(needle),
         );
       })
       .sort((a, b) => compareRows(a, b, sort));
   }, [rows, statusFilter, search, sort]);
-
-  const activeFilters = statusFilter !== "ALL" || Boolean(search);
 
   function changeStatus(next: StatusFilter) {
     void navigate({
@@ -444,6 +458,7 @@ export function VendorRfqIndexPage() {
         delivery: routeSearch.delivery,
         status: next === "ALL" ? undefined : next,
         q: search || undefined,
+        sort: sort === "turn" ? undefined : sort,
       },
     });
   }
@@ -456,16 +471,22 @@ export function VendorRfqIndexPage() {
       search: {
         delivery: routeSearch.delivery,
         status: statusFilter === "ALL" ? undefined : statusFilter,
+        sort: sort === "turn" ? undefined : sort,
       },
     });
   }
 
-  function clearFilters() {
-    setSearchInput("");
+  function changeSort(next: SortKey) {
+    setSort(next);
     void navigate({
       to: "/app/rfqs",
       replace: true,
-      search: { delivery: routeSearch.delivery },
+      search: {
+        delivery: routeSearch.delivery,
+        status: statusFilter === "ALL" ? undefined : statusFilter,
+        q: search || undefined,
+        sort: next === "turn" ? undefined : next,
+      },
     });
   }
 
@@ -485,13 +506,7 @@ export function VendorRfqIndexPage() {
         </div>
       </div>
 
-      {rfqs.data ? (
-        <WaitingOnYou
-          rows={rows}
-          filtered={statusFilter === "YOUR_TURN"}
-          onShow={() => changeStatus("YOUR_TURN")}
-        />
-      ) : null}
+      {rfqs.data ? <WaitingOnYou rows={rows} /> : null}
 
       <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink-800 bg-ink-900 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-4 2xl:px-5 2xl:pt-5">
@@ -530,7 +545,7 @@ export function VendorRfqIndexPage() {
             <select
               id="vendor-rfq-sort"
               value={sort}
-              onChange={(event) => setSort(event.target.value as SortKey)}
+              onChange={(event) => changeSort(event.target.value as SortKey)}
               className={TOOL_CONTROL}
             >
               {SORTS.map((option) => (
@@ -549,7 +564,7 @@ export function VendorRfqIndexPage() {
               />
               <input
                 id="vendor-rfq-search"
-                type="search"
+                type="text"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Search RFQ, site or crane"
@@ -566,11 +581,6 @@ export function VendorRfqIndexPage() {
                 </button>
               ) : null}
             </div>
-            {activeFilters ? (
-              <button type="button" onClick={clearFilters} className={TOOL_CONTROL}>
-                Clear
-              </button>
-            ) : null}
           </div>
         </div>
 
@@ -597,22 +607,64 @@ export function VendorRfqIndexPage() {
                 <Inbox className="size-6" strokeWidth={1.5} aria-hidden />
               </span>
               {search ? (
-                <>
-                  <p className="mt-4 text-[15px] leading-relaxed text-slate-600">No RFQs match “{search}”</p>
-                  <button
-                    type="button"
-                    onClick={clearSearch}
-                    className="btn-secondary mt-5 !py-1.5 !text-[15px]"
-                  >
-                    Clear search
-                  </button>
-                </>
+                <p className="mt-4 text-[15px] leading-relaxed text-slate-600">No RFQs match “{search}”</p>
               ) : (
                 <p className="mt-4 text-[15px] leading-relaxed text-slate-600">{emptyMessage(statusFilter)}</p>
               )}
             </div>
           ) : (
-            <table className="w-full min-w-[1340px] border-collapse text-[15px] 2xl:text-[16px]">
+            <>
+            <ul className="divide-y divide-ink-800 lg:hidden">
+              {visible.map((row) => (
+                <li key={row.recipientId} className="px-4 py-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link
+                        to="/app/rfqs/$rfqId"
+                        params={{ rfqId: row.rfqId }}
+                        className="font-semibold text-white tabular-nums hover:underline"
+                      >
+                        {row.rfqNumber}
+                      </Link>
+                      {row.unread ? (
+                        <span className="ml-2">
+                          <Badge tone="blue">New</Badge>
+                        </span>
+                      ) : null}
+                      <p className="mt-1 font-medium text-white">
+                        {craneTypeLabel(row.craneTypeName)} · {formatCapacityT(row.capacityT)}
+                      </p>
+                      <p className="mt-0.5 text-[14px] text-slate-500">
+                        {placeOf(row)} · {neededLine(row)}
+                      </p>
+                    </div>
+                    <StatusPill tone={rfqStatusPillTone(row.rfqStatus)}>
+                      {RFQ_STATUS_LABELS[row.rfqStatus]}
+                    </StatusPill>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[14px]">
+                    <div>
+                      <dt className="text-slate-500">Quotes</dt>
+                      <dd className="text-slate-700 tabular-nums">{plural(row.quotationCount, "quote")}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Offer</dt>
+                      <dd className="font-semibold text-white tabular-nums">{offerValue(row)}</dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-slate-500">Last activity</dt>
+                      <dd>
+                        <LastActivityCell row={row} />
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3">
+                    <RowAction row={row} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden w-full border-collapse text-[15px] lg:table 2xl:text-[16px]">
               <caption className="sr-only">
                 RFQs sent to your company. Open an RFQ number to read it and quote.
               </caption>
@@ -620,11 +672,11 @@ export function VendorRfqIndexPage() {
                 <tr>
                   <th scope="col" className={cn(TH, "pl-4 2xl:pl-5")}>RFQ</th>
                   <th scope="col" className={TH}>Crane</th>
-                  <th scope="col" className={TH}>Your cranes</th>
+                  <th scope="col" className={cn(TH, "hidden xl:table-cell")}>Your cranes</th>
                   <th scope="col" className={TH}>Site / start</th>
                   <th scope="col" className={TH}>Quotes</th>
                   <th scope="col" className={TH}>Offer</th>
-                  <th scope="col" className={TH}>Last activity</th>
+                  <th scope="col" className={cn(TH, "hidden xl:table-cell")}>Last activity</th>
                   <th scope="col" className={TH}>Status</th>
                   <th scope="col" className={cn(TH, "pr-4 2xl:pr-5")}>Action</th>
                 </tr>
@@ -661,10 +713,10 @@ export function VendorRfqIndexPage() {
                       ) : null}
                     </td>
                     <td className={TD}>
-                      <p className="font-medium text-white">{row.craneTypeName}</p>
-                      <p className={cn(SUB, "tabular-nums")}>{row.capacityT} t</p>
+                      <p className="font-medium text-white">{craneTypeLabel(row.craneTypeName)}</p>
+                      <p className={cn(SUB, "tabular-nums")}>{formatCapacityT(row.capacityT)}</p>
                     </td>
-                    <td className={cn(TD, "whitespace-nowrap")}>
+                    <td className={cn(TD, "whitespace-nowrap hidden xl:table-cell")}>
                       <MatchingCranesCell row={row} />
                     </td>
                     <td className={TD}>
@@ -679,15 +731,15 @@ export function VendorRfqIndexPage() {
                       <p className="font-semibold text-white tabular-nums">{offerValue(row)}</p>
                       <p className={SUB}>{offerCaption(row)}</p>
                     </td>
-                    <td className={cn(TD, "whitespace-nowrap")}>
+                    <td className={cn(TD, "whitespace-nowrap hidden xl:table-cell")}>
                       <LastActivityCell row={row} />
                     </td>
                     <td className={cn(TD, "whitespace-nowrap")}>
                       <StatusPill
-                        tone={VENDOR_STATUS_TONES[row.rollupStatus]}
+                        tone={rfqStatusPillTone(row.rfqStatus)}
                         className="lg:px-2.5 lg:py-1 lg:text-[14px]"
                       >
-                        {VENDOR_STATUS_LABELS[row.rollupStatus]}
+                        {RFQ_STATUS_LABELS[row.rfqStatus]}
                       </StatusPill>
                       <p className={SUB}>{activityLine(row)}</p>
                     </td>
@@ -698,6 +750,7 @@ export function VendorRfqIndexPage() {
                 ))}
               </tbody>
             </table>
+            </>
           )}
         </div>
       </section>

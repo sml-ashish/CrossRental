@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Alert } from "@/components/ui/alert";
 import { FullPageSpinner } from "@/components/ui/spinner";
-import { isPendingVendor, ROLE_HOME, useAuth, type UserRole } from "@/lib/auth";
+import { homeOf, isPendingVendor, useAuth, type UserRole } from "@/lib/auth";
 
 /**
  * Guards a route on authentication and on role.
@@ -41,8 +41,9 @@ export function RequireAuth({
   }
 
   if (roles && !roles.includes(user.role)) {
-    void navigate({ to: ROLE_HOME[user.role], replace: true });
-    return <FullPageSpinner label="Redirecting" />;
+    // A signed-in user who lands on a route for the wrong role gets an honest
+    // access-denied page with a way back, not a silent redirect.
+    return <ForbiddenNotice />;
   }
 
   if (!allowPendingVendor && isPendingVendor(user)) {
@@ -55,13 +56,18 @@ export function RequireAuth({
 
 /** Shown when the backend refuses something the UI thought was allowed. */
 export function ForbiddenNotice({ children }: { children?: ReactNode }) {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   return (
     <div className="mx-auto max-w-md py-10 text-center">
-      <Alert title="You do not have access to this">
+      <Alert title="You don't have access to this page">
         {children ?? "Your account is not permitted to view this page."}
       </Alert>
-      <button type="button" onClick={logout} className="btn-secondary mt-4">
+      {user ? (
+        <a href={homeOf(user)} className="btn-secondary mt-4 inline-block">
+          Back to my page
+        </a>
+      ) : null}
+      <button type="button" onClick={logout} className="btn-secondary ml-2 mt-4">
         Sign in with a different account
       </button>
     </div>

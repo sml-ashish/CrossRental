@@ -1,6 +1,7 @@
 import { prisma } from "../lib/database";
 import { AppError } from "../middleware/errorHandler";
 import { findOverlappingReservation, reservationWindowForRfq } from "./reservations.service";
+import { formatDate } from "../lib/emailFormat";
 import { QuotationStatus, RfqStatus } from "../generated/prisma/client";
 import { quoteBlockers } from "./quotation.service";
 
@@ -82,8 +83,7 @@ export async function awardBlocker(quotationId: string): Promise<AppError | null
   const clash = await findOverlappingReservation(quotation.craneId, window.start, window.end);
   if (clash) {
     return AppError.conflict(
-      `This crane is already reserved for ${clash.startDate.toISOString().slice(0, 10)} to ` +
-        `${clash.endDate.toISOString().slice(0, 10)}; the crane is now reserved and cannot be awarded for an overlapping period`,
+      `This crane is already reserved for ${formatDate(clash.startDate)} – ${formatDate(clash.endDate)}; the crane is now reserved and cannot be awarded for an overlapping period`,
     );
   }
 
