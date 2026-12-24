@@ -955,6 +955,44 @@ Single crane create/update still dispatches individually as before.
 
 Verified by backend typecheck (clean).
 
+## 64. UAT deployment: added Salesforce + developer env vars to docker-compose
+
+The UAT deployment uses Docker Compose with a single root `.env` file on the
+server. Variables reach containers via the `environment:` section in
+`docker-compose.yml`. Salesforce and developer variables were missing from
+that section, so they would not have reached the backend container in UAT.
+
+**`docker-compose.yml`** — added to the backend `environment:` section:
+- `SALESFORCE_ENABLED`, `SALESFORCE_CLIENT_ID`, `SALESFORCE_CLIENT_SECRET`,
+  `SALESFORCE_LOGIN_URL`, `SALESFORCE_INSTANCE_URL`, `SALESFORCE_EVENTS_URL`
+- `DEVELOPER_EMAIL` (for the OTP-only developer account seeding)
+
+**UAT `.env` setup on the server** (root `.env`, untracked by git):
+
+```env
+# Required (already in place from previous deploys)
+DATABASE_URL=postgresql://...
+JWT_SECRET=...
+FIELD_ENCRYPTION_KEY=...
+SMTP_HOST=...
+SMTP_USER=...
+SMTP_PASS=...
+
+# Salesforce outbound integration
+SALESFORCE_ENABLED=true
+SALESFORCE_CLIENT_ID=...
+SALESFORCE_CLIENT_SECRET=...
+SALESFORCE_LOGIN_URL=https://sanghviglobal--uat.sandbox.my.salesforce.com
+SALESFORCE_INSTANCE_URL=https://sanghviglobal--uat.sandbox.my.salesforce.com
+SALESFORCE_EVENTS_URL=https://sanghviglobal--uat.sandbox.my.salesforce.com/services/apexrest/cranes/v1/
+
+# Developer account (optional)
+DEVELOPER_EMAIL=developer@yourcompany.com
+```
+
+**Frontend env**: only `VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAP_ID`
+are needed (passed as build args). No frontend `.env` file is used in UAT.
+
 ## Verification
 
 - `cd backend && npx tsc --noEmit -p .` — clean (¶57 unified matching logic).
