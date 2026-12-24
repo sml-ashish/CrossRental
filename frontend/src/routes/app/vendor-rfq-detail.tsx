@@ -10,15 +10,14 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { Tabs } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatCalendarDate } from "@/lib/format";
+import { craneTypeLabel, formatCalendarDate, formatItemReference, formatMinCapacityT } from "@/lib/format";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { getVendorRfq } from "@/lib/quotations";
-import {
-  VENDOR_STATUS_LABELS,
-  VENDOR_STATUS_TONES,
-} from "@/lib/vendor-rfq-display";
+import { RFQ_STATUS_LABELS } from "@/lib/rfqs";
+import { rfqStatusPillTone } from "@/lib/rfq-display";
 import { useTheme } from "@/lib/theme";
 import { ThreadComparisonSection } from "@/components/threads/thread-comparison";
+import { RequirementSummary } from "@/components/threads/requirement-summary";
 import { FirstQuoteLocationCheck } from "./vendor-rfq-detail/first-quote-location";
 import { CraneStatusCheck } from "./vendor-rfq-detail/crane-status-check";
 import {
@@ -105,8 +104,10 @@ export function VendorRfqDetailPage() {
   const site = [rfq.siteStateName, rfq.siteLocation, rfq.sitePincode].filter(Boolean).join(", ");
 
   const rollupStatus = response.rollupStatus;
-  const statusTone = VENDOR_STATUS_TONES[rollupStatus];
-  const statusLabel = VENDOR_STATUS_LABELS[rollupStatus];
+  // The header pill names the RFQ's own status, the same words the SML side
+  // uses; the rollup only drives the guidance message below it.
+  const statusTone = rfqStatusPillTone(rfq.status);
+  const statusLabel = RFQ_STATUS_LABELS[rfq.status];
   const quoteWord = response.threadCount === 1 ? "crane quote" : "crane quotes";
   const message =
     rollupStatus === "YOUR_TURN" && response.threadCount === 0
@@ -166,8 +167,7 @@ export function VendorRfqDetailPage() {
                   {rfq.rfqNumber}
                 </h1>
                 <p className="mt-1.5 text-[15px] 2xl:text-[16px] text-slate-500">
-                  {rfq.enquiryNo}
-                  {rfq.lineNo ? ` · line ${rfq.lineNo}` : ""}
+                  {formatItemReference(rfq.enquiryNo, rfq.lineNo)}
                   {site ? ` · ${site}` : ""}
                 </p>
               </div>
@@ -201,7 +201,7 @@ export function VendorRfqDetailPage() {
             <FactGrid className="rounded-none border-x-0 border-t-0 lg:grid-cols-5">
               <Fact
                 label="Crane"
-                value={`${rfq.capacityT} t ${rfq.craneTypeName}`}
+                value={`${formatMinCapacityT(rfq.capacityT)} ${craneTypeLabel(rfq.craneTypeName)}`}
                 note="Required capacity"
               />
               <Fact label="Site" value={site || "—"} title={site} />
@@ -276,9 +276,9 @@ export function VendorRfqDetailPage() {
                 initialThreadId={linkedThreadId}
                 onDone={refresh}
                 canQuoteAnother={response.canRespond}
-                taggedCraneIds={rfq.taggedCraneIds ?? []}
                 renderBeforeOffer={(thread) => (
                   <>
+                    <RequirementSummary rfq={rfq} />
                     <CraneStatusCheck thread={thread} onSaved={refresh} />
                     <FirstQuoteLocationCheck thread={thread} onSaved={refresh} />
                   </>

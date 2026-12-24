@@ -42,7 +42,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { TBody, TD, TH, TR } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Select } from "@/components/ui/form";
+import { DateInput, Select } from "@/components/ui/form";
 import { Menu } from "@/components/ui/menu";
 import { Panel } from "@/components/ui/page-header";
 import { useAuth } from "@/lib/auth";
@@ -67,7 +67,6 @@ import {
   columnMeta,
   conversionOutcomeSeries,
   enquiryVolumeSeries,
-  filterByRegion,
   formatCell,
   formatMetric,
   formatNumber,
@@ -110,16 +109,13 @@ import {
  * server's numbers, says in plain words what changed, and only then offers the
  * detail. Sales are scoped to their own enquiries by the server; admin and
  * management see everything. The CSV is the same report the table shows.
- *
- * Region is the one client-side filter: the endpoint does not accept it, so it
- * narrows the enquiry rows after they load and the screen says so.
  */
 
 const VIEWS: ReportView[] = ["enquiry", "line", "vendor", "category"];
 
 const DESCRIPTIONS: Record<ReportView, string> = {
   enquiry: "How enquiries, RFQs and vendors are performing.",
-  line: "How each enquiry line is moving through the pipeline.",
+  line: "How each enquiry item is moving through the pipeline.",
   vendor: "Who is replying, who is winning, and how quickly.",
   category: "Which crane categories are in demand, and what transport costs.",
 };
@@ -823,7 +819,6 @@ interface DetailTableProps {
   page: number;
   pageSize: number;
   totalPages: number;
-  regionFiltered: boolean;
   enquiryLinks: Map<string, string>;
   onSort: (key: string, numeric: boolean) => void;
   onQuery: (value: string) => void;
@@ -844,7 +839,6 @@ function DetailTable({
   page,
   pageSize,
   totalPages,
-  regionFiltered,
   enquiryLinks,
   onSort,
   onQuery,
@@ -907,7 +901,7 @@ function DetailTable({
         <EmptyState
           icon={<Search className="size-4" aria-hidden />}
           title="No rows match these filters"
-          description="Try a different category, region or search term."
+          description="Try a different category or search term."
           action={
             <button type="button" className="btn-secondary" onClick={onClear}>
               Clear filters
@@ -1027,7 +1021,6 @@ function DetailTable({
             <p className="text-[14px] text-slate-500">
               Showing {formatNumber(pageRows.length)} of {formatNumber(rows.length)} rows · Export
               includes all rows for this report
-              {regionFiltered ? " · Region is not applied to the export" : ""}
             </p>
             <div className="flex items-center gap-2 print:hidden">
               <label htmlFor="report-page-size" className="text-[14px] text-slate-500">
@@ -1107,7 +1100,6 @@ export function ReportsPage() {
   // A category filter cannot reach the enquiry rows (the server does not carry a
   // category onto an enquiry), so it is only offered where it can apply.
   const activeCategory = state.view === "enquiry" ? "" : state.category;
-  const regionSupported = state.view === "enquiry";
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortState | null>(null);
@@ -1127,10 +1119,9 @@ export function ReportsPage() {
   // report itself always renders from the URL, so sharing and refresh work.
   useEffect(() => {
     const desired = reportSearchParams(state, range);
-    // The two filters that do not apply to every view never linger in a link.
+    // The category filter does not apply to every view never linger in a link.
     if (state.view === "enquiry") delete desired.category;
-    else delete desired.region;
-    const keys = ["view", "period", "from", "to", "category", "region"] as const;
+    const keys = ["view", "period", "from", "to", "category"] as const;
     const same = keys.every(
       (key) => (routeSearch[key] ?? "") === (desired[key] ?? ""),
     );
@@ -1147,7 +1138,6 @@ export function ReportsPage() {
     state.from,
     state.to,
     state.category,
-    state.region,
     range.from,
     range.to,
     navigate,
@@ -1202,11 +1192,9 @@ export function ReportsPage() {
 
   function apply(next: ReportSearchState) {
     const normalised =
-      next.view === "enquiry"
-        ? next.category
-          ? { ...next, category: "" }
-          : next
-        : { ...next, region: "" };
+      next.view === "enquiry" && next.category
+        ? { ...next, category: "" }
+        : next;
     const nextRange = resolvePeriod(normalised.period, {
       from: normalised.from,
       to: normalised.to,
@@ -1255,11 +1243,6 @@ export function ReportsPage() {
     setPage(1);
   }
 
-  function setRegion(value: string) {
-    apply({ ...state, region: value });
-    setPage(1);
-  }
-
   function showAllTime() {
     setSort(null);
     setQuery("");
@@ -1270,7 +1253,6 @@ export function ReportsPage() {
       from: null,
       to: null,
       category: "",
-      region: "",
     });
   }
 
@@ -1278,7 +1260,7 @@ export function ReportsPage() {
     setQuery("");
     setSort(null);
     setPage(1);
-    apply({ ...state, category: "", region: "" });
+    apply({ ...state, category: "" });
   }
 
   function refresh() {
@@ -1341,14 +1323,9 @@ export function ReportsPage() {
     [columns, report?.rows],
   );
 
-  const tableRows = useMemo(() => {
-    if (!report) return [];
-    return filterByRegion(report.rows, regionSupported ? state.region : "");
-  }, [report, regionSupported, state.region]);
-
   const searched = useMemo(
-    () => searchReportRows(tableRows, columns, query),
-    [tableRows, columns, query],
+    () => searchReportRows(report?.rows ?? [], columns, query),
+    [report, columns, query],
   );
   const sorted = useMemo(() => sortReportRows(searched, sort), [searched, sort]);
 
@@ -1358,11 +1335,8 @@ export function ReportsPage() {
   const pageRows = sorted.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const insights = useMemo(
-    () =>
-      report
-        ? buildInsights(report, comparison, { suppressRegion: Boolean(state.region) })
-        : [],
-    [report, comparison, state.region],
+    () => (report ? buildInsights(report, comparison) : []),
+    [report, comparison],
   );
 
   const categoryOptions = useMemo(() => {
@@ -1375,12 +1349,6 @@ export function ReportsPage() {
     }
     return options;
   }, [report?.options.craneCategories, activeCategory]);
-
-  const regionOptions = useMemo(() => {
-    const values = [...(report?.options.regions ?? [])];
-    if (state.region && !values.includes(state.region)) values.push(state.region);
-    return values.map((value) => ({ value, label: formatCell("region", value) }));
-  }, [report?.options.regions, state.region]);
 
   const comparisonText = previous
     ? comparison
@@ -1500,22 +1468,20 @@ export function ReportsPage() {
 
         {state.period === "custom" ? (
           <span className="flex items-center gap-1.5">
-            <input
+            <DateInput
               id="report-from"
-              type="date"
               value={range.from ?? ""}
-              onChange={(event) => setCustomDate("from", event.target.value)}
-              aria-label="From"
-              className="field-input h-9 w-auto py-0 text-[14px]"
+              onChange={(value) => setCustomDate("from", value)}
+              ariaLabel="From"
+              className="h-9 w-auto py-0 text-[14px]"
             />
             <span className="text-slate-500">–</span>
-            <input
+            <DateInput
               id="report-to"
-              type="date"
               value={range.to ?? ""}
-              onChange={(event) => setCustomDate("to", event.target.value)}
-              aria-label="To"
-              className="field-input h-9 w-auto py-0 text-[14px]"
+              onChange={(value) => setCustomDate("to", value)}
+              ariaLabel="To"
+              className="h-9 w-auto py-0 text-[14px]"
             />
           </span>
         ) : null}
@@ -1529,19 +1495,6 @@ export function ReportsPage() {
               options={categoryOptions}
               placeholder="All categories"
               ariaLabel="Crane category"
-            />
-          </div>
-        ) : null}
-
-        {regionSupported ? (
-          <div className="w-[170px]">
-            <Select
-              id="report-region"
-              value={state.region}
-              onChange={setRegion}
-              options={regionOptions}
-              placeholder="All regions"
-              ariaLabel="Region"
             />
           </div>
         ) : null}
@@ -1573,11 +1526,6 @@ export function ReportsPage() {
         <span className="font-medium text-slate-600">{formatRange(range.from, range.to)}</span>
         <span aria-hidden>·</span>
         <span>{comparisonText}</span>
-        {state.region && regionSupported ? (
-          <span className="text-amber-600">
-            Region filters the table only; summary figures and the CSV cover all regions.
-          </span>
-        ) : null}
       </p>
 
       {reportQuery.isError && !report ? (
@@ -1635,7 +1583,6 @@ export function ReportsPage() {
               page={safePage}
               pageSize={pageSize}
               totalPages={totalPages}
-              regionFiltered={Boolean(state.region) && regionSupported}
               enquiryLinks={enquiryLinks}
               onSort={toggleSort}
               onQuery={(value) => {

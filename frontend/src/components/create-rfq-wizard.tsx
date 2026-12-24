@@ -20,16 +20,16 @@ import {
   type RecommendationCrane,
 } from "@/lib/discovery";
 import type { RfqLineFieldKey } from "@/lib/rfqLineFields";
-import { craneTypeLabel } from "@/lib/format";
+import { belowCapacityLabel, craneTypeLabel, formatCapacityT, formatItemLabel } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { CraneCode } from "@/components/ui/crane-code";
 
 /**
- * Create RFQ, in two steps, from an enquiry line.
+ * Create RFQ, in two steps, from an enquiry item.
  *
- *   1. Fields: which optional line fields go to vendors (the shared field
+ *   1. Fields: which optional item fields go to vendors (the shared field
  *      screen), plus a note.
- *   2. Cranes: the recommendation engine's best-fit cranes for the line. The
+ *   2. Cranes: the recommendation engine's best-fit cranes for the item. The
  *      cranes ticked decide the vendors: one RFQ per vendor, however many of its
  *      cranes are ticked, and those cranes are tagged on the RFQ.
  *
@@ -73,7 +73,7 @@ export function CreateRfqWizard({
   const vendorIds = [...new Set(chosen.map((crane) => crane.vendorId))];
 
   const lineLabel = line
-    ? `Line ${line.lineNo} · ${craneTypeLabel(line.craneTypeName)}${line.capacityT !== null ? ` · ${line.capacityT} t` : ""}`
+    ? `${formatItemLabel(line.lineNo)} · ${craneTypeLabel(line.craneTypeName)}${line.capacityT !== null ? ` · ${formatCapacityT(line.capacityT)}` : ""}`
     : undefined;
 
   function toggle(craneId: string) {
@@ -211,7 +211,7 @@ export function CreateRfqWizard({
               </div>
             ) : recommendations.isError ? (
               <Alert title="Recommendations could not be loaded">
-                Try again in a moment, or raise the RFQ from Find cranes.
+                Try again in a moment, or raise the RFQ from Match cranes.
               </Alert>
             ) : cranes.length === 0 ? (
               <p className="rounded-xl border border-dashed border-ink-700 px-4 py-8 text-center text-[14px] text-slate-500">
@@ -274,11 +274,11 @@ function CraneOption({
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[15px] font-semibold text-white">
-              {craneTypeLabel(crane.typeOfCraneName)} · {Math.round(crane.capacityT)} t
+              {craneTypeLabel(crane.typeOfCraneName)} · {formatCapacityT(crane.capacityT)}
             </span>
             {crane.belowRequiredCapacity ? (
               <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[12px] font-medium text-amber-700">
-                {RECOMMENDATION_COPY.belowCapacity}
+                {belowCapacityLabel(crane.requiredCapacityT, crane.capacityT)}
               </span>
             ) : null}
             {!crane.availableInTime ? (

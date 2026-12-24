@@ -62,6 +62,7 @@ export type CraneMinAggregateOutputType = {
   make: string | null
   model: string | null
   yom: number | null
+  modelReviewNote: string | null
   mainBoomM: runtime.Decimal | null
   fixedJibM: runtime.Decimal | null
   luffingJibM: runtime.Decimal | null
@@ -98,6 +99,7 @@ export type CraneMaxAggregateOutputType = {
   make: string | null
   model: string | null
   yom: number | null
+  modelReviewNote: string | null
   mainBoomM: runtime.Decimal | null
   fixedJibM: runtime.Decimal | null
   luffingJibM: runtime.Decimal | null
@@ -134,6 +136,7 @@ export type CraneCountAggregateOutputType = {
   make: number
   model: number
   yom: number
+  modelReviewNote: number
   mainBoomM: number
   fixedJibM: number
   luffingJibM: number
@@ -196,6 +199,7 @@ export type CraneMinAggregateInputType = {
   make?: true
   model?: true
   yom?: true
+  modelReviewNote?: true
   mainBoomM?: true
   fixedJibM?: true
   luffingJibM?: true
@@ -232,6 +236,7 @@ export type CraneMaxAggregateInputType = {
   make?: true
   model?: true
   yom?: true
+  modelReviewNote?: true
   mainBoomM?: true
   fixedJibM?: true
   luffingJibM?: true
@@ -268,6 +273,7 @@ export type CraneCountAggregateInputType = {
   make?: true
   model?: true
   yom?: true
+  modelReviewNote?: true
   mainBoomM?: true
   fixedJibM?: true
   luffingJibM?: true
@@ -391,6 +397,7 @@ export type CraneGroupByOutputType = {
   make: string
   model: string
   yom: number
+  modelReviewNote: string | null
   mainBoomM: runtime.Decimal | null
   fixedJibM: runtime.Decimal | null
   luffingJibM: runtime.Decimal | null
@@ -450,6 +457,7 @@ export type CraneWhereInput = {
   make?: Prisma.StringFilter<"Crane"> | string
   model?: Prisma.StringFilter<"Crane"> | string
   yom?: Prisma.IntFilter<"Crane"> | number
+  modelReviewNote?: Prisma.StringNullableFilter<"Crane"> | string | null
   mainBoomM?: Prisma.DecimalNullableFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.DecimalNullableFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.DecimalNullableFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -494,6 +502,7 @@ export type CraneOrderByWithRelationInput = {
   make?: Prisma.SortOrder
   model?: Prisma.SortOrder
   yom?: Prisma.SortOrder
+  modelReviewNote?: Prisma.SortOrderInput | Prisma.SortOrder
   mainBoomM?: Prisma.SortOrderInput | Prisma.SortOrder
   fixedJibM?: Prisma.SortOrderInput | Prisma.SortOrder
   luffingJibM?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -541,6 +550,7 @@ export type CraneWhereUniqueInput = Prisma.AtLeast<{
   make?: Prisma.StringFilter<"Crane"> | string
   model?: Prisma.StringFilter<"Crane"> | string
   yom?: Prisma.IntFilter<"Crane"> | number
+  modelReviewNote?: Prisma.StringNullableFilter<"Crane"> | string | null
   mainBoomM?: Prisma.DecimalNullableFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.DecimalNullableFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.DecimalNullableFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -585,6 +595,7 @@ export type CraneOrderByWithAggregationInput = {
   make?: Prisma.SortOrder
   model?: Prisma.SortOrder
   yom?: Prisma.SortOrder
+  modelReviewNote?: Prisma.SortOrderInput | Prisma.SortOrder
   mainBoomM?: Prisma.SortOrderInput | Prisma.SortOrder
   fixedJibM?: Prisma.SortOrderInput | Prisma.SortOrder
   luffingJibM?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -629,6 +640,7 @@ export type CraneScalarWhereWithAggregatesInput = {
   make?: Prisma.StringWithAggregatesFilter<"Crane"> | string
   model?: Prisma.StringWithAggregatesFilter<"Crane"> | string
   yom?: Prisma.IntWithAggregatesFilter<"Crane"> | number
+  modelReviewNote?: Prisma.StringNullableWithAggregatesFilter<"Crane"> | string | null
   mainBoomM?: Prisma.DecimalNullableWithAggregatesFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.DecimalNullableWithAggregatesFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.DecimalNullableWithAggregatesFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -662,6 +674,7 @@ export type CraneCreateInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -706,6 +719,7 @@ export type CraneUncheckedCreateInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -744,6 +758,7 @@ export type CraneUpdateInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -788,6 +803,7 @@ export type CraneUncheckedUpdateInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -829,6 +845,7 @@ export type CraneCreateManyInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -862,6 +879,7 @@ export type CraneUpdateManyMutationInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -898,6 +916,7 @@ export type CraneUncheckedUpdateManyInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -944,6 +963,7 @@ export type CraneCountOrderByAggregateInput = {
   make?: Prisma.SortOrder
   model?: Prisma.SortOrder
   yom?: Prisma.SortOrder
+  modelReviewNote?: Prisma.SortOrder
   mainBoomM?: Prisma.SortOrder
   fixedJibM?: Prisma.SortOrder
   luffingJibM?: Prisma.SortOrder
@@ -992,6 +1012,7 @@ export type CraneMaxOrderByAggregateInput = {
   make?: Prisma.SortOrder
   model?: Prisma.SortOrder
   yom?: Prisma.SortOrder
+  modelReviewNote?: Prisma.SortOrder
   mainBoomM?: Prisma.SortOrder
   fixedJibM?: Prisma.SortOrder
   luffingJibM?: Prisma.SortOrder
@@ -1028,6 +1049,7 @@ export type CraneMinOrderByAggregateInput = {
   make?: Prisma.SortOrder
   model?: Prisma.SortOrder
   yom?: Prisma.SortOrder
+  modelReviewNote?: Prisma.SortOrder
   mainBoomM?: Prisma.SortOrder
   fixedJibM?: Prisma.SortOrder
   luffingJibM?: Prisma.SortOrder
@@ -1299,6 +1321,7 @@ export type CraneCreateWithoutStateInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1341,6 +1364,7 @@ export type CraneUncheckedCreateWithoutStateInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1411,6 +1435,7 @@ export type CraneScalarWhereInput = {
   make?: Prisma.StringFilter<"Crane"> | string
   model?: Prisma.StringFilter<"Crane"> | string
   yom?: Prisma.IntFilter<"Crane"> | number
+  modelReviewNote?: Prisma.StringNullableFilter<"Crane"> | string | null
   mainBoomM?: Prisma.DecimalNullableFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.DecimalNullableFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.DecimalNullableFilter<"Crane"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1444,6 +1469,7 @@ export type CraneCreateWithoutTypeOfCraneInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1486,6 +1512,7 @@ export type CraneUncheckedCreateWithoutTypeOfCraneInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1550,6 +1577,7 @@ export type CraneCreateWithoutVendorInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1592,6 +1620,7 @@ export type CraneUncheckedCreateWithoutVendorInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1656,6 +1685,7 @@ export type CraneCreateWithoutReservationsInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1699,6 +1729,7 @@ export type CraneUncheckedCreateWithoutReservationsInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1752,6 +1783,7 @@ export type CraneUpdateWithoutReservationsInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1795,6 +1827,7 @@ export type CraneUncheckedUpdateWithoutReservationsInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1832,6 +1865,7 @@ export type CraneCreateWithoutQuotationsInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1875,6 +1909,7 @@ export type CraneUncheckedCreateWithoutQuotationsInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1928,6 +1963,7 @@ export type CraneUpdateWithoutQuotationsInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -1971,6 +2007,7 @@ export type CraneUncheckedUpdateWithoutQuotationsInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2008,6 +2045,7 @@ export type CraneCreateWithoutThreadsInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2051,6 +2089,7 @@ export type CraneUncheckedCreateWithoutThreadsInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2104,6 +2143,7 @@ export type CraneUpdateWithoutThreadsInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2147,6 +2187,7 @@ export type CraneUncheckedUpdateWithoutThreadsInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2184,6 +2225,7 @@ export type CraneCreateWithoutAuditLogsInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2227,6 +2269,7 @@ export type CraneUncheckedCreateWithoutAuditLogsInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2280,6 +2323,7 @@ export type CraneUpdateWithoutAuditLogsInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2323,6 +2367,7 @@ export type CraneUncheckedUpdateWithoutAuditLogsInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2360,6 +2405,7 @@ export type CraneCreateWithoutInboundRepliesInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2403,6 +2449,7 @@ export type CraneUncheckedCreateWithoutInboundRepliesInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2456,6 +2503,7 @@ export type CraneUpdateWithoutInboundRepliesInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2499,6 +2547,7 @@ export type CraneUncheckedUpdateWithoutInboundRepliesInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2538,6 +2587,7 @@ export type CraneCreateManyStateInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2571,6 +2621,7 @@ export type CraneUpdateWithoutStateInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2613,6 +2664,7 @@ export type CraneUncheckedUpdateWithoutStateInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2653,6 +2705,7 @@ export type CraneUncheckedUpdateManyWithoutStateInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2688,6 +2741,7 @@ export type CraneCreateManyTypeOfCraneInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2721,6 +2775,7 @@ export type CraneUpdateWithoutTypeOfCraneInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2763,6 +2818,7 @@ export type CraneUncheckedUpdateWithoutTypeOfCraneInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2803,6 +2859,7 @@ export type CraneUncheckedUpdateManyWithoutTypeOfCraneInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2838,6 +2895,7 @@ export type CraneCreateManyVendorInput = {
   make: string
   model: string
   yom: number
+  modelReviewNote?: string | null
   mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2871,6 +2929,7 @@ export type CraneUpdateWithoutVendorInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2913,6 +2972,7 @@ export type CraneUncheckedUpdateWithoutVendorInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -2953,6 +3013,7 @@ export type CraneUncheckedUpdateManyWithoutVendorInput = {
   make?: Prisma.StringFieldUpdateOperationsInput | string
   model?: Prisma.StringFieldUpdateOperationsInput | string
   yom?: Prisma.IntFieldUpdateOperationsInput | number
+  modelReviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -3056,6 +3117,7 @@ export type CraneSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   make?: boolean
   model?: boolean
   yom?: boolean
+  modelReviewNote?: boolean
   mainBoomM?: boolean
   fixedJibM?: boolean
   luffingJibM?: boolean
@@ -3101,6 +3163,7 @@ export type CraneSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   make?: boolean
   model?: boolean
   yom?: boolean
+  modelReviewNote?: boolean
   mainBoomM?: boolean
   fixedJibM?: boolean
   luffingJibM?: boolean
@@ -3140,6 +3203,7 @@ export type CraneSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   make?: boolean
   model?: boolean
   yom?: boolean
+  modelReviewNote?: boolean
   mainBoomM?: boolean
   fixedJibM?: boolean
   luffingJibM?: boolean
@@ -3179,6 +3243,7 @@ export type CraneSelectScalar = {
   make?: boolean
   model?: boolean
   yom?: boolean
+  modelReviewNote?: boolean
   mainBoomM?: boolean
   fixedJibM?: boolean
   luffingJibM?: boolean
@@ -3203,7 +3268,7 @@ export type CraneSelectScalar = {
   updatedBy?: boolean
 }
 
-export type CraneOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "craneCode" | "typeOfCraneCode" | "capacityT" | "currentStatus" | "currentLocation" | "stateCode" | "make" | "model" | "yom" | "mainBoomM" | "fixedJibM" | "luffingJibM" | "windJibM" | "serialRegistrationNo" | "pincode" | "latitude" | "longitude" | "coordinateSource" | "geocodedBy" | "geocodedAt" | "availableFrom" | "isDeployed" | "loadChartFileRef" | "loadChartFileName" | "loadChartMimeType" | "loadChartSizeBytes" | "isActive" | "statusUpdatedAt" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["crane"]>
+export type CraneOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "craneCode" | "typeOfCraneCode" | "capacityT" | "currentStatus" | "currentLocation" | "stateCode" | "make" | "model" | "yom" | "modelReviewNote" | "mainBoomM" | "fixedJibM" | "luffingJibM" | "windJibM" | "serialRegistrationNo" | "pincode" | "latitude" | "longitude" | "coordinateSource" | "geocodedBy" | "geocodedAt" | "availableFrom" | "isDeployed" | "loadChartFileRef" | "loadChartFileName" | "loadChartMimeType" | "loadChartSizeBytes" | "isActive" | "statusUpdatedAt" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["crane"]>
 export type CraneInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   typeOfCrane?: boolean | Prisma.CraneTypeDefaultArgs<ExtArgs>
   state?: boolean | Prisma.StateDefaultArgs<ExtArgs>
@@ -3255,6 +3320,12 @@ export type $CranePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     make: string
     model: string
     yom: number
+    /**
+     * Set when other cranes record the same make+model with a different type or
+     * capacity: a review flag, not a block — the vendor may be right and the
+     * older rows wrong. Computed on save, shown on the crane's screens.
+     */
+    modelReviewNote: string | null
     mainBoomM: runtime.Decimal | null
     fixedJibM: runtime.Decimal | null
     luffingJibM: runtime.Decimal | null
@@ -3719,6 +3790,7 @@ export interface CraneFieldRefs {
   readonly make: Prisma.FieldRef<"Crane", 'String'>
   readonly model: Prisma.FieldRef<"Crane", 'String'>
   readonly yom: Prisma.FieldRef<"Crane", 'Int'>
+  readonly modelReviewNote: Prisma.FieldRef<"Crane", 'String'>
   readonly mainBoomM: Prisma.FieldRef<"Crane", 'Decimal'>
   readonly fixedJibM: Prisma.FieldRef<"Crane", 'Decimal'>
   readonly luffingJibM: Prisma.FieldRef<"Crane", 'Decimal'>

@@ -10,6 +10,7 @@ import {
   craneStatusLabel,
   type CraneStatus,
 } from "@/lib/craneStatus";
+import { craneMakeModel, craneTypeLabel, formatCapacityT, lastConfirmedDateAge } from "@/lib/format";
 import { formatInr } from "@/lib/quotations";
 import { cn } from "@/lib/cn";
 import { useTheme } from "@/lib/theme";
@@ -81,7 +82,8 @@ export function CranesPage() {
     return {
       all: cranes.length,
       byStatus,
-      quoted: cranes.filter((crane) => crane.stats.liveQuotes > 0).length,
+      // Tagged on an open RFQ, quoted or not — the commitment, not the quotes.
+      onOpenRfq: cranes.filter((crane) => crane.stats.onOpenRfq).length,
       stale: cranes.filter((crane) => crane.freshness.stale).length,
     };
   }, [cranes]);
@@ -89,7 +91,7 @@ export function CranesPage() {
   const types = useMemo(() => {
     const names = new Map<string, string>();
     for (const crane of cranes) {
-      names.set(crane.typeOfCraneCode, crane.typeOfCrane?.name ?? crane.typeOfCraneCode);
+      names.set(crane.typeOfCraneCode, craneTypeLabel(crane.typeOfCrane?.name ?? crane.typeOfCraneCode));
     }
     return [...names.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [cranes]);
@@ -97,7 +99,7 @@ export function CranesPage() {
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
     const filtered = cranes.filter((crane) => {
-      if (quick === "quoted" && crane.stats.liveQuotes === 0) return false;
+      if (quick === "quoted" && !crane.stats.onOpenRfq) return false;
       if (quick === "stale" && !crane.freshness.stale) return false;
       if (quick !== "all" && quick !== "quoted" && quick !== "stale" && crane.currentStatus !== quick) {
         return false;
@@ -112,6 +114,7 @@ export function CranesPage() {
         crane.model,
         crane.currentLocation,
         crane.state?.name,
+        craneTypeLabel(crane.typeOfCrane?.name ?? crane.typeOfCraneCode),
       ]
         .filter(Boolean)
         .join(" ")
@@ -137,8 +140,12 @@ export function CranesPage() {
       count: counts.byStatus.get(status) ?? 0,
       dot: craneStatusDot(status),
     })),
-    { value: "quoted", label: "With live quotes", count: counts.quoted },
-    { value: "stale", label: "Stale data", count: counts.stale },
+    { value: "quoted", label: "On open RFQs", count: counts.onOpenRfq },
+    {
+      value: "stale",
+      label: `Not confirmed in ${overview.data?.staleAfterDays ?? 30} days`,
+      count: counts.stale,
+    },
   ];
 
   return (
@@ -147,7 +154,7 @@ export function CranesPage() {
         <div className="min-w-0">
           <PageBackButton className="mb-1 text-slate-500 hover:text-white" />
           <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
-            Fleet
+            All cranes
           </h1>
           <p className="mt-1 text-[15px] text-slate-500">
             Every approved vendor's crane, its live quotations and the work it has done.
@@ -253,7 +260,7 @@ export function CranesPage() {
                   </th>
                   <SortHead label="Live quotes" k="quotes" sort={sort} onSort={onSort} />
                   <SortHead label="Jobs" k="jobs" sort={sort} onSort={onSort} />
-                  <SortHead label="Updated" k="updated" sort={sort} onSort={onSort} />
+                  <SortHead label="Last confirmed" k="updated" sort={sort} onSort={onSort} />
                 </tr>
               </thead>
               <tbody className="[&>tr>td]:border-b [&>tr>td]:border-ink-800">
@@ -279,18 +286,26 @@ export function CranesPage() {
                         <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
                       </Link>
                       <span className="block truncate text-[14px] text-slate-500">
-                        {crane.make} {crane.model} · {crane.yom}
+                        {craneMakeModel(crane.make, crane.model)} · {crane.yom}
                       </span>
+                      {crane.modelReviewNote ? (
+                        <span
+                          className="block truncate text-[13px] font-medium text-amber-600"
+                          title={crane.modelReviewNote}
+                        >
+                          {crane.modelReviewNote}
+                        </span>
+                      ) : null}
                     </td>
                     <td className={cn(TD, "text-slate-700")} title={crane.vendorName ?? undefined}>
                       {crane.vendorName ?? "—"}
                     </td>
                     <td className={TD}>
                       <span className="block truncate text-slate-700">
-                        {crane.typeOfCrane?.name ?? crane.typeOfCraneCode}
+                        {craneTypeLabel(crane.typeOfCrane?.name ?? crane.typeOfCraneCode)}
                       </span>
                       <span className="block text-[14px] font-semibold text-white tabular-nums">
-                        {crane.capacityT} t
+                        {formatCapacityT(crane.capacityT)}
                       </span>
                     </td>
                     <td className={TD}>
@@ -334,9 +349,8 @@ export function CranesPage() {
                       )}
                       title={crane.freshness.stale ? "Not confirmed recently" : undefined}
                     >
-                      {crane.freshness.daysSinceUpdate === 0
-                        ? "Today"
-                        : `${crane.freshness.daysSinceUpdate} d ago`}
+                      {lastConfirmedDateAge(crane.statusUpdatedAt, crane.freshness.daysSinceUpdate)}
+                      {crane.freshness.stale ? " · stale" : ""}
                     </td>
                   </tr>
                 ))}

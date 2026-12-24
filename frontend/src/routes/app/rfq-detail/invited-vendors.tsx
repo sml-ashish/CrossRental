@@ -1,8 +1,9 @@
-import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { RemindVendorButton } from "@/components/remind-vendor-button";
 import type { RfqDetail, RfqThread } from "@/lib/rfqs";
 import { formatDateTime } from "@/lib/format";
 import { CraneCode } from "@/components/ui/crane-code";
+import { threadStatusLabel, threadStatusTone } from "@/lib/thread-display";
 
 /**
  * The vendors already on the RFQ, each with the cranes it was asked for and
@@ -12,20 +13,6 @@ import { CraneCode } from "@/components/ui/crane-code";
  */
 
 type CraneState = "asked" | "quoted" | "awarded" | "closed";
-
-const LABEL: Record<CraneState, string> = {
-  asked: "Awaiting quote",
-  quoted: "Quoted",
-  awarded: "Awarded",
-  closed: "Closed · no quote",
-};
-
-const TONE: Record<CraneState, BadgeTone> = {
-  asked: "blue",
-  quoted: "emerald",
-  awarded: "purple",
-  closed: "neutral",
-};
 
 /** The same reading as the server's reminder and Find cranes' coverage. */
 function stateOf(thread: RfqThread): CraneState {
@@ -52,11 +39,24 @@ export function InvitedVendorsSection({
           <li key={recipient.vendorId} className="px-4 py-3 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
               <div className="min-w-0">
-                <p className="truncate text-[15px] font-semibold text-white">{recipient.vendorName}</p>
+                <p className="truncate text-[15px] font-semibold text-white">
+                  {recipient.vendorName}
+                  {recipient.inviteDelivery === "failed" ? (
+                    <Badge
+                      tone="red"
+                      className="ml-2 px-2 py-0 text-[12px] align-middle"
+                      title={recipient.inviteError ?? undefined}
+                    >
+                      Not delivered
+                    </Badge>
+                  ) : null}
+                </p>
                 <p className="text-[13px] text-slate-500">
-                  {recipient.firstViewedAt
-                    ? `Opened ${formatDateTime(recipient.firstViewedAt)}`
-                    : "Not opened yet"}
+                  {recipient.inviteDelivery === "failed"
+                    ? "Invitation email could not be delivered"
+                    : recipient.firstViewedAt
+                      ? `Opened ${formatDateTime(recipient.firstViewedAt)}`
+                      : "Not opened yet"}
                 </p>
               </div>
               {canRemind && awaiting ? (
@@ -71,15 +71,14 @@ export function InvitedVendorsSection({
             {threads.length > 0 ? (
               <ul className="mt-2 space-y-1">
                 {threads.map((thread) => {
-                  const state = stateOf(thread);
                   return (
                     <li key={thread.threadId} className="flex items-baseline justify-between gap-3 text-[14px]">
                       <span className="min-w-0 truncate text-slate-700">
                         <span className="font-medium text-white"><CraneCode code={thread.craneCode} />{thread.craneSerial}</span>
                         <span className="text-slate-500"> · {thread.craneLabel}</span>
                       </span>
-                      <Badge tone={TONE[state]} className="shrink-0 px-2 py-0 text-[12px]">
-                        {LABEL[state]}
+                      <Badge tone={threadStatusTone(thread.status)} className="shrink-0 px-2 py-0 text-[12px]">
+                        {threadStatusLabel(thread.status, thread.latestOfferedBy, thread.closedReason)}
                       </Badge>
                     </li>
                   );

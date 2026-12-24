@@ -11,15 +11,15 @@ import type { EnquiryLine } from "@/lib/enquiries";
 import { Dialog } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { craneTypeLabel, formatCalendarDate } from "@/lib/format";
+import { craneTypeLabel, formatCalendarDate, formatCapacityT } from "@/lib/format";
 import { durationLabel } from "@/lib/rfq-display";
 import { cn } from "@/lib/cn";
 
 /**
  * The "choose what goes into the RFQ" screen.
  *
- * Every path that raises an RFQ from an enquiry line opens this first. It lists
- * each field the line has filled in as a ticked checkbox (all ticked to start),
+ * Every path that raises an RFQ from an enquiry item opens this first. It lists
+ * each field the item has filled in as a ticked checkbox (all ticked to start),
  * with a running count and Select all / Clear. It also lists which core facts
  * are always sent, so one confirmation raises the RFQ. Editing a draft opens
  * the same window, with the draft's saved selection as the starting point.
@@ -39,7 +39,7 @@ export interface RfqFieldsScreenProps {
   title: string;
   /** Small overline above the title; "RFQ details" by default. */
   eyebrow?: string;
-  /** One line naming the enquiry line, shown under the title. */
+  /** One line naming the enquiry item, shown under the title. */
   lineLabel?: string;
   /** A full line when the caller already has it; otherwise `lineId` is fetched. */
   line?: EnquiryLine | null;
@@ -75,7 +75,7 @@ function alwaysSent(line: EnquiryLine | null, site?: string | null): Array<{ lab
     { label: "Crane type", value: line ? craneTypeLabel(line.craneTypeName) : undefined },
     {
       label: "Capacity",
-      value: line && line.capacityT !== null ? `${line.capacityT} t` : undefined,
+      value: line && line.capacityT !== null ? formatCapacityT(line.capacityT) : undefined,
     },
     { label: "Site", value: site ?? undefined },
     {
@@ -131,9 +131,9 @@ export function RfqFieldsScreen({
     resetKey: String(session),
     initialKeys,
   });
-  const { line, keys, toggle, reset } = selection;
+  const { line, enquiry, keys, toggle, reset } = selection;
 
-  const options = useMemo(() => (line ? rfqLineFieldOptions(line) : []), [line]);
+  const options = useMemo(() => (line ? rfqLineFieldOptions(line, enquiry) : []), [line, enquiry]);
   const groups = useMemo(() => groupRfqLineFields(options), [options]);
   const total = options.length;
   const selectedSet = useMemo(() => new Set(keys), [keys]);
@@ -239,7 +239,7 @@ export function RfqFieldsScreen({
             {hideNote ? (
               <p className="text-[13px] leading-5 text-slate-500">
                 Only the optional fields on the right can change. Everything else is a snapshot of
-                the enquiry line.
+                the enquiry item.
               </p>
             ) : (
               <section aria-label="Note to vendors" className="min-w-0">

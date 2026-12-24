@@ -54,7 +54,7 @@ export const SHEET_COLUMNS: SheetColumn[] = [
   },
   {
     key: "capacityT",
-    label: "Capacity (t)",
+    label: "Capacity (T)",
     aliases: ["capacityt", "capacity", "capacitytonnes", "capacityton", "tonnage"],
     required: true,
     help: "Safe working load in tonnes, greater than zero.",
@@ -141,7 +141,7 @@ export const SHEET_COLUMNS: SheetColumn[] = [
     label: "Available from",
     aliases: ["availablefrom", "availablefromdate", "availabilitydate", "availableon"],
     required: false,
-    help: "Required when Status is Reserved, On Rent or Under Maintenance; optional for Not Available. Today or later.",
+    help: "Required when Status is Booked, On hire or Under maintenance; optional for Not available. Today or later.",
   },
   {
     key: "googleMapsLocation",

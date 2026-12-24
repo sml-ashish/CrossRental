@@ -23,7 +23,6 @@ export interface AdminDashboard {
   counts: AdminDashboardCounts;
   thresholds: {
     staleFlagDays: number;
-    alertRfqSlaHours: number;
     alertBookingLeadDays: number;
   };
   alerts: AlertItem[];

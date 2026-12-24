@@ -16,7 +16,7 @@ import type { ThreadStatus } from "@/lib/threads";
  * labelled as an approximation rather than presented as a road distance.
  */
 
-export type RfqStatus = "DRAFT" | "OPEN" | "AWARDED" | "CANCELLED";
+export type RfqStatus = "DRAFT" | "OPEN" | "AWARDED" | "CANCELLED" | "EXPIRED";
 export type MessageChannel = "EMAIL" | "WHATSAPP";
 export type QuoteSource = "PORTAL" | "EMAIL" | "WHATSAPP" | "MANUAL";
 export type DurationUnit = "DAYS" | "MONTHS";
@@ -27,6 +27,7 @@ export const RFQ_STATUS_LABELS: Record<RfqStatus, string> = {
   OPEN: "Open",
   AWARDED: "Awarded",
   CANCELLED: "Cancelled",
+  EXPIRED: "Expired",
 };
 
 export interface RfqSiteState {
@@ -151,6 +152,10 @@ export interface RfqRecipient {
   taggedCraneIds: string[];
   /** When this vendor was last reminded to quote; null if never. */
   lastRemindedAt: string | null;
+  /** Invitation email outcome: delivered / failed / unknown (no email attempt, e.g. WhatsApp-only). */
+  inviteDelivery: "delivered" | "failed" | "unknown";
+  /** SMTP error from the latest failed invitation attempt, when delivery failed. */
+  inviteError: string | null;
 }
 
 /** One quote thread on the detail screen; the server owns its status and counts. */
@@ -164,6 +169,8 @@ export interface RfqThread {
   craneLabel: string;
   status: ThreadStatus;
   closedReason: string | null;
+  /** Who put the standing offer on the thread: a counter reads "Countered". */
+  latestOfferedBy: "VENDOR" | "SML" | null;
   version: number;
   offerCount: number;
   lastActivityAt: string;
@@ -236,6 +243,8 @@ export interface CandidateCrane {
   capacityT: number;
   /** Lighter than the RFQ asks for — only reachable in distance mode. */
   belowRequiredCapacity: boolean;
+  /** The RFQ's required tonnage, so a below-capacity label can name the gap. */
+  requiredCapacityT: number | null;
   make: string;
   model: string;
   /** The crane's equipment / serial registration number. */
@@ -253,7 +262,7 @@ export interface CandidateCrane {
   fixedJibM: number | null;
   luffingJibM: number | null;
   windJibM: number | null;
-  /** Reserved, but released on or before the required start date. */
+  /** Booked, but released on or before the required start date. */
   availableInTime: boolean;
   locationUnverified: boolean;
   stale: boolean;

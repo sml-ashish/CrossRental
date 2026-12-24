@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarClock } from "lucide-react";
 import { getUpcomingReservations, type UpcomingReservation } from "@/lib/fleet";
 import { formatInr } from "@/lib/quotations";
+import { formatItemReference } from "@/lib/format";
 import { formatDate } from "@/lib/enquiries";
 import { cn } from "@/lib/cn";
 import { Alert } from "@/components/ui/alert";
@@ -86,7 +87,7 @@ function ReservationRow({ row }: { row: UpcomingReservation }) {
               params={{ enquiryId: row.enquiry.id }}
               className="block text-[13px] text-slate-500 tabular-nums hover:underline"
             >
-              {row.enquiry.enquiryNo} · line {row.enquiry.lineNo}
+              {formatItemReference(row.enquiry.enquiryNo, row.enquiry.lineNo)}
             </Link>
           ) : null}
         </span>

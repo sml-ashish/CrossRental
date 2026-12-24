@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ApiError } from "@/lib/api";
 import { nextReminderAt, remindVendor } from "@/lib/rfqs";
 import { cn } from "@/lib/cn";
+import { formatDateTime } from "@/lib/format";
 
 /**
  * "Remind vendor": emails one vendor on an RFQ about the cranes it has not
@@ -13,14 +14,6 @@ import { cn } from "@/lib/cn";
  * button only mirrors the cooldown from `lastRemindedAt` so it is not offered
  * when it would be refused.
  */
-
-const dateTime = new Intl.DateTimeFormat("en-IN", {
-  day: "2-digit",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
 
 export function RemindVendorButton({
   rfqId,
@@ -55,9 +48,9 @@ export function RemindVendorButton({
   // The outcome of a click is a toast; this line only says when it was last sent.
   const note =
     next && lastRemindedAt
-      ? `Reminded ${dateTime.format(new Date(lastRemindedAt))} · again after ${dateTime.format(next)}`
+      ? `Reminded ${formatDateTime(lastRemindedAt)} · again after ${formatDateTime(next)}`
       : lastRemindedAt
-        ? `Last reminded ${dateTime.format(new Date(lastRemindedAt))}`
+        ? `Last reminded ${formatDateTime(lastRemindedAt)}`
         : null;
 
   return (

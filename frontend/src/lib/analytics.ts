@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { formatDate, formatDateShort } from "@/lib/format";
 import {
   formatDuration,
   formatMoney,
@@ -141,9 +142,7 @@ export interface AnalyticsConversion {
 export interface VendorScoreBreakdown {
   winRate: number;
   responseRate: number;
-  speed: number;
   price: number;
-  onTime: number;
 }
 
 export interface VendorAnalyticsRow {
@@ -162,7 +161,6 @@ export interface VendorAnalyticsRow {
   avgAwardedPrice: number | null;
   avgDiscountPct: number | null;
   avgResponseTatHours: number | null;
-  onTimePct: number | null;
   avgPriceRatio: number | null;
   score: number;
   scoreBreakdown: VendorScoreBreakdown;
@@ -178,7 +176,6 @@ export interface AnalyticsVendors {
 
 export interface AnalyticsTat {
   filters: AnalyticsFilterEcho;
-  slaHours: number;
   overall: { count: number; avgHours: number | null; medianHours: number | null };
   cycle: { count: number; avgHours: number | null; medianHours: number | null };
   byVendor: Array<{
@@ -187,7 +184,6 @@ export interface AnalyticsTat {
     count: number;
     avgHours: number | null;
     medianHours: number | null;
-    onTimePct: number | null;
   }>;
   distribution: Array<{ bucket: string; label: string; count: number }>;
   heatmap: Array<{ day: number; hour: number; count: number; avgHours: number | null }>;
@@ -283,7 +279,7 @@ export function parseAnalyticsSearch(search: Record<string, unknown>): Analytics
     category: typeof search.category === "string" ? search.category : "",
     status,
     granularity,
-    compare: search.compare === "1" || search.compare === true,
+    compare: search.compare === "1" || search.compare === 1 || search.compare === true,
   };
 }
 
@@ -340,13 +336,15 @@ export function resolveAnalyticsPeriod(
 export function analyticsSearchParams(
   state: AnalyticsSearchState,
   range: ResolvedPeriod,
-): Record<string, string> {
-  const params: Record<string, string> = {
+): Record<string, string | number> {
+  const params: Record<string, string | number> = {
     period: state.period,
     from: range.from ?? "",
     to: range.to ?? "",
     granularity: state.granularity,
-    compare: state.compare ? "1" : "0",
+    // A number, not a string: TanStack Router's default serializer JSON-quotes
+    // string values that look like JSON, so "0" would appear as %220%22.
+    compare: state.compare ? 1 : 0,
   };
   if (state.vendor) params.vendor = state.vendor;
   if (state.sales) params.sales = state.sales;
@@ -450,35 +448,14 @@ export function analyticsPreviousRange(range: ResolvedPeriod): DateRange | null 
 // display
 // ---------------------------------------------------------------------------
 
-const MONTHS_SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
 export function formatBucket(bucket: string, granularity: AnalyticsGranularity): string {
-  const date = new Date(bucket);
-  if (Number.isNaN(date.getTime())) return bucket;
-  const month = MONTHS_SHORT[date.getUTCMonth()] ?? "Jan";
-  if (granularity === "month") return `${month} ${String(date.getUTCFullYear()).slice(2)}`;
-  if (granularity === "week") return `Wk ${date.getUTCDate()} ${month}`;
-  return `${date.getUTCDate()} ${month}`;
+  if (Number.isNaN(new Date(bucket).getTime())) return bucket;
+  if (granularity === "month") return formatDate(bucket).slice(3);
+  if (granularity === "week") return `Wk ${formatDateShort(bucket)}`;
+  return formatDateShort(bucket);
 }
 
-export function formatDay(value: string | null | undefined): string {
-  const date = parseIsoDay(value);
-  if (!date) return "—";
-  return `${date.getDate()} ${MONTHS_SHORT[date.getMonth()] ?? "Jan"} ${date.getFullYear()}`;
-}
+export const formatDay = formatDate;
 
 export { formatDuration, formatMoney, formatNumber, formatPercent };
 
@@ -600,7 +577,6 @@ export function analyticsCsv(data: AnalyticsExportData): string {
           vendor.responseRate,
           vendor.winRate,
           vendor.avgResponseTatHours,
-          vendor.onTimePct,
           vendor.awardedValue,
         ]),
       ),
@@ -611,13 +587,12 @@ export function analyticsCsv(data: AnalyticsExportData): string {
     lines.push(
       ...csvSection(
         "Turnaround time by vendor",
-        ["Vendor", "Quotes", "Average hours", "Median hours", "On time %"],
+        ["Vendor", "Quotes", "Average hours", "Median hours"],
         data.tat.byVendor.map((row) => [
           row.vendorName,
           row.count,
           row.avgHours,
           row.medianHours,
-          row.onTimePct,
         ]),
       ),
     );

@@ -130,7 +130,7 @@ export interface ContactedVendor {
 
 export interface ContactedIndex {
   byName: Map<string, ContactedVendor>;
-  /** Other drafts on the same enquiry line, so the user knows why the line looks busy. */
+  /** Other drafts on the same enquiry item, so the user knows why the item looks busy. */
   otherDrafts: RfqListRow[];
 }
 
@@ -139,7 +139,7 @@ function normalised(name: string): string {
 }
 
 /**
- * Which candidate vendors have already been contacted about this enquiry line.
+ * Which candidate vendors have already been contacted about this enquiry item.
  *
  * The list payload carries recipients by name rather than by id, so the join is
  * on the vendor name. That is exact enough for the demo vendors and is only ever

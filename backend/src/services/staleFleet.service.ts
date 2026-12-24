@@ -2,7 +2,7 @@ import { prisma } from "../lib/database";
 import { env } from "../config/env";
 import { sendTemplate } from "./email.service";
 import { getSettings } from "../utils/settings";
-import { toCalendarDateString } from "../lib/dates";
+import { formatCapacityT, formatDateTime } from "../lib/emailFormat";
 
 /**
  * Stale-fleet reminders (brief 6.5, M7).
@@ -95,8 +95,8 @@ export async function sendStaleReminders(now: Date = new Date()): Promise<StaleR
       entityId: crane.id,
       vars: {
         vendorName: crane.vendor.name ?? "The vendor",
-        craneLabel: `${crane.craneCode} · ${crane.typeOfCrane.name} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo} (${crane.currentLocation})`,
-        lastUpdatedAt: toCalendarDateString(crane.statusUpdatedAt),
+        craneLabel: `${crane.craneCode} · ${crane.typeOfCrane.name} ${formatCapacityT(Number(crane.capacityT))} — ${crane.serialRegistrationNo} (${crane.currentLocation})`,
+        lastUpdatedAt: formatDateTime(crane.statusUpdatedAt),
         craneUrl: `${portalBase}/app/fleet/${crane.id}/edit`,
       },
     }).catch((err) => console.error("[stale-reminders] send failed", err));

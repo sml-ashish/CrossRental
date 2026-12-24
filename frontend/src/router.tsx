@@ -8,8 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { homeOf, useAuth } from "@/lib/auth";
-import { isVendorRfqStatus } from "@/lib/vendor-rfq-display";
-import type { VendorRfqStatus } from "@/lib/quotations";
+import { RFQ_STATUS_LABELS, type RfqStatus } from "@/lib/rfqs";
 import { RequireAuth } from "@/components/guards";
 import { FullPageSpinner } from "@/components/ui/spinner";
 import { SsoCallbackPage } from "@/routes/auth/sso";
@@ -57,6 +56,7 @@ import { VendorAnalyticsPage } from "@/routes/app/vendor-analytics";
  */
 
 function NotFound() {
+  const { user, isAuthenticated } = useAuth();
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="card p-8 text-center">
@@ -64,9 +64,15 @@ function NotFound() {
         <p className="mt-2 text-sm text-slate-500">
           That address does not match anything in the portal.
         </p>
-        <a href="/auth/login" className="btn-secondary mt-5">
-          Go to sign in
-        </a>
+        {isAuthenticated && user ? (
+          <a href={homeOf(user)} className="btn-secondary mt-5">
+            Back to {user.role === "vendor_user" ? "My RFQs" : "Enquiries"}
+          </a>
+        ) : (
+          <a href="/auth/login" className="btn-secondary mt-5">
+            Go to sign in
+          </a>
+        )}
       </div>
     </div>
   );
@@ -232,6 +238,38 @@ const profileRoute = createRoute({
 const fleetRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/fleet",
+  // The vendor fleet view keeps its filters and sort in the URL so a filtered
+  // list survives a refresh and can be shared. Values are validated on read;
+  // the page drops anything invalid.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    status?: string;
+    type?: string;
+    state?: string;
+    q?: string;
+    todo?: "missing-chart" | "needs-check" | "no-pin";
+    quotes?: "quoted" | "countered" | "clash";
+    sort?: string;
+    dir?: "asc" | "desc";
+    deactivated?: "1";
+  } => ({
+    status: typeof search.status === "string" ? search.status : undefined,
+    type: typeof search.type === "string" ? search.type : undefined,
+    state: typeof search.state === "string" ? search.state : undefined,
+    q: typeof search.q === "string" ? search.q : undefined,
+    todo:
+      search.todo === "missing-chart" || search.todo === "needs-check" || search.todo === "no-pin"
+        ? search.todo
+        : undefined,
+    quotes:
+      search.quotes === "quoted" || search.quotes === "countered" || search.quotes === "clash"
+        ? search.quotes
+        : undefined,
+    sort: typeof search.sort === "string" ? search.sort : undefined,
+    dir: search.dir === "asc" || search.dir === "desc" ? search.dir : undefined,
+    deactivated: search.deactivated === "1" ? ("1" as const) : undefined,
+  }),
   component: () => (
     <RequireAuth roles={["vendor_user"]}>
       <FleetPage />
@@ -317,10 +355,18 @@ const rfqsRoute = createRoute({
   // ignores them.
   validateSearch: (
     search: Record<string, unknown>,
-  ): { delivery?: "FAILED"; status?: VendorRfqStatus; q?: string } => ({
+  ): { delivery?: "FAILED"; status?: RfqStatus; q?: string; sort?: string } => ({
     delivery: search.delivery === "FAILED" ? ("FAILED" as const) : undefined,
-    status: isVendorRfqStatus(search.status) ? search.status : undefined,
+    // The vendor inbox's status filter names the RFQ's own status, the same
+    // words the SML tracking screen uses. Anything else is dropped.
+    status:
+      typeof search.status === "string" && search.status in RFQ_STATUS_LABELS
+        ? (search.status as RfqStatus)
+        : undefined,
     q: typeof search.q === "string" ? search.q : undefined,
+    // The vendor inbox's sort. Validated against the known keys on read; an
+    // invalid value is dropped from the URL by the page.
+    sort: typeof search.sort === "string" ? search.sort : undefined,
   }),
   component: RfqIndexPage,
 });
@@ -537,6 +583,29 @@ const bookingsRoute = createRoute({
 const vendorBookingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/calendar",
+  // The vendor calendar keeps its date range and filters in the URL so a view
+  // survives a refresh and can be shared. Dates and values are validated on
+  // read; the page drops anything invalid.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    from?: string;
+    to?: string;
+    available?: "1";
+    group?: "whole" | "part" | "none";
+    type?: string;
+    min?: string;
+  } => ({
+    from: typeof search.from === "string" ? search.from : undefined,
+    to: typeof search.to === "string" ? search.to : undefined,
+    available: search.available === "1" ? ("1" as const) : undefined,
+    group:
+      search.group === "whole" || search.group === "part" || search.group === "none"
+        ? search.group
+        : undefined,
+    type: typeof search.type === "string" ? search.type : undefined,
+    min: typeof search.min === "string" ? search.min : undefined,
+  }),
   component: () => (
     <RequireAuth roles={["vendor_user"]}>
       <VendorBookingCalendarPage />
@@ -699,19 +768,28 @@ export const router = createRouter({
   routeTree,
   defaultPreload: "intent",
   defaultPendingComponent: FullPageSpinner,
-  defaultErrorComponent: ({ error }) => (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="card max-w-md p-8 text-center">
-        <h1 className="text-lg font-semibold text-slate-900">Something went wrong</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          {error instanceof Error ? error.message : "An unexpected error occurred."}
-        </p>
-        <a href="/auth/login" className="btn-secondary mt-5">
-          Back to sign in
-        </a>
+  defaultErrorComponent: function DefaultErrorComponent({ error }) {
+    const { user, isAuthenticated } = useAuth();
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="card max-w-md p-8 text-center">
+          <h1 className="text-lg font-semibold text-slate-900">Something went wrong</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            {error instanceof Error ? error.message : "An unexpected error occurred."}
+          </p>
+          {isAuthenticated && user ? (
+            <a href={homeOf(user)} className="btn-secondary mt-5">
+              Back to {user.role === "vendor_user" ? "My RFQs" : "Enquiries"}
+            </a>
+          ) : (
+            <a href="/auth/login" className="btn-secondary mt-5">
+              Back to sign in
+            </a>
+          )}
+        </div>
       </div>
-    </div>
-  ),
+    );
+  },
 });
 
 declare module "@tanstack/react-router" {

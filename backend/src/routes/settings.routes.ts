@@ -21,7 +21,7 @@ router.patch("/", requireCapability("vendor:approve"), settings.update);
 router.get("/master-lists", requireCapability("vendor:approve"), settings.showMasterLists);
 router.put("/master-lists/:name", requireCapability("vendor:approve"), settings.updateMasterList);
 
-// P5 admin configuration: per-km assumptions, email wording and region mapping.
+// P5 admin configuration: per-km assumptions and email wording.
 router.get(
   "/mobilisation-rates",
   requireCapability("vendor:approve"),
@@ -54,8 +54,5 @@ router.get("/api-keys", requireCapability("vendor:approve"), settings.showApiKey
 router.post("/api-keys", requireCapability("vendor:approve"), settings.createKey);
 router.patch("/api-keys/:id", requireCapability("vendor:approve"), settings.updateKey);
 router.delete("/api-keys/:id", requireCapability("vendor:approve"), settings.deleteKey);
-
-router.get("/states", requireCapability("vendor:approve"), settings.showStateRegions);
-router.patch("/states/:code", requireCapability("vendor:approve"), settings.updateState);
 
 export default router;

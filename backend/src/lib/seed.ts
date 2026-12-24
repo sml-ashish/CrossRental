@@ -150,7 +150,30 @@ async function seedInternalUsers() {
     update: { role: "sales_user" },
   });
 
-  console.log(`  internal users: ${admin.email}, ${sales.email} (OTP sign-in)`);
+  // The dedicated developer account for API/integration configuration. Email
+  // comes from DEVELOPER_EMAIL; when unset no developer user is created.
+  // Admin role so it can manage API keys (vendor:approve capability), and it
+  // signs in with an OTP like every internal user — never a password.
+  const developerEmail = (process.env["DEVELOPER_EMAIL"] ?? "").trim().toLowerCase();
+  let developer: { email: string } | null = null;
+  if (developerEmail) {
+    const row = await prisma.user.upsert({
+      where: { email: developerEmail },
+      create: {
+        email: developerEmail,
+        fullName: "Developer",
+        role: "admin_user",
+        isActive: true,
+      },
+      update: { fullName: "Developer", role: "admin_user", isActive: true },
+      select: { email: true },
+    });
+    developer = row;
+  }
+
+  console.log(
+    `  internal users: ${admin.email}, ${sales.email}${developer ? `, ${developer.email} (developer)` : ""} (OTP sign-in)`,
+  );
   // The hash is deliberately unused for these accounts: internal users never
   // authenticate with a password. It exists only so a future "switch to
   // password" migration has something to fall back to.
@@ -365,83 +388,83 @@ async function seedDemoCranes() {
 
   const rows: DemoCraneRow[] = [
     // --- West: Gujarat, Maharashtra, Madhya Pradesh -------------------------
-    { vendorEmail: V1, serial: "DEMO-MK-0101", type: "CRAWLER", capacityT: 400, status: "AVAILABLE", location: "Ahmedabad", stateCode: "GJ", latitude: 23.0225, longitude: 72.5714, make: "XCMG", model: "XGC400", yom: 2021, mainBoomM: 60, fixedJibM: 12, luffingJibM: 60 },
-    { vendorEmail: V1, serial: "DEMO-MK-0102", type: "CRAWLER", capacityT: 400, status: "AVAILABLE", location: "Ahmedabad", stateCode: "GJ", latitude: 23.041, longitude: 72.5905, make: "XCMG", model: "XGC400", yom: 2022, mainBoomM: 60, fixedJibM: 12, luffingJibM: 60 },
-    { vendorEmail: V1, serial: "DEMO-MK-0103", type: "TYRE_MOUNTED", capacityT: 700, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.3072, longitude: 73.1812, make: "SANY", model: "SCC7000S", yom: 2025, mainBoomM: 72, fixedJibM: 58, luffingJibM: 61, windJibM: 20 },
-    { vendorEmail: V1, serial: "DEMO-MK-0104", type: "ALL_TERRAIN", capacityT: 200, status: "AVAILABLE", location: "Surat", stateCode: "GJ", latitude: 21.1702, longitude: 72.8311, make: "Liebherr", model: "LTM 1200", yom: 2020, mainBoomM: 60 },
-    { vendorEmail: V1, serial: "DEMO-MK-0105", type: "CRAWLER", capacityT: 250, status: "AVAILABLE", location: "Rajkot", stateCode: "GJ", latitude: 22.3039, longitude: 70.8022, make: "Zoomlion", model: "ZCC250", yom: 2019, mainBoomM: 55 },
-    { vendorEmail: V1, serial: "DEMO-MK-0106", type: "TRUCK_MOUNTED", capacityT: 80, status: "AVAILABLE", location: "Mumbai", stateCode: "MH", latitude: 19.076, longitude: 72.8777, make: "ACE", model: "NX 300", yom: 2021, mainBoomM: 40 },
-    { vendorEmail: V1, serial: "DEMO-MK-0107", type: "CRAWLER", capacityT: 600, status: "AVAILABLE", location: "Pune", stateCode: "MH", latitude: 18.5204, longitude: 73.8567, make: "Kobelco", model: "CK1600", yom: 2022, mainBoomM: 70 },
-    { vendorEmail: V1, serial: "DEMO-MK-0108", type: "ROUGH_TERRAIN", capacityT: 100, status: "AVAILABLE", location: "Pune", stateCode: "MH", latitude: 18.545, longitude: 73.88, make: "Terex", model: "RT 100", yom: 2018, mainBoomM: 45 },
-    { vendorEmail: V1, serial: "DEMO-MK-0109", type: "CRAWLER", capacityT: 800, status: "AVAILABLE", location: "Nagpur", stateCode: "MH", latitude: 21.1458, longitude: 79.0882, make: "Manitowoc", model: "18000", yom: 2020, mainBoomM: 80 },
-    { vendorEmail: V1, serial: "DEMO-MK-0110", type: "ALL_TERRAIN", capacityT: 300, status: "AVAILABLE", location: "Nashik", stateCode: "MH", latitude: 19.9975, longitude: 73.7898, make: "Liebherr", model: "LTM 1300", yom: 2021, mainBoomM: 60 },
-    { vendorEmail: V1, serial: "DEMO-MK-0111", type: "MINI_CRAWLER", capacityT: 50, status: "AVAILABLE", location: "Panvel", stateCode: "MH", latitude: 18.9894, longitude: 73.1175, make: "Maeda", model: "MC 405", yom: 2022, mainBoomM: 25 },
-    { vendorEmail: V1, serial: "DEMO-MK-0112", type: "CRAWLER", capacityT: 400, status: "AVAILABLE", location: "Indore", stateCode: "MP", latitude: 22.7196, longitude: 75.8577, make: "XCMG", model: "XGC400", yom: 2020, mainBoomM: 60, staleDays: 75 },
-    { vendorEmail: V1, serial: "DEMO-MK-0113", type: "TOWER", capacityT: 40, status: "AVAILABLE", location: "Bhopal", stateCode: "MP", latitude: 23.2599, longitude: 77.4126, make: "Potain", model: "MC 85", yom: 2019, mainBoomM: 50 },
-    { vendorEmail: V1, serial: "DEMO-MK-0114", type: "CRAWLER", capacityT: 2500, status: "AVAILABLE", location: "Mundra", stateCode: "GJ", latitude: 22.8396, longitude: 69.7219, make: "SANY", model: "SCC2600A", yom: 2023, mainBoomM: 85.5, fixedJibM: 31, luffingJibM: 58 },
-    { vendorEmail: V1, serial: "DEMO-MK-0115", type: "TRACTOR_MOUNTED", capacityT: 25, status: "AVAILABLE", location: "Rajula", stateCode: "GJ", latitude: 21.05, longitude: 71.4318, make: "Escorts", model: "25T", yom: 2018, mainBoomM: 20 },
+    { vendorEmail: V1, serial: "DEMO-MK-0101", type: "CC", capacityT: 400, status: "AVAILABLE", location: "Ahmedabad", stateCode: "GJ", latitude: 23.0225, longitude: 72.5714, make: "XCMG", model: "XGC400", yom: 2021, mainBoomM: 60, fixedJibM: 12, luffingJibM: 60 },
+    { vendorEmail: V1, serial: "DEMO-MK-0102", type: "CC", capacityT: 400, status: "AVAILABLE", location: "Ahmedabad", stateCode: "GJ", latitude: 23.041, longitude: 72.5905, make: "XCMG", model: "XGC400", yom: 2022, mainBoomM: 60, fixedJibM: 12, luffingJibM: 60 },
+    { vendorEmail: V1, serial: "DEMO-MK-0103", type: "TMC", capacityT: 700, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.3072, longitude: 73.1812, make: "SANY", model: "SCC7000S", yom: 2025, mainBoomM: 72, fixedJibM: 58, luffingJibM: 61, windJibM: 20 },
+    { vendorEmail: V1, serial: "DEMO-MK-0104", type: "TMC", capacityT: 200, status: "AVAILABLE", location: "Surat", stateCode: "GJ", latitude: 21.1702, longitude: 72.8311, make: "Liebherr", model: "LTM 1200", yom: 2020, mainBoomM: 60 },
+    { vendorEmail: V1, serial: "DEMO-MK-0105", type: "CC", capacityT: 250, status: "AVAILABLE", location: "Rajkot", stateCode: "GJ", latitude: 22.3039, longitude: 70.8022, make: "Zoomlion", model: "ZCC250", yom: 2019, mainBoomM: 55 },
+    { vendorEmail: V1, serial: "DEMO-MK-0106", type: "TMC", capacityT: 80, status: "AVAILABLE", location: "Mumbai", stateCode: "MH", latitude: 19.076, longitude: 72.8777, make: "ACE", model: "NX 300", yom: 2021, mainBoomM: 40 },
+    { vendorEmail: V1, serial: "DEMO-MK-0107", type: "CC", capacityT: 600, status: "AVAILABLE", location: "Pune", stateCode: "MH", latitude: 18.5204, longitude: 73.8567, make: "Kobelco", model: "CK1600", yom: 2022, mainBoomM: 70 },
+    { vendorEmail: V1, serial: "DEMO-MK-0108", type: "TMC", capacityT: 100, status: "AVAILABLE", location: "Pune", stateCode: "MH", latitude: 18.545, longitude: 73.88, make: "Terex", model: "RT 100", yom: 2018, mainBoomM: 45 },
+    { vendorEmail: V1, serial: "DEMO-MK-0109", type: "CC", capacityT: 800, status: "AVAILABLE", location: "Nagpur", stateCode: "MH", latitude: 21.1458, longitude: 79.0882, make: "Manitowoc", model: "18000", yom: 2020, mainBoomM: 80 },
+    { vendorEmail: V1, serial: "DEMO-MK-0110", type: "TMC", capacityT: 300, status: "AVAILABLE", location: "Nashik", stateCode: "MH", latitude: 19.9975, longitude: 73.7898, make: "Liebherr", model: "LTM 1300", yom: 2021, mainBoomM: 60 },
+    { vendorEmail: V1, serial: "DEMO-MK-0111", type: "CC", capacityT: 50, status: "AVAILABLE", location: "Panvel", stateCode: "MH", latitude: 18.9894, longitude: 73.1175, make: "Maeda", model: "MC 405", yom: 2022, mainBoomM: 25 },
+    { vendorEmail: V1, serial: "DEMO-MK-0112", type: "CC", capacityT: 400, status: "AVAILABLE", location: "Indore", stateCode: "MP", latitude: 22.7196, longitude: 75.8577, make: "XCMG", model: "XGC400", yom: 2020, mainBoomM: 60, staleDays: 75 },
+    { vendorEmail: V1, serial: "DEMO-MK-0113", type: "CC", capacityT: 40, status: "AVAILABLE", location: "Bhopal", stateCode: "MP", latitude: 23.2599, longitude: 77.4126, make: "Potain", model: "MC 85", yom: 2019, mainBoomM: 50 },
+    { vendorEmail: V1, serial: "DEMO-MK-0114", type: "CC", capacityT: 2500, status: "AVAILABLE", location: "Mundra", stateCode: "GJ", latitude: 22.8396, longitude: 69.7219, make: "SANY", model: "SCC2600A", yom: 2023, mainBoomM: 85.5, fixedJibM: 31, luffingJibM: 58 },
+    { vendorEmail: V1, serial: "DEMO-MK-0115", type: "TMC", capacityT: 25, status: "AVAILABLE", location: "Rajula", stateCode: "GJ", latitude: 21.05, longitude: 71.4318, make: "Escorts", model: "25T", yom: 2018, mainBoomM: 20 },
     // The recommendation picker matches a ±50 t best-fit band, so a 100 t
     // All Terrain RFQ needs an All Terrain crane between 50 and 150 t. Without
     // this row the smallest All Terrain in the demo fleet is 200 t and such an
     // RFQ has no candidates at all.
-    { vendorEmail: V1, serial: "DEMO-MK-0116", type: "ALL_TERRAIN", capacityT: 100, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.3072, longitude: 73.1812, make: "Liebherr", model: "LTM 1100-4.2", yom: 2021, mainBoomM: 60 },
+    { vendorEmail: V1, serial: "DEMO-MK-0116", type: "TMC", capacityT: 100, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.3072, longitude: 73.1812, make: "Liebherr", model: "LTM 1100-4.2", yom: 2021, mainBoomM: 60 },
 
     // --- West: VJ Cranes ----------------------------------------------------
-    { vendorEmail: V2, serial: "DEMO-VJ-0101", type: "CRAWLER", capacityT: 2500, status: "AVAILABLE", location: "Mundra", stateCode: "GJ", latitude: 22.8396, longitude: 69.7219, make: "SANY", model: "SCC2600A", yom: 2023, mainBoomM: 85.5, fixedJibM: 31, luffingJibM: 58 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0102", type: "CRAWLER", capacityT: 2500, status: "AVAILABLE", location: "Mundra", stateCode: "GJ", latitude: 22.848, longitude: 69.735, make: "SANY", model: "SCC2600A", yom: 2022, mainBoomM: 85.5, luffingJibM: 58 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0103", type: "CRAWLER", capacityT: 1200, status: "AVAILABLE", location: "Kandla", stateCode: "GJ", latitude: 23.008, longitude: 70.217, make: "Kobelco", model: "CK2000", yom: 2021, mainBoomM: 75, staleDays: 33 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0104", type: "TYRE_MOUNTED", capacityT: 700, status: "AVAILABLE", location: "Jamnagar", stateCode: "GJ", latitude: 22.4707, longitude: 70.0577, make: "SANY", model: "SCC7000S", yom: 2024, mainBoomM: 72 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0105", type: "ALL_TERRAIN", capacityT: 400, status: "AVAILABLE", location: "Jaipur", stateCode: "RJ", latitude: 26.9124, longitude: 75.7873, make: "Liebherr", model: "LTM 1400", yom: 2020, mainBoomM: 60 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0106", type: "CRAWLER", capacityT: 600, status: "AVAILABLE", location: "Jodhpur", stateCode: "RJ", latitude: 26.2389, longitude: 73.0243, make: "Kobelco", model: "CK1600", yom: 2019, mainBoomM: 70, staleDays: 65 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0107", type: "TRUCK_MOUNTED", capacityT: 100, status: "AVAILABLE", location: "Udaipur", stateCode: "RJ", latitude: 24.5854, longitude: 73.7125, make: "ACE", model: "NX 400", yom: 2021, mainBoomM: 40 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0108", type: "CRAWLER", capacityT: 800, status: "AVAILABLE", location: "Bhavnagar", stateCode: "GJ", latitude: 21.7645, longitude: 72.1519, make: "Manitowoc", model: "16000", yom: 2020, mainBoomM: 80 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0109", type: "ROUGH_TERRAIN", capacityT: 60, status: "AVAILABLE", location: "Rajkot", stateCode: "GJ", latitude: 22.32, longitude: 70.79, make: "Terex", model: "RT 60", yom: 2017, mainBoomM: 35 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0110", type: "CRAWLER", capacityT: 300, status: "AVAILABLE", location: "Mumbai", stateCode: "MH", latitude: 19.076, longitude: 72.8777, make: "Zoomlion", model: "ZCC300", yom: 2021, mainBoomM: 55 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0111", type: "MINI_CRAWLER", capacityT: 30, status: "AVAILABLE", location: "Surat", stateCode: "GJ", latitude: 21.18, longitude: 72.84, make: "Maeda", model: "MC 305", yom: 2020, mainBoomM: 20 },
-    { vendorEmail: V2, serial: "DEMO-VJ-0112", type: "CRAWLER", capacityT: 1600, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.31, longitude: 73.19, make: "Kobelco", model: "CK2500", yom: 2022, mainBoomM: 80 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0101", type: "CC", capacityT: 2500, status: "AVAILABLE", location: "Mundra", stateCode: "GJ", latitude: 22.8396, longitude: 69.7219, make: "SANY", model: "SCC2600A", yom: 2023, mainBoomM: 85.5, fixedJibM: 31, luffingJibM: 58 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0102", type: "CC", capacityT: 2500, status: "AVAILABLE", location: "Mundra", stateCode: "GJ", latitude: 22.848, longitude: 69.735, make: "SANY", model: "SCC2600A", yom: 2022, mainBoomM: 85.5, luffingJibM: 58 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0103", type: "CC", capacityT: 1200, status: "AVAILABLE", location: "Kandla", stateCode: "GJ", latitude: 23.008, longitude: 70.217, make: "Kobelco", model: "CK2000", yom: 2021, mainBoomM: 75, staleDays: 33 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0104", type: "TMC", capacityT: 700, status: "AVAILABLE", location: "Jamnagar", stateCode: "GJ", latitude: 22.4707, longitude: 70.0577, make: "SANY", model: "SCC7000S", yom: 2024, mainBoomM: 72 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0105", type: "TMC", capacityT: 400, status: "AVAILABLE", location: "Jaipur", stateCode: "RJ", latitude: 26.9124, longitude: 75.7873, make: "Liebherr", model: "LTM 1400", yom: 2020, mainBoomM: 60 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0106", type: "CC", capacityT: 600, status: "AVAILABLE", location: "Jodhpur", stateCode: "RJ", latitude: 26.2389, longitude: 73.0243, make: "Kobelco", model: "CK1600", yom: 2019, mainBoomM: 70, staleDays: 65 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0107", type: "TMC", capacityT: 100, status: "AVAILABLE", location: "Udaipur", stateCode: "RJ", latitude: 24.5854, longitude: 73.7125, make: "ACE", model: "NX 400", yom: 2021, mainBoomM: 40 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0108", type: "CC", capacityT: 800, status: "AVAILABLE", location: "Bhavnagar", stateCode: "GJ", latitude: 21.7645, longitude: 72.1519, make: "Manitowoc", model: "16000", yom: 2020, mainBoomM: 80 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0109", type: "TMC", capacityT: 60, status: "AVAILABLE", location: "Rajkot", stateCode: "GJ", latitude: 22.32, longitude: 70.79, make: "Terex", model: "RT 60", yom: 2017, mainBoomM: 35 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0110", type: "CC", capacityT: 300, status: "AVAILABLE", location: "Mumbai", stateCode: "MH", latitude: 19.076, longitude: 72.8777, make: "Zoomlion", model: "ZCC300", yom: 2021, mainBoomM: 55 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0111", type: "CC", capacityT: 30, status: "AVAILABLE", location: "Surat", stateCode: "GJ", latitude: 21.18, longitude: 72.84, make: "Maeda", model: "MC 305", yom: 2020, mainBoomM: 20 },
+    { vendorEmail: V2, serial: "DEMO-VJ-0112", type: "CC", capacityT: 1600, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.31, longitude: 73.19, make: "Kobelco", model: "CK2500", yom: 2022, mainBoomM: 80 },
 
     // --- West: Sanghvi Heavy Lift ------------------------------------------
-    { vendorEmail: V3, serial: "DEMO-SH-0101", type: "CRAWLER", capacityT: 1200, status: "AVAILABLE", location: "Ahmedabad", stateCode: "GJ", latitude: 23.03, longitude: 72.58, make: "Kobelco", model: "CK2000", yom: 2022, mainBoomM: 75 },
-    { vendorEmail: V3, serial: "DEMO-SH-0102", type: "CRAWLER", capacityT: 1200, status: "AVAILABLE", location: "Ahmedabad", stateCode: "GJ", latitude: 23.05, longitude: 72.6, make: "Kobelco", model: "CK2000", yom: 2021, mainBoomM: 75 },
-    { vendorEmail: V3, serial: "DEMO-SH-0103", type: "CRAWLER", capacityT: 1600, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.3, longitude: 73.17, make: "Kobelco", model: "CK2500", yom: 2022, mainBoomM: 80 },
-    { vendorEmail: V3, serial: "DEMO-SH-0104", type: "ALL_TERRAIN", capacityT: 500, status: "AVAILABLE", location: "Pune", stateCode: "MH", latitude: 18.53, longitude: 73.87, make: "Liebherr", model: "LTM 1500", yom: 2021, mainBoomM: 60 },
-    { vendorEmail: V3, serial: "DEMO-SH-0105", type: "TYRE_MOUNTED", capacityT: 900, status: "AVAILABLE", location: "Pune", stateCode: "MH", latitude: 18.51, longitude: 73.84, make: "SANY", model: "SCC9000", yom: 2023, mainBoomM: 72 },
-    { vendorEmail: V3, serial: "DEMO-SH-0106", type: "CRAWLER", capacityT: 300, status: "AVAILABLE", location: "Nagpur", stateCode: "MH", latitude: 21.15, longitude: 79.09, make: "Zoomlion", model: "ZCC300", yom: 2020, mainBoomM: 55, staleDays: 95 },
-    { vendorEmail: V3, serial: "DEMO-SH-0107", type: "TRUCK_MOUNTED", capacityT: 75, status: "AVAILABLE", location: "Indore", stateCode: "MP", latitude: 22.73, longitude: 75.87, make: "ACE", model: "NX 250", yom: 2019, mainBoomM: 40 },
-    { vendorEmail: V3, serial: "DEMO-SH-0108", type: "CRAWLER", capacityT: 700, status: "AVAILABLE", location: "Surat", stateCode: "GJ", latitude: 21.16, longitude: 72.82, make: "Kobelco", model: "CK1600", yom: 2021, mainBoomM: 70 },
-    { vendorEmail: V3, serial: "DEMO-SH-0109", type: "ROUGH_TERRAIN", capacityT: 150, status: "AVAILABLE", location: "Mumbai", stateCode: "MH", latitude: 19.09, longitude: 72.89, make: "Terex", model: "RT 150", yom: 2020, mainBoomM: 45 },
-    { vendorEmail: V3, serial: "DEMO-SH-0110", type: "MINI_CRAWLER", capacityT: 60, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.32, longitude: 73.19, make: "Maeda", model: "MC 405", yom: 2022, mainBoomM: 25 },
+    { vendorEmail: V3, serial: "DEMO-SH-0101", type: "CC", capacityT: 1200, status: "AVAILABLE", location: "Ahmedabad", stateCode: "GJ", latitude: 23.03, longitude: 72.58, make: "Kobelco", model: "CK2000", yom: 2022, mainBoomM: 75 },
+    { vendorEmail: V3, serial: "DEMO-SH-0102", type: "CC", capacityT: 1200, status: "AVAILABLE", location: "Ahmedabad", stateCode: "GJ", latitude: 23.05, longitude: 72.6, make: "Kobelco", model: "CK2000", yom: 2021, mainBoomM: 75 },
+    { vendorEmail: V3, serial: "DEMO-SH-0103", type: "CC", capacityT: 1600, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.3, longitude: 73.17, make: "Kobelco", model: "CK2500", yom: 2022, mainBoomM: 80 },
+    { vendorEmail: V3, serial: "DEMO-SH-0104", type: "TMC", capacityT: 500, status: "AVAILABLE", location: "Pune", stateCode: "MH", latitude: 18.53, longitude: 73.87, make: "Liebherr", model: "LTM 1500", yom: 2021, mainBoomM: 60 },
+    { vendorEmail: V3, serial: "DEMO-SH-0105", type: "TMC", capacityT: 900, status: "AVAILABLE", location: "Pune", stateCode: "MH", latitude: 18.51, longitude: 73.84, make: "SANY", model: "SCC9000", yom: 2023, mainBoomM: 72 },
+    { vendorEmail: V3, serial: "DEMO-SH-0106", type: "CC", capacityT: 300, status: "AVAILABLE", location: "Nagpur", stateCode: "MH", latitude: 21.15, longitude: 79.09, make: "Zoomlion", model: "ZCC300", yom: 2020, mainBoomM: 55, staleDays: 95 },
+    { vendorEmail: V3, serial: "DEMO-SH-0107", type: "TMC", capacityT: 75, status: "AVAILABLE", location: "Indore", stateCode: "MP", latitude: 22.73, longitude: 75.87, make: "ACE", model: "NX 250", yom: 2019, mainBoomM: 40 },
+    { vendorEmail: V3, serial: "DEMO-SH-0108", type: "CC", capacityT: 700, status: "AVAILABLE", location: "Surat", stateCode: "GJ", latitude: 21.16, longitude: 72.82, make: "Kobelco", model: "CK1600", yom: 2021, mainBoomM: 70 },
+    { vendorEmail: V3, serial: "DEMO-SH-0109", type: "TMC", capacityT: 150, status: "AVAILABLE", location: "Mumbai", stateCode: "MH", latitude: 19.09, longitude: 72.89, make: "Terex", model: "RT 150", yom: 2020, mainBoomM: 45 },
+    { vendorEmail: V3, serial: "DEMO-SH-0110", type: "CC", capacityT: 60, status: "AVAILABLE", location: "Vadodara", stateCode: "GJ", latitude: 22.32, longitude: 73.19, make: "Maeda", model: "MC 405", yom: 2022, mainBoomM: 25 },
 
     // --- South: Southline Crane Services -----------------------------------
-    { vendorEmail: V4, serial: "DEMO-SL-0101", type: "CRAWLER", capacityT: 800, status: "AVAILABLE", location: "Hyderabad", stateCode: "TG", latitude: 17.385, longitude: 78.4867, make: "Manitowoc", model: "16000", yom: 2021, mainBoomM: 80 },
-    { vendorEmail: V4, serial: "DEMO-SL-0102", type: "CRAWLER", capacityT: 800, status: "AVAILABLE", location: "Hyderabad", stateCode: "TG", latitude: 17.4, longitude: 78.5, make: "Manitowoc", model: "16000", yom: 2022, mainBoomM: 80 },
-    { vendorEmail: V4, serial: "DEMO-SL-0103", type: "CRAWLER", capacityT: 1200, status: "AVAILABLE", location: "Vijayawada", stateCode: "AP", latitude: 16.5062, longitude: 80.648, make: "Kobelco", model: "CK2000", yom: 2020, mainBoomM: 75 },
-    { vendorEmail: V4, serial: "DEMO-SL-0104", type: "TYRE_MOUNTED", capacityT: 400, status: "AVAILABLE", location: "Visakhapatnam", stateCode: "AP", latitude: 17.6868, longitude: 83.2185, make: "SANY", model: "SCC4000", yom: 2021, mainBoomM: 72 },
-    { vendorEmail: V4, serial: "DEMO-SL-0105", type: "ALL_TERRAIN", capacityT: 250, status: "AVAILABLE", location: "Bengaluru", stateCode: "KA", latitude: 12.9716, longitude: 77.5946, make: "Liebherr", model: "LTM 1250", yom: 2022, mainBoomM: 60 },
-    { vendorEmail: V4, serial: "DEMO-SL-0106", type: "CRAWLER", capacityT: 600, status: "AVAILABLE", location: "Chennai", stateCode: "TN", latitude: 13.0827, longitude: 80.2707, make: "Kobelco", model: "CK1600", yom: 2020, mainBoomM: 70 },
-    { vendorEmail: V4, serial: "DEMO-SL-0107", type: "TRUCK_MOUNTED", capacityT: 100, status: "AVAILABLE", location: "Coimbatore", stateCode: "TN", latitude: 11.0168, longitude: 76.9558, make: "ACE", model: "NX 400", yom: 2021, mainBoomM: 40 },
-    { vendorEmail: V4, serial: "DEMO-SL-0108", type: "CRAWLER", capacityT: 400, status: "AVAILABLE", location: "Hubballi", stateCode: "KA", latitude: 15.3647, longitude: 75.124, make: "XCMG", model: "XGC400", yom: 2019, mainBoomM: 60, staleDays: 80 },
-    { vendorEmail: V4, serial: "DEMO-SL-0109", type: "ROUGH_TERRAIN", capacityT: 80, status: "AVAILABLE", location: "Mangaluru", stateCode: "KA", latitude: 12.9141, longitude: 74.856, make: "Terex", model: "RT 80", yom: 2018, mainBoomM: 35 },
-    { vendorEmail: V4, serial: "DEMO-SL-0110", type: "MINI_CRAWLER", capacityT: 50, status: "AVAILABLE", location: "Kochi", stateCode: "KL", latitude: 9.9312, longitude: 76.2673, make: "Maeda", model: "MC 405", yom: 2021, mainBoomM: 25 },
+    { vendorEmail: V4, serial: "DEMO-SL-0101", type: "CC", capacityT: 800, status: "AVAILABLE", location: "Hyderabad", stateCode: "TG", latitude: 17.385, longitude: 78.4867, make: "Manitowoc", model: "16000", yom: 2021, mainBoomM: 80 },
+    { vendorEmail: V4, serial: "DEMO-SL-0102", type: "CC", capacityT: 800, status: "AVAILABLE", location: "Hyderabad", stateCode: "TG", latitude: 17.4, longitude: 78.5, make: "Manitowoc", model: "16000", yom: 2022, mainBoomM: 80 },
+    { vendorEmail: V4, serial: "DEMO-SL-0103", type: "CC", capacityT: 1200, status: "AVAILABLE", location: "Vijayawada", stateCode: "AP", latitude: 16.5062, longitude: 80.648, make: "Kobelco", model: "CK2000", yom: 2020, mainBoomM: 75 },
+    { vendorEmail: V4, serial: "DEMO-SL-0104", type: "TMC", capacityT: 400, status: "AVAILABLE", location: "Visakhapatnam", stateCode: "AP", latitude: 17.6868, longitude: 83.2185, make: "SANY", model: "SCC4000", yom: 2021, mainBoomM: 72 },
+    { vendorEmail: V4, serial: "DEMO-SL-0105", type: "TMC", capacityT: 250, status: "AVAILABLE", location: "Bengaluru", stateCode: "KA", latitude: 12.9716, longitude: 77.5946, make: "Liebherr", model: "LTM 1250", yom: 2022, mainBoomM: 60 },
+    { vendorEmail: V4, serial: "DEMO-SL-0106", type: "CC", capacityT: 600, status: "AVAILABLE", location: "Chennai", stateCode: "TN", latitude: 13.0827, longitude: 80.2707, make: "Kobelco", model: "CK1600", yom: 2020, mainBoomM: 70 },
+    { vendorEmail: V4, serial: "DEMO-SL-0107", type: "TMC", capacityT: 100, status: "AVAILABLE", location: "Coimbatore", stateCode: "TN", latitude: 11.0168, longitude: 76.9558, make: "ACE", model: "NX 400", yom: 2021, mainBoomM: 40 },
+    { vendorEmail: V4, serial: "DEMO-SL-0108", type: "CC", capacityT: 400, status: "AVAILABLE", location: "Hubballi", stateCode: "KA", latitude: 15.3647, longitude: 75.124, make: "XCMG", model: "XGC400", yom: 2019, mainBoomM: 60, staleDays: 80 },
+    { vendorEmail: V4, serial: "DEMO-SL-0109", type: "TMC", capacityT: 80, status: "AVAILABLE", location: "Mangaluru", stateCode: "KA", latitude: 12.9141, longitude: 74.856, make: "Terex", model: "RT 80", yom: 2018, mainBoomM: 35 },
+    { vendorEmail: V4, serial: "DEMO-SL-0110", type: "CC", capacityT: 50, status: "AVAILABLE", location: "Kochi", stateCode: "KL", latitude: 9.9312, longitude: 76.2673, make: "Maeda", model: "MC 405", yom: 2021, mainBoomM: 25 },
     // Nothing at all is known about this one's position.
-    { vendorEmail: V4, serial: "DEMO-SL-0111", type: "CRAWLER", capacityT: 300, status: "AVAILABLE", location: "Kurnool", stateCode: "AP", latitude: null, longitude: null, make: "Zoomlion", model: "ZCC300", yom: 2020, mainBoomM: 55 },
-    { vendorEmail: V4, serial: "DEMO-SL-0112", type: "CRAWLER", capacityT: 450, status: "AVAILABLE", location: "Mysuru", stateCode: "KA", latitude: 12.2958, longitude: 76.6394, make: "XCMG", model: "XGC450", yom: 2021, mainBoomM: 60 },
+    { vendorEmail: V4, serial: "DEMO-SL-0111", type: "CC", capacityT: 300, status: "AVAILABLE", location: "Kurnool", stateCode: "AP", latitude: null, longitude: null, make: "Zoomlion", model: "ZCC300", yom: 2020, mainBoomM: 55 },
+    { vendorEmail: V4, serial: "DEMO-SL-0112", type: "CC", capacityT: 450, status: "AVAILABLE", location: "Mysuru", stateCode: "KA", latitude: 12.2958, longitude: 76.6394, make: "XCMG", model: "XGC450", yom: 2021, mainBoomM: 60 },
 
     // --- East and North: Eastern Lifters -----------------------------------
-    { vendorEmail: V5, serial: "DEMO-EL-0101", type: "CRAWLER", capacityT: 600, status: "AVAILABLE", location: "Kolkata", stateCode: "WB", latitude: 22.5726, longitude: 88.3639, make: "Kobelco", model: "CK1600", yom: 2021, mainBoomM: 70 },
-    { vendorEmail: V5, serial: "DEMO-EL-0102", type: "CRAWLER", capacityT: 600, status: "AVAILABLE", location: "Kolkata", stateCode: "WB", latitude: 22.59, longitude: 88.38, make: "Kobelco", model: "CK1600", yom: 2022, mainBoomM: 70 },
-    { vendorEmail: V5, serial: "DEMO-EL-0103", type: "TYRE_MOUNTED", capacityT: 300, status: "AVAILABLE", location: "Haldia", stateCode: "WB", latitude: 22.0667, longitude: 88.0698, make: "SANY", model: "SCC3000", yom: 2020, mainBoomM: 72 },
-    { vendorEmail: V5, serial: "DEMO-EL-0104", type: "CRAWLER", capacityT: 400, status: "AVAILABLE", location: "Bhubaneswar", stateCode: "OD", latitude: 20.2961, longitude: 85.8245, make: "XCMG", model: "XGC400", yom: 2020, mainBoomM: 60 },
-    { vendorEmail: V5, serial: "DEMO-EL-0105", type: "ALL_TERRAIN", capacityT: 200, status: "AVAILABLE", location: "Paradip", stateCode: "OD", latitude: 20.3164, longitude: 86.6114, make: "Liebherr", model: "LTM 1200", yom: 2019, mainBoomM: 60 },
-    { vendorEmail: V5, serial: "DEMO-EL-0106", type: "TRUCK_MOUNTED", capacityT: 90, status: "AVAILABLE", location: "Raipur", stateCode: "CG", latitude: 21.2514, longitude: 81.6296, make: "ACE", model: "NX 300", yom: 2021, mainBoomM: 40 },
-    { vendorEmail: V5, serial: "DEMO-EL-0107", type: "CRAWLER", capacityT: 250, status: "AVAILABLE", location: "Guwahati", stateCode: "AS", latitude: 26.1445, longitude: 91.7362, make: "Zoomlion", model: "ZCC250", yom: 2020, mainBoomM: 55 },
-    { vendorEmail: V5, serial: "DEMO-EL-0108", type: "MINI_CRAWLER", capacityT: 40, status: "AVAILABLE", location: "Kolkata", stateCode: "WB", latitude: 22.56, longitude: 88.35, make: "Maeda", model: "MC 285", yom: 2019, mainBoomM: 20 },
-    { vendorEmail: V5, serial: "DEMO-EL-0109", type: "CRAWLER", capacityT: 1000, status: "AVAILABLE", location: "New Delhi", stateCode: "DL", latitude: 28.6139, longitude: 77.209, make: "Kobelco", model: "CK2000", yom: 2022, mainBoomM: 75 },
-    { vendorEmail: V5, serial: "DEMO-EL-0110", type: "ALL_TERRAIN", capacityT: 300, status: "AVAILABLE", location: "Gurugram", stateCode: "HR", latitude: 28.4595, longitude: 77.0266, make: "Liebherr", model: "LTM 1300", yom: 2021, mainBoomM: 60 },
-    { vendorEmail: V5, serial: "DEMO-EL-0111", type: "TOWER", capacityT: 50, status: "AVAILABLE", location: "Noida", stateCode: "UP", latitude: 28.5355, longitude: 77.391, make: "Potain", model: "MC 120", yom: 2020, mainBoomM: 55 },
-    { vendorEmail: V5, serial: "DEMO-EL-0112", type: "CRAWLER", capacityT: 450, status: "AVAILABLE", location: "Ludhiana", stateCode: "PB", latitude: 30.901, longitude: 75.8573, make: "XCMG", model: "XGC450", yom: 2020, mainBoomM: 60 },
-    { vendorEmail: V5, serial: "DEMO-EL-0113", type: "CRAWLER", capacityT: 200, status: "AVAILABLE", location: "Chandigarh", stateCode: "CH", latitude: null, longitude: null, make: "XCMG", model: "XGC200", yom: 2019, mainBoomM: 50 },
-    { vendorEmail: V5, serial: "DEMO-EL-0114", type: "CRAWLER", capacityT: 150, status: "AVAILABLE", location: "Jamshedpur", stateCode: "JH", latitude: 22.8046, longitude: 86.2029, make: "XCMG", model: "XGC150", yom: 2019, mainBoomM: 50 },
+    { vendorEmail: V5, serial: "DEMO-EL-0101", type: "CC", capacityT: 600, status: "AVAILABLE", location: "Kolkata", stateCode: "WB", latitude: 22.5726, longitude: 88.3639, make: "Kobelco", model: "CK1600", yom: 2021, mainBoomM: 70 },
+    { vendorEmail: V5, serial: "DEMO-EL-0102", type: "CC", capacityT: 600, status: "AVAILABLE", location: "Kolkata", stateCode: "WB", latitude: 22.59, longitude: 88.38, make: "Kobelco", model: "CK1600", yom: 2022, mainBoomM: 70 },
+    { vendorEmail: V5, serial: "DEMO-EL-0103", type: "TMC", capacityT: 300, status: "AVAILABLE", location: "Haldia", stateCode: "WB", latitude: 22.0667, longitude: 88.0698, make: "SANY", model: "SCC3000", yom: 2020, mainBoomM: 72 },
+    { vendorEmail: V5, serial: "DEMO-EL-0104", type: "CC", capacityT: 400, status: "AVAILABLE", location: "Bhubaneswar", stateCode: "OD", latitude: 20.2961, longitude: 85.8245, make: "XCMG", model: "XGC400", yom: 2020, mainBoomM: 60 },
+    { vendorEmail: V5, serial: "DEMO-EL-0105", type: "TMC", capacityT: 200, status: "AVAILABLE", location: "Paradip", stateCode: "OD", latitude: 20.3164, longitude: 86.6114, make: "Liebherr", model: "LTM 1200", yom: 2019, mainBoomM: 60 },
+    { vendorEmail: V5, serial: "DEMO-EL-0106", type: "TMC", capacityT: 90, status: "AVAILABLE", location: "Raipur", stateCode: "CG", latitude: 21.2514, longitude: 81.6296, make: "ACE", model: "NX 300", yom: 2021, mainBoomM: 40 },
+    { vendorEmail: V5, serial: "DEMO-EL-0107", type: "CC", capacityT: 250, status: "AVAILABLE", location: "Guwahati", stateCode: "AS", latitude: 26.1445, longitude: 91.7362, make: "Zoomlion", model: "ZCC250", yom: 2020, mainBoomM: 55 },
+    { vendorEmail: V5, serial: "DEMO-EL-0108", type: "CC", capacityT: 40, status: "AVAILABLE", location: "Kolkata", stateCode: "WB", latitude: 22.56, longitude: 88.35, make: "Maeda", model: "MC 285", yom: 2019, mainBoomM: 20 },
+    { vendorEmail: V5, serial: "DEMO-EL-0109", type: "CC", capacityT: 1000, status: "AVAILABLE", location: "New Delhi", stateCode: "DL", latitude: 28.6139, longitude: 77.209, make: "Kobelco", model: "CK2000", yom: 2022, mainBoomM: 75 },
+    { vendorEmail: V5, serial: "DEMO-EL-0110", type: "TMC", capacityT: 300, status: "AVAILABLE", location: "Gurugram", stateCode: "HR", latitude: 28.4595, longitude: 77.0266, make: "Liebherr", model: "LTM 1300", yom: 2021, mainBoomM: 60 },
+    { vendorEmail: V5, serial: "DEMO-EL-0111", type: "CC", capacityT: 50, status: "AVAILABLE", location: "Noida", stateCode: "UP", latitude: 28.5355, longitude: 77.391, make: "Potain", model: "MC 120", yom: 2020, mainBoomM: 55 },
+    { vendorEmail: V5, serial: "DEMO-EL-0112", type: "CC", capacityT: 450, status: "AVAILABLE", location: "Ludhiana", stateCode: "PB", latitude: 30.901, longitude: 75.8573, make: "XCMG", model: "XGC450", yom: 2020, mainBoomM: 60 },
+    { vendorEmail: V5, serial: "DEMO-EL-0113", type: "CC", capacityT: 200, status: "AVAILABLE", location: "Chandigarh", stateCode: "CH", latitude: null, longitude: null, make: "XCMG", model: "XGC200", yom: 2019, mainBoomM: 50 },
+    { vendorEmail: V5, serial: "DEMO-EL-0114", type: "CC", capacityT: 150, status: "AVAILABLE", location: "Jamshedpur", stateCode: "JH", latitude: 22.8046, longitude: 86.2029, make: "XCMG", model: "XGC150", yom: 2019, mainBoomM: 50 },
   ];
 
   for (const row of rows) {
@@ -707,28 +730,27 @@ async function seedDemoEnquiries() {
       lines: [
         {
           lineNo: 1,
-          craneTypeCode: "CRAWLER",
+          craneTypeCode: "CC",
           capacityT: 250,
           applicationDescription: "Erecting a 60 m lattice tower at the plant's new furnace line",
           requiredStartDate: at(21),
           durationValue: 3,
           durationUnit: "MONTHS" as const,
-          workingDaysPerMonth: 26,
           craneModel: "Liebherr LR 1250",
-          yom: 2019,
+          uom: "Months",
           craneConfiguration: "MB 60 + LJ 50",
           trailStatus: "AVAILABILITY_CHECK" as const,
         },
         {
           lineNo: 2,
-          craneTypeCode: "ALL_TERRAIN",
+          craneTypeCode: "TMC",
           capacityT: 100,
           applicationDescription: "Shutdown maintenance lifts across two process units",
           requiredStartDate: at(35),
           durationValue: 45,
           durationUnit: "DAYS" as const,
           craneModel: "Terex AC 100/4L",
-          yom: 2021,
+          uom: "Days",
           craneConfiguration: "MB 40",
           trailStatus: "NEW" as const,
         },
@@ -741,15 +763,14 @@ async function seedDemoEnquiries() {
       lines: [
         {
           lineNo: 1,
-          craneTypeCode: "CRAWLER",
+          craneTypeCode: "CC",
           capacityT: 400,
           applicationDescription: "Reactor replacement at the hydrocracker unit",
           requiredStartDate: at(60),
           durationValue: 2,
           durationUnit: "MONTHS" as const,
-          workingDaysPerMonth: 26,
           craneModel: "XCMG XGC400",
-          yom: 2022,
+          uom: "Months",
           craneConfiguration: "MB 84 + LJ 60",
           trailStatus: "VENDOR_SHORTLISTED" as const,
         },
@@ -772,15 +793,17 @@ async function seedDemoEnquiries() {
         shipToCity: demo.shipToCity,
         siteStateCode: demo.siteStateCode,
         createdById: admin.id,
+        // The terms are header-level: one set shared by every line.
+        workingDaysPerMonth: 26,
+        otCharges: "As per agreement",
+        breakdownTerms: "As per agreement",
+        dieselScope: "To SML",
+        workingHoursPerDay: "8 hours per shift",
+        shift: "Single",
+        workingHoursShift: "8 hours per shift · Single",
         lines: {
           create: demo.lines.map((line) => ({
             ...line,
-            otCharges: "As per agreement",
-            breakdownTerms: "As per agreement",
-            dieselScope: "To SML",
-            workingHoursPerDay: "8 hours per shift",
-            shift: "Single",
-            workingHoursShift: "8 hours per shift · Single",
           })),
         },
       },

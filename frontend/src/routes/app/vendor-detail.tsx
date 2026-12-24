@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Download, FileText, Pencil, Plus, Send, ShieldCheck, Undo2 } from "lucide-react";
+import { ArrowRight, Download, Eye, FileText, Pencil, Plus, Send, ShieldCheck, Undo2 } from "lucide-react";
 import {
   approveVendor,
   DOCUMENT_LABELS,
@@ -12,6 +12,7 @@ import {
   sendBackVendor,
   resendActivation,
   resendRegistrationLink,
+  revealVendorBank,
 } from "@/lib/onboarding";
 import { onboardingLabel } from "@/lib/onboardingStatus";
 import { listCranes } from "@/lib/fleet";
@@ -30,6 +31,7 @@ import { BulkCraneUpload } from "@/components/crane-bulk-upload";
 import { BulkLoadCharts } from "@/components/bulk-load-charts";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { formatCapacityT, formatDate, formatDateTime, formatInr, lastConfirmedLabel } from "@/lib/format";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { useTheme } from "@/lib/theme";
 import { CraneCode } from "@/components/ui/crane-code";
@@ -37,9 +39,11 @@ import { CraneCode } from "@/components/ui/crane-code";
 /**
  * The registration detail workspace behind an approval decision (brief 7.3).
  *
- * Only an admin receives decrypted bank details; for a sales user the backend
- * omits them entirely, so `bankVisible` is false and the section is not rendered.
- * The SAP creation sheet has been removed — review notes stay on this screen.
+ * Callers with `vendor:view_bank` see the bank block with the account number
+ * and IFSC masked; the clear values come only from an explicit Reveal, which
+ * the backend audits. Callers without the capability get `bankVisible` false
+ * and the section is not rendered. The SAP creation sheet has been removed —
+ * review notes stay on this screen.
  */
 
 type Notice = { tone: "success" | "error"; title: string; text: string };
@@ -63,6 +67,12 @@ export function VendorDetailPage() {
   // The details of a re-sent invitation, shown once (also when the email went
   // out, in a testing environment).
   const [inviteDetails, setInviteDetails] = useState<InviteOutcome | null>(null);
+  // Clear bank values after an explicit Reveal. The detail endpoint always
+  // masks the account number and IFSC; these stay null until the user asks.
+  const [revealedBank, setRevealedBank] = useState<{
+    bankAccountNo: string | null;
+    bankIfsc: string | null;
+  } | null>(null);
 
   const queryClient = useQueryClient();
 
@@ -178,6 +188,20 @@ export function VendorDetailPage() {
               text: "The email could not be delivered. Try again in a moment.",
             },
       );
+    },
+  });
+
+  // Reveals the clear bank values. The backend audits every reveal; the
+  // decrypted values are shown in the panel but never persisted client-side.
+  const revealBank = useMutation({
+    mutationFn: () => revealVendorBank(vendorId),
+    onSuccess: (data) => setRevealedBank(data),
+    onError: (error) => {
+      showNotice({
+        tone: "error",
+        title: "Could not reveal bank details",
+        text: error instanceof Error ? error.message : "Please try again.",
+      });
     },
   });
 
@@ -470,7 +494,7 @@ export function VendorDetailPage() {
                     <Fact label="TDS certificate" value={vendor.tdsCertificateNo} mono />
                     <Fact label="TDS rate" value={vendor.tdsRatePercent == null ? "" : `${Number(vendor.tdsRatePercent)}%`} />
                     <Fact label="Valid" value={[shortDate(vendor.tdsValidFrom), shortDate(vendor.tdsValidTo)].join(" – ")} />
-                    <Fact label="Exemption amount" value={vendor.tdsExemptionAmount == null ? "" : `₹${Number(vendor.tdsExemptionAmount).toLocaleString("en-IN")}`} />
+                    <Fact label="Exemption amount" value={vendor.tdsExemptionAmount == null ? "" : formatInr(Number(vendor.tdsExemptionAmount))} />
                   </>
                 ) : null}
               </Facts>
@@ -507,14 +531,48 @@ export function VendorDetailPage() {
             </Panel>
 
             {vendor.bankVisible ? (
-              <Panel title="Bank details" description="Decrypted for your review.">
+              <Panel
+                title="Bank details"
+                description={
+                  revealedBank
+                    ? "Revealed — this reveal is recorded in the audit trail."
+                    : "Account number and IFSC are masked. Reveal to view the full values."
+                }
+                actions={
+                  revealedBank ? null : (
+                    <button
+                      type="button"
+                      onClick={() => revealBank.mutate()}
+                      disabled={revealBank.isPending}
+                      className="btn-secondary inline-flex items-center gap-1.5 !py-1.5 !text-[13px] disabled:opacity-50"
+                    >
+                      {revealBank.isPending ? <Spinner /> : <Eye className="size-3.5" aria-hidden />}
+                      Reveal
+                    </button>
+                  )
+                }
+              >
                 <Facts>
                   <Fact label="Account holder" value={vendor.bankAccountHolderName} span />
                   <Fact label="Bank" value={vendor.bankName} />
                   <Fact label="Branch" value={vendor.bankBranch} />
                   <Fact label="Account type" value={vendor.bankAccountType ? (ACCOUNT_TYPE_LABELS[vendor.bankAccountType] ?? titleWords(vendor.bankAccountType)) : ""} />
-                  <Fact label="Account number" value={vendor.bankAccountNo} mono />
-                  <Fact label="IFSC" value={vendor.bankIfsc} mono />
+                  <Fact
+                    label="Account number"
+                    value={revealedBank ? revealedBank.bankAccountNo : vendor.bankAccountNo}
+                    mono
+                  />
+                  <Fact
+                    label="IFSC"
+                    value={
+                      revealedBank
+                        ? revealedBank.bankIfsc
+                        : vendor.bankIfsc === "hidden"
+                          ? "•••••••••"
+                          : vendor.bankIfsc
+                    }
+                    mono
+                  />
                   <Fact label="MICR" value={vendor.bankMicr} mono />
                   <Fact label="IBAN" value={vendor.bankIban} mono />
                   <Fact label="SWIFT" value={vendor.bankSwift} mono />
@@ -581,10 +639,16 @@ export function VendorDetailPage() {
                           {!crane.isActive ? <Badge tone="neutral">Deactivated</Badge> : null}
                         </div>
                         <p className="mt-0.5 text-[14px] text-neutral-400">
-                          {crane.make} {crane.model} · {crane.capacityT} t · {crane.currentLocation}
+                          {crane.make} {crane.model} · {formatCapacityT(crane.capacityT)} · {crane.currentLocation}
                         </p>
                       </div>
-                      <span className="text-[13px] text-slate-500">Confirmed {shortDate(crane.statusUpdatedAt)}</span>
+                      <span className="text-[13px] text-slate-500">
+                        {lastConfirmedLabel({
+                          confirmedAt: crane.statusUpdatedAt,
+                          daysSinceUpdate: crane.freshness.daysSinceUpdate,
+                          stale: crane.freshness.stale,
+                        })}
+                      </span>
                       <div className="flex items-center gap-1">
                         <Link
                           to="/app/fleet/$craneId/edit"
@@ -1052,20 +1116,9 @@ function titleWords(value: string | null | undefined): string {
 const ACCOUNT_TYPE_LABELS: Record<string, string> = { SAVING: "Savings", CURRENT: "Current", OTHER: "Other" };
 
 function shortDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(value);
 }
 
 function dateTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return formatDateTime(value);
 }

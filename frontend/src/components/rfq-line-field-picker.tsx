@@ -5,9 +5,10 @@ import {
   defaultRfqLineFields,
   groupRfqLineFields,
   rfqLineFieldOptions,
+  type EnquiryHeaderTerms,
   type RfqLineFieldKey,
 } from "@/lib/rfqLineFields";
-import { getLine, type EnquiryLine } from "@/lib/enquiries";
+import { getEnquiry, getLine, type EnquiryDetail, type EnquiryLine } from "@/lib/enquiries";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
@@ -42,6 +43,8 @@ export interface UseRfqLineFieldSelectionOptions {
 
 export interface RfqLineFieldSelection {
   line: EnquiryLine | null;
+  /** The enquiry header's terms, read from the enquiry the line belongs to. */
+  enquiry: EnquiryDetail | null;
   keys: RfqLineFieldKey[];
   ready: boolean;
   loading: boolean;
@@ -71,12 +74,25 @@ export function useRfqLineFieldSelection({
   const fetchedLine = query.data?.line?.id === id ? query.data.line : null;
   const line = providedLine ?? fetchedLine;
 
+  // Since 2026-12-22 the terms and scopes live on the enquiry header, so the
+  // picker also reads the enquiry the line belongs to. The enquiry detail
+  // screen already caches this query key, so there it is a cache hit.
+  const enquiryQuery = useQuery({
+    queryKey: ["enquiry", line?.enquiryId],
+    queryFn: () => getEnquiry(line!.enquiryId),
+    enabled: Boolean(line?.enquiryId),
+  });
+  const enquiry = enquiryQuery.data?.enquiry ?? null;
+
   // A reset version is part of the key so reopening the same line re-defaults
   // the checkboxes without needing the caller to remount this hook. The saved
   // selection is part of it too, so editing a draft starts from what it carries.
   const [resetVersion, setResetVersion] = useState(0);
   const initialMode = initialKeys ? `saved:${initialKeys.join("|")}` : "default";
-  const selectionKey = `${id ?? ""}|${resetKey ?? ""}|${initialMode}|${resetVersion}`;
+  // The terms arrive separately from the line, so their presence is part of the
+  // key: the defaults are computed once both halves are known.
+  const termsMode = enquiry ? "with-terms" : "no-terms";
+  const selectionKey = `${id ?? ""}|${resetKey ?? ""}|${initialMode}|${resetVersion}|${termsMode}`;
   const [selection, setSelection] = useState<{
     key: string;
     keys: RfqLineFieldKey[];
@@ -86,8 +102,8 @@ export function useRfqLineFieldSelection({
     if (!line) return;
     setSelection((current) => {
       if (current?.key === selectionKey) return current;
-      if (!initialKeys) return { key: selectionKey, keys: defaultRfqLineFields(line) };
-      const available = new Set(rfqLineFieldOptions(line).map((field) => field.key));
+      if (!initialKeys) return { key: selectionKey, keys: defaultRfqLineFields(line, enquiry) };
+      const available = new Set(rfqLineFieldOptions(line, enquiry).map((field) => field.key));
       return {
         key: selectionKey,
         keys: RFQ_LINE_FIELD_KEYS.filter(
@@ -95,7 +111,7 @@ export function useRfqLineFieldSelection({
         ),
       };
     });
-  }, [line, selectionKey, initialKeys]);
+  }, [line, enquiry, selectionKey, initialKeys]);
 
   const toggle = useCallback(
     (key: RfqLineFieldKey) => {
@@ -117,6 +133,7 @@ export function useRfqLineFieldSelection({
 
   return {
     line,
+    enquiry,
     keys: selection?.key === selectionKey ? selection.keys : [],
     ready: Boolean(line),
     loading: needsFetch && query.isPending,
@@ -129,6 +146,8 @@ export function useRfqLineFieldSelection({
 
 export interface RfqLineFieldPickerProps {
   line: EnquiryLine | null;
+  /** The enquiry header's terms (the line's own fields come from `line`). */
+  enquiry?: EnquiryHeaderTerms | null;
   selected: readonly RfqLineFieldKey[];
   onToggle: (key: RfqLineFieldKey) => void;
   loading?: boolean;
@@ -141,6 +160,7 @@ export interface RfqLineFieldPickerProps {
 
 export function RfqLineFieldPicker({
   line,
+  enquiry,
   selected,
   onToggle,
   loading = false,
@@ -149,7 +169,7 @@ export function RfqLineFieldPicker({
   variant = "card",
   className,
 }: RfqLineFieldPickerProps) {
-  const options = useMemo(() => (line ? rfqLineFieldOptions(line) : []), [line]);
+  const options = useMemo(() => (line ? rfqLineFieldOptions(line, enquiry) : []), [line, enquiry]);
   const groups = useMemo(() => groupRfqLineFields(options), [options]);
   const total = options.length;
   const selectedSet = useMemo(() => new Set(selected), [selected]);

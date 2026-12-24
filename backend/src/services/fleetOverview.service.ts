@@ -4,6 +4,7 @@ import { AppError } from "../middleware/errorHandler";
 import { getSettings, type RateDayBasis } from "../utils/settings";
 import { listCranes, type Actor, type CraneView } from "./crane.service";
 import { reservationWindowForRfq } from "./reservations.service";
+import { taggedCraneIdsOf } from "./rfq-snapshot";
 import { todayUtcMidnight } from "../lib/dates";
 import {
   QuotationStatus,
@@ -12,6 +13,7 @@ import {
   ReservationType,
   RfqStatus,
 } from "../generated/prisma/client";
+import { daysPerMonthFor } from "../validation/quotationFields";
 
 /**
  * The Fleet screen: SML's one-shot view of every approved vendor's cranes,
@@ -61,6 +63,8 @@ export interface FleetCraneStats {
   lowestLiveTotal: number | null;
   awarded: number;
   fulfilled: number;
+  /** Tagged on at least one open RFQ, quoted or not (brief 6.1 commitment). */
+  onOpenRfq: boolean;
 }
 
 export type FleetCrane = CraneView & { stats: FleetCraneStats };
@@ -68,13 +72,14 @@ export type FleetCrane = CraneView & { stats: FleetCraneStats };
 export async function fleetOverview(
   rawQuery: unknown,
   actor: Actor,
-): Promise<{ cranes: FleetCrane[] }> {
+): Promise<{ cranes: FleetCrane[]; staleAfterDays: number }> {
   assertInternal(actor);
   const cranes = await listCranes(rawQuery, actor, null);
   const ids = cranes.map((crane) => crane.id);
-  if (ids.length === 0) return { cranes: [] };
+  const settings = await getSettings();
+  if (ids.length === 0) return { cranes: [], staleAfterDays: settings.staleFlagDays };
 
-  const [live, awarded, fulfilled] = await Promise.all([
+  const [live, awarded, fulfilled, openRecipients] = await Promise.all([
     prisma.quotation.groupBy({
       by: ["craneId"],
       where: { craneId: { in: ids }, ...LIVE_QUOTE },
@@ -91,13 +96,24 @@ export async function fleetOverview(
       where: { craneId: { in: ids }, ...FULFILLED_BOOKING },
       _count: { _all: true },
     }),
+    // Every crane tagged on an open RFQ, quoted or not: the commitment is the
+    // RFQ recipient's crane snapshot, not a quotation.
+    prisma.rfqVendorRecipient.findMany({
+      where: { rfq: { status: RfqStatus.OPEN } },
+      select: { candidateSnapshot: true },
+    }),
   ]);
 
   const liveBy = new Map(live.map((row) => [row.craneId, row]));
   const awardedBy = new Map(awarded.map((row) => [row.craneId, row._count._all]));
   const fulfilledBy = new Map(fulfilled.map((row) => [row.craneId, row._count._all]));
+  const taggedOnOpen = new Set<string>();
+  for (const recipient of openRecipients) {
+    for (const craneId of taggedCraneIdsOf(recipient.candidateSnapshot)) taggedOnOpen.add(craneId);
+  }
 
   return {
+    staleAfterDays: settings.staleFlagDays,
     cranes: cranes.map((crane) => ({
       ...crane,
       stats: {
@@ -105,6 +121,7 @@ export async function fleetOverview(
         lowestLiveTotal: num(liveBy.get(crane.id)?._min.totalQuotedValue),
         awarded: awardedBy.get(crane.id) ?? 0,
         fulfilled: fulfilledBy.get(crane.id) ?? 0,
+        onOpenRfq: taggedOnOpen.has(crane.id),
       },
     })),
   };
@@ -122,8 +139,9 @@ export function dailyEquivalent(
   workingDaysPerMonth: number | null,
 ): number {
   if (basis === RateBasis.PER_DAY) return rate;
-  const days = dayBasis === "WORKING_DAYS_PER_MONTH" ? (workingDaysPerMonth ?? 26) : 30;
-  return rate / days;
+  // One conversion rule for every surface: the RFQ's own working-days figure
+  // wins, the setting is the fallback (daysPerMonthFor, quotationFields).
+  return rate / daysPerMonthFor({ rateDayBasis: dayBasis, workingDaysPerMonth });
 }
 
 export interface CraneQuote {

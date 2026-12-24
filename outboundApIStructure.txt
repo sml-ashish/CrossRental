@@ -1,0 +1,29 @@
+Status values :- AVAILABLE,NOT_AVAILABLE,RESERVED,UNDER_MAINTENANCE,MOBILIZATION_IN_PROGRESS,ON_RENT,DEMOBILIZATION_IN_PROGRESS
+
+{
+  "eventId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  "occurredAt": "2026-12-21T04:05:12Z",
+  "vendor": {
+    "vendorCode": "SGC",
+    "vendorName": "Shree Ganesh Cranes",
+  },
+  "cranes": [
+    {       
+      “id” : 1,
+      "craneCode": "SGC-000001",
+      "typeOfCraneCode": "CRAWLER",
+      "capacityT": 300,
+      "make": "Liebherr",
+      "model": "LR 1300",
+      "yom": 2018,
+      "currentLocation": "Pune",
+      "state": "Maharashtra",
+      "mainBoomM": 60.0,
+      "fixedJibM": 12.0,
+      "luffingJibM": null,
+      "availableFrom": "2027-01-15",
+      "status": "UNDER_MAINTENANCE"
+      “uniqueKey” : “SGC_SGC-000001”
+    }
+  ]
+}

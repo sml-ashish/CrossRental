@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDown,
@@ -47,13 +47,14 @@ import { Alert } from "@/components/ui/alert";
 import { BulkCraneUpload } from "@/components/crane-bulk-upload";
 import { BulkLoadCharts } from "@/components/bulk-load-charts";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Select, TextInput } from "@/components/ui/form";
+import { DateInput, Field, Select, TextInput } from "@/components/ui/form";
 import { CitySelect } from "@/components/city-select";
 import { Menu, type MenuItem as MenuItemSpec } from "@/components/ui/menu";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
+import { craneMakeModel, craneTypeLabel, formatCapacityT, formatDate as sharedFormatDate, lastConfirmedDateAge } from "@/lib/format";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { formatInr } from "@/lib/quotations";
 import {
@@ -125,6 +126,46 @@ const DEFAULT_SORT_DIR: Record<SortKey, SortDir> = {
 
 const STATUS_TONES: Record<CraneStatus, StatusPillTone> = CRANE_STATUS_PILL_TONES;
 
+/**
+ * The fleet view lives in the URL so a filtered list survives a refresh and can
+ * be shared. Every value is validated on read: a hand-typed or stale parameter
+ * is dropped rather than left in the URL or applied.
+ */
+interface FleetSearch {
+  status?: string;
+  type?: string;
+  state?: string;
+  q?: string;
+  todo?: "missing-chart" | "needs-check" | "no-pin";
+  quotes?: "quoted" | "countered" | "clash";
+  sort?: string;
+  dir?: "asc" | "desc";
+  deactivated?: "1";
+}
+
+function parseStatusChip(value: unknown): StatusChip {
+  if (value === "all") return "all";
+  return (CRANE_STATUS_VALUES as readonly string[]).includes(value as string)
+    ? (value as CraneStatus)
+    : "all";
+}
+
+function parseTodo(value: unknown): TodoFilter {
+  return value === "missing-chart" || value === "needs-check" || value === "no-pin" ? value : null;
+}
+
+function parseQuoteFilter(value: unknown): QuoteFilter {
+  return value === "quoted" || value === "countered" || value === "clash" ? value : null;
+}
+
+function parseSortKey(value: unknown): SortKey {
+  return SORT_OPTIONS.some((option) => option.value === value) ? (value as SortKey) : "check";
+}
+
+function parseSortDir(value: unknown, sort: SortKey): SortDir {
+  return value === "asc" || value === "desc" ? value : DEFAULT_SORT_DIR[sort];
+}
+
 // The same header and cell rhythm as SML's Fleet list.
 const TH =
   "px-3 py-2.5 text-left text-[13px] font-medium tracking-[0.06em] whitespace-nowrap text-slate-500 uppercase 2xl:text-[14px]";
@@ -143,14 +184,7 @@ function todayKey(): string {
 }
 
 function formatDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return `${date.getDate()} ${date.toLocaleString("en-GB", { month: "short" })}`;
-}
-
-function confirmedLabel(days: number): string {
-  if (days <= 0) return "Confirmed today";
-  return `Confirmed ${days} ${days === 1 ? "day" : "days"} ago`;
+  return sharedFormatDate(iso);
 }
 
 function titleCase(value: string): string {
@@ -163,7 +197,7 @@ function titleCase(value: string): string {
 }
 
 function craneName(crane: Crane): string {
-  const name = `${crane.make} ${crane.model}`.trim();
+  const name = craneMakeModel(crane.make, crane.model);
   return name.length > 0 ? name : crane.serialRegistrationNo;
 }
 
@@ -266,16 +300,26 @@ export function FleetPage() {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const routeSearch = useSearch({ strict: false }) as FleetSearch;
+  const initialSort = parseSortKey(routeSearch.sort);
 
-  const [statusChip, setStatusChip] = useState<StatusChip>("all");
-  const [typeOfCraneCode, setTypeOfCraneCode] = useState("");
-  const [stateCode, setStateCode] = useState("");
-  const [showDeactivated, setShowDeactivated] = useState(false);
-  const [searchText, setSearchText] = useState("");
-  const [query, setQuery] = useState("");
-  const [todo, setTodo] = useState<TodoFilter>(null);
-  const [sort, setSort] = useState<SortKey>("check");
-  const [sortDir, setSortDir] = useState<SortDir>(DEFAULT_SORT_DIR.check);
+  const [statusChip, setStatusChip] = useState<StatusChip>(() => parseStatusChip(routeSearch.status));
+  const [typeOfCraneCode, setTypeOfCraneCode] = useState(() =>
+    typeof routeSearch.type === "string" ? routeSearch.type : "",
+  );
+  const [stateCode, setStateCode] = useState(() =>
+    typeof routeSearch.state === "string" ? routeSearch.state : "",
+  );
+  const [showDeactivated, setShowDeactivated] = useState(() => routeSearch.deactivated === "1");
+  const [searchText, setSearchText] = useState(() =>
+    typeof routeSearch.q === "string" ? routeSearch.q : "",
+  );
+  const [query, setQuery] = useState(() =>
+    typeof routeSearch.q === "string" ? routeSearch.q : "",
+  );
+  const [todo, setTodo] = useState<TodoFilter>(() => parseTodo(routeSearch.todo));
+  const [sort, setSort] = useState<SortKey>(initialSort);
+  const [sortDir, setSortDir] = useState<SortDir>(() => parseSortDir(routeSearch.dir, initialSort));
   const chooseSort = (key: SortKey) => {
     setSort(key);
     setSortDir(DEFAULT_SORT_DIR[key]);
@@ -295,7 +339,7 @@ export function FleetPage() {
   const quotesByCrane = new Map(
     (craneQuotes.data?.cranes ?? []).map((entry) => [entry.crane.id, entry]),
   );
-  const [quoteFilter, setQuoteFilter] = useState<QuoteFilter>(null);
+  const [quoteFilter, setQuoteFilter] = useState<QuoteFilter>(() => parseQuoteFilter(routeSearch.quotes));
   const quoteCounts = {
     quoted: quotesByCrane.size,
     countered: [...quotesByCrane.values()].filter((entry) => matchesQuoteFilter(entry, "countered")).length,
@@ -306,6 +350,38 @@ export function FleetPage() {
     const timer = window.setTimeout(() => setQuery(searchText.trim()), 250);
     return () => window.clearTimeout(timer);
   }, [searchText]);
+
+  // Shareable view: every filter and the sort live in the URL (replace, so
+  // filtering does not fill the back stack). Invalid or stale parameters are
+  // dropped here on the first render after they are read.
+  useEffect(() => {
+    void navigate({
+      to: "/app/fleet",
+      replace: true,
+      search: {
+        ...(statusChip !== "all" ? { status: statusChip } : {}),
+        ...(typeOfCraneCode ? { type: typeOfCraneCode } : {}),
+        ...(stateCode ? { state: stateCode } : {}),
+        ...(query ? { q: query } : {}),
+        ...(todo ? { todo } : {}),
+        ...(quoteFilter ? { quotes: quoteFilter } : {}),
+        ...(sort !== "check" ? { sort } : {}),
+        ...(sortDir !== DEFAULT_SORT_DIR[sort] ? { dir: sortDir } : {}),
+        ...(showDeactivated ? { deactivated: "1" as const } : {}),
+      },
+    });
+  }, [
+    statusChip,
+    typeOfCraneCode,
+    stateCode,
+    query,
+    todo,
+    quoteFilter,
+    sort,
+    sortDir,
+    showDeactivated,
+    navigate,
+  ]);
 
   const reference = useQuery({
     queryKey: ["fleet", "reference-data"],
@@ -367,7 +443,11 @@ export function FleetPage() {
     uploadChart.isPending ||
     confirmingAll;
 
-  const allCranes = fleet.data?.cranes ?? [];
+  // The tiles, the caption's total and the attention counts read the whole
+  // fleet, so filtering the list never shrinks them; the visible list below
+  // stays on the server-filtered query.
+  const allCranes = wholeFleet.data?.cranes ?? [];
+  const filteredCranes = fleet.data?.cranes ?? [];
   const activeCranes = allCranes.filter((crane) => crane.isActive);
   const inactiveCount = allCranes.length - activeCranes.length;
   const shownCranes = showDeactivated ? allCranes : activeCranes;
@@ -394,8 +474,9 @@ export function FleetPage() {
     quoteFilter !== null;
 
   const visibleCranes = sortCranes(
-    shownCranes.filter(
+    filteredCranes.filter(
       (crane) =>
+        (showDeactivated || crane.isActive) &&
         matchesStatusChip(crane, statusChip) &&
         matchesTodo(crane, todo) &&
         matchesQuoteFilter(quotesByCrane.get(crane.id), quoteFilter),
@@ -781,7 +862,7 @@ export function FleetPage() {
           ) : (
             <>
               <div className="hidden overflow-x-auto lg:block">
-                <table className="w-full min-w-[1080px] border-separate border-spacing-0 text-[15px] 2xl:text-[16px]">
+                <table className="w-full border-separate border-spacing-0 text-[15px] 2xl:text-[16px]">
                   <caption className="sr-only">Cranes in your fleet.</caption>
                   <thead>
                     <tr className="bg-ink-950">
@@ -794,10 +875,10 @@ export function FleetPage() {
                       <SortableTh column="location" sort={sort} dir={sortDir} onSort={toggleSort}>
                         Location
                       </SortableTh>
-                      <SortableTh column="confirmed" sort={sort} dir={sortDir} onSort={toggleSort}>
-                        Confirmed
+                      <SortableTh column="confirmed" sort={sort} dir={sortDir} onSort={toggleSort} className="hidden xl:table-cell">
+                        Last confirmed
                       </SortableTh>
-                      <th scope="col" className={TH}>
+                      <th scope="col" className={cn(TH, "hidden xl:table-cell")}>
                         Load chart
                       </th>
                       <SortableTh column="quotes" sort={sort} dir={sortDir} onSort={toggleSort}>
@@ -1077,16 +1158,18 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
       // or later; a stale one is refreshed rather than failing a pure location fix.
       const storedFrom = crane.availableFrom?.slice(0, 10) ?? "";
       // A status that keeps the date sends it again; a date that has gone by
-      // (or a missing one where it is required) becomes today.
-      const availableFrom = keepsAvailableFrom(crane.currentStatus)
+      // (or a missing one where it is required) becomes today. The stored
+      // status goes across unchanged — the derived one on screen may differ
+      // while a booking covers or follows it.
+      const availableFrom = keepsAvailableFrom(crane.storedStatus)
         ? storedFrom && storedFrom >= todayKey()
           ? storedFrom
-          : needsAvailableFrom(crane.currentStatus) || storedFrom
+          : needsAvailableFrom(crane.storedStatus) || storedFrom
             ? todayKey()
             : null
         : null;
       await actions.onQuickUpdate(crane, {
-        currentStatus: crane.currentStatus,
+        currentStatus: crane.storedStatus,
         currentLocation: city.trim(),
         stateCode,
         pincode: pincode.trim() || null,
@@ -1134,7 +1217,7 @@ function LocationControl({ crane, actions }: { crane: Crane; actions: CraneActio
           onOpenChange={(open) => {
             if (!open) setEditor(false);
           }}
-          title={`Update location · ${craneName(crane)}`}
+          title={`Update location · ${crane.craneCode}`}
           description="Set the city, state and pincode, or fill them from a Google Maps link."
           className="sm:max-w-[560px]"
           footer={
@@ -1264,7 +1347,12 @@ function FreshnessCell({
     );
   }
 
-  return <span className="text-slate-700">{confirmedLabel(crane.freshness.daysSinceUpdate)}</span>;
+  return (
+    <span className="text-slate-700">
+      {lastConfirmedDateAge(crane.statusUpdatedAt, crane.freshness.daysSinceUpdate)}
+      {crane.freshness.stale ? " · stale" : ""}
+    </span>
+  );
 }
 
 function LoadChartCell({
@@ -1317,7 +1405,7 @@ function LoadChartCell({
 
 function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions }) {
   const [editor, setEditor] = useState(false);
-  const [draftStatus, setDraftStatus] = useState<string>(crane.currentStatus);
+  const [draftStatus, setDraftStatus] = useState<string>(crane.storedStatus);
   const [draftDeployed, setDraftDeployed] = useState(crane.isDeployed);
   const [draftFrom, setDraftFrom] = useState("");
   const [saving, setSaving] = useState(false);
@@ -1327,7 +1415,7 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
   const tone = STATUS_TONES[crane.currentStatus];
 
   const openEditor = () => {
-    setDraftStatus(crane.currentStatus);
+    setDraftStatus(crane.storedStatus);
     setDraftDeployed(crane.isDeployed);
     setDraftFrom(crane.availableFrom ? crane.availableFrom.slice(0, 10) : "");
     setError(null);
@@ -1357,7 +1445,7 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
     <div className="min-w-0">
       <button
         type="button"
-        aria-label={`Change status for ${craneName(crane)}`}
+        aria-label={`Change status for ${crane.craneCode}`}
         onClick={openEditor}
         className="inline-flex items-center gap-1 rounded-sm transition-colors hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
       >
@@ -1368,7 +1456,7 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
       {crane.isDeployed ? (
         <p className="mt-1 text-[13px] text-slate-500 2xl:text-[14px]">Deployed to {crane.currentLocation}</p>
       ) : null}
-      {crane.availableFrom && keepsAvailableFrom(crane.currentStatus) ? (
+      {crane.availableFrom && keepsAvailableFrom(crane.storedStatus) ? (
         <p className="mt-1 text-[13px] text-slate-500 2xl:text-[14px]">From {formatDate(crane.availableFrom)}</p>
       ) : null}
 
@@ -1378,7 +1466,7 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
           onOpenChange={(open) => {
             if (!open) setEditor(false);
           }}
-          title={`Update status · ${craneName(crane)}`}
+          title={`Update status · ${crane.craneCode}`}
           description="The change is saved to your fleet immediately."
           className="sm:max-w-[480px]"
           footer={
@@ -1428,7 +1516,7 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
                 <span>
                   Deployed to the booked RFQ site
                   <span className="mt-0.5 block text-[13px] text-slate-500">
-                    Turns on only for a reserved crane and moves the crane to the RFQ's site.
+                    Turns on only for a booked crane and moves the crane to the RFQ's site.
                   </span>
                 </span>
               </label>
@@ -1441,9 +1529,8 @@ function StatusControl({ crane, actions }: { crane: Crane; actions: CraneActions
                 required={needsAvailableFrom(draftStatus)}
                 hint={needsAvailableFrom(draftStatus) ? "The date this crane becomes free. Today or later." : "Optional. The date it is back in service, if known."}
               >
-                <TextInput
+                <DateInput
                   id={`crane-available-${crane.id}`}
-                  type="date"
                   value={draftFrom}
                   onChange={setDraftFrom}
                 />
@@ -1495,7 +1582,7 @@ function RowMenu({
       : { label: "Reactivate", onSelect: () => actions.onReactivate(crane) },
   ];
 
-  return <Menu label={`Actions for ${craneName(crane)}`} items={items} variant="ghost" />;
+  return <Menu label={`Actions for ${crane.craneCode}`} items={items} variant="ghost" />;
 }
 
 function CraneIdentity({ crane }: { crane: Crane }) {
@@ -1505,7 +1592,7 @@ function CraneIdentity({ crane }: { crane: Crane }) {
         <Link
           to="/app/fleet/$craneId"
           params={{ craneId: crane.id }}
-          className="truncate font-semibold text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+          className="font-semibold text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
         >
           <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
         </Link>
@@ -1516,9 +1603,14 @@ function CraneIdentity({ crane }: { crane: Crane }) {
       <p className="truncate text-[14px] text-slate-700 2xl:text-[15px]">
         {craneName(crane)} · {crane.yom}
       </p>
+      {crane.modelReviewNote ? (
+        <p className="truncate text-[13px] font-medium text-amber-600" title={crane.modelReviewNote}>
+          {crane.modelReviewNote}
+        </p>
+      ) : null}
       <p className="text-[14px] text-slate-500 2xl:text-[15px]">
-        {crane.typeOfCrane?.name ?? "Crane"} ·{" "}
-        <span className="font-semibold text-white tabular-nums">{crane.capacityT} t</span>
+        {craneTypeLabel(crane.typeOfCrane?.name ?? crane.typeOfCraneCode)} ·{" "}
+        <span className="font-semibold text-white tabular-nums">{formatCapacityT(crane.capacityT)}</span>
       </p>
     </div>
   );
@@ -1587,14 +1679,14 @@ function FleetRow({
       <td className={ROW_TD}>
         <LocationControl crane={crane} actions={actions} />
       </td>
-      <td className={ROW_TD}>
+      <td className={cn(ROW_TD, "hidden xl:table-cell")}>
         <FreshnessCell
           crane={crane}
           busy={actions.busy}
           onConfirm={() => actions.onConfirm(crane)}
         />
       </td>
-      <td className={ROW_TD}>
+      <td className={cn(ROW_TD, "hidden xl:table-cell")}>
         <LoadChartCell
           crane={crane}
           onUpload={(file) => actions.onUploadChart(crane, file)}
@@ -1645,7 +1737,7 @@ function MobileFleetRow({
         <CellFact label="Quotes" className="sm:col-span-2">
           <QuotesCell quotes={quotes} />
         </CellFact>
-        <CellFact label="Confirmed" className="sm:col-span-2">
+        <CellFact label="Last confirmed" className="sm:col-span-2">
           <FreshnessCell
             crane={crane}
             busy={actions.busy}
@@ -1740,7 +1832,7 @@ function DeactivateDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={booking ? `${craneName(crane)} is booked` : `Deactivate ${craneName(crane)}?`}
+      title={booking ? `${crane.craneCode} is booked` : `Deactivate ${crane.craneCode}?`}
       description={
         booking
           ? `It is booked until ${formatDate(booking.endDate)}, so it can't be deactivated yet.`

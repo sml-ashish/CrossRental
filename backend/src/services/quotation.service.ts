@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { emailAmount, emailDistance } from "../lib/emailFormat";
+import { emailAmount, emailDistance, formatCapacityT, formatDate } from "../lib/emailFormat";
 import { env } from "../config/env";
 import { prisma } from "../lib/database";
 import { CRANE_STATUS_LABELS, craneFreeFrom, isFreeBy } from "../lib/craneStatus";
@@ -8,9 +8,10 @@ import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
 import { recordAudit } from "./audit.service";
 import { distanceBetween } from "./distance.service";
+import { withinBestFitCapacity } from "./candidate.service";
 import { resolveSiteAnchor } from "./site-anchor.service";
 import { onQuotesReceived, onUnderEvaluation } from "./enquiryTrail.service";
-import { getSettings } from "../utils/settings";
+import { assertRateLimits, getSettings } from "../utils/settings";
 import { getMasterLists } from "../utils/masterLists";
 import { taggedCraneIdsOf } from "./rfq-snapshot";
 import { Raw, sendTemplate } from "./email.service";
@@ -140,6 +141,7 @@ const RECIPIENT_SELECT = {
       mainBoomM: true,
       jibLengthM: true,
       liftLoadT: true,
+      liftHeightM: true,
       workingRadiusM: true,
       fixedJibM: true,
       luffingJibM: true,
@@ -292,8 +294,9 @@ export async function loadRecipientByVendor(
 }
 
 /**
- * An awarded or cancelled RFQ is readable but dead: the vendor must see why it
- * stopped. Thread status, not a deadline, decides whose turn it is while open.
+ * An awarded, cancelled or expired RFQ is readable but dead: the vendor must
+ * see why it stopped. Thread status, not a deadline, decides whose turn it is
+ * while open.
  */
 export function assertOpen(recipient: RecipientRow): void {
   if (recipient.rfq.status === RfqStatus.CANCELLED) {
@@ -304,6 +307,11 @@ export function assertOpen(recipient: RecipientRow): void {
   if (recipient.rfq.status === RfqStatus.AWARDED) {
     throw AppError.conflict(
       "SML has awarded this RFQ, so quotations can no longer be submitted or changed.",
+    );
+  }
+  if (recipient.rfq.status === RfqStatus.EXPIRED) {
+    throw AppError.conflict(
+      "This RFQ has expired — its start date has passed, so it can no longer be quoted. Contact SML if the dates have changed.",
     );
   }
 }
@@ -412,7 +420,7 @@ const isoDay = (date: Date) => date.toISOString().slice(0, 10);
  * 2026-12-14). Empty when it can.
  * - CRANE_TYPE_DIFFERS: only the requested crane type can be quoted.
  * - CRANE_AVAILABILITY_UNKNOWN: its status gives no date (Mobilization,
- *   Demobilization, Not Available without a date); the vendor updates it first.
+ *   Demobilising, Not available without a date); the vendor updates it first.
  * - CRANE_FREE_AFTER_START: free only after the required start date.
  * A start date still to be confirmed skips the two availability checks.
  */
@@ -475,9 +483,7 @@ export async function assertCraneQuotable(
   const clash = await findOverlappingReservation(crane.id, window.start, window.end);
   if (clash) {
     throw AppError.badRequest(
-      `That crane is reserved on an SML contract for ${clash.startDate
-        .toISOString()
-        .slice(0, 10)} to ${clash.endDate.toISOString().slice(0, 10)} and cannot be quoted`,
+      `That crane is reserved on an SML contract for ${formatDate(clash.startDate)} – ${formatDate(clash.endDate)} and cannot be quoted`,
     );
   }
 }
@@ -526,8 +532,8 @@ export function computeWarnings(
           : "capacity_above_requirement",
       message:
         Number(crane.capacityT) < Number(rfq.capacityT)
-          ? `Crane capacity is ${crane.capacityT} t, below the ${rfq.capacityT} t required.`
-          : `Crane capacity is ${crane.capacityT} t, against the ${rfq.capacityT} t required.`,
+          ? `Crane capacity is ${formatCapacityT(crane.capacityT)}, below the ${formatCapacityT(rfq.capacityT)} required.`
+          : `Crane capacity is ${formatCapacityT(crane.capacityT)}, against the ${formatCapacityT(rfq.capacityT)} required.`,
     });
   }
 
@@ -671,6 +677,7 @@ export async function previewQuotation(
   assertVendor(actor);
   const recipient = await loadRecipient(rfqId, actor);
   const input: SubmitQuotationInput = submitQuotationSchema.parse(raw);
+  assertRateLimits(input.rentalRate, input.rateBasis, await getSettings());
   const crane = await loadQuotingCrane(input.craneId, actor);
   await assertCraneQuotable(crane, recipient.rfq);
 
@@ -782,7 +789,7 @@ export function craneSnapshot(crane: QuotingCrane) {
 }
 
 function craneLabel(crane: QuotingCrane): string {
-  return `${crane.craneCode} · ${crane.typeOfCrane.name} ${crane.capacityT} t — ${crane.serialRegistrationNo}`;
+  return `${crane.craneCode} · ${crane.typeOfCrane.name} ${formatCapacityT(crane.capacityT)} — ${crane.serialRegistrationNo}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -796,12 +803,16 @@ function craneLabel(crane: QuotingCrane): string {
  * An award wins; only when every thread is closed is the RFQ closed; otherwise
  * an open thread says whose move it is.
  */
-export type VendorRfqRollupStatus = "YOUR_TURN" | "AWAITING_SML" | "AWARDED" | "CLOSED";
+export type VendorRfqRollupStatus = "YOUR_TURN" | "AWAITING_SML" | "AWARDED" | "CLOSED" | "EXPIRED";
 
 export function vendorRfqRollupStatus(
   statuses: readonly ThreadStatus[],
-  rfqOpen = true,
+  rfqStatus: RfqStatus = RfqStatus.OPEN,
 ): VendorRfqRollupStatus {
+  // An expired RFQ is over for the vendor whatever the threads say: its start
+  // date has passed, so no quote can still land.
+  if (rfqStatus === RfqStatus.EXPIRED) return "EXPIRED";
+  const rfqOpen = rfqStatus === RfqStatus.OPEN;
   // Sent to the vendor without a tagged crane: nothing is closed, the vendor
   // still has to quote one of its cranes.
   if (statuses.length === 0) return rfqOpen ? "YOUR_TURN" : "CLOSED";
@@ -843,8 +854,6 @@ function loadVendorFleetForInbox(vendorId: string) {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** A crane fits when its capacity is within this many tonnes of the RFQ's, either way. */
-const FIT_BAND_T = 50;
 
 /**
  * The first day on or after `from` from which the crane is free for `days`
@@ -867,13 +876,22 @@ function firstFreeStart(crane: InboxFleetCrane, from: Date, days: number): Date 
 }
 
 /**
- * How many of the vendor's Available cranes fit the RFQ (same type, capacity
- * within ±50 t), how many are free for the whole hire period, and, when none
- * is, the earliest date one could start a hire of the same length.
+ * How many of the vendor's cranes fit the RFQ and are free for the whole hire
+ * period, and, when none is, the earliest date a fitting crane could start a
+ * hire of the same length.
+ *
+ * The eligibility rule mirrors the shared matching service in
+ * `candidate.service.ts` so the vendor's "Your cranes" counts agree with the
+ * RFQ Vendors tab: exact type, capacity inside the best-fit band, an offerable
+ * status (Available, or Reserved with a release date on or before the start),
+ * and no overlapping ACTIVE reservation for the hire window. `fit` is that
+ * offerable set; `freeForPeriod` is the Available subset of it. `nextFreeDate`
+ * still looks past current bookings for a fitting crane, using the fleet that
+ * `loadVendorFleetForInbox` already loaded (no extra queries per RFQ).
  */
 function matchFleet(
   fleet: InboxFleetCrane[],
-  rfq: { craneType: string; capacityT: number; start: Date; durationValue: number; durationUnit: DurationUnit },
+  rfq: { craneType: string; capacityT: unknown; start: Date; durationValue: number; durationUnit: DurationUnit },
 ) {
   const today = todayUtcMidnight();
   const start = rfq.start > today ? startOfUtcDay(rfq.start) : today;
@@ -886,17 +904,43 @@ function matchFleet(
   })!;
   const days = Math.round((window.end.getTime() - window.start.getTime()) / DAY_MS) + 1;
 
-  const fits = fleet.filter(
-    (crane) =>
-      crane.typeOfCraneCode === rfq.craneType &&
-      Math.abs(Number(crane.capacityT) - rfq.capacityT) <= FIT_BAND_T &&
-      isFreeBy(crane, start),
+  // A missing capacity means "any tonnage of this type", as the shared service
+  // decides it (its best-fit band only applies when a capacity is present).
+  const required =
+    rfq.capacityT === null ||
+    rfq.capacityT === undefined ||
+    !Number.isFinite(Number(rfq.capacityT))
+      ? null
+      : Number(rfq.capacityT);
+  const fitsType = (crane: InboxFleetCrane) =>
+    crane.typeOfCraneCode === rfq.craneType &&
+    (required === null || withinBestFitCapacity(required, Number(crane.capacityT)));
+  const statusAllowed = (crane: InboxFleetCrane) => isFreeBy(crane, start);
+  const overlapsWindow = (crane: InboxFleetCrane) =>
+    crane.reservations.some(
+      (booking) =>
+        startOfUtcDay(booking.startDate).getTime() <= window.end.getTime() &&
+        startOfUtcDay(booking.endDate).getTime() >= window.start.getTime(),
+    );
+
+  const eligible = fleet.filter(
+    (crane) => fitsType(crane) && statusAllowed(crane) && !overlapsWindow(crane),
   );
-  const starts = fits.map((crane) => firstFreeStart(crane, start, days));
-  const freeForPeriod = starts.filter((day) => day.getTime() === start.getTime()).length;
-  const later = starts.sort((a, b) => a.getTime() - b.getTime())[0];
+  const fit = eligible.length;
+  const freeForPeriod = eligible.filter(
+    (crane) => crane.currentStatus === CraneStatus.AVAILABLE,
+  ).length;
+
+  // When nothing is free for the whole period, the earliest day a fitting but
+  // currently booked crane could start a hire of the same length.
+  const blocked = fleet.filter(
+    (crane) => fitsType(crane) && statusAllowed(crane) && overlapsWindow(crane),
+  );
+  const later = blocked
+    .map((crane) => firstFreeStart(crane, start, days))
+    .sort((a, b) => a.getTime() - b.getTime())[0];
   return {
-    fit: fits.length,
+    fit,
     freeForPeriod,
     nextFreeDate: freeForPeriod === 0 && later ? toCalendarDateString(later) : null,
   };
@@ -945,7 +989,9 @@ function lastVendorActivity(invitedAt: Date, threads: InboxThread[]) {
             ? { at, text: "You declined", by: "vendor" }
             : reason === ThreadClosedReason.RFQ_CANCELLED
               ? { at, text: "RFQ cancelled", by: "system" }
-              : { at, text: "Not selected", by: "sml" },
+              : reason === ThreadClosedReason.RFQ_EXPIRED
+                ? { at, text: "RFQ expired — start date passed", by: "system" }
+                : { at, text: "Not selected", by: "sml" },
       );
     }
   }
@@ -959,6 +1005,8 @@ function lastVendorActivity(invitedAt: Date, threads: InboxThread[]) {
  * has been waiting. Quotations arrive newest first.
  */
 function vendorWaitFacts(threads: (InboxThread & { id: string; createdAt: Date })[]) {
+  // List order is preserved for the action thread: Quote now opens the first
+  // pending crane in the order the RFQ lists its cranes, not the oldest wait.
   const waiting = threads
     .filter((thread) => thread.status === ThreadStatus.WAITING_FOR_VENDOR)
     .map((thread) => {
@@ -968,12 +1016,12 @@ function vendorWaitFacts(threads: (InboxThread & { id: string; createdAt: Date }
         counter: newest?.offeredBy === OfferParty.SML,
         since: newest?.submittedAt ?? thread.createdAt,
       };
-    })
-    .sort((a, b) => a.since.getTime() - b.since.getTime());
+    });
+  const oldest = [...waiting].sort((a, b) => a.since.getTime() - b.since.getTime())[0];
   return {
     actionThreadId: waiting[0]?.id ?? null,
     pendingCounterCount: waiting.filter((entry) => entry.counter).length,
-    waitingSince: waiting[0]?.since.toISOString() ?? null,
+    waitingSince: oldest?.since.toISOString() ?? null,
   };
 }
 
@@ -1011,6 +1059,9 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
   const rfqIds = recipients.map((recipient) => recipient.rfq.id);
   const threads = await prisma.quoteThread.findMany({
     where: { rfqId: { in: rfqIds }, vendorId },
+    // Same order as the RFQ detail's crane list (listThreads): type code, then
+    // thread creation. "Quote now" opens the first pending crane in this order.
+    orderBy: [{ crane: { typeOfCraneCode: "asc" } }, { createdAt: "asc" }],
     select: {
       id: true,
       rfqId: true,
@@ -1065,7 +1116,7 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
         quoted: rows.some((row) => row.quotations.length > 0),
         rollupStatus: vendorRfqRollupStatus(
           rows.map((row) => row.status),
-          recipient.rfq.status === RfqStatus.OPEN,
+          recipient.rfq.status,
         ),
         threadCount: rows.length,
         // No crane tagged yet on an open RFQ: picking one to quote is the action.
@@ -1083,7 +1134,7 @@ export async function listVendorRfqs(rawQuery: unknown, actor: Actor) {
         latestQuotationTotal: latest ? Number(latest.totalQuotedValue) : null,
         matchingCranes: matchFleet(fleet, {
           craneType: recipient.rfq.craneType,
-          capacityT: Number(recipient.rfq.capacityT),
+          capacityT: recipient.rfq.capacityT,
           start: recipient.rfq.requiredStartDate,
           durationValue: Number(recipient.rfq.durationValue),
           durationUnit: recipient.rfq.durationUnit,
@@ -1195,12 +1246,15 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
   const rfq = recipient.rfq;
   // A closed RFQ has an outcome the vendor has already been told, so no action
   // exists. There is no deadline any more: thread status decides whose turn it is.
-  const locked = rfq.status === RfqStatus.AWARDED || rfq.status === RfqStatus.CANCELLED;
+  const locked =
+    rfq.status === RfqStatus.AWARDED ||
+    rfq.status === RfqStatus.CANCELLED ||
+    rfq.status === RfqStatus.EXPIRED;
 
   // The inbox and the detail header must agree, so both use the same rollup.
   const rollupStatus = vendorRfqRollupStatus(
     threads.map((thread) => thread.status),
-    rfq.status === RfqStatus.OPEN,
+    rfq.status,
   );
   const acceptedCount = threads.filter(
     (thread) => thread.status === ThreadStatus.VENDOR_ACCEPTED,
@@ -1210,6 +1264,9 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
     rfq: {
       rfqId: rfq.id,
       rfqNumber: rfq.rfqNumber,
+      // The RFQ's own status, so the vendor's header reads the same words as
+      // the SML side (Open / Awarded / Expired / Cancelled).
+      status: rfq.status,
       enquiryNo: rfq.enquiryNo,
       lineNo: rfq.lineNo,
       craneType: rfq.craneType,
@@ -1221,6 +1278,9 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
       mainBoomM: rfq.mainBoomM === null ? null : Number(rfq.mainBoomM),
       jibLengthM: rfq.jibLengthM === null ? null : Number(rfq.jibLengthM),
       liftLoadT: rfq.liftLoadT === null ? null : Number(rfq.liftLoadT),
+      liftHeightM: rfq.liftHeightM === null ? null : Number(rfq.liftHeightM),
+      workingDaysPerMonth: rfq.workingDaysPerMonth === null ? null : Number(rfq.workingDaysPerMonth),
+      craneAgeCriteriaYears: rfq.craneAgeCriteriaYears === null ? null : Number(rfq.craneAgeCriteriaYears),
       workingRadiusM: rfq.workingRadiusM === null ? null : Number(rfq.workingRadiusM),
       fixedJibM: rfq.fixedJibM === null ? null : Number(rfq.fixedJibM),
       luffingJibM: rfq.luffingJibM === null ? null : Number(rfq.luffingJibM),
@@ -1282,7 +1342,7 @@ export async function getVendorRfqDetail(rfqId: string, actor: Actor) {
     quotations: quotations.map((q: QuotationRow, index: number) => ({
       quotationId: q.id,
       craneId: q.craneId,
-      craneLabel: `${q.crane.craneCode} · ${q.crane.typeOfCrane.name} ${q.crane.capacityT} t — ${q.crane.serialRegistrationNo}`,
+      craneLabel: `${q.crane.craneCode} · ${q.crane.typeOfCrane.name} ${formatCapacityT(q.crane.capacityT)} — ${q.crane.serialRegistrationNo}`,
       version: q.version,
       isLatest: q.isLatest,
       rentalRate: Number(q.rentalRate),
@@ -1345,6 +1405,7 @@ export async function submitQuotation(
   assertOpen(recipient);
 
   const input: SubmitQuotationInput = submitQuotationSchema.parse(raw);
+  assertRateLimits(input.rentalRate, input.rateBasis, await getSettings());
   const crane = await loadQuotingCrane(input.craneId, actor);
   const thread = await prisma.quoteThread.findUnique({
     where: {
@@ -1462,7 +1523,7 @@ export async function submitQuotation(
 
   await markResponded(recipient.id, actor);
   await rollUpToQuotesReceived(rfq.id);
-  // P1: the first quotation on an RFQ raised from an enquiry line advances that
+  // P1: the first quotation on an RFQ raised from an enquiry item advances that
   // line's trail to Quotes Received. The vendor actor is not an SML user, so the
   // trail records it without an actor rather than attributing it to the vendor.
   if (rfq.enquiryLineId) {
@@ -1789,7 +1850,7 @@ async function notifyVendorOfReceipt(
       rfqNumber: recipient.rfq.rfqNumber,
       action,
       vendorName: await vendorNameOf(recipient.vendorId),
-      craneLabel: `${quotation.crane.craneCode} · ${quotation.crane.typeOfCrane.name} ${quotation.crane.capacityT} t — ${quotation.crane.serialRegistrationNo}`,
+      craneLabel: `${quotation.crane.craneCode} · ${quotation.crane.typeOfCrane.name} ${formatCapacityT(quotation.crane.capacityT)} — ${quotation.crane.serialRegistrationNo}`,
       version: String(quotation.version),
       rentalRate: emailAmount(Number(quotation.rentalRate)),
       rateBasis: rateBasisLabel(quotation.rateBasis),
@@ -1813,7 +1874,7 @@ function taxBasisLabel(basis: string): string {
 }
 
 /** The sales user who created the RFQ, if they are still an active user. */
-async function creatorEmailOf(rfqId: string): Promise<string | null> {
+export async function creatorEmailOf(rfqId: string): Promise<string | null> {
   const rfq = await prisma.rfq.findUnique({
     where: { id: rfqId },
     select: { createdBy: { select: { email: true, isActive: true } } },
@@ -2362,7 +2423,7 @@ export async function listQuotationHistory(rfqId: string, actor: Actor) {
     rfqNumber: recipient.rfq.rfqNumber,
     series: [...series.entries()].map(([craneId, list]) => ({
       craneId,
-      craneLabel: `${list[0].crane.craneCode} · ${list[0].crane.typeOfCrane.name} ${list[0].crane.capacityT} t — ${list[0].crane.serialRegistrationNo}`,
+      craneLabel: `${list[0].crane.craneCode} · ${list[0].crane.typeOfCrane.name} ${formatCapacityT(list[0].crane.capacityT)} — ${list[0].crane.serialRegistrationNo}`,
       versions: list.map((q) => ({
         quotationId: q.id,
         version: q.version,

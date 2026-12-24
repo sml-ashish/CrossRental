@@ -2,6 +2,7 @@ import { prisma } from "../lib/database";
 import type { Prisma } from "../generated/prisma/client";
 import { AppError } from "../middleware/errorHandler";
 import { recordAudit } from "./audit.service";
+import { formatCapacityT, formatDate } from "../lib/emailFormat";
 import { sendTemplate, optionalBlock } from "./email.service";
 import type { AuthedRequest } from "../middleware/auth";
 import {
@@ -90,6 +91,42 @@ export function isLiveBooking(
   );
 }
 
+/**
+ * The status a crane reads as **today**, derived from its reservations rather
+ * than stored (brief 6.1: the commitment is the reservation, never a status
+ * write). A booking covering today reads Reserved (a manual hold reads Under
+ * maintenance); a crane whose stored status is Reserved only because an award
+ * marked it — its booking starts later — reads Available until the day before
+ * that booking. Every other stored status is the vendor's own word and stands.
+ *
+ * `reservations` must be the crane's ACTIVE reservations, not only the ones
+ * overlapping some screen's date range.
+ */
+export function effectiveCraneStatus(
+  crane: { currentStatus: string },
+  reservations: Array<{ type: ReservationType; startDate: Date; endDate: Date }>,
+  now: Date,
+): CraneStatus {
+  const todayMs = toUtcMidnight(now).getTime();
+  const covering = reservations.find(
+    (reservation) =>
+      reservation.startDate.getTime() <= todayMs &&
+      reservation.endDate.getTime() >= todayMs,
+  );
+  if (covering) {
+    return covering.type === ReservationType.BLOCKED
+      ? CraneStatus.UNDER_MAINTENANCE
+      : CraneStatus.RESERVED;
+  }
+  if (
+    crane.currentStatus === CraneStatus.RESERVED &&
+    reservations.some((reservation) => reservation.startDate.getTime() > todayMs)
+  ) {
+    return CraneStatus.AVAILABLE;
+  }
+  return crane.currentStatus as CraneStatus;
+}
+
 const RESERVATION_SELECT = {
   id: true,
   craneId: true,
@@ -154,7 +191,7 @@ export function craneLabelOf(crane: {
   serialRegistrationNo: string;
   craneCode: string;
 }): string {
-  return `${crane.craneCode} · ${crane.typeOfCrane?.name ?? "Crane"} ${Number(crane.capacityT)} t — ${crane.serialRegistrationNo}`;
+  return `${crane.craneCode} · ${crane.typeOfCrane?.name ?? "Crane"} ${formatCapacityT(Number(crane.capacityT))} — ${crane.serialRegistrationNo}`;
 }
 
 function toView(row: ReservationRow): ReservationView {
@@ -330,17 +367,23 @@ export interface CalendarView {
  * Reservations win: a booking reads RESERVED and an admin's manual hold
  * (a BLOCKED reservation, used for maintenance windows) reads
  * UNDER_MAINTENANCE. A day no reservation covers reads the vendor's own status
- * from today onward, bounded by the date the status carries: Reserved, On Rent,
- * Under Maintenance and Not Available until `availableFrom`. Not Available
+ * from today onward, bounded by the date the status carries: Booked, On hire,
+ * Under maintenance and Not available until `availableFrom`. Not available
  * without a date, Mobilization and Demobilization carry no date, so they hold
  * from today on. Past days with no
  * reservation read AVAILABLE, because no record says otherwise.
+ *
+ * One exception: a stored Reserved that exists only because an award marked the
+ * crane — its booking starts on a later day — must not paint the days before
+ * that booking. The crane is free until the reservation starts; the reservation
+ * row, not the status flag, carries the commitment.
  */
 function dayState(
   dateKey: string,
   reservation: { id: string; type: ReservationType } | undefined,
   crane: { currentStatus: CraneStatus; availableFrom: Date | null },
   todayKey: string,
+  reservations: Array<{ startDate: Date; endDate: Date }>,
 ): CalendarDay {
   if (reservation) {
     const state =
@@ -351,6 +394,13 @@ function dayState(
   }
   const free = { date: dateKey, state: CraneStatus.AVAILABLE, reservationId: null };
   if (dateKey < todayKey) return free;
+  const dayMs = new Date(`${dateKey}T00:00:00.000Z`).getTime();
+  if (
+    crane.currentStatus === CraneStatus.RESERVED &&
+    reservations.some((entry) => entry.startDate.getTime() > dayMs)
+  ) {
+    return free;
+  }
   const until = (date: Date | null) => date === null || dateKey < date.toISOString().slice(0, 10);
   switch (crane.currentStatus) {
     case CraneStatus.RESERVED:
@@ -473,13 +523,15 @@ async function buildCalendarView(
   });
 
   const craneIds = cranes.map((crane) => crane.id);
+  // Every ACTIVE reservation of these cranes, not only the ones overlapping the
+  // requested range: a booking that starts after the range still decides that
+  // the days before it read free (dayState) and that the crane reads Available
+  // today (effectiveCraneStatus).
   const reservations = craneIds.length
     ? await prisma.reservation.findMany({
         where: {
           craneId: { in: craneIds },
           status: ReservationStatus.ACTIVE,
-          startDate: { lte: query.to },
-          endDate: { gte: query.from },
         },
         select: { id: true, craneId: true, type: true, startDate: true, endDate: true },
       })
@@ -501,7 +553,7 @@ async function buildCalendarView(
           reservation.startDate.getTime() <= day.getTime() &&
           reservation.endDate.getTime() >= day.getTime(),
       );
-      return dayState(key, covering, crane, todayKey);
+      return dayState(key, covering, crane, todayKey, craneReservations);
     });
     return {
       craneId: crane.id,
@@ -516,7 +568,7 @@ async function buildCalendarView(
       stateCode: crane.stateCode,
       stateName: crane.state.name,
       currentLocation: crane.currentLocation,
-      currentStatus: crane.currentStatus,
+      currentStatus: effectiveCraneStatus(crane, craneReservations, today),
       days,
     };
   });
@@ -548,9 +600,7 @@ export async function createBlockedReservation(
   const clash = await findOverlappingReservation(crane.id, input.startDate, input.endDate);
   if (clash) {
     throw AppError.conflict(
-      `That crane already has an active reservation overlapping ${clash.startDate
-        .toISOString()
-        .slice(0, 10)} to ${clash.endDate.toISOString().slice(0, 10)}`,
+      `That crane already has an active reservation overlapping ${formatDate(clash.startDate)} – ${formatDate(clash.endDate)}`,
     );
   }
 
@@ -689,9 +739,6 @@ async function notifyVendor(
   if (reservation.crane.vendor.email) addresses.add(reservation.crane.vendor.email);
   if (addresses.size === 0) return 0;
 
-  const start = reservation.startDate.toISOString().slice(0, 10);
-  const end = reservation.endDate.toISOString().slice(0, 10);
-
   let notified = 0;
   for (const address of addresses) {
     await sendTemplate({
@@ -703,8 +750,8 @@ async function notifyVendor(
         vendorName: reservation.crane.vendor.name ?? "The vendor",
         craneLabel: craneLabelOf(reservation.crane),
         periodText: reservation.startDate.getTime() === reservation.endDate.getTime()
-          ? start
-          : `${start} to ${end}`,
+          ? formatDate(reservation.startDate)
+          : `${formatDate(reservation.startDate)} – ${formatDate(reservation.endDate)}`,
         releasedBy: actor.email,
         reasonBlock: optionalBlock(reason),
       },

@@ -14,12 +14,13 @@ import { CRANE_PATH } from "@/components/crane-glyph";
 import { craneAvailabilityText, craneFill } from "@/lib/craneStatus";
 import { RequestCraneDialog } from "@/components/request-crane-dialog";
 import { cn } from "@/lib/cn";
+import { formatCapacityT, formatDateShort, formatInr } from "@/lib/format";
 import { CraneCode } from "@/components/ui/crane-code";
 
 /**
  * The floating card over the map.
  *
- * One card serves both a plain browse and an enquiry line: the only difference
+ * One card serves both a plain browse and an enquiry item: the only difference
  * is the route block, which is rendered when the screen has a route question to
  * answer. The card never computes a distance — every number arrives from the
  * server, and the method label says whether it is a road or an approximation.
@@ -166,7 +167,7 @@ export function RouteCard({
               <CraneCode code={crane.craneCode} />{crane.serialRegistrationNo}
             </h2>
             <p className="mt-0.5 truncate text-xs text-neutral-400">
-              {Math.round(crane.capacityT)} t ·{" "}
+              {formatCapacityT(crane.capacityT)} ·{" "}
               {crane.yom > 0 ? crane.yom : "Year not recorded"}
             </p>
           </div>
@@ -313,8 +314,7 @@ export function RouteCard({
             crane.estimatedMobilisationCost !== undefined &&
             crane.estimatedMobilisationCost !== null ? (
               <p className="mt-1 text-[13px] text-neutral-500">
-                Mobilisation &asymp; ₹
-                {Math.round(crane.estimatedMobilisationCost).toLocaleString("en-IN")}
+                Mobilisation &asymp; {formatInr(crane.estimatedMobilisationCost)}
               </p>
             ) : null}
             {showDetails && crane.boomWarnings && crane.boomWarnings.length > 0 ? (
@@ -390,9 +390,7 @@ function CardFact({
 }
 
 function shortDate(iso: string | null): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" });
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return null;
+  return formatDateShort(iso);
 }
 

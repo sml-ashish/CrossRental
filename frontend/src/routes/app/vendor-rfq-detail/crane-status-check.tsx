@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
-import { Field, Select, TextInput } from "@/components/ui/form";
+import { DateInput, Field, Select } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
 import {
   CRANE_STATUS_VALUES,
@@ -95,7 +95,7 @@ export function CraneStatusCheck({ thread, onSaved }: { thread: ThreadSummary; o
                 required={needsAvailableFrom(status)}
                 hint={needsAvailableFrom(status) ? "The date it becomes free. Today or later." : "Optional. When it is back in service."}
               >
-                <TextInput id={`check-from-${thread.id}`} type="date" value={availableFrom} onChange={setAvailableFrom} />
+                <DateInput id={`check-from-${thread.id}`} value={availableFrom} onChange={setAvailableFrom} />
               </Field>
             ) : null}
           </div>

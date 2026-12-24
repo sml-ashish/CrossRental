@@ -10,6 +10,7 @@ import {
 } from "@/lib/fleetOverview";
 import { awardQuotation } from "@/lib/rfqs";
 import { formatInr } from "@/lib/quotations";
+import { formatItemLabel, formatItemReference } from "@/lib/format";
 import { formatDate } from "@/lib/enquiries";
 import { cn } from "@/lib/cn";
 import { Alert } from "@/components/ui/alert";
@@ -134,6 +135,25 @@ function StatusCell({ quote }: { quote: CraneQuote }) {
     return <span className="font-semibold text-emerald-600">Awarded</span>;
   }
   if (quote.rfq.status === "AWARDED" || quote.rfq.status === "CANCELLED") {
+    // A quote lost because the RFQ was awarded reads "Not awarded" with the
+    // reason — another crane of the same vendor or another vendor won — rather
+    // than the harsher "Rejected" a manual mark carries.
+    const awardLoss =
+      quote.status === "REJECTED" &&
+      (quote.markReasonCode === "OTHER_CRANE_AWARDED" || quote.markReasonCode === "OTHER_VENDOR_AWARDED");
+    if (awardLoss) {
+      return (
+        <span className="text-slate-500">
+          Not awarded
+          <span className="block text-[13px] text-slate-500">
+            {quote.markReasonText ??
+              (quote.markReasonCode === "OTHER_CRANE_AWARDED"
+                ? "Another crane on this RFQ was awarded"
+                : "Another vendor was awarded")}
+          </span>
+        </span>
+      );
+    }
     return (
       <span className="text-slate-500">
         {quote.status === "REJECTED" ? "Rejected" : "RFQ closed"}
@@ -180,7 +200,7 @@ function QuoteRow({
             params={{ enquiryId: quote.enquiry.id }}
             className="block text-[14px] text-slate-500 hover:text-white"
           >
-            {quote.enquiry.enquiryNo} · line {quote.enquiry.lineNo}
+            {formatItemReference(quote.enquiry.enquiryNo, quote.enquiry.lineNo)}
           </Link>
         ) : null}
         {lowest ? (
@@ -446,7 +466,10 @@ export function CraneFulfilledSection({ craneId }: { craneId: string }) {
                   className="min-w-[180px] font-semibold text-white tabular-nums hover:underline"
                 >
                   {row.enquiry.enquiryNo}
-                  <span className="font-normal text-slate-500"> · line {row.enquiry.lineNo}</span>
+                  <span className="font-normal text-slate-500">
+                    {" "}
+                    · {formatItemLabel(row.enquiry.lineNo)}
+                  </span>
                 </Link>
                 <span className="min-w-[160px] text-slate-700">
                   {row.enquiry.shipToCity}

@@ -3,11 +3,12 @@ import { AppError } from "../middleware/errorHandler";
 import { getSettings, type QuoteRankRule } from "../utils/settings";
 import { getLatestRecommendation } from "./recommendation.service";
 import type { Actor } from "./rfq.service";
+import { formatCapacityT } from "../lib/emailFormat";
 
 /**
  * Quote comparison (BPD 6.15, P3 section 1).
  *
- * Read-only. It gathers every comparable quotation on an enquiry line — the
+ * Read-only. It gathers every comparable quotation on an enquiry item — the
  * latest, non-withdrawn version of each — beside the line's requirement, and
  * ranks them by total estimated cost. Marking and awarding are separate writes
  * (`markQuotation`, `awardQuotation`); nothing here changes state.
@@ -135,18 +136,18 @@ export async function compareQuotationsForLine(
       requiredStartDate: true,
       durationValue: true,
       durationUnit: true,
-      craneAgeCriteriaYears: true,
       enquiry: {
         select: {
           id: true,
           enquiryNo: true,
           shipToCity: true,
+          craneAgeCriteriaYears: true,
           siteState: { select: { name: true } },
         },
       },
     },
   });
-  if (!line) throw AppError.notFound("That enquiry line does not exist");
+  if (!line) throw AppError.notFound("That enquiry item does not exist");
 
   const quotes = await prisma.quotation.findMany({
     where: {
@@ -212,7 +213,7 @@ export async function compareQuotationsForLine(
       vendorName: q.vendor.name,
       crane: {
         craneId: q.crane.id,
-        label: `${q.crane.craneCode} · ${craneTypeName} ${capacityT ?? "?"} t — ${q.crane.serialRegistrationNo}`,
+        label: `${q.crane.craneCode} · ${craneTypeName} ${formatCapacityT(capacityT)} — ${q.crane.serialRegistrationNo}`,
         craneTypeName,
         capacityT,
         make: q.crane.make,
@@ -272,7 +273,7 @@ export async function compareQuotationsForLine(
       startDateTbc: line.requiredStartDate === null,
       durationValue: num(line.durationValue),
       durationUnit: line.durationUnit,
-      craneAgeCriteriaYears: line.craneAgeCriteriaYears,
+      craneAgeCriteriaYears: line.enquiry.craneAgeCriteriaYears,
     },
     rankRule: settings.quoteRankRule,
     awardedCount,

@@ -144,7 +144,7 @@ export async function advanceLine(
     where: { id: lineId },
     select: { id: true, enquiryId: true, trailStatus: true },
   });
-  if (!line) throw AppError.notFound("That enquiry line does not exist");
+  if (!line) throw AppError.notFound("That enquiry item does not exist");
 
   // A cancelled line is final: nothing revives it, not even another terminal
   // outcome. A new requirement is a new line.

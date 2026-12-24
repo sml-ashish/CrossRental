@@ -6,6 +6,7 @@ import { AppError } from "../middleware/errorHandler";
 import { AuthedRequest } from "../middleware/auth";
 import { randomToken } from "../utils/crypto";
 import { portalUrl } from "../utils/jwt";
+import { formatDate } from "../lib/emailFormat";
 import { recordAudit } from "./audit.service";
 import { sendTemplate } from "./email.service";
 import bcrypt from "bcryptjs";
@@ -143,7 +144,7 @@ export async function issueVendorCredentials(
 
 /** The date a link expires, written the way the emails write dates. */
 export function emailDate(date: Date): string {
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  return formatDate(date, "Asia/Kolkata");
 }
 
 /**

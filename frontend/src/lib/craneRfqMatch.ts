@@ -1,5 +1,6 @@
 import type { RaisableLine } from "@/lib/enquiries";
 import type { RequirementDistance, WindowAvailability } from "@/lib/craneProfile";
+import { formatCapacityT } from "@/lib/format";
 import { formatStartShort } from "@/lib/rfq-display";
 import type { DurationUnit, RfqListRow } from "@/lib/rfqs";
 
@@ -163,10 +164,10 @@ export function matchRequirement(
     reasons.push({
       ok: capacityOk,
       text: capacityExact
-        ? `${roundCapacity(crane.capacityT)} t exact for ${roundCapacity(required)} t required`
+        ? `${formatCapacityT(roundCapacity(crane.capacityT))} exact for ${formatCapacityT(roundCapacity(required))} required`
         : capacityOk
-          ? `${roundCapacity(crane.capacityT)} t vs ${roundCapacity(required)} t required · within 50 t`
-          : `${roundCapacity(crane.capacityT)} t vs ${roundCapacity(required)} t required · outside 50 t`,
+          ? `${formatCapacityT(roundCapacity(crane.capacityT))} vs ${formatCapacityT(roundCapacity(required))} required · within 50 T`
+          : `${formatCapacityT(roundCapacity(crane.capacityT))} vs ${formatCapacityT(roundCapacity(required))} required · outside 50 T`,
     });
   }
 

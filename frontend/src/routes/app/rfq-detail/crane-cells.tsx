@@ -1,5 +1,6 @@
 import { Clock, FileText, MapPinOff, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { belowCapacityLabel } from "@/lib/format";
 import type { CandidateCrane } from "@/lib/rfqs";
 import { dayMonth } from "./datetime";
 
@@ -17,12 +18,23 @@ import { dayMonth } from "./datetime";
  * Amber means the crane is not free on the required start date. With a TBC
  * start the server skips the date check entirely, so the line reports the
  * release date instead of claiming a readiness the data does not carry.
+ *
+ * A stale record (not confirmed for staleFlagDays or more) never claims
+ * "Free now": the cell says how long the crane has gone unconfirmed instead,
+ * so an out-of-date crane cannot look ready at a glance.
  */
 export function craneAvailability(
   crane: CandidateCrane,
   startDateTbc: boolean,
   startLabel: string,
 ): { text: string; tone: "ok" | "warning" } {
+  if (crane.stale) {
+    const days = crane.daysSinceUpdate;
+    return {
+      text: `Not confirmed for ${days} day${days === 1 ? "" : "s"}`,
+      tone: "warning",
+    };
+  }
   if (startDateTbc) {
     if (crane.availableFrom && new Date(crane.availableFrom).getTime() > Date.now()) {
       return { text: `From ${dayMonth(crane.availableFrom)}`, tone: "ok" };
@@ -76,7 +88,7 @@ export function CraneFlags({ crane }: { crane: CandidateCrane }) {
       <Flag
         key="stale"
         icon={Clock}
-        label={`Record is ${crane.daysSinceUpdate} day${crane.daysSinceUpdate === 1 ? "" : "s"} old`}
+        label={`Not confirmed for ${crane.daysSinceUpdate} day${crane.daysSinceUpdate === 1 ? "" : "s"}`}
         tone="warning"
       />
     ) : null,
@@ -87,7 +99,7 @@ export function CraneFlags({ crane }: { crane: CandidateCrane }) {
       <Flag
         key="capacity"
         icon={TriangleAlert}
-        label="Lighter than the required capacity"
+        label={belowCapacityLabel(crane.requiredCapacityT, crane.capacityT)}
         tone="warning"
       />
     ) : null,

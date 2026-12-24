@@ -11,6 +11,7 @@ import {
   CRANE_STATUS_VALUES,
   DEFAULT_CRANE_STATUS,
 } from "./craneStatus";
+import { formatCraneTypeLabel } from "./emailFormat";
 
 /**
  * The downloadable crane upload template.
@@ -54,7 +55,7 @@ export async function buildCraneTemplate(
 
   // --- Lists (hidden) ------------------------------------------------------
   const lists = workbook.addWorksheet("Lists");
-  lists.getColumn(1).values = ["Crane type", ...input.craneTypes.map((t) => t.name)];
+  lists.getColumn(1).values = ["Crane type", ...input.craneTypes.map((t) => formatCraneTypeLabel(t.name))];
   lists.getColumn(2).values = ["State", ...input.states.map((s) => s.name)];
   lists.getColumn(3).values = ["Status", ...STATUS_LABELS];
   lists.state = "hidden";
@@ -76,7 +77,7 @@ export async function buildCraneTemplate(
     header.note = `${column.required ? "Required" : "Optional"}. ${column.help}`;
   });
 
-  const firstType = input.craneTypes[0]?.name ?? "Crawler Crane";
+  const firstType = formatCraneTypeLabel(input.craneTypes[0]?.name ?? "Crawler crane");
   const exampleState = input.states.find((s) => s.code === "GJ")?.name ?? "Gujarat";
   sheet.addRow({
     serialRegistrationNo: "DEMO-CRANE-0001",

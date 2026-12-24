@@ -4,8 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox, Field, Section, Select, TextArea, TextInput } from "@/components/ui/form";
+import { Checkbox, DateInput, Field, Section, Select, TextArea, TextInput } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
+import { formatDateTime, formatInr } from "@/lib/format";
 import {
   convertReply,
   dismissReply,
@@ -142,7 +143,7 @@ export function ReplyEditor({
   return (
     <Section
       title="Reply"
-      description={`${reply.channel === "WHATSAPP" ? "WhatsApp" : "Email"} from ${reply.fromAddress} · ${new Date(reply.receivedAt).toLocaleString("en-IN")}`}
+      description={`${reply.channel === "WHATSAPP" ? "WhatsApp" : "Email"} from ${reply.fromAddress} · ${formatDateTime(reply.receivedAt)}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={REPLY_STATUS_TONES[reply.status]}>
@@ -173,7 +174,7 @@ export function ReplyEditor({
       {reply.convertedQuotation ? (
         <Alert tone="success" title="Converted">
           Quotation v{reply.convertedQuotation.version} for{" "}
-          {reply.convertedQuotation.totalQuotedValue.toLocaleString("en-IN")} · source{" "}
+          {formatInr(reply.convertedQuotation.totalQuotedValue)} · source{" "}
           {reply.convertedQuotation.source.toLowerCase()}.
         </Alert>
       ) : null}
@@ -282,9 +283,8 @@ export function ReplyEditor({
           />
         </Field>
         <Field label="Available from" htmlFor="reply-available-from">
-          <TextInput
+          <DateInput
             id="reply-available-from"
-            type="date"
             value={availableFrom}
             onChange={setAvailableFrom}
             disabled={readOnly}

@@ -20,7 +20,6 @@ export interface Report {
   filters: {
     from: string | null;
     to: string | null;
-    region: string | null;
     craneCategory: string | null;
     ownerScoped: boolean;
   };
@@ -44,7 +43,6 @@ export interface Report {
   columns: Array<{ key: string; label: string }>;
   rows: Array<Record<string, string | number | null>>;
   options: {
-    regions: string[];
     craneCategories: Array<{ code: string; name: string }>;
   };
 }

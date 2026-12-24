@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
+import { ACCEPTED_UPLOAD_LABEL, validateUpload } from "../middleware/upload";
 import * as threads from "../services/thread.service";
 import { awardQuotation } from "../services/award.service";
 import type { ActorInput } from "../services/thread.service";
@@ -124,6 +125,31 @@ export const logVendorOffer = asyncHandler(async (req: Request, res: Response) =
   res.status(201).json(
     await threads.appendOffer(param(req, "id"), actorOf(req), "log_vendor_offer", req.body),
   );
+});
+
+/**
+ * The vendor's quote document for a logged offer. Uploaded before the offer is
+ * saved; the offer body then carries the returned reference.
+ */
+export const quoteDocument = asyncHandler(async (req: Request, res: Response) => {
+  const file = validateUpload(req.file ?? undefined);
+  if (!file) {
+    throw AppError.badRequest(`Attach a ${ACCEPTED_UPLOAD_LABEL} quote document`);
+  }
+  res.status(201).json(await threads.uploadQuoteDocument(param(req, "id"), file, actorOf(req)));
+});
+
+/** Downloads a quotation attachment to whoever can read the thread. */
+export const downloadAttachment = asyncHandler(async (req: Request, res: Response) => {
+  const { attachment, buffer } = await threads.downloadAttachment(
+    param(req, "id"),
+    param(req, "attachmentId"),
+    actorOf(req),
+  );
+  res.setHeader("Content-Type", attachment.mimeType ?? "application/octet-stream");
+  res.setHeader("Content-Length", String(buffer.length));
+  res.setHeader("Content-Disposition", `attachment; filename="${attachment.fileName.replace(/"/g, "")}"`);
+  res.send(buffer);
 });
 
 /**

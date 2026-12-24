@@ -13,7 +13,7 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Field, Select, TextInput } from "@/components/ui/form";
+import { DateInput, Field, Select, TextInput } from "@/components/ui/form";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RequestCraneDialog } from "@/components/request-crane-dialog";
@@ -47,6 +47,7 @@ import {
   type CalendarCrane,
 } from "@/lib/calendar";
 import { cn } from "@/lib/cn";
+import { craneTypeLabel, formatCapacityT } from "@/lib/format";
 import { useTheme } from "@/lib/theme";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 
@@ -168,6 +169,9 @@ export function BookingCalendarPage() {
   const [showNotAvailable, setShowNotAvailable] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [focus, setFocus] = useState<Focus>("all");
+  // Explains any automatic correction (a negative number, a reversed period)
+  // instead of applying it silently.
+  const [notice, setNotice] = useState<string | null>(null);
 
   // ---- URL is the view -----------------------------------------------------
   const routeKey = keyOf(routeSearch);
@@ -266,48 +270,87 @@ export function BookingCalendarPage() {
   const presets = useMemo(() => presetsFor(today), [today]);
 
   // ---- Handlers ------------------------------------------------------------
-  const setRange = useCallback((from: string, to: string) => {
-    setView((previous) => {
-      const keepLength = Math.max(0, diffDays(previous.from, previous.to));
-      const nextTo = to < from ? addDays(from, keepLength) : to;
-      return { ...previous, from, to: nextTo };
-    });
-    setExpandedId(null);
-  }, []);
+  const setRange = useCallback(
+    (from: string, to: string) => {
+      if (to < from) {
+        // The period would invert; push To out by the same length and say so.
+        const keepLength = Math.max(0, diffDays(view.from, view.to));
+        const nextTo = addDays(from, keepLength);
+        setView((previous) => ({ ...previous, from, to: nextTo }));
+        setNotice(`To can't be before From — To was moved to ${formatDay(nextTo)} to keep the period valid.`);
+      } else {
+        setView((previous) => ({ ...previous, from, to }));
+        setNotice(null);
+      }
+      setExpandedId(null);
+    },
+    [view.from, view.to],
+  );
 
   const setFrom = useCallback(
     (value: string) => {
       if (!isDay(value)) return;
-      setView((previous) => ({
-        ...previous,
-        from: value,
-        to: value > previous.to ? addDays(value, Math.max(0, diffDays(previous.from, previous.to))) : previous.to,
-      }));
+      if (value > view.to) {
+        const keepLength = Math.max(0, diffDays(view.from, view.to));
+        const nextTo = addDays(value, keepLength);
+        setView((previous) => ({ ...previous, from: value, to: nextTo }));
+        setNotice(`From can't be after To — To was moved to ${formatDay(nextTo)} to keep the period valid.`);
+      } else {
+        setView((previous) => ({ ...previous, from: value }));
+        setNotice(null);
+      }
       setExpandedId(null);
     },
-    [],
+    [view.from, view.to],
   );
 
-  const setTo = useCallback((value: string) => {
-    if (!isDay(value)) return;
-    setView((previous) => ({
-      ...previous,
-      to: value,
-      from: value < previous.from ? value : previous.from,
-    }));
-    setExpandedId(null);
-  }, []);
+  const setTo = useCallback(
+    (value: string) => {
+      if (!isDay(value)) return;
+      if (value < view.from) {
+        // The period would invert; pull From back and say so.
+        setView((previous) => ({ ...previous, from: value, to: value }));
+        setNotice(`To can't be before From — From was moved to ${formatDay(value)} to keep the period valid.`);
+      } else {
+        setView((previous) => ({ ...previous, to: value }));
+        setNotice(null);
+      }
+      setExpandedId(null);
+    },
+    [view.from, view.to],
+  );
 
   const setFilter = useCallback(<K extends keyof AvailabilityFilters>(key: K, value: AvailabilityFilters[K]) => {
     setView((previous) => ({ ...previous, filters: { ...previous.filters, [key]: value } }));
     setExpandedId(null);
   }, []);
 
+  /** Numeric filters keep digits only — but say so when they correct the input. */
+  const setDigitsFilter = useCallback(
+    (key: "min" | "max" | "minFreeDays") => (value: string) => {
+      const cleaned = value.replace(/[^0-9]/g, "");
+      setFilter(key, cleaned);
+      if (value !== cleaned) {
+        setNotice(
+          value.includes("-")
+            ? cleaned
+              ? `A negative value isn't allowed — showing ${cleaned} instead.`
+              : "A negative value isn't allowed — the filter was cleared."
+            : "Only digits are allowed in this filter.",
+        );
+      } else {
+        setNotice(null);
+      }
+    },
+    [setFilter],
+  );
+
   const clearFilters = useCallback(() => {
     setQuery("");
     setView((previous) => ({ ...previous, filters: { ...EMPTY_FILTERS } }));
     setExpandedId(null);
     setFocus("all");
+    setNotice(null);
   }, []);
 
   const activeFilters = Boolean(
@@ -356,7 +399,7 @@ export function BookingCalendarPage() {
         <div className="min-w-0">
           <PageBackButton className="mb-1 text-slate-500 hover:text-white" />
           <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
-            Crane availability
+            Crane schedule
           </h1>
         </div>
         <p className="text-[15px] text-slate-500 2xl:text-[16px]" aria-live="polite">
@@ -401,21 +444,19 @@ export function BookingCalendarPage() {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5">
               <label htmlFor="availability-from" className="sr-only">From</label>
-              <input
+              <DateInput
                 id="availability-from"
-                type="date"
                 value={view.from}
-                onChange={(event) => setFrom(event.target.value)}
-                className="field-input h-8 w-[150px] py-0 text-[14px] 2xl:h-9 2xl:text-[15px]"
+                onChange={setFrom}
+                className="h-8 w-[150px] py-0 text-[14px] 2xl:h-9 2xl:text-[15px]"
               />
               <span className="text-slate-500" aria-hidden>–</span>
               <label htmlFor="availability-to" className="sr-only">To</label>
-              <input
+              <DateInput
                 id="availability-to"
-                type="date"
                 value={view.to}
-                onChange={(event) => setTo(event.target.value)}
-                className="field-input h-8 w-[150px] py-0 text-[14px] 2xl:h-9 2xl:text-[15px]"
+                onChange={setTo}
+                className="h-8 w-[150px] py-0 text-[14px] 2xl:h-9 2xl:text-[15px]"
               />
             </div>
             <div className="relative">
@@ -466,6 +507,12 @@ export function BookingCalendarPage() {
           </div>
         </div>
 
+        {notice ? (
+          <p role="status" className="px-4 pt-2 text-[13px] text-amber-400 2xl:px-5">
+            {notice}
+          </p>
+        ) : null}
+
         <Dialog
           open={filtersOpen}
           onOpenChange={setFiltersOpen}
@@ -498,6 +545,11 @@ export function BookingCalendarPage() {
           }
         >
           <div id="availability-filters" className="enq-form font-[450]">
+            {notice ? (
+              <p role="status" className="mb-3 text-[13px] text-amber-400">
+                {notice}
+              </p>
+            ) : null}
             <p className="mb-2 text-[14px] font-medium text-slate-600 2xl:text-[15px]">Period</p>
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick date ranges">
               {presets.map((preset) => {
@@ -530,22 +582,22 @@ export function BookingCalendarPage() {
                   options={types}
                 />
               </Field>
-              <Field label="Min capacity (t)" htmlFor="availability-min">
+              <Field label="Min. capacity (T)" htmlFor="availability-min">
                 <TextInput
                   id="availability-min"
                   type="number"
                   value={view.filters.min ?? ""}
-                  onChange={(value) => setFilter("min", value.replace(/[^0-9]/g, ""))}
+                  onChange={setDigitsFilter("min")}
                   placeholder="Any"
                   inputMode="numeric"
                 />
               </Field>
-              <Field label="Max capacity (t)" htmlFor="availability-max">
+              <Field label="Max capacity (T)" htmlFor="availability-max">
                 <TextInput
                   id="availability-max"
                   type="number"
                   value={view.filters.max ?? ""}
-                  onChange={(value) => setFilter("max", value.replace(/[^0-9]/g, ""))}
+                  onChange={setDigitsFilter("max")}
                   placeholder="Any"
                   inputMode="numeric"
                 />
@@ -582,7 +634,7 @@ export function BookingCalendarPage() {
                   id="availability-free-days"
                   type="number"
                   value={view.filters.minFreeDays ?? ""}
-                  onChange={(value) => setFilter("minFreeDays", value.replace(/[^0-9]/g, ""))}
+                  onChange={setDigitsFilter("minFreeDays")}
                   placeholder="Any"
                   inputMode="numeric"
                 />
@@ -831,7 +883,7 @@ function CraneRow({
         tabIndex={0}
         aria-expanded={expanded}
         aria-controls={panelId}
-        aria-label={`${crane.craneLabel}, ${crane.capacityT} tonnes, ${crane.craneTypeName}. ${availability.sentence}. ${crane.vendorName}, ${crane.currentLocation}.`}
+        aria-label={`${crane.craneLabel}, ${formatCapacityT(crane.capacityT)}, ${craneTypeLabel(crane.craneTypeName)}. ${availability.sentence}. ${crane.vendorName}, ${crane.currentLocation}.`}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("a,button")) return;
           onToggle(crane.craneId);
@@ -862,7 +914,7 @@ function CraneRow({
             <span className="truncate">{crane.craneLabel}</span>
           </p>
           <p className="mt-1.5 truncate pl-7 text-[14px] text-slate-500 2xl:text-[15px]">
-            {crane.capacityT} t · {crane.craneTypeName.replace(/\s+Crane$/i, "")}
+            {formatCapacityT(crane.capacityT)} · {craneTypeLabel(crane.craneTypeName)}
           </p>
           <p className="truncate pl-7 text-[14px] text-slate-500 2xl:text-[15px]">
             {crane.vendorName} · {crane.currentLocation}

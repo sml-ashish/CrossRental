@@ -1,5 +1,6 @@
 import { BROWSE_AVAILABILITY_VALUES } from "@/lib/craneStatus";
 import { api } from "@/lib/api";
+import { lastConfirmedLabel } from "@/lib/format";
 
 /**
  * Client for manual vendor discovery (P4, BPD 6.8 / 5.9).
@@ -18,7 +19,6 @@ export interface DiscoveryFilters {
   craneType?: string;
   capacityT?: string;
   location?: string;
-  region?: string;
   vendorName?: string;
   fleetSizeMin?: string;
   yomFrom?: string;
@@ -159,7 +159,7 @@ export const RECOMMENDATION_COPY = {
   sorts: {
     best: {
       label: "Best fit",
-      hint: "exact capacity first, then closest within 50 t",
+      hint: "exact capacity first, then closest within 50 T",
       suffix: "",
     },
     nearest: {
@@ -173,10 +173,8 @@ export const RECOMMENDATION_COPY = {
       suffix: "↓",
     },
   },
-  belowCapacity: "Below capacity",
 } as const satisfies {
   sorts: Record<DistanceSort, { label: string; hint: string; suffix: string }>;
-  belowCapacity: string;
 };
 
 export const DISTANCE_SORT_OPTIONS: ReadonlyArray<DistanceSortOption> = (
@@ -201,6 +199,8 @@ export interface RecommendationCrane {
   capacityT: number;
   /** True within the best-fit band for a crane below the line's tonnage. */
   belowRequiredCapacity: boolean;
+  /** The line's required tonnage, so a below-capacity label can name the gap. */
+  requiredCapacityT: number | null;
   make: string;
   model: string;
   serialRegistrationNo: string;
@@ -224,6 +224,8 @@ export interface RecommendationCrane {
   stale: boolean;
   daysSinceUpdate: number;
   lastUpdatedAt: string;
+  /** When the crane's status/location was last confirmed (ISO) — the "last confirmed" field. */
+  locationUpdatedAt: string;
   distanceKm: number | null;
   distanceMethod: string | null;
   distanceApproximate: boolean;
@@ -514,10 +516,12 @@ export function listDistanceLabel(crane: RecommendationCrane): string {
 
 /** `Updated 12 Nov 2026 · 3 days ago` — when the vendor last confirmed the crane. */
 export function updatedLabel(crane: RecommendationCrane): string {
-  const date = new Date(crane.lastUpdatedAt);
-  if (Number.isNaN(date.getTime())) return "Last update unknown";
-  const day = date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-  const days = crane.daysSinceUpdate;
-  const ago = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
-  return `Updated ${day} · ${ago}${crane.stale ? " · stale" : ""}`;
+  // Date and age both come from the single "last confirmed" field, so they can
+  // never contradict each other or differ from the Choose vendors / profile /
+  // fleet screens, which all read the same statusUpdatedAt timestamp.
+  return lastConfirmedLabel({
+    confirmedAt: crane.locationUpdatedAt,
+    daysSinceUpdate: crane.daysSinceUpdate,
+    stale: crane.stale,
+  });
 }

@@ -49,7 +49,10 @@ export interface Crane {
   typeOfCraneCode: string;
   typeOfCrane: { code: string; name: string } | null;
   capacityT: number;
+  /** The status the screens read, derived from the crane's reservations. */
   currentStatus: CraneStatus;
+  /** The stored status — the vendor's own word — for the forms that edit it. */
+  storedStatus: CraneStatus;
   /** Deployed to the booked RFQ's site; only possible while RESERVED. */
   isDeployed: boolean;
   currentLocation: string;
@@ -58,6 +61,8 @@ export interface Crane {
   make: string;
   model: string;
   yom: number;
+  /** Set when other cranes record this make+model with a different type/capacity. */
+  modelReviewNote: string | null;
   mainBoomM: number | null;
   fixedJibM: number | null;
   luffingJibM: number | null;
@@ -148,7 +153,7 @@ export function craneToForm(crane: Crane): CraneForm {
   return {
     typeOfCraneCode: crane.typeOfCraneCode,
     capacityT: String(crane.capacityT),
-    currentStatus: crane.currentStatus,
+    currentStatus: crane.storedStatus,
     isDeployed: crane.isDeployed,
     currentLocation: crane.currentLocation,
     stateCode: crane.stateCode,

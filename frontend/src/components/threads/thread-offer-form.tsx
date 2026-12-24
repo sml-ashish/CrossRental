@@ -1,5 +1,6 @@
-import { formatCalendarDate } from "@/lib/format";
+import { formatCalendarDate, formatInr } from "@/lib/format";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowDownRight,
@@ -7,14 +8,17 @@ import {
   Building2,
   CheckCircle2,
   Construction,
+  Download,
   Lock,
   MapPin,
+  Paperclip,
   Receipt,
 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox, Field, TextArea } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
+import { DiscardDialog } from "@/components/ui/discard-dialog";
 import { OfferFieldsForm, offerFormFrom, toOfferFields, type OfferFormValues } from "@/components/threads/offer-fields";
 import { OfferPreview, WarningList } from "@/components/threads/preview";
 import { ApiError } from "@/lib/api";
@@ -22,24 +26,27 @@ import { uploadLoadChart } from "@/lib/fleet";
 import { cn } from "@/lib/cn";
 import { VENDOR_RESPONSE_COPY } from "@/lib/vendor-rfq-display";
 import {
+  CHANNEL_LABELS,
   closedReasonLabel,
   distanceLabel,
-  inr,
   offerDate,
   offerPartyLabel,
-  THREAD_STATUS_LABELS,
+  threadStatusLabel,
   threadStatusTone,
 } from "@/lib/thread-display";
 import {
   acceptThreadOffer,
   closeThreadOffer,
   declineThreadOffer,
+  downloadQuotationAttachment,
   expectedVersionOf,
   postThreadOffer,
   previewThreadOffer,
   rejectThreadOffer,
+  uploadQuoteDocument,
   withdrawThreadOffer,
   type OfferAction,
+  type OfferChannel,
   type ThreadAction,
   type ThreadDetail,
   type ThreadPreview,
@@ -50,7 +57,7 @@ import {
 type ThreadView = ThreadDetail["thread"];
 type Actor = "SML" | "VENDOR";
 
-const OFFER_ACTIONS: ReadonlySet<ThreadAction> = new Set([
+export const OFFER_ACTIONS: ReadonlySet<ThreadAction> = new Set([
   "send_quote",
   "update_offer",
   "counter",
@@ -58,7 +65,7 @@ const OFFER_ACTIONS: ReadonlySet<ThreadAction> = new Set([
   "log_vendor_offer",
 ]);
 
-const CLOSE_ACTIONS: ReadonlySet<ThreadAction> = new Set([
+export const CLOSE_ACTIONS: ReadonlySet<ThreadAction> = new Set([
   "reject",
   "close",
   "withdraw",
@@ -75,7 +82,7 @@ const ACTION_LABELS: Record<ThreadAction, string> = {
   reject: "Reject",
   withdraw: "Withdraw",
   decline: "Decline",
-  close: "Close quote",
+  close: "Withdraw crane from RFQ",
 };
 
 function errorMessage(error: unknown): string {
@@ -84,8 +91,21 @@ function errorMessage(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-export function ThreadStatusChip({ status }: { status: ThreadStatus }) {
-  return <Badge tone={threadStatusTone(status)}>{THREAD_STATUS_LABELS[status]}</Badge>;
+export function ThreadStatusChip({
+  status,
+  offeredBy,
+  closedReason,
+}: {
+  status: ThreadStatus;
+  /** Who put the standing offer on the thread: a counter reads "Countered". */
+  offeredBy?: "SML" | "VENDOR" | null;
+  closedReason?: string | null;
+}) {
+  return (
+    <Badge tone={threadStatusTone(status)}>
+      {threadStatusLabel(status, offeredBy, closedReason)}
+    </Badge>
+  );
 }
 
 /**
@@ -112,7 +132,7 @@ export function vendorThreadSentence(thread: ThreadSummary): string {
     return "You accepted SML's counter. SML will confirm the award from here.";
   }
   if (offer?.offeredBy === "SML") {
-    return VENDOR_RESPONSE_COPY.counterReceived(inr(offer.totalQuotedValue));
+    return VENDOR_RESPONSE_COPY.counterReceived(offer.totalQuotedValue);
   }
   if (thread.status === "WAITING_FOR_VENDOR") return VENDOR_RESPONSE_COPY.sendQuote;
   return "Waiting for SML to respond";
@@ -152,12 +172,12 @@ function Delta({ now, before }: { now: number; before: number | null }) {
         down ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/10 text-amber-600",
       )}
     >
-      <Icon className="size-3" aria-hidden />₹{inr(Math.abs(now - before))} {down ? "lower" : "higher"} than the previous offer
+      <Icon className="size-3" aria-hidden />{formatInr(Math.abs(now - before))} {down ? "lower" : "higher"} than the previous offer
     </span>
   );
 }
 
-export function ThreadCurrentOffer({ thread }: { thread: ThreadView }) {
+export function ThreadCurrentOffer({ thread, actor }: { thread: ThreadView; actor?: Actor }) {
   const offer = thread.currentOffer;
   // A quote closed before anyone priced it has nothing to wait for: say why it
   // closed instead of promising an offer that will never come.
@@ -195,9 +215,9 @@ export function ThreadCurrentOffer({ thread }: { thread: ThreadView }) {
     .filter((entry) => entry.version < offer.version)
     .sort((x, y) => y.version - x.version)[0];
   const rows: Array<[string, string]> = [
-    ["Rental", `₹${inr(offer.rentalRate)} ${RATE_SUFFIX[offer.rateBasis] ?? ""}`],
-    ["Mobilisation", `₹${inr(offer.mobilisationCharges)}`],
-    ["Demobilisation", `₹${inr(offer.demobilisationCharges)}`],
+    ["Rental", `${formatInr(offer.rentalRate)} ${RATE_SUFFIX[offer.rateBasis] ?? ""}`],
+    ["Mobilisation", `${formatInr(offer.mobilisationCharges)}`],
+    ["Demobilisation", `${formatInr(offer.demobilisationCharges)}`],
   ];
 
   return (
@@ -207,26 +227,62 @@ export function ThreadCurrentOffer({ thread }: { thread: ThreadView }) {
         <div className="flex items-start justify-between gap-3">
           <p className="text-[13px] font-medium tracking-[0.06em] text-slate-500 uppercase 2xl:text-[14px]">Current offer</p>
           <div className="flex items-center gap-1.5">
-            <ThreadStatusChip status={thread.status} />
+            <ThreadStatusChip
+              status={thread.status}
+              offeredBy={offer?.offeredBy}
+              closedReason={thread.closedReason}
+            />
             <span className="rounded-full bg-ink-800 px-2 py-0.5 text-[12px] font-medium text-slate-600 tabular-nums 2xl:text-[13px]">
               v{offer.version}
             </span>
+            {actor === "VENDOR" && thread.status === "WAITING_FOR_VENDOR" && offer.offeredBy === "SML" ? (
+              <span className="text-[12px] text-slate-500">· your reply needed</span>
+            ) : null}
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <p className="text-[34px] leading-none font-semibold tracking-tight text-white tabular-nums 2xl:text-[38px]">
-            ₹{inr(offer.totalQuotedValue)}
+            {formatInr(offer.totalQuotedValue)}
           </p>
           <Delta now={offer.totalQuotedValue} before={previous ? previous.totalQuotedValue : null} />
         </div>
         <div className="mt-3 flex items-center gap-2.5">
           <PartyMark party={party} size="sm" />
           <p className="text-[14px] text-slate-600 2xl:text-[15px]">
-            <span className="font-medium text-slate-700">{party === "SML" ? "SML" : "Vendor"}</span>
+            <span className="font-medium text-slate-700">
+              {offer.onBehalfOfVendor ? "Logged by SML" : party === "SML" ? "SML" : "Vendor"}
+            </span>
             <span className="mx-1.5 text-slate-400">·</span>
             {offerDate(offer.submittedAt)}
+            {offer.onBehalfOfVendor && offer.channel ? (
+              <>
+                <span className="mx-1.5 text-slate-400">·</span>
+                via {CHANNEL_LABELS[offer.channel]}
+                {offer.receivedAt ? ` · received ${offerDate(offer.receivedAt)}` : ""}
+              </>
+            ) : null}
           </p>
         </div>
+        {offer.attachments.length > 0 ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Paperclip className="size-4 text-slate-500" aria-hidden />
+            {offer.attachments.map((attachment) => (
+              <button
+                key={attachment.id}
+                type="button"
+                onClick={() =>
+                  void downloadQuotationAttachment(thread.id, attachment).catch(() =>
+                    toast.error("The attachment could not be downloaded."),
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-900 px-2.5 py-1 text-[13px] font-medium text-slate-600 transition-colors hover:border-ink-600 hover:text-white"
+              >
+                <Download className="size-3.5" aria-hidden />
+                {attachment.fileName}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {/* Breakdown, read like a receipt. */}
@@ -281,7 +337,9 @@ export function ThreadCurrentOffer({ thread }: { thread: ThreadView }) {
           ) : null}
           {offer.deviationText ? (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-3.5 py-2.5">
-              <p className="text-[13px] font-medium text-amber-600 2xl:text-[14px]">Deviation from SML's terms</p>
+              <p className="text-[13px] font-medium text-amber-600 2xl:text-[14px]">
+                {offer.offeredBy === "SML" ? "SML note" : "Deviation from SML's terms"}
+              </p>
               <p className="mt-0.5 text-[14px] leading-relaxed text-slate-700 2xl:text-[15px]">{offer.deviationText}</p>
             </div>
           ) : null}
@@ -342,7 +400,13 @@ export function ThreadHistory({ thread }: { thread: ThreadView }) {
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <p className="text-[14px] text-slate-500 2xl:text-[15px]">
                       <span className="font-medium text-slate-700">
-                        {party === "SML" ? "SML countered" : offer.version === 1 ? "Vendor quoted" : "Vendor revised"}
+                        {offer.onBehalfOfVendor
+                          ? "Logged by SML"
+                          : party === "SML"
+                            ? "SML countered"
+                            : offer.version === 1
+                              ? "Vendor quoted"
+                              : "Vendor revised"}
                       </span>
                       <span className="mx-1.5 text-slate-400">·</span>v{offer.version}
                     </p>
@@ -350,7 +414,7 @@ export function ThreadHistory({ thread }: { thread: ThreadView }) {
                   </div>
                   <div className="mt-1 flex flex-wrap items-baseline gap-2">
                     <p className="text-[17px] font-semibold text-white tabular-nums 2xl:text-[18px]">
-                      ₹{inr(offer.totalQuotedValue)}
+                      {formatInr(offer.totalQuotedValue)}
                     </p>
                     <Delta now={offer.totalQuotedValue} before={priceBefore(offer.version)} />
                   </div>
@@ -389,11 +453,14 @@ export function ThreadActionButtons({
   actor,
   onPick,
   className,
+  closeActions = "all",
 }: {
   thread: ThreadView;
   actor: Actor;
   onPick: (action: ThreadAction) => void;
   className?: string;
+  /** "none" keeps destructive close actions out of this group; "only" shows just those. */
+  closeActions?: "all" | "only" | "none";
 }) {
   const actions = thread.allowedActions;
   if (actions.length === 0) {
@@ -403,13 +470,21 @@ export function ThreadActionButtons({
   const ordered = [...actions].sort(
     (a, b) => Number(CLOSE_ACTIONS.has(a)) - Number(CLOSE_ACTIONS.has(b)),
   );
+  const visible = ordered.filter((action) =>
+    closeActions === "all"
+      ? true
+      : closeActions === "only"
+        ? CLOSE_ACTIONS.has(action)
+        : !CLOSE_ACTIONS.has(action),
+  );
+  if (visible.length === 0) return null;
   // SML's Accept & award runs the award: when that would be refused, the
   // button is disabled and the reason shown instead of failing after the click.
   const blocked = actor !== "VENDOR" ? thread.awardBlocker : null;
   return (
     <div className={className}>
       <div className="flex flex-wrap gap-2">
-        {ordered.map((action) => (
+        {visible.map((action) => (
           <button
             key={action}
             type="button"
@@ -501,9 +576,10 @@ function ThreadOfferForm({
   onCancel: () => void;
   onDone: () => void;
 }) {
-  const [values, setValues] = useState<OfferFormValues>(() =>
+  const [initialValues] = useState<OfferFormValues>(() =>
     offerFormFrom(thread.currentOffer),
   );
+  const [values, setValues] = useState<OfferFormValues>(initialValues);
   const [preview, setPreview] = useState<ThreadPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -512,10 +588,68 @@ function ThreadOfferForm({
   /** A quote on a crane with no load chart on file carries one; it is saved to the crane. */
   const [chart, setChart] = useState<File | null>(null);
   const [chartError, setChartError] = useState<string | null>(null);
+  // Provenance of an offer SML logs on the vendor's behalf: how it was
+  // received, when, and the vendor's quote document. Required by the server.
+  const isLogVendorOffer = action === "log_vendor_offer";
+  const [channel, setChannel] = useState<OfferChannel>("EMAIL");
+  const [receivedAt, setReceivedAt] = useState(() => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    return now.toISOString().slice(0, 16);
+  });
+  const [quoteDoc, setQuoteDoc] = useState<File | null>(null);
+  const [quoteDocError, setQuoteDocError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const dirty =
+    JSON.stringify(values) !== JSON.stringify(initialValues) ||
+    chart !== null ||
+    (isLogVendorOffer && quoteDoc !== null);
 
   const terms = useMemo(() => toOfferFields(values), [values]);
-  const canPreview =
-    Number.isFinite(terms.rentalRate) && terms.rentalRate > 0;
+
+  // Inline guard rails: the same bounds the server enforces (thread.rateLimits),
+  // so an out-of-range rate never reaches a preview or a send, and the field
+  // says why while it is being typed.
+  const rateLimits = thread.rateLimits[values.rateBasis];
+  const rateUnit = values.rateBasis === "PER_MONTH" ? "month" : "day";
+  const fieldErrors = useMemo(() => {
+    const errors: Record<string, string> = {};
+    const rate = Number(values.rentalRate);
+    if (values.rentalRate.trim() === "") errors.rentalRate = "Enter the rental rate";
+    else if (!Number.isFinite(rate) || rate <= 0)
+      errors.rentalRate = "The rental rate must be greater than 0";
+    else if (rate < rateLimits.min || rate > rateLimits.max)
+      errors.rentalRate = `Enter a rate between ${formatInr(rateLimits.min)} and ${formatInr(rateLimits.max)} per ${rateUnit}`;
+    const mobilisation = Number(values.mobilisationCharges || 0);
+    if (!Number.isFinite(mobilisation) || mobilisation < 0)
+      errors.mobilisationCharges = "Mobilisation charges cannot be negative";
+    const demobilisation = Number(values.demobilisationCharges || 0);
+    if (!Number.isFinite(demobilisation) || demobilisation < 0)
+      errors.demobilisationCharges = "Demobilisation charges cannot be negative";
+    return errors;
+  }, [values, rateLimits, rateUnit]);
+
+  const canPreview = Object.keys(fieldErrors).length === 0;
+
+  // Counter price rules, mirrored from the server: a counter equal to the
+  // vendor's standing offer is refused, and one above it must explain itself
+  // in the message. The preview's total drives both checks live.
+  const isCounterAction = action === "counter" || action === "edit_counter";
+  const vendorOffer = isCounterAction
+    ? thread.offers.find((offer) => offer.offeredBy === "VENDOR")
+    : undefined;
+  const counterTotal = preview?.totalQuotedValue ?? null;
+  const counterEqual = Boolean(
+    vendorOffer &&
+      counterTotal !== null &&
+      counterTotal === Number(vendorOffer.totalQuotedValue),
+  );
+  const counterAbove = Boolean(
+    vendorOffer &&
+      counterTotal !== null &&
+      counterTotal > Number(vendorOffer.totalQuotedValue),
+  );
+  const counterReasonMissing = counterAbove && values.message.trim() === "";
 
   useEffect(() => {
     if (!canPreview) {
@@ -557,18 +691,46 @@ function ThreadOfferForm({
       setChartError("Upload this crane's load chart (PDF, JPG or PNG) before quoting");
       return;
     }
+    if (counterEqual && vendorOffer) {
+      setError(
+        new Error(
+          `Same as current offer of ${formatInr(Number(vendorOffer.totalQuotedValue))} — change the rate before countering.`,
+        ),
+      );
+      return;
+    }
+    if (counterReasonMissing) {
+      setError(new Error("Explain why this counter is above the vendor's offer."));
+      return;
+    }
+    if (isLogVendorOffer && !quoteDoc) {
+      setQuoteDocError("Attach the vendor's quote document (PDF, JPG or PNG)");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       if (needsChart && chart) await uploadLoadChart(thread.craneId, chart);
+      // A logged offer first uploads the vendor's quote document, then carries
+      // its reference together with the channel and received time. The server
+      // derives the offer's source from the channel.
+      const attachment = isLogVendorOffer && quoteDoc
+        ? (await uploadQuoteDocument(thread.id, quoteDoc)).attachment
+        : undefined;
       await postThreadOffer(thread.id, {
         ...terms,
         action,
         expectedVersion: expectedVersionOf(thread),
         // Advisories are shown, never acknowledged (decided 2026-12-15).
         acknowledgeWarnings: true,
-        onBehalfOfVendor: action === "log_vendor_offer",
-        source: action === "log_vendor_offer" ? "MANUAL" : "PORTAL",
+        onBehalfOfVendor: isLogVendorOffer,
+        ...(isLogVendorOffer
+          ? {
+              channel,
+              receivedAt: new Date(receivedAt).toISOString(),
+              attachment,
+            }
+          : { source: "PORTAL" as const }),
       });
       onDone();
     } catch (cause: unknown) {
@@ -601,11 +763,71 @@ function ThreadOfferForm({
         hideAvailability={isSmlCounter}
         values={values}
         onChange={(patch) => setValues((current) => ({ ...current, ...patch }))}
-        errorFor={(field) => {
-          if (error instanceof ApiError) return error.fieldError(field);
-          return undefined;
-        }}
+        rateHint={`Allowed: ${formatInr(rateLimits.min)} – ${formatInr(rateLimits.max)} per ${rateUnit}`}
+        messageRequired={counterAbove}
+        errorFor={(field) =>
+          (field === "message" && counterReasonMissing
+            ? "Explain why this counter is above the vendor's offer"
+            : undefined) ??
+          fieldErrors[field] ??
+          (error instanceof ApiError ? error.fieldError(field) : undefined)
+        }
       />
+
+      {counterEqual && vendorOffer ? (
+        <Alert title="Same as current offer">
+          This counter totals {formatInr(counterTotal ?? 0)}, the same as the vendor's offer of{" "}
+          {formatInr(Number(vendorOffer.totalQuotedValue))}. Change the rate before countering.
+        </Alert>
+      ) : null}
+
+      {isLogVendorOffer ? (
+        <div className="space-y-4 rounded-xl border border-ink-800 bg-ink-950/50 p-4">
+          <p className="text-[14px] font-medium text-slate-700 2xl:text-[15px]">
+            How the vendor&rsquo;s offer reached us
+          </p>
+          <Field label="Received via" htmlFor={`thread-${thread.id}-channel`} required>
+            <select
+              id={`thread-${thread.id}-channel`}
+              value={channel}
+              onChange={(event) => setChannel(event.target.value as OfferChannel)}
+              className="block w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-[14px] text-white"
+            >
+              <option value="EMAIL">Email</option>
+              <option value="PHONE">Phone</option>
+              <option value="WHATSAPP">WhatsApp</option>
+            </select>
+          </Field>
+          <Field label="Received at" htmlFor={`thread-${thread.id}-received`} required>
+            <input
+              id={`thread-${thread.id}-received`}
+              type="datetime-local"
+              value={receivedAt}
+              onChange={(event) => setReceivedAt(event.target.value)}
+              className="block w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-[14px] text-white"
+            />
+          </Field>
+          <Field
+            label="Vendor's quote document"
+            htmlFor={`thread-${thread.id}-quote-doc`}
+            required
+            hint="The document the vendor sent — PDF, JPG or PNG."
+            error={quoteDocError}
+          >
+            <input
+              id={`thread-${thread.id}-quote-doc`}
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              className="block w-full text-[14px] text-slate-600 file:mr-3 file:rounded-md file:border file:border-ink-700 file:bg-ink-900 file:px-3 file:py-1.5 file:text-[14px] file:text-white"
+              aria-invalid={quoteDocError ? true : undefined}
+              onChange={(event) => {
+                setQuoteDoc(event.target.files?.[0] ?? null);
+                setQuoteDocError(null);
+              }}
+            />
+          </Field>
+        </div>
+      ) : null}
 
       {needsChart ? (
         <Field
@@ -638,15 +860,24 @@ function ThreadOfferForm({
         <button
           type="submit"
           className="btn-primary btn-gradient min-h-10 px-4 text-[15px] 2xl:text-[16px] disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={saving || previewing || !canPreview || !preview}
+          disabled={saving || previewing || !canPreview || !preview || counterEqual}
         >
           {saving ? <Spinner /> : null}
           {ACTION_LABELS[action]}
         </button>
-        <button type="button" className="btn-secondary min-h-10 px-4 text-[15px] 2xl:text-[16px]" onClick={onCancel}>
+        <button
+          type="button"
+          className="btn-secondary min-h-10 px-4 text-[15px] 2xl:text-[16px]"
+          onClick={() => (dirty ? setConfirmDiscard(true) : onCancel())}
+        >
           Cancel
         </button>
       </div>
+      <DiscardDialog
+        open={confirmDiscard}
+        onKeepEditing={() => setConfirmDiscard(false)}
+        onDiscard={onCancel}
+      />
     </form>
   );
 }
@@ -665,7 +896,11 @@ function ThreadMessageForm({
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const required = action === "reject";
+  // Rejecting, withdrawing, declining and closing a quote all need a recorded
+  // reason — the server refuses these actions without one.
+  const required = action === "reject" || action === "close" || action === "withdraw" || action === "decline";
+  const dirty = reason.trim() !== "";
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const submit = async () => {
     setSaving(true);
@@ -721,10 +956,19 @@ function ThreadMessageForm({
           {saving ? <Spinner /> : null}
           {ACTION_LABELS[action]}
         </button>
-        <button type="button" className="btn-secondary min-h-10 px-4 text-[15px] 2xl:text-[16px]" onClick={onCancel}>
+        <button
+          type="button"
+          className="btn-secondary min-h-10 px-4 text-[15px] 2xl:text-[16px]"
+          onClick={() => (dirty ? setConfirmDiscard(true) : onCancel())}
+        >
           Cancel
         </button>
       </div>
+      <DiscardDialog
+        open={confirmDiscard}
+        onKeepEditing={() => setConfirmDiscard(false)}
+        onDiscard={onCancel}
+      />
     </form>
   );
 }
@@ -742,6 +986,8 @@ function ThreadAcceptForm({
 }) {
   const [confirmed, setConfirmed] = useState(false);
   const [reason, setReason] = useState("");
+  const dirty = confirmed || reason.trim() !== "";
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -786,10 +1032,10 @@ function ThreadAcceptForm({
         // What the award commits, so SML confirms it knowingly.
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-ink-800 bg-ink-900 p-3 text-[14px]">
           <dt className="text-slate-500">Total</dt>
-          <dd className="text-right font-medium text-white tabular-nums">₹{inr(thread.currentOffer.totalQuotedValue)}</dd>
+          <dd className="text-right font-medium text-white tabular-nums">{formatInr(thread.currentOffer.totalQuotedValue)}</dd>
           <dt className="text-slate-500">Rate</dt>
           <dd className="text-right text-white tabular-nums">
-            ₹{inr(thread.currentOffer.rentalRate)} / {thread.currentOffer.rateBasis === "PER_MONTH" ? "month" : "day"}
+            {formatInr(thread.currentOffer.rentalRate)} / {thread.currentOffer.rateBasis === "PER_MONTH" ? "month" : "day"}
           </dd>
           {thread.rfq ? (
             <>
@@ -831,12 +1077,21 @@ function ThreadAcceptForm({
           disabled={saving || !confirmed}
         >
           {saving ? <Spinner /> : null}
-          {actor === "VENDOR" ? "Accept" : "Confirm acceptance"}
+          {actor === "VENDOR" ? "Accept" : "Confirm award"}
         </button>
-        <button type="button" className="btn-secondary min-h-10 px-4 text-[15px] 2xl:text-[16px]" onClick={onCancel}>
+        <button
+          type="button"
+          className="btn-secondary min-h-10 px-4 text-[15px] 2xl:text-[16px]"
+          onClick={() => (dirty ? setConfirmDiscard(true) : onCancel())}
+        >
           Cancel
         </button>
       </div>
+      <DiscardDialog
+        open={confirmDiscard}
+        onKeepEditing={() => setConfirmDiscard(false)}
+        onDiscard={onCancel}
+      />
     </form>
   );
 }

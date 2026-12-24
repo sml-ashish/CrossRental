@@ -18,7 +18,8 @@ import {
   calendarQuerySchema,
   type CalendarQuery,
 } from "../validation/reservationFields";
-import { calendarForCranes, type CalendarView } from "./reservations.service";
+import { calendarForCranes, activeReservationsByCrane, effectiveCraneStatus, type CalendarView } from "./reservations.service";
+import { bestFitCapacityRange } from "./candidate.service";
 import { STATE_CENTRES } from "../lib/referenceData";
 
 /**
@@ -271,6 +272,8 @@ function discoveryWhere(query: DiscoveryQuery, opts: { skipLocationText?: boolea
   const availability =
     query.availability && query.availability !== "ALL" ? query.availability : null;
   const capacity = query.capacityT;
+  // The same best-fit band every other matching screen uses (candidate.service).
+  const capacityBand = capacity != null ? bestFitCapacityRange(capacity) : null;
 
   // A hire window is stricter than a status browse: the crane has to be free at
   // the start and stay free to the end. The crane's own release date says when
@@ -287,8 +290,9 @@ function discoveryWhere(query: DiscoveryQuery, opts: { skipLocationText?: boolea
   return {
     ...(query.includeInactive ? {} : { isActive: true }),
     ...(query.craneType ? { typeOfCraneCode: query.craneType } : {}),
-    ...(capacity !== undefined ? { capacityT: { gte: capacity } } : {}),
-    ...(query.region ? { stateCode: query.region } : {}),
+    ...(capacityBand
+      ? { capacityT: { gte: capacityBand.min, lte: capacityBand.max } }
+      : {}),
     // One filter option per status: each matches exactly that status.
     ...(availability ? { currentStatus: availability } : {}),
     ...(window
@@ -424,6 +428,11 @@ export async function searchCranes(
   }
   const hasSite = sitePoint !== null;
 
+  // The status each card reads: derived from the crane's reservations (a
+  // booking covering today reads Reserved; a Reserved left over from an award
+  // whose booking starts later reads Available until that booking).
+  const reservationMap = await activeReservationsByCrane(rows.map((row) => row.id));
+
   const located: DiscoveryRow[] = [];
   const unverifiedRows: DiscoveryRow[] = [];
   for (const row of rows) {
@@ -456,7 +465,7 @@ export async function searchCranes(
       make: row.make,
       model: row.model,
       yom: row.yom,
-      currentStatus: row.currentStatus,
+      currentStatus: effectiveCraneStatus(row, reservationMap.get(row.id) ?? [], new Date()),
       currentLocation: row.currentLocation,
       stateCode: row.stateCode,
       stateName: row.state.name,

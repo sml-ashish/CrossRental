@@ -1,4 +1,6 @@
+import { formatDateShort } from "./format";
 import { RFQ_STATUS_LABELS, type DurationUnit, type RfqStatus } from "./rfqs";
+import type { StatusPillTone } from "@/components/ui/status-pill";
 
 /**
  * The words and tones the RFQ surfaces share.
@@ -15,6 +17,14 @@ import { RFQ_STATUS_LABELS, type DurationUnit, type RfqStatus } from "./rfqs";
 export const RFQ_CANCEL_NOTICE =
   "Cancelling tells every recipient. This is recorded and cannot be undone.";
 
+/** The reason list for cancelling an RFQ; a note can be added to any of them. */
+export const RFQ_CANCEL_REASONS = [
+  "Customer cancelled",
+  "Found own crane",
+  "Rates too high",
+  "Other",
+] as const;
+
 /** A status is a dot and a word. Draft is deliberately neutral, never amber. */
 export function statusTone(status: RfqStatus): { dot: string; text: string } {
   switch (status) {
@@ -23,6 +33,9 @@ export function statusTone(status: RfqStatus): { dot: string; text: string } {
     case "CANCELLED":
       // Muted grey-red: cancelled is an outcome, not an alarm.
       return { dot: "bg-red-700/70", text: "text-red-600/80" };
+    case "EXPIRED":
+      // Muted grey: the start date passed, so the RFQ is dead.
+      return { dot: "bg-slate-400", text: "text-slate-500" };
     case "DRAFT":
       return { dot: "bg-slate-500", text: "text-slate-600" };
     default:
@@ -40,17 +53,28 @@ export function statusDisplay(status: RfqStatus): { label: string; dot: string; 
   return { label: RFQ_STATUS_LABELS[status], ...statusTone(status) };
 }
 
+/** One pill tone per RFQ status, on every screen that shows one (SML and vendor). */
+export function rfqStatusPillTone(status: RfqStatus): StatusPillTone {
+  switch (status) {
+    case "DRAFT":
+      return "neutral";
+    case "AWARDED":
+      return "emerald";
+    case "CANCELLED":
+    case "EXPIRED":
+      return "muted";
+    default:
+      return "blue";
+  }
+}
+
 function plural(value: number, word: string): string {
   return `${value} ${word}${value === 1 ? "" : "s"}`;
 }
 
-/** "2 Dec" — a calendar date, printed as the UTC day it names (brief 6.4). */
+/** "02-Dec" — the compact date used on RFQ status lines. */
 export function formatStartShort(iso: string | null): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString(undefined, { timeZone: "UTC", day: "numeric", month: "short" });
+  return formatDateShort(iso);
 }
 
 export function durationLabel(value: number, unit: DurationUnit): string {

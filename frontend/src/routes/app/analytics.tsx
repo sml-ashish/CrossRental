@@ -29,10 +29,11 @@ import {
   YAxis,
 } from "recharts";
 import { Alert } from "@/components/ui/alert";
+import { DateInput } from "@/components/ui/form";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
-import { craneTypeLabel } from "@/lib/format";
+import { craneTypeLabel, formatInr, pluralWord } from "@/lib/format";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
 import { useTheme, type Theme } from "@/lib/theme";
 import {
@@ -159,14 +160,6 @@ const STATUS_ORDER = ["OPEN", "AWARDED", "DRAFT", "CANCELLED"];
 function formatPercent2(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "—";
   return `${Number(value.toFixed(2))}%`;
-}
-
-function compactMoney(value: number): string {
-  const abs = Math.abs(value);
-  if (abs >= 1e7) return `₹${(value / 1e7).toFixed(1).replace(/\.0$/, "")}Cr`;
-  if (abs >= 1e5) return `₹${(value / 1e5).toFixed(1).replace(/\.0$/, "")}L`;
-  if (abs >= 1e3) return `₹${(value / 1e3).toFixed(1).replace(/\.0$/, "")}K`;
-  return `₹${Math.round(value)}`;
 }
 
 /** Day key of a bucket, robust to the database truncating in IST or UTC. */
@@ -656,7 +649,7 @@ function DonutChart({
                 return (
                   <ChartTooltipBox
                     title={row.name}
-                    rows={[{ label: "RFQs", value: `${formatNumber(row.count)} · ${share(row.count)}%`, color: row.color }]}
+                    rows={[{ label: "RFQs", value: `${formatNumber(row.count)} (${share(row.count)}%)`, color: row.color }]}
                   />
                 );
               }}
@@ -692,8 +685,8 @@ function DonutChart({
               {row.name}
             </span>
             <span className="text-slate-700">
-              {formatNumber(row.count)}
-              <span className="ml-2 text-slate-600">{share(row.count)}%</span>
+              · {formatNumber(row.count)}{" "}
+              <span className="text-slate-600">({share(row.count)}%)</span>
             </span>
           </li>
         ))}
@@ -818,6 +811,7 @@ function DateRangePicker({
   const [draftFrom, setDraftFrom] = useState(from);
   const [draftTo, setDraftTo] = useState(to);
   const today = isoDay(new Date());
+  const fieldId = useId().replace(/:/g, "");
   const filled = Boolean(draftFrom && draftTo);
   const invalid = !filled || draftFrom > draftTo || draftTo > today;
   const label =
@@ -866,15 +860,12 @@ function DateRangePicker({
               {(["from", "to"] as const).map((which) => (
                 <label key={which} className="block space-y-1">
                   <span className={OVERLINE}>{which === "from" ? "From" : "To"}</span>
-                  <input
-                    type="date"
-                    max={today}
+                  <DateInput
+                    id={`${fieldId}-${which}`}
                     value={which === "from" ? draftFrom : draftTo}
-                    onChange={(event) => (which === "from" ? setDraftFrom : setDraftTo)(event.target.value)}
-                    className={cn(
-                      "field-input block h-9 w-full bg-ink-950 px-3 py-0 text-[14px] 2xl:text-[15px]",
-                      invalid && filled && "border-red-500",
-                    )}
+                    onChange={(value) => (which === "from" ? setDraftFrom : setDraftTo)(value)}
+                    invalid={invalid && filled}
+                    className="block h-9 w-full bg-ink-950 px-3 py-0 text-[14px] 2xl:text-[15px]"
                   />
                 </label>
               ))}
@@ -938,7 +929,7 @@ function DateRangePicker({
 // ---------------------------------------------------------------------------
 
 /**
- * Demand vs supply: what customers asked for (enquiry lines in the period) by
+ * Demand vs supply: what customers asked for (enquiry items in the period) by
  * crane type and capacity band, against the vendor cranes that match and how
  * many of them are free today. "Short" means more lines are still unsourced
  * than there are matching cranes free.
@@ -958,7 +949,7 @@ function SupplyCoverage({ rows }: { rows: AnalyticsCoverage["categories"] }) {
       subtitle="Cranes customers asked for this period, against vendor cranes of the same type and size"
     >
       {rows.length === 0 ? (
-        <Empty text="No enquiry lines in this period" />
+        <Empty text="No enquiry items in this period" />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-[15px] 2xl:text-[16px]">
@@ -1243,7 +1234,6 @@ export function AnalyticsPage() {
   const avgTat = summary?.kpis.avgTatHours.value ?? null;
   // Timed means at least one vendor quote was measured, so 0 is a real "< 1 min".
   const avgTatTimed = avgTat !== null && (tat ? tat.overall.count > 0 : true);
-  const tatOverSla = Boolean(tat && avgTat !== null && avgTat > tat.slaHours);
 
   return (
     <div className={enquiryPageClass(theme, "pb-16 font-[450]")}>
@@ -1400,14 +1390,13 @@ export function AnalyticsPage() {
             <Kpi
               label="Avg response time"
               value={avgTatTimed ? formatTat(avgTat as number) : "—"}
-              alert={tatOverSla}
               delta={avgTatTimed ? <Delta current={avgTat} previous={summary.kpis.avgTatHours.previous} better="lower" /> : null}
-              sub={avgTatTimed ? (tat ? `SLA ${formatDuration(tat.slaHours)}` : undefined) : "No vendor responses timed yet"}
+              sub={avgTatTimed ? undefined : "No vendor responses timed yet"}
               title="Average time from sending an RFQ to the first vendor quote."
             />
             <Kpi
               label="Awarded value"
-              value={summary.kpis.awardedValue.value === null ? "—" : compactMoney(summary.kpis.awardedValue.value)}
+              value={formatInr(summary.kpis.awardedValue.value)}
               delta={
                 <Delta
                   current={summary.kpis.awardedValue.value}
@@ -1415,7 +1404,7 @@ export function AnalyticsPage() {
                   better="higher"
                 />
               }
-              sub={summary.kpis.savings.value ? `${compactMoney(summary.kpis.savings.value)} saved` : "No negotiated savings"}
+              sub={summary.kpis.savings.value ? `${formatInr(summary.kpis.savings.value)} saved` : "No negotiated savings"}
               title={formatMoney(summary.kpis.awardedValue.value)}
             />
             <Kpi
@@ -1505,7 +1494,7 @@ export function AnalyticsPage() {
                         }
                       />
                       <p className={cn(MONO, "mt-auto border-t border-ink-800 pt-3 text-[14px] text-slate-500 2xl:text-[15px]")}>
-                        {formatNumber(agingTotal)} open RFQs in total
+                        {formatNumber(agingTotal)} open {pluralWord(agingTotal, "RFQ")} in total
                       </p>
                     </>
                   )}
@@ -1529,7 +1518,7 @@ export function AnalyticsPage() {
 
                 <SectionCard
                   title="Time to first quote"
-                  subtitle={tat ? `By vendor · Top 10 slowest · SLA ${formatDuration(tat.slaHours)}` : "By vendor · Top 10 slowest"}
+                  subtitle="By vendor · Top 10 slowest"
                   right={tableToggle("tat")}
                 >
                   {!tat ? (
@@ -1541,7 +1530,6 @@ export function AnalyticsPage() {
                           <p className={EYEBROW}>Overall avg</p>
                           <p
                             className={cn(MONO, "text-[24px] leading-8 font-semibold text-white")}
-                            style={tatOverSla ? { color: tokens.destructiveInk } : undefined}
                           >
                             {tat.overall.count > 0 && tat.overall.avgHours !== null ? formatTat(tat.overall.avgHours) : "—"}
                           </p>
@@ -1564,7 +1552,6 @@ export function AnalyticsPage() {
                         <RankedList
                           data={vendorTat}
                           color={tokens.primary}
-                          colorOf={(row) => (row.value > tat.slaHours ? tokens.destructive : undefined)}
                           format={(value) => formatTat(value)}
                         />
                       )}

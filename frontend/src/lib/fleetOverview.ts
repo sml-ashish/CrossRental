@@ -13,11 +13,13 @@ export interface FleetCraneStats {
   lowestLiveTotal: number | null;
   awarded: number;
   fulfilled: number;
+  /** Tagged on at least one open RFQ, quoted or not. */
+  onOpenRfq: boolean;
 }
 
 export type FleetCrane = Crane & { stats: FleetCraneStats };
 
-export function getFleetOverview(): Promise<{ cranes: FleetCrane[] }> {
+export function getFleetOverview(): Promise<{ cranes: FleetCrane[]; staleAfterDays: number }> {
   return api("/cranes/overview");
 }
 

@@ -142,7 +142,7 @@ function SendConfirm({
         {contacted.length > 0 ? (
           <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-[15px] 2xl:text-[16px] text-amber-700">
             {contacted.join(", ")} {contacted.length === 1 ? "was" : "were"} already sent an RFQ for
-            this enquiry line. Sending again will add a second email.
+            this enquiry item. Sending again will add a second email.
           </p>
         ) : null}
       </div>
@@ -163,7 +163,7 @@ export function SendBar({
   canSend: boolean;
   blockReason: string | null;
   pending: boolean;
-  /** Names of ticked vendors that were already sent this enquiry line. */
+  /** Names of ticked vendors that were already sent this enquiry item. */
   contacted: string[];
   onClear: () => void;
   onSend: () => void;

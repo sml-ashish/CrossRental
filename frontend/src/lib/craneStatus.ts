@@ -4,8 +4,9 @@
  * The server owns the stored enum and the rules (backend/src/lib/craneStatus.ts).
  * Everything the portal draws from it — the words, the colours, which dates a
  * status carries and the availability line — is derived here so a list, a map
- * legend and a form can never disagree. The seven statuses were decided on
- * 2026-12-14; labels are exactly as written there.
+ * legend and a form can never disagree. Stored enum values are unchanged; the
+ * displayed words use sentence case and UK spelling (Booked, Mobilising, On
+ * hire, Demobilising, Under maintenance, Not available).
  */
 export const CRANE_STATUS_VALUES = [
   "AVAILABLE",
@@ -32,8 +33,8 @@ interface CraneStatusStyle {
 
 /**
  * Colours grouped by meaning: green is free, blue shades are committed
- * (Reserved, On Rent), cyan and violet are moving, amber and red are out of
- * service (Under Maintenance, Not Available).
+ * (Booked, On hire), cyan and violet are moving, amber and red are out of
+ * service (Under maintenance, Not available).
  */
 export const CRANE_STATUS_STYLE: Record<CraneStatus, CraneStatusStyle> = {
   AVAILABLE: {
@@ -44,43 +45,43 @@ export const CRANE_STATUS_STYLE: Record<CraneStatus, CraneStatusStyle> = {
     fill: "#3ecf8e",
   },
   NOT_AVAILABLE: {
-    label: "Not Available",
-    compactLabel: "Not Available",
+    label: "Not available",
+    compactLabel: "Not available",
     pillTone: "red",
     dotClass: "bg-red-500",
     fill: "#ef4444",
   },
   RESERVED: {
-    label: "Reserved",
-    compactLabel: "Reserved",
+    label: "Booked",
+    compactLabel: "Booked",
     pillTone: "blue",
     dotClass: "bg-blue-500",
     fill: "#3b82f6",
   },
   UNDER_MAINTENANCE: {
-    label: "Under Maintenance",
-    compactLabel: "Maintenance",
+    label: "Under maintenance",
+    compactLabel: "Under maintenance",
     pillTone: "amber",
     dotClass: "bg-amber-500",
     fill: "#f59e0b",
   },
   MOBILIZATION_IN_PROGRESS: {
-    label: "Mobilization in Progress",
-    compactLabel: "Mobilizing",
+    label: "Mobilising",
+    compactLabel: "Mobilising",
     pillTone: "neutral",
     dotClass: "bg-cyan-500",
     fill: "#06b6d4",
   },
   ON_RENT: {
-    label: "On Rent",
-    compactLabel: "On Rent",
+    label: "On hire",
+    compactLabel: "On hire",
     pillTone: "blue",
     dotClass: "bg-indigo-500",
     fill: "#6366f1",
   },
   DEMOBILIZATION_IN_PROGRESS: {
-    label: "Demobilization in Progress",
-    compactLabel: "Demobilizing",
+    label: "Demobilising",
+    compactLabel: "Demobilising",
     pillTone: "muted",
     dotClass: "bg-violet-500",
     fill: "#a78bfa",
@@ -133,7 +134,7 @@ export function craneFill(status: string | null | undefined): string {
   return isKnownCraneStatus(status) ? CRANE_STATUS_FILLS[status] : UNKNOWN_CRANE_STATUS_FILL;
 }
 
-/** Reserved, On Rent and Under Maintenance must say when the crane is free again. */
+/** Booked, On hire and Under maintenance must say when the crane is free again. */
 export const AVAILABLE_FROM_REQUIRED_STATUSES = [
   "RESERVED",
   "ON_RENT",
@@ -183,7 +184,7 @@ export function keepsAvailableFrom(status: string | null | undefined): boolean {
 export const CRANE_AVAILABILITY_LABELS = {
   freeNow: "Free now",
   freeFromPrefix: "Free from",
-  onRentPrefix: "On rent · free from",
+  onRentPrefix: "On hire · free from",
   availableFromPrefix: "Available from",
   notAvailable: "Not available",
   notAvailableUntilPrefix: "Not available until",
@@ -216,7 +217,7 @@ export function craneAvailabilityText(
     case "UNDER_MAINTENANCE":
       return from ? `${CRANE_AVAILABILITY_LABELS.availableFromPrefix} ${from}` : CRANE_STATUS_LABELS.UNDER_MAINTENANCE;
     default:
-      // Mobilization / Demobilization: the status name only.
+      // Mobilising / Demobilising: the status name only.
       return CRANE_STATUS_LABELS[status];
   }
 }
@@ -227,7 +228,7 @@ export const MOVEMENT_REMINDER_DAYS = 30;
 /**
  * Why a crane's status needs confirming, or null — the same rule as the server
  * (backend/src/lib/craneStatus.ts `statusReminder`): a dated status past its
- * date, or Mobilization/Demobilization for 30 days or more.
+ * date, or Mobilising/Demobilising for 30 days or more.
  */
 export function statusReminder(
   crane: {

@@ -120,14 +120,14 @@ export interface CraneTypeSeed {
 }
 
 export const CRANE_TYPES: CraneTypeSeed[] = [
-  { code: "CRAWLER", name: "Crawler Crane", sortOrder: 10 },
-  { code: "TYRE_MOUNTED", name: "Tyre Mounted Crane", sortOrder: 20 },
-  { code: "ALL_TERRAIN", name: "All Terrain Crane", sortOrder: 30 },
-  { code: "ROUGH_TERRAIN", name: "Rough Terrain Crane", sortOrder: 40 },
-  { code: "TRUCK_MOUNTED", name: "Truck Mounted Crane", sortOrder: 50 },
-  { code: "TRACTOR_MOUNTED", name: "Tractor Mounted Crane", sortOrder: 60 },
-  { code: "MINI_CRAWLER", name: "Mini Crawler Crane", sortOrder: 70 },
-  { code: "TOWER", name: "Tower Crane", sortOrder: 80 },
+  { code: "TMC", name: "TMC", sortOrder: 10 },
+  { code: "CC", name: "CC", sortOrder: 20 },
+  { code: "TELEHANDLER", name: "Telehandler", sortOrder: 30 },
+  { code: "FORKLIFT", name: "Forklift", sortOrder: 40 },
+  { code: "HYDRA", name: "Hydra", sortOrder: 50 },
+  { code: "FARANA", name: "Farana", sortOrder: 60 },
+  { code: "PALFINGER", name: "Palfinger", sortOrder: 70 },
+  { code: "JCB", name: "JCB", sortOrder: 80 },
 ];
 
 /**

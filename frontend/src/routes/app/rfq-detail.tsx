@@ -10,22 +10,28 @@ import {
   type RfqAuditEvent,
   type CandidateMode,
   type RfqDetail,
-  type RfqStatus,
 } from "@/lib/rfqs";
 import { EditRfqFieldsDialog } from "@/components/edit-rfq-fields-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { PageBackButton } from "@/components/ui/page-back-button";
-import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Tabs } from "@/components/ui/tabs";
-import { CraneFiller } from "@/components/ui/crane-filler";
-import { Field, TextArea } from "@/components/ui/form";
+import { Field, Select, TextArea } from "@/components/ui/form";
 import { Spinner } from "@/components/ui/spinner";
 import { RFQ_STATUS_LABELS } from "@/lib/rfqs";
-import { RFQ_CANCEL_NOTICE } from "@/lib/rfq-display";
+import { RFQ_CANCEL_NOTICE, RFQ_CANCEL_REASONS, rfqStatusPillTone } from "@/lib/rfq-display";
 import { extraTermRows } from "@/lib/quotations";
-import { formatCalendarDate, formatDateTime } from "@/lib/format";
+import {
+  formatCalendarDate,
+  formatCapacityT,
+  formatDateTime,
+  formatInr,
+  formatIstDayMonth,
+  formatItemReference,
+  pluralWord,
+} from "@/lib/format";
 import { cityOf, craneTypeLabel, siteLabel, titleCase } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { enquiryPageClass } from "@/lib/enquiryLayout";
@@ -33,10 +39,10 @@ import { useTheme } from "@/lib/theme";
 import { loadRfqReplies, REPLY_STATUS_LABELS, REPLY_STATUS_TONES } from "@/lib/replies";
 import { useAuth } from "@/lib/auth";
 import { VendorRfqDetailPage } from "@/routes/app/vendor-rfq-detail";
-import { dayMonth } from "./rfq-detail/datetime";
 import { VendorPickerSection, type SendOutcome } from "./rfq-detail/vendor-picker";
 import { InvitedVendorsSection } from "./rfq-detail/invited-vendors";
 import { ThreadComparisonSection } from "@/components/threads/thread-comparison";
+import { RequirementSummary } from "@/components/threads/requirement-summary";
 import { craneCodeText } from "@/components/ui/crane-code";
 
 /**
@@ -86,17 +92,8 @@ const DETAIL_TABS: Array<{ value: DetailTab; label: string }> = [
   { value: "audit", label: "Audit trail" },
 ];
 
-/** One status word, with the same dot-and-word treatment as the other workspaces. */
-const RFQ_PILL_TONES: Record<RfqStatus, StatusPillTone> = {
-  DRAFT: "neutral",
-  OPEN: "blue",
-  AWARDED: "emerald",
-  CANCELLED: "muted",
-};
-
 /** A ruled block inside the single RFQ workspace panel. */
 function WorkspaceSection({
-  index,
   title,
   description,
   actions,
@@ -114,7 +111,6 @@ function WorkspaceSection({
     <section id={id} className="scroll-mt-40 border-t border-ink-800 px-4 py-5 first:border-t-0 sm:px-6">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-baseline gap-2.5">
-          <span className="font-mono text-[14px] 2xl:text-[15px] text-slate-500">{index}</span>
           <h2 className="text-[16px] 2xl:text-[17px] font-semibold text-white">{title}</h2>
         </div>
         {description || actions ? (
@@ -134,7 +130,7 @@ function FactGrid({ children, className }: { children: ReactNode; className?: st
   return (
     <dl
       className={cn(
-        "grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-800 bg-ink-800 sm:grid-cols-3 lg:grid-cols-4",
+        "flex flex-wrap overflow-hidden rounded-lg border border-ink-800 border-b-0 bg-ink-900",
         className,
       )}
     >
@@ -155,7 +151,12 @@ function Fact({
   wide?: boolean;
 }) {
   return (
-    <div className={cn("min-w-0 bg-ink-900 px-3.5 py-2.5", wide && "sm:col-span-2")}>
+    <div
+      className={cn(
+        "min-w-0 flex-1 basis-1/2 border-b border-ink-800 px-3.5 py-2.5 sm:basis-1/3 lg:basis-1/4",
+        wide && "sm:basis-2/3 lg:basis-1/2",
+      )}
+    >
       <dt className="enq-label">{label}</dt>
       <dd className={cn("enq-value", mono && "enq-value-mono")}>{value || "—"}</dd>
     </div>
@@ -240,6 +241,7 @@ function InternalRfqDetailPage() {
 
   const isDraft = rfq?.status === "DRAFT";
   const isCancelled = rfq?.status === "CANCELLED";
+  const isExpired = rfq?.status === "EXPIRED";
   const isOpen = rfq?.status === "OPEN";
 
   // Sending is gated by the same capability the server checks (`rfq:dispatch`),
@@ -255,7 +257,7 @@ function InternalRfqDetailPage() {
 
   // The same query the picker reads, owned here so the Vendors tab can say how
   // many vendors are available before the section below has rendered.
-  const showPicker = Boolean(rfq) && (isDraft === true || addingVendors) && !isCancelled;
+  const showPicker = Boolean(rfq) && (isDraft === true || addingVendors) && !isCancelled && !isExpired;
   const candidates = useQuery({
     queryKey: ["rfq-candidates", rfqId, mode, "v2"],
     queryFn: () => getCandidates(rfqId, mode),
@@ -347,7 +349,7 @@ function InternalRfqDetailPage() {
           {rfq ? (
             <RfqHeaderActions
               isDraft={isDraft && Boolean(rfq.enquiryLineId)}
-              canCancel={!isCancelled && rfq.status !== "AWARDED"}
+              canCancel={!isCancelled && !isExpired && rfq.status !== "AWARDED"}
               onEditDraft={openEditFields}
               onCancel={() => setActionForm(actionForm === "cancel" ? null : "cancel")}
             />
@@ -364,17 +366,17 @@ function InternalRfqDetailPage() {
                 {rfq.rfqNumber}
               </h1>
               <p className="mt-1.5 text-[16px] 2xl:text-[17px] text-slate-500">
-                {craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} · {rfq.capacityT} t
+                {craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} · {formatCapacityT(rfq.capacityT)}
                 {" · "}{cityOf(rfq)}
                 {rfq.siteState ? `, ${titleCase(rfq.siteState.name)}` : ""}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusPill tone={RFQ_PILL_TONES[rfq.status]}>
+              <StatusPill tone={rfqStatusPillTone(rfq.status)}>
                 {RFQ_STATUS_LABELS[rfq.status]}
               </StatusPill>
               <span className="font-mono text-[14px] 2xl:text-[15px] text-slate-500">
-                Created {dayMonth(rfq.createdAt)} ·{" "}
+                Created {formatIstDayMonth(rfq.createdAt)} ·{" "}
                 {rfq.createdBy?.fullName ?? rfq.createdBy?.email ?? "—"}
               </span>
             </div>
@@ -510,6 +512,12 @@ function InternalRfqDetailPage() {
                   title="Requirement"
                   description="Frozen once the RFQ is sent."
                 >
+                  {rfq.siteLocationUnverified ? (
+                    <Alert tone="info">
+                      Location unverified — this site has no map pin, so crane
+                      distances are unavailable until a pin is confirmed.
+                    </Alert>
+                  ) : null}
                   <FactGrid>
                     <Fact
                       label="Crane"
@@ -517,7 +525,7 @@ function InternalRfqDetailPage() {
                     />
                     <Fact
                       label="Capacity"
-                      value={`${rfq.capacityT} t × ${rfq.quantity}`}
+                      value={`${formatCapacityT(rfq.capacityT)} × ${rfq.quantity}`}
                     />
                     <Fact label="Job site" value={siteLabel(rfq)} />
                     <Fact
@@ -530,12 +538,11 @@ function InternalRfqDetailPage() {
                     />
                     <Fact
                       label="Duration"
-                      value={`${rfq.durationValue} ${rfq.durationUnit === "MONTHS" ? "month(s)" : "day(s)"}`}
+                      value={`${rfq.durationValue} ${pluralWord(rfq.durationValue, rfq.durationUnit === "MONTHS" ? "month" : "day")}`}
                     />
                     {requirementExtras(rfq).map(([label, value]) => (
                       <Fact key={label} label={label} value={value} />
                     ))}
-                    <CraneFiller cells={5 + requirementExtras(rfq).length} />
                   </FactGrid>
 
                   <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink-800 pt-3 text-[15px] 2xl:text-[16px] text-slate-500">
@@ -545,7 +552,7 @@ function InternalRfqDetailPage() {
                       search={{ q: rfq.enquiryNo }}
                       className="font-medium text-accent-400 underline-offset-2 hover:text-accent-500 hover:underline"
                     >
-                      {rfq.enquiryNo}/{rfq.lineNo}
+                      {formatItemReference(rfq.enquiryNo, rfq.lineNo)}
                     </Link>
                     {rfq.enquiryLineId ? (
                       <Link
@@ -553,7 +560,7 @@ function InternalRfqDetailPage() {
                         params={{ lineId: rfq.enquiryLineId }}
                         className="font-medium text-accent-400 underline-offset-2 hover:text-accent-500 hover:underline"
                       >
-                        Open line item
+                        Open item
                       </Link>
                     ) : null}
                     <span>·</span>
@@ -626,7 +633,7 @@ function InternalRfqDetailPage() {
                       sentCraneIds={rfq.recipients.flatMap(
                         (recipient) => recipient.taggedCraneIds,
                       )}
-                      disabled={isCancelled}
+                      disabled={isCancelled || isExpired}
                       sendBlockedReason={canDispatch ? null : "Your account cannot send RFQs."}
                       candidates={candidates}
                       onSent={handleSent}
@@ -670,6 +677,7 @@ function InternalRfqDetailPage() {
                     actor="SML"
                     initialThreadId={routeSearch.thread}
                     onDone={invalidate}
+                    renderBeforeOffer={() => <RequirementSummary rfq={rfq} />}
                   />
                 </WorkspaceSection>
               </div>
@@ -722,7 +730,7 @@ function requirementExtras(rfq: RfqView): Array<[string, string]> {
     ["Capacity note", rfq.capacityNote],
     ["Application", rfq.applicationDescription],
     ["Load details", rfq.loadDescription],
-    ["Weight to be lifted", rfq.liftLoadT !== null ? `${rfq.liftLoadT} t` : null],
+    ["Weight to be lifted", rfq.liftLoadT !== null ? formatCapacityT(rfq.liftLoadT) : null],
     ["Height to be lifted", rfq.liftHeightM !== null ? `${rfq.liftHeightM} m` : null],
     ["Working radius", rfq.workingRadiusM !== null ? `${rfq.workingRadiusM} m` : null],
     ["Main boom", rfq.mainBoomM !== null ? `${rfq.mainBoomM} m` : null],
@@ -745,6 +753,10 @@ function commercialTermRows(rfq: RfqView): Array<[string, string]> {
     ["Mobilisation & demobilisation", rfq.mobilisationTerms],
     ["Diesel scope", rfq.dieselScope],
     ["Working hours / shift", rfq.workingHoursShift],
+    [
+      "Working days per month",
+      rfq.workingDaysPerMonth === null ? null : `${rfq.workingDaysPerMonth} days / month`,
+    ],
     [
       "Crane age criteria",
       rfq.craneAgeCriteriaYears === null ? null : `${rfq.craneAgeCriteriaYears} years`,
@@ -776,7 +788,6 @@ function CommercialTerms({ rfq }: { rfq: RfqView }) {
             {filled.map(([label, value]) => (
               <Fact key={label} label={label} value={value} />
             ))}
-            <CraneFiller cells={filled.length} />
           </FactGrid>
         ) : (
           <p className="text-[15px] 2xl:text-[16px] text-slate-500">No commercial terms were added to this RFQ.</p>
@@ -1008,24 +1019,32 @@ function describeAudit(
 
   if (event.entity === "quote_thread" && (event.action === "opened" || event.action === "auto_closed")) {
     const crane = asString(value.crane);
-    return event.action === "opened"
-      ? { title: `Crane quote opened with ${vendor}`, detail: crane ?? undefined, tone: "neutral" }
-      : {
-          title: `Crane quote with ${vendor} closed`,
-          detail: [
-            value.reason === "OTHER_VENDOR_AWARDED" ? "Another vendor was awarded" : "The RFQ was cancelled",
-            crane,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-          tone: "neutral",
-        };
+    if (event.action === "opened") {
+      return { title: `Crane quote opened with ${vendor}`, detail: crane ?? undefined, tone: "neutral" };
+    }
+    // An award closes the RFQ's other quotes as "not awarded", with the reason
+    // saying whether another crane of the same vendor or another vendor won.
+    const awardLoss = value.reason === "OTHER_VENDOR_AWARDED" || value.reason === "OTHER_CRANE_AWARDED";
+    return {
+      title: `Crane quote with ${vendor} ${awardLoss ? "not awarded" : "closed"}`,
+      detail: [
+        value.reason === "OTHER_VENDOR_AWARDED"
+          ? "Another vendor was awarded"
+          : value.reason === "OTHER_CRANE_AWARDED"
+            ? "Another crane on this RFQ was awarded"
+            : "The RFQ was cancelled",
+        crane,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      tone: "neutral",
+    };
   }
 
   if (event.entity === "quote_thread") {
     const total =
       typeof value.totalQuotedValue === "number"
-        ? `₹${value.totalQuotedValue.toLocaleString("en-IN")}`
+        ? formatInr(value.totalQuotedValue)
         : null;
     const offerVersion = value.roundNumber ? `offer ${String(value.roundNumber)}` : null;
     const detail = [offerVersion, total].filter(Boolean).join(" · ") || undefined;
@@ -1033,13 +1052,19 @@ function describeAudit(
       case "send_quote":
         return { title: `${vendor} sent an offer`, detail, tone: "good" };
       case "update_offer":
-      case "edit_counter":
-      case "counter":
         return { title: `${vendor}'s offer was updated`, detail, tone: "neutral" };
-      case "counter_sml":
-        return { title: "SML sent a counter-offer", detail, tone: "neutral" };
-      case "counter_vendor":
-        return { title: `${vendor} sent a counter-offer`, detail, tone: "neutral" };
+      case "edit_counter":
+        return { title: "SML updated the counter-offer", detail, tone: "neutral" };
+      case "counter": {
+        // A counter comes from either side; the audit's offeredBy (or the
+        // actor's role for older rows) says whose counter it is.
+        const bySml =
+          value.offeredBy === "SML" ||
+          (value.offeredBy == null && event.actorRole !== "vendor_user");
+        return bySml
+          ? { title: "SML sent a counter-offer", detail, tone: "neutral" }
+          : { title: `${vendor} sent a counter-offer`, detail, tone: "neutral" };
+      }
       case "log_vendor_offer":
         return {
           title: `${vendor}'s offer was logged from ${String(value.channel ?? "an offline channel").toLowerCase()}`,
@@ -1083,7 +1108,7 @@ function describeAudit(
   if (event.entity === "quotation") {
     const total =
       typeof value.totalQuotedValue === "number"
-        ? `₹${value.totalQuotedValue.toLocaleString("en-IN")}`
+        ? formatInr(value.totalQuotedValue)
         : null;
     switch (event.action) {
       case "submit":
@@ -1297,7 +1322,7 @@ function AuditTrailSection({ rfqId, active }: { rfqId: string; active: boolean }
                     <p className="mt-0.5 text-[14px] 2xl:text-[15px] text-slate-500">
                       {formatDateTime(event.at)}
                       {who ? ` · ${who}` : ""}
-                      {event.onBehalfOfVendor ? " · on behalf of the vendor" : ""}
+                      {event.action === "log_vendor_offer" ? " · on behalf of the vendor" : ""}
                     </p>
                     {rows.length > 0 ? (
                       <details className="group mt-1.5">
@@ -1379,7 +1404,10 @@ function RfqHeaderActions({
 }
 
 function CancelForm({ rfqId, onDone }: { rfqId: string; onDone: () => void }) {
-  const [reason, setReason] = useState("");
+  const [reasonCode, setReasonCode] = useState("");
+  const [note, setNote] = useState("");
+  // The API stores one reason string; the list choice leads, the note follows.
+  const reason = note.trim() ? `${reasonCode} — ${note.trim()}` : reasonCode;
 
   const cancel = useMutation({
     mutationFn: () => cancelRfq(rfqId, reason),
@@ -1394,11 +1422,18 @@ function CancelForm({ rfqId, onDone }: { rfqId: string; onDone: () => void }) {
         cancel.mutate();
       }}
     >
-      <p className="rounded-lg border border-red-500/25 bg-red-500/[0.06] px-3 py-2.5 text-[15px] 2xl:text-[16px] leading-5 text-red-700">
-        {RFQ_CANCEL_NOTICE}
-      </p>
+      {/* The warning lives in the dialog's description, shown once here. */}
       <Field label="Reason" htmlFor="cancel-reason" required>
-        <TextArea id="cancel-reason" value={reason} onChange={setReason} rows={3} />
+        <Select
+          id="cancel-reason"
+          value={reasonCode}
+          onChange={setReasonCode}
+          options={RFQ_CANCEL_REASONS.map((option) => ({ value: option, label: option }))}
+          placeholder="Choose a reason"
+        />
+      </Field>
+      <Field label="Note (optional)" htmlFor="cancel-reason-note">
+        <TextArea id="cancel-reason-note" value={note} onChange={setNote} rows={2} />
       </Field>
       {cancel.isError ? <Alert title="Not cancelled">{(cancel.error as Error).message}</Alert> : null}
       <div className="flex items-center justify-end gap-2 border-t border-ink-800 pt-4">
@@ -1412,7 +1447,7 @@ function CancelForm({ rfqId, onDone }: { rfqId: string; onDone: () => void }) {
         <button
           type="submit"
           className="btn-primary !py-2 !text-[15px] 2xl:!text-[16px]"
-          disabled={cancel.isPending || reason.trim().length < 3}
+          disabled={cancel.isPending || !reasonCode}
         >
           {cancel.isPending ? <Spinner /> : null}
           Cancel this RFQ
@@ -1465,7 +1500,7 @@ function InboundRepliesSection({ rfqId }: { rfqId: string }) {
                     </p>
                     <p className="mt-0.5 text-[14px] 2xl:text-[15px] text-slate-500">
                       {reply.subject ?? "No subject"} · Email ·{" "}
-                      {new Date(reply.receivedAt).toLocaleString("en-IN")}
+                      {formatDateTime(reply.receivedAt)}
                     </p>
                   </div>
                   <Badge tone={REPLY_STATUS_TONES[reply.status]}>
@@ -1481,7 +1516,7 @@ function InboundRepliesSection({ rfqId }: { rfqId: string }) {
                     value={
                       reply.parsedRentalRate === null
                         ? "—"
-                        : `${reply.parsedRentalRate.toLocaleString("en-IN")} ${
+                        : `${formatInr(reply.parsedRentalRate)} ${
                             reply.parsedRateBasis?.replaceAll("_", " ").toLowerCase() ?? ""
                           }`
                     }

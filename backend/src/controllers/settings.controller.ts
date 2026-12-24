@@ -14,10 +14,8 @@ import {
   createMobilisationRate,
   listEmailTemplates,
   listMobilisationRates,
-  listStateRegions,
   updateEmailTemplate,
   updateMobilisationRate,
-  updateStateRegion,
 } from "../services/configuration.service";
 import { createApiKey, listApiKeys, revokeApiKey, setApiKeyActive } from "../services/apiKey.service";
 
@@ -44,15 +42,28 @@ function actorOf(req: Request): Actor {
 const updateSchema = z
   .object({
     rateDayBasis: z.enum(["CALENDAR_DAYS", "WORKING_DAYS_PER_MONTH"]).optional(),
-    // P5 alert SLAs and retention. Open item 11 supplies the final values.
-    alertRfqSlaHours: z.number().int().min(1).max(720).optional(),
+    // P5 alert settings and retention.
     alertBookingLeadDays: z.number().int().min(1).max(90).optional(),
     alertEmailsEnabled: z.boolean().optional(),
     reportRetentionMonths: z.number().int().min(1).max(600).optional(),
+    // Offer rate guard rails, per basis (₹). min must not exceed max; the
+    // refinement below enforces that across the pair.
+    rateMinPerDay: z.number().min(0).optional(),
+    rateMaxPerDay: z.number().min(0).optional(),
+    rateMinPerMonth: z.number().min(0).optional(),
+    rateMaxPerMonth: z.number().min(0).optional(),
   })
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
     message: "Nothing to change",
-  });
+  })
+  .refine(
+    (body) =>
+      !(
+        (body.rateMinPerDay !== undefined && body.rateMaxPerDay !== undefined && body.rateMinPerDay > body.rateMaxPerDay) ||
+        (body.rateMinPerMonth !== undefined && body.rateMaxPerMonth !== undefined && body.rateMinPerMonth > body.rateMaxPerMonth)
+      ),
+    { message: "The minimum rate cannot exceed the maximum" },
+  );
 
 /**
  * The full configurable surface. Admin-only: these values change every
@@ -70,9 +81,6 @@ export const update = asyncHandler(async (req: Request, res: Response) => {
   if (body.rateDayBasis !== undefined) {
     await setSetting("RATE_DAY_BASIS", body.rateDayBasis, updatedBy);
   }
-  if (body.alertRfqSlaHours !== undefined) {
-    await setSetting("ALERT_RFQ_SLA_HOURS", String(body.alertRfqSlaHours), updatedBy);
-  }
   if (body.alertBookingLeadDays !== undefined) {
     await setSetting("ALERT_BOOKING_LEAD_DAYS", String(body.alertBookingLeadDays), updatedBy);
   }
@@ -81,6 +89,18 @@ export const update = asyncHandler(async (req: Request, res: Response) => {
   }
   if (body.reportRetentionMonths !== undefined) {
     await setSetting("REPORT_RETENTION_MONTHS", String(body.reportRetentionMonths), updatedBy);
+  }
+  if (body.rateMinPerDay !== undefined) {
+    await setSetting("RATE_MIN_PER_DAY", String(body.rateMinPerDay), updatedBy);
+  }
+  if (body.rateMaxPerDay !== undefined) {
+    await setSetting("RATE_MAX_PER_DAY", String(body.rateMaxPerDay), updatedBy);
+  }
+  if (body.rateMinPerMonth !== undefined) {
+    await setSetting("RATE_MIN_PER_MONTH", String(body.rateMinPerMonth), updatedBy);
+  }
+  if (body.rateMaxPerMonth !== undefined) {
+    await setSetting("RATE_MAX_PER_MONTH", String(body.rateMaxPerMonth), updatedBy);
   }
 
   res.json({ settings: await getSettings() });
@@ -152,20 +172,6 @@ export const updateTemplate = asyncHandler(async (req: Request, res: Response) =
   const body = templateSchema.parse(req.body);
   const template = await updateEmailTemplate(req.params.key ?? "", body, actorOf(req));
   res.json({ template });
-});
-
-const stateRegionSchema = z.object({
-  region: z.string().trim().max(120).nullable(),
-});
-
-export const showStateRegions = asyncHandler(async (_req: Request, res: Response) => {
-  res.json({ states: await listStateRegions() });
-});
-
-export const updateState = asyncHandler(async (req: Request, res: Response) => {
-  const body = stateRegionSchema.parse(req.body);
-  const state = await updateStateRegion(req.params.code ?? "", body.region, actorOf(req));
-  res.json({ state });
 });
 
 // --- API keys for other systems --------------------------------------------

@@ -71,7 +71,7 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
         enquiryNo: true,
         enquiryDate: true,
         shipToCity: true,
-        siteState: { select: { name: true, region: true } },
+        siteState: { select: { name: true } },
         lines: {
           select: {
             id: true,
@@ -128,7 +128,6 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
         { key: "enquiryDate", label: "Date" },
         { key: "siteState", label: "State" },
         { key: "shipToCity", label: "City" },
-        { key: "region", label: "Region" },
         { key: "lines", label: "Lines" },
       ];
       rows = enquiries.map((enquiry) => ({
@@ -136,7 +135,6 @@ export async function buildReport(scope: ReportScope): Promise<ReportResult> {
         enquiryDate: enquiry.enquiryDate.toISOString().slice(0, 10),
         siteState: enquiry.siteState.name,
         shipToCity: enquiry.shipToCity,
-        region: enquiry.siteState.region ?? "",
         lines: enquiry.lines.length,
       }));
       break;

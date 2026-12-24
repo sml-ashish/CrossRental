@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { ROLE_HOME, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { markBackTarget, previousHref } from "@/lib/navigationHistory";
+import { NAV_ITEMS } from "@/routes/app/layout";
 
 /**
  * A page-level Back control.
@@ -29,6 +30,12 @@ export function PageBackButton({
   if (!user) return null;
 
   const home = ROLE_HOME[user.role];
+  // Top-level pages (the nav destinations and the role home) have no parent
+  // page, so they show no Back link at all.
+  const isTopLevel =
+    pathname === home || NAV_ITEMS.some((item) => item.to === pathname);
+  if (isTopLevel) return null;
+
   const target = to ?? previousHref(href) ?? (pathname !== home ? home : null);
   if (!target) return null;
 

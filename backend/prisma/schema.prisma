@@ -147,6 +147,8 @@ enum RfqStatus {
   OPEN
   AWARDED
   CANCELLED
+  /// The start date passed while the RFQ was still open for quotes.
+  EXPIRED
 }
 
 enum RateBasis {
@@ -197,7 +199,9 @@ enum ThreadClosedReason {
   DECLINED_BY_VENDOR
   REJECTED_BY_SML
   OTHER_VENDOR_AWARDED
+  OTHER_CRANE_AWARDED
   RFQ_CANCELLED
+  RFQ_EXPIRED
 }
 
 enum OfferParty {
@@ -209,6 +213,7 @@ enum OfferParty {
 enum MessageChannel {
   EMAIL
   WHATSAPP
+  PHONE
 }
 
 enum MessageDirection {
@@ -241,6 +246,7 @@ enum OtpPurpose {
 enum AttachmentKind {
   LOAD_CHART
   OTHER
+  VENDOR_QUOTE
 }
 
 // ---------------------------------------------------------------------------
@@ -251,10 +257,6 @@ model State {
   code             String  @id
   name             String  @unique
   isUnionTerritory Boolean @default(false)
-  // P5 admin configuration: the sales region a state is mapped to. Optional
-  // because the owner's mapping is not known yet; reports group on the
-  // enquiry's own `region` and fall back to this when it is blank.
-  region           String?
 
   rfqs               Rfq[]
   cranes             Crane[]
@@ -631,6 +633,10 @@ model Crane {
   make            String
   model           String
   yom             Int
+  /// Set when other cranes record the same make+model with a different type or
+  /// capacity: a review flag, not a block — the vendor may be right and the
+  /// older rows wrong. Computed on save, shown on the crane's screens.
+  modelReviewNote String?
   mainBoomM       Decimal?    @db.Decimal(6, 2)
   fixedJibM       Decimal?    @db.Decimal(6, 2)
   luffingJibM     Decimal?    @db.Decimal(6, 2)
@@ -940,6 +946,12 @@ model Quotation {
   offeredBy              OfferParty      @default(VENDOR)
   onBehalfOfVendor       Boolean         @default(false)
   channel                MessageChannel?
+  /**
+   * When the offer actually reached us (email/phone/WhatsApp). Only set when
+   * SML logs a vendor offer: it can be earlier than submittedAt, the moment
+   * SML typed it in.
+   */
+  receivedAt             DateTime?
 
   // System-generated advisories (brief 6.7). Shown to the vendor before
   // they submit and to sales afterwards. Never block submission.
@@ -1057,6 +1069,38 @@ model Enquiry {
 
   overallStatus EnquiryOverallStatus @default(RECEIVED_PENDING_SOURCING)
 
+  // --- Terms and scopes (shared by every line of the enquiry) ---
+  /// The terms a vendor is asked to price live on the RFQ, where they can be
+  /// chosen per invitation; the enquiry header carries the customer's terms
+  /// that every line of the enquiry shares.
+  workingDaysPerMonth      Int?
+  otCharges                String?
+  breakdownTerms           String?
+  dieselScope              String?
+  workingHoursPerDay       String?
+  shift                    String?
+  /// Working hours and shift are captured separately; workingHoursShift is the
+  /// combined value carried into an RFQ for the vendor.
+  workingHoursShift        String?
+  supportCraneScope        String?
+  steelMatsGroundPrepScope String?
+  ehsHrCompliance          String?
+  insuranceTerms           String?
+  craneAgeCriteriaYears    Int?
+  /// Crane age criteria as written by the customer, e.g. "5- 10 Years"
+  /// (Salesforce intake). The Int column above only holds a single year count.
+  craneAgeCriteria         String?
+  additionalManpowerScope  String?
+  rowScope                 String?
+  /// Ground preparation scope, separate from steel mats/plates. Salesforce
+  /// sends them as two fields; the combined column predates that.
+  groundPreparationScope   String?
+  /// Salesforce Opportunity Id, when the enquiry arrived from Salesforce.
+  /// Unique so a retried push never creates a duplicate enquiry.
+  salesforceOpportunityId  String?  @unique
+  /// Free-text remarks from the customer, carried into the RFQ.
+  specialRemarks           String?
+
   createdById String?
   createdBy   User?   @relation("EnquiryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
@@ -1086,9 +1130,11 @@ model EnquiryLineItem {
   // --- Requirement ---
   craneTypeCode String?
   craneType     CraneType? @relation("EnquiryLineCraneType", fields: [craneTypeCode], references: [code])
-  /// Customer's preferred crane model and year, when specified at intake.
+  /// Customer's preferred crane model, when specified at intake.
   craneModel    String?
-  yom           Int?
+  /// Unit of measure for the requirement when the customer states one
+  /// (Days, Months or Hours). Replaces the old preferred-year (YOM) field.
+  uom           String?
   capacityT     Decimal?   @db.Decimal(10, 2)
 
   // --- Application and load ---
@@ -1101,27 +1147,22 @@ model EnquiryLineItem {
   craneConfiguration String?
 
   // --- Dates ---
-  requiredStartDate   DateTime?
-  durationValue       Decimal?      @db.Decimal(10, 2)
-  durationUnit        DurationUnit?
-  workingDaysPerMonth Int?
+  requiredStartDate DateTime?
+  /// The customer's required end date, when Salesforce sends one. The duration
+  /// columns are still derived from start + end for RFQ raising.
+  requiredEndDate   DateTime?
+  durationValue     Decimal?  @db.Decimal(10, 2)
+  durationUnit      DurationUnit?
 
-  // --- Terms and scopes carried into an RFQ when selected ---
-  otCharges                String?
-  breakdownTerms           String?
-  dieselScope              String?
-  /// Working hours and shift are captured separately; workingHoursShift is the
-  /// combined value carried into an RFQ for the vendor.
-  workingHoursPerDay       String?
-  shift                    String?
-  workingHoursShift        String?
-  supportCraneScope        String?
-  steelMatsGroundPrepScope String?
-  ehsHrCompliance          String?
-  insuranceTerms           String?
-  craneAgeCriteriaYears    Int?
-  additionalManpowerScope  String?
-  rowScope                 String?
+  // --- Per-line shift / hours / diesel (Salesforce intake). Salesforce sends
+  // these per line with different values on each line; the enquiry header
+  // copies them for manually entered enquiries.
+  shift              String?
+  workingHoursPerDay Decimal?  @db.Decimal(4, 2)
+  dieselScope        String?
+
+  /// Salesforce OpportunityLineItem Id, when the line arrived from Salesforce.
+  salesforceLineItemId String?
 
   // --- Status (event driven; see services/enquiryTrail.service.ts) ---
   trailStatus   EnquiryLineTrailStatus @default(NEW)
@@ -1416,4 +1457,40 @@ model ApiKey {
   revokedAt    DateTime?
 
   @@map("api_keys")
+}
+
+// ---------------------------------------------------------------------------
+// Salesforce outbound integration
+// ---------------------------------------------------------------------------
+
+enum OutboundEventStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/**
+ * A crane event waiting to be (or having been) pushed to Salesforce.
+ *
+ * The dispatcher writes a row when a crane is created or updated; a background
+ * job picks up PENDING rows, POSTs the payload to Salesforce with an OAuth
+ * access token, and marks the row SENT or FAILED. `eventId` is unique so a
+ * retried dispatch never duplicates, and `nextRetryAt` drives exponential
+ * backoff between attempts.
+ */
+model OutboundEvent {
+  id          String              @id @default(uuid())
+  eventId     String              @unique
+  type        String
+  craneId     String?
+  payload     Json
+  status      OutboundEventStatus @default(PENDING)
+  attempts    Int                 @default(0)
+  lastError   String?
+  nextRetryAt DateTime?
+  createdAt   DateTime            @default(now())
+  sentAt      DateTime?
+
+  @@index([status, nextRetryAt])
+  @@map("outbound_events")
 }

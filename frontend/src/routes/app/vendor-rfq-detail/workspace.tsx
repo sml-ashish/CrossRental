@@ -10,7 +10,6 @@ import { cn } from "@/lib/cn";
  */
 
 export function WorkspaceSection({
-  index,
   title,
   description,
   actions,
@@ -28,7 +27,6 @@ export function WorkspaceSection({
     <section id={id} className="scroll-mt-24 border-t border-ink-800 px-4 py-5 sm:px-6">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-baseline gap-2.5">
-          <span className="tabular-nums text-[14px] 2xl:text-[15px] text-slate-500">{index}</span>
           <h2 className="enq-serif text-[19px] leading-tight font-medium text-white 2xl:text-[20px]">{title}</h2>
         </div>
         {description || actions ? (
@@ -53,7 +51,7 @@ export function FactGrid({
   return (
     <dl
       className={cn(
-        "grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-800 bg-ink-800 sm:grid-cols-3 lg:grid-cols-4",
+        "flex flex-wrap overflow-hidden rounded-lg border border-ink-800 border-b-0 bg-ink-900",
         className,
       )}
     >
@@ -80,7 +78,13 @@ export function Fact({
   title?: string;
 }) {
   return (
-    <div className={cn("min-w-0 bg-ink-900 px-3.5 py-2.5", wide && "sm:col-span-2")} title={title}>
+    <div
+      className={cn(
+        "min-w-0 flex-1 basis-1/2 border-b border-ink-800 px-3.5 py-2.5 sm:basis-1/3 lg:basis-1/4",
+        wide && "sm:basis-2/3 lg:basis-1/2",
+      )}
+      title={title}
+    >
       <dt className="enq-label">{label}</dt>
       <dd className={cn("enq-value", mono && "tabular-nums")}>{value || "—"}</dd>
       {note ? (

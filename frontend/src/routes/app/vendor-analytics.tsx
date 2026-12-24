@@ -27,6 +27,7 @@ import {
   YAxis,
 } from "recharts";
 import { Alert } from "@/components/ui/alert";
+import { DateInput } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
 import { Table, TBody, TD, TH, TableEmpty } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -34,6 +35,7 @@ import { PageBackButton } from "@/components/ui/page-back-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SearchInput } from "@/components/ui/toolbar";
 import { cn } from "@/lib/cn";
+import { craneTypeLabel, formatIstDate, pluralWord } from "@/lib/format";
 import { formatMetric, formatRange, type KpiFormat } from "@/lib/reportView";
 import { chartColors, useTheme, type Theme } from "@/lib/theme";
 import { VendorPage } from "@/components/vendor/vendor-page";
@@ -43,8 +45,6 @@ import {
   downloadVendorHistoryCsv,
   formatBucket,
   formatCompactMoney,
-  formatCountdown,
-  formatDay,
   formatDuration,
   formatMoney,
   formatNumber,
@@ -348,6 +348,7 @@ function ValueWonChart({
       }
     >
       {hasValue ? (
+        <>
         <div className="h-[280px]" role="img" aria-label="Awarded value over time">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -389,6 +390,10 @@ function ValueWonChart({
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <p className="mt-1 text-[12px] text-slate-500">
+          Axis uses ₹ K / ₹ L / ₹ Cr; hover a bar for the full amount.
+        </p>
+        </>
       ) : (
         <EmptyState
           title="No awards in this period"
@@ -408,7 +413,7 @@ function OutcomePanel({ summary }: { summary: VendorAnalyticsSummary }) {
   return (
     <Panel
       title="Outcome"
-      description={`${formatNumber(summary.counts.invited)} RFQs received in this period.`}
+      description={`${formatNumber(summary.counts.invited)} ${pluralWord(summary.counts.invited, "RFQ")} received in this period.`}
     >
       {total === 0 ? (
         <EmptyState title="No RFQs in this period" className="py-10" />
@@ -604,8 +609,6 @@ function NegotiationPanel({ summary }: { summary: VendorAnalyticsSummary }) {
 }
 
 function AttentionRow({ item }: { item: VendorAttentionItem }) {
-  const overdue = item.hoursLeft < 0;
-  const urgent = !overdue && item.hoursLeft < 24;
   const Icon = item.kind === "COUNTER" ? MessageSquare : Clock;
 
   return (
@@ -630,7 +633,7 @@ function AttentionRow({ item }: { item: VendorAttentionItem }) {
           {item.rfqNumber}
         </Link>
         <p className="truncate text-[13px] text-slate-500">
-          {item.craneTypeName} · {item.siteLocation}
+          {craneTypeLabel(item.craneTypeName)} · {item.siteLocation}
         </p>
       </div>
       <Badge tone={item.kind === "COUNTER" ? "amber" : "neutral"}>
@@ -641,14 +644,6 @@ function AttentionRow({ item }: { item: VendorAttentionItem }) {
           Round {item.roundsUsed} of {item.roundsMax}
         </span>
       ) : null}
-      <span
-        className={cn(
-          "min-w-[112px] text-right text-[13px] font-medium tabular-nums",
-          overdue ? "text-red-600" : urgent ? "text-amber-600" : "text-slate-500",
-        )}
-      >
-        {formatCountdown(item.hoursLeft)}
-      </span>
       <Link
         to="/app/rfqs/$rfqId"
         params={{ rfqId: item.rfqId }}
@@ -742,7 +737,7 @@ function HistoryTable({
           className="w-full sm:w-[320px]"
         />
         <p className="text-[13px] text-slate-500" role="status">
-          {loading ? "Loading RFQs…" : `${formatNumber(total)} RFQs`}
+          {loading ? "Loading RFQs…" : `${formatNumber(total)} ${pluralWord(total, "RFQ")}`}
         </p>
       </div>
 
@@ -835,11 +830,11 @@ function HistoryTable({
                     {row.rfqNumber}
                   </Link>
                   <p className="text-[13px] text-slate-500 2xl:text-[14px]">
-                    {row.craneTypeName} · {row.siteLocation}
+                    {craneTypeLabel(row.craneTypeName)} · {row.siteLocation}
                   </p>
                 </TD>
                 <TD className={cn(CELL, "whitespace-nowrap text-slate-600")}>
-                  {formatDay(row.invitedAt.slice(0, 10))}
+                  {formatIstDate(row.invitedAt)}
                 </TD>
                 <TD align="right" className={cn(CELL, "tabular-nums")}>
                   {formatMoney(row.quotedValue)}
@@ -1157,7 +1152,7 @@ export function VendorAnalyticsPage() {
         <div className="min-w-0">
           <PageBackButton className="mb-1 text-slate-500 hover:text-white" />
           <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
-            Analytics
+            My performance
           </h1>
           <p className="mt-1 text-[15px] text-slate-500">How your RFQs, quotes and awards are performing.</p>
         </div>
@@ -1194,20 +1189,20 @@ export function VendorAnalyticsPage() {
         </select>
         {state.period === "custom" ? (
           <div className="flex items-center gap-1.5">
-            <input
-              type="date"
+            <DateInput
+              id="vendor-analytics-from"
               value={range.from ?? ""}
-              onChange={(event) => setCustomDate("from", event.target.value)}
-              aria-label="From"
-              className="field-input h-9 w-auto py-0 text-[14px]"
+              onChange={(value) => setCustomDate("from", value)}
+              ariaLabel="From"
+              className="h-9 w-auto py-0 text-[14px]"
             />
             <span className="text-[14px] text-slate-500">to</span>
-            <input
-              type="date"
+            <DateInput
+              id="vendor-analytics-to"
               value={range.to ?? ""}
-              onChange={(event) => setCustomDate("to", event.target.value)}
-              aria-label="To"
-              className="field-input h-9 w-auto py-0 text-[14px]"
+              onChange={(value) => setCustomDate("to", value)}
+              ariaLabel="To"
+              className="h-9 w-auto py-0 text-[14px]"
             />
           </div>
         ) : null}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { INDIA_BOUNDS } from "../lib/geo";
+import { requirePairedPin, sitePinFields } from "./siteFields";
 import {
   DurationUnit,
   RfqStatus,
@@ -11,7 +12,7 @@ import { RFQ_LINE_FIELD_KEYS } from "./enquiryFields";
  *
  * Two things are worth knowing about this file before changing it.
  *
- * **An RFQ is one enquiry line item, never the enquiry header.** Brief 6.7 is
+ * **An RFQ is one enquiry item, never the enquiry header.** Brief 6.7 is
  * emphatic about this because the alternative — one RFQ per enquiry — makes the
  * quantity, capacity and duration fields ambiguous the moment a customer asks
  * for two different cranes. `lineNo` is therefore required rather than
@@ -47,52 +48,6 @@ const optionalLength = () =>
     .optional();
 
 /**
- * A pin the sales user confirmed for the job site (brief 6.9).
- *
- * Exported on its own because the same pair appears in the create schema and in
- * the draft update. Half a pin is not a location, so the pairing rule is shared
- * rather than restated.
- */
-const sitePinFields = {
-  siteLatitude: z.coerce
-    .number()
-    .min(INDIA_BOUNDS.minLat, "Site latitude is outside India")
-    .max(INDIA_BOUNDS.maxLat, "Site latitude is outside India")
-    .optional()
-    .nullable(),
-  siteLongitude: z.coerce
-    .number()
-    .min(INDIA_BOUNDS.minLng, "Site longitude is outside India")
-    .max(INDIA_BOUNDS.maxLng, "Site longitude is outside India")
-    .optional()
-    .nullable(),
-};
-
-/**
- * Shared rule: coordinates arrive as a pair or not at all.
- *
- * "Provided" means not undefined *and* not null. Comparing against null alone
- * misses the common half-pin, where the partner field was simply left out, and
- * the invalid point reaches the database CHECK as a constraint violation instead
- * of a message naming the field.
- */
-function requirePairedPin(
-  value: { siteLatitude?: number | null; siteLongitude?: number | null },
-  ctx: z.RefinementCtx,
-): void {
-  const hasLat =
-    value.siteLatitude !== undefined && value.siteLatitude !== null;
-  const hasLng =
-    value.siteLongitude !== undefined && value.siteLongitude !== null;
-  if (hasLat === hasLng) return;
-  ctx.addIssue({
-    code: z.ZodIssueCode.custom,
-    path: [hasLat ? "siteLongitude" : "siteLatitude"],
-    message: "Give both latitude and longitude, or neither",
-  });
-}
-
-/**
  * Brief 6.7's commercial terms.
  *
  * "Template defaults, editable per RFQ" — the defaults are seeded into
@@ -115,7 +70,7 @@ const commercialTermFields = {
     .nullable(),
   accommodationConveyance: optionalText(200),
   paymentTerms: optionalText(200),
-  // P0 A4: the remaining terms on the CR enquiry line item.
+  // P0 A4: the remaining terms on the CR enquiry item.
   mobilisationTerms: optionalText(2000),
   supportCrane: optionalText(500),
   steelMatsGroundPrep: optionalText(1000),
@@ -156,7 +111,7 @@ const smlContactFields = {
 /**
  * The line an RFQ belongs to (P1).
  *
- * An RFQ is raised **against one enquiry line item**, never the enquiry header:
+ * An RFQ is raised **against one enquiry item**, never the enquiry header:
  * that is what makes quantity, capacity and duration unambiguous. The native
  * `enquiryLineId` is the anchor, and when it is present the service derives
  * `enquiryNo`/`lineNo` from the line so the three cannot disagree.
@@ -169,7 +124,7 @@ const smlContactFields = {
 const enquiryIdentityFields = {
   enquiryLineId: z
     .string()
-    .uuid("That is not a valid enquiry line reference")
+    .uuid("That is not a valid enquiry item reference")
     .optional()
     .nullable(),
   /** The SAP line-item snapshot (brief 5.4): text for now, a feed later. */
@@ -261,14 +216,14 @@ function requireLineOrLegacyIdentity(
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["enquiryNo"],
-      message: "Choose the enquiry line this RFQ is for",
+      message: "Choose the enquiry item this RFQ is for",
     });
   }
   if (!value.lineNo) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["lineNo"],
-      message: "Choose the enquiry line this RFQ is for",
+      message: "Choose the enquiry item this RFQ is for",
     });
   }
 }
@@ -323,7 +278,7 @@ export type CreateRfqInput = z.infer<typeof createRfqSchema>;
  * and the form is the only place a sales user would notice a missing field.
  * There is no respond-by deadline: the quote threads say whose turn it is.
  *
- * The enquiry line is deliberately absent: an RFQ does not move between lines
+ * The enquiry item is deliberately absent: an RFQ does not move between items
  * after it is created, and the stored `enquiryNo`/`lineNo` are a snapshot the
  * edit form cannot rewrite.
  */

@@ -1,5 +1,5 @@
 import { prisma } from "../lib/database";
-import { emailAmount } from "../lib/emailFormat";
+import { emailAmount, formatDate } from "../lib/emailFormat";
 import { env } from "../config/env";
 import { AppError } from "../middleware/errorHandler";
 import { recordAudit } from "./audit.service";
@@ -15,7 +15,6 @@ import {
 import type { AuthedRequest } from "../middleware/auth";
 import { awardQuotationSchema, type AwardQuotationInput } from "../validation/awardFields";
 import {
-  CraneStatus,
   QuotationStatus,
   ReservationStatus,
   ReservationType,
@@ -251,26 +250,42 @@ export async function awardQuotation(
       });
       reservationId = reservation.id;
 
-      // The award also marks the winning crane Reserved and moves its
-      // availability date to the first day after the booking, so the vendor's
-      // own fleet reads it as committed until the enquiry's duration is over.
-      // Recorded as an on-behalf change: an SML user made it for the vendor.
-      await tx.crane.update({
-        where: { id: quotation.craneId },
-        data: {
-          currentStatus: CraneStatus.RESERVED,
-          availableFrom: window.availableFrom,
-          statusUpdatedAt: new Date(),
-          updatedBy: actor.id,
-        },
-      });
+      // The commitment is the reservation, not a status write (brief 6.1): the
+      // crane's own status stays the vendor's word underneath, and every screen
+      // derives "Reserved" from this reservation's dates — Available until the
+      // day before the hire starts, Reserved across the window. Writing
+      // currentStatus = RESERVED here marked the crane committed from award day
+      // instead of from the hire start.
 
       if (closing) {
         if (liveOthers.length > 0) {
-          await tx.quotation.updateMany({
-            where: { id: { in: liveOthers.map((q) => q.id) } },
-            data: { status: QuotationStatus.REJECTED },
-          });
+          // A quotation already marked by SML keeps its own reason; only the
+          // unmarked ones gain the award outcome, split by whether the winning
+          // crane belongs to the same vendor.
+          const markedAt = new Date();
+          const markAwardLoss = async (ids: string[], code: string, text: string) => {
+            if (ids.length === 0) return;
+            await tx.quotation.updateMany({
+              where: { id: { in: ids }, status: QuotationStatus.SUBMITTED },
+              data: {
+                status: QuotationStatus.REJECTED,
+                statusReasonCode: code,
+                statusReasonText: text,
+                statusChangedAt: markedAt,
+                statusChangedById: actor.id,
+              },
+            });
+          };
+          await markAwardLoss(
+            liveOthers.filter((q) => q.vendorId === quotation.vendorId).map((q) => q.id),
+            "OTHER_CRANE_AWARDED",
+            "Another crane on this RFQ was awarded",
+          );
+          await markAwardLoss(
+            liveOthers.filter((q) => q.vendorId !== quotation.vendorId).map((q) => q.id),
+            "OTHER_VENDOR_AWARDED",
+            "Another vendor was awarded",
+          );
         }
 
       }
@@ -340,8 +355,8 @@ export async function awardQuotation(
       reservationId,
       reservationStart: window.start.toISOString(),
       reservationEnd: window.end.toISOString(),
-      craneStatus: CraneStatus.RESERVED,
-      craneAvailableFrom: window.end.toISOString(),
+      // The crane's status is derived from this reservation at read time; the
+      // award writes no status of its own.
       awardedCount,
       quantity,
       partial: !closing,
@@ -356,10 +371,11 @@ export async function awardQuotation(
 
   const portalBase = env.appUrl;
   const threadUrl = `${portalBase}/app/rfqs/${rfqId}?thread=${quotation.threadId}`;
-  // "1 Apr 2027 to 3 Apr 2027", the same day style as the portal.
-  const day = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  // The reservation period uses the portal's date vocabulary in vendor emails.
   const periodText =
-    window.start.getTime() === window.end.getTime() ? day(window.start) : `${day(window.start)} to ${day(window.end)}`;
+    window.start.getTime() === window.end.getTime()
+      ? formatDate(window.start)
+      : `${formatDate(window.start)} – ${formatDate(window.end)}`;
 
   const awardedEmails = emailsByVendor.get(quotation.vendorId) ?? [];
   let notifiedAwarded = 0;

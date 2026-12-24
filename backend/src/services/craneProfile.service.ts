@@ -6,6 +6,7 @@ import {
   isMaintenanceStatus,
   isReservedStatus,
 } from "../lib/craneStatus";
+import { formatDate } from "../lib/emailFormat";
 import { AppError } from "../middleware/errorHandler";
 import { getCraneDetail, type Actor, type CraneView } from "./crane.service";
 import {
@@ -85,7 +86,11 @@ function nextAvailable(
     availableFrom: crane.availableFrom ? new Date(crane.availableFrom) : null,
   });
   if (free.kind === "unknown") return null;
-  candidates.push(free.kind === "now" ? todayMs : free.date.getTime());
+  // A free-from date that has already passed means the crane is free now (its
+  // status simply has not been confirmed yet) — never show a next free date
+  // in the past.
+  const ownFreeMs = free.kind === "now" ? todayMs : free.date.getTime();
+  candidates.push(Math.max(ownFreeMs, todayMs));
 
   for (const reservation of reservations) {
     if (reservation.type !== ReservationType.BOOKED) continue;
@@ -223,9 +228,9 @@ async function requirementWindow(source: AvailabilitySource) {
         select: { requiredStartDate: true, durationValue: true, durationUnit: true },
       })
     : null;
-  if (!line) throw AppError.notFound("That enquiry line was not found");
+  if (!line) throw AppError.notFound("That enquiry item was not found");
   if (!line.requiredStartDate) {
-    throw AppError.badRequest("This enquiry line has no required start date");
+    throw AppError.badRequest("This enquiry item has no required start date");
   }
   return {
     requiredStartDate: line.requiredStartDate,
@@ -281,7 +286,7 @@ export async function checkCraneWindowAvailability(
       message: "Crane is deactivated",
     };
   }
-  // SML may only pick an Available crane, or a Reserved one free by the start
+  // SML may only pick an Available crane, or a Booked one free by the start
   // (decided 2026-12-14). Every other status is not offered.
   if (!isAvailableStatus(crane.currentStatus) && !isReservedStatus(crane.currentStatus)) {
     return {
@@ -299,7 +304,7 @@ export async function checkCraneWindowAvailability(
         ...dates,
         available: false,
         code: "RELEASE_DATE_MISSING",
-        message: "Reserved crane has no release date",
+        message: "Booked crane has no release date",
       };
     }
     const release = Date.parse(crane.availableFrom);
@@ -309,7 +314,7 @@ export async function checkCraneWindowAvailability(
         ...dates,
         available: false,
         code: "RELEASED_AFTER_START",
-        message: `Reserved until ${crane.availableFrom.slice(0, 10)}`,
+        message: `Booked until ${formatDate(crane.availableFrom)}`,
       };
     }
   }
@@ -321,7 +326,7 @@ export async function checkCraneWindowAvailability(
       ...dates,
       available: false,
       code: "RESERVATION_OVERLAP",
-      message: `Reserved ${isoDay(clash.startDate)} – ${isoDay(clash.endDate)}`,
+      message: `Booked ${formatDate(clash.startDate)} – ${formatDate(clash.endDate)}`,
       blocker: { startDate: isoDay(clash.startDate), endDate: isoDay(clash.endDate) },
     };
   }
@@ -378,7 +383,7 @@ async function requirementSite(source: AvailabilitySource): Promise<SiteAnchorRf
         },
       })
     : null;
-  if (!line) throw AppError.notFound("That enquiry line was not found");
+  if (!line) throw AppError.notFound("That enquiry item was not found");
   return {
     siteLocation: line.enquiry.shipToCity,
     siteStateCode: line.enquiry.siteStateCode,

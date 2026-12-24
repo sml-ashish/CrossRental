@@ -413,7 +413,8 @@ export const ModelName = {
   EmailTemplate: 'EmailTemplate',
   RecommendationSnapshot: 'RecommendationSnapshot',
   MobilisationRate: 'MobilisationRate',
-  ApiKey: 'ApiKey'
+  ApiKey: 'ApiKey',
+  OutboundEvent: 'OutboundEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -429,7 +430,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "state" | "craneType" | "vendor" | "vendorContact" | "vendorDocument" | "vendorInvitation" | "vendorDecision" | "user" | "loginOtp" | "crane" | "rfq" | "rfqAttachment" | "reservation" | "rfqVendorRecipient" | "quotation" | "quotationAttachment" | "quoteThread" | "enquiry" | "enquiryLineItem" | "enquirySequence" | "auditLog" | "emailLog" | "inboundReply" | "distanceCache" | "appSetting" | "rfqSequence" | "emailTemplate" | "recommendationSnapshot" | "mobilisationRate" | "apiKey"
+    modelProps: "state" | "craneType" | "vendor" | "vendorContact" | "vendorDocument" | "vendorInvitation" | "vendorDecision" | "user" | "loginOtp" | "crane" | "rfq" | "rfqAttachment" | "reservation" | "rfqVendorRecipient" | "quotation" | "quotationAttachment" | "quoteThread" | "enquiry" | "enquiryLineItem" | "enquirySequence" | "auditLog" | "emailLog" | "inboundReply" | "distanceCache" | "appSetting" | "rfqSequence" | "emailTemplate" | "recommendationSnapshot" | "mobilisationRate" | "apiKey" | "outboundEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2653,6 +2654,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    OutboundEvent: {
+      payload: Prisma.$OutboundEventPayload<ExtArgs>
+      fields: Prisma.OutboundEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OutboundEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OutboundEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload>
+        }
+        findFirst: {
+          args: Prisma.OutboundEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OutboundEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload>
+        }
+        findMany: {
+          args: Prisma.OutboundEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload>[]
+        }
+        create: {
+          args: Prisma.OutboundEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload>
+        }
+        createMany: {
+          args: Prisma.OutboundEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OutboundEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload>[]
+        }
+        delete: {
+          args: Prisma.OutboundEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload>
+        }
+        update: {
+          args: Prisma.OutboundEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.OutboundEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OutboundEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OutboundEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.OutboundEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboundEventPayload>
+        }
+        aggregate: {
+          args: Prisma.OutboundEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOutboundEvent>
+        }
+        groupBy: {
+          args: Prisma.OutboundEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OutboundEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OutboundEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OutboundEventCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2695,8 +2770,7 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 export const StateScalarFieldEnum = {
   code: 'code',
   name: 'name',
-  isUnionTerritory: 'isUnionTerritory',
-  region: 'region'
+  isUnionTerritory: 'isUnionTerritory'
 } as const
 
 export type StateScalarFieldEnum = (typeof StateScalarFieldEnum)[keyof typeof StateScalarFieldEnum]
@@ -2881,6 +2955,7 @@ export const CraneScalarFieldEnum = {
   make: 'make',
   model: 'model',
   yom: 'yom',
+  modelReviewNote: 'modelReviewNote',
   mainBoomM: 'mainBoomM',
   fixedJibM: 'fixedJibM',
   luffingJibM: 'luffingJibM',
@@ -3046,6 +3121,7 @@ export const QuotationScalarFieldEnum = {
   offeredBy: 'offeredBy',
   onBehalfOfVendor: 'onBehalfOfVendor',
   channel: 'channel',
+  receivedAt: 'receivedAt',
   warnings: 'warnings',
   submittedAt: 'submittedAt',
   source: 'source',
@@ -3101,6 +3177,24 @@ export const EnquiryScalarFieldEnum = {
   shipToCity: 'shipToCity',
   siteStateCode: 'siteStateCode',
   overallStatus: 'overallStatus',
+  workingDaysPerMonth: 'workingDaysPerMonth',
+  otCharges: 'otCharges',
+  breakdownTerms: 'breakdownTerms',
+  dieselScope: 'dieselScope',
+  workingHoursPerDay: 'workingHoursPerDay',
+  shift: 'shift',
+  workingHoursShift: 'workingHoursShift',
+  supportCraneScope: 'supportCraneScope',
+  steelMatsGroundPrepScope: 'steelMatsGroundPrepScope',
+  ehsHrCompliance: 'ehsHrCompliance',
+  insuranceTerms: 'insuranceTerms',
+  craneAgeCriteriaYears: 'craneAgeCriteriaYears',
+  craneAgeCriteria: 'craneAgeCriteria',
+  additionalManpowerScope: 'additionalManpowerScope',
+  rowScope: 'rowScope',
+  groundPreparationScope: 'groundPreparationScope',
+  salesforceOpportunityId: 'salesforceOpportunityId',
+  specialRemarks: 'specialRemarks',
   createdById: 'createdById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -3115,29 +3209,20 @@ export const EnquiryLineItemScalarFieldEnum = {
   lineNo: 'lineNo',
   craneTypeCode: 'craneTypeCode',
   craneModel: 'craneModel',
-  yom: 'yom',
+  uom: 'uom',
   capacityT: 'capacityT',
   applicationDescription: 'applicationDescription',
   liftLoadT: 'liftLoadT',
   liftHeightM: 'liftHeightM',
   craneConfiguration: 'craneConfiguration',
   requiredStartDate: 'requiredStartDate',
+  requiredEndDate: 'requiredEndDate',
   durationValue: 'durationValue',
   durationUnit: 'durationUnit',
-  workingDaysPerMonth: 'workingDaysPerMonth',
-  otCharges: 'otCharges',
-  breakdownTerms: 'breakdownTerms',
-  dieselScope: 'dieselScope',
-  workingHoursPerDay: 'workingHoursPerDay',
   shift: 'shift',
-  workingHoursShift: 'workingHoursShift',
-  supportCraneScope: 'supportCraneScope',
-  steelMatsGroundPrepScope: 'steelMatsGroundPrepScope',
-  ehsHrCompliance: 'ehsHrCompliance',
-  insuranceTerms: 'insuranceTerms',
-  craneAgeCriteriaYears: 'craneAgeCriteriaYears',
-  additionalManpowerScope: 'additionalManpowerScope',
-  rowScope: 'rowScope',
+  workingHoursPerDay: 'workingHoursPerDay',
+  dieselScope: 'dieselScope',
+  salesforceLineItemId: 'salesforceLineItemId',
   trailStatus: 'trailStatus',
   closureStatus: 'closureStatus',
   cancelledAt: 'cancelledAt',
@@ -3320,6 +3405,23 @@ export const ApiKeyScalarFieldEnum = {
 } as const
 
 export type ApiKeyScalarFieldEnum = (typeof ApiKeyScalarFieldEnum)[keyof typeof ApiKeyScalarFieldEnum]
+
+
+export const OutboundEventScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  type: 'type',
+  craneId: 'craneId',
+  payload: 'payload',
+  status: 'status',
+  attempts: 'attempts',
+  lastError: 'lastError',
+  nextRetryAt: 'nextRetryAt',
+  createdAt: 'createdAt',
+  sentAt: 'sentAt'
+} as const
+
+export type OutboundEventScalarFieldEnum = (typeof OutboundEventScalarFieldEnum)[keyof typeof OutboundEventScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -3874,6 +3976,20 @@ export type ListEnumInboundReplyStatusFieldRefInput<$PrismaModel> = FieldRefInpu
 
 
 /**
+ * Reference to a field of type 'OutboundEventStatus'
+ */
+export type EnumOutboundEventStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OutboundEventStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'OutboundEventStatus[]'
+ */
+export type ListEnumOutboundEventStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OutboundEventStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -4026,6 +4142,7 @@ export type GlobalOmitConfig = {
   recommendationSnapshot?: Prisma.RecommendationSnapshotOmit
   mobilisationRate?: Prisma.MobilisationRateOmit
   apiKey?: Prisma.ApiKeyOmit
+  outboundEvent?: Prisma.OutboundEventOmit
 }
 
 /* Types for Logging */

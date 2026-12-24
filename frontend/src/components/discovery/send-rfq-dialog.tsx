@@ -12,7 +12,6 @@ import { createRfqFromLine, type LineRfqCoverage } from "@/lib/enquiries";
 import { listApprovedVendors, sendRfq, type SendResult } from "@/lib/rfqs";
 import {
   listDistanceLabel,
-  RECOMMENDATION_COPY,
   updatedLabel,
   type RecommendationCrane,
 } from "@/lib/discovery";
@@ -20,18 +19,19 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import { RemindVendorButton } from "@/components/remind-vendor-button";
 import { CraneCode, craneCodeText } from "@/components/ui/crane-code";
+import { belowCapacityLabel, formatCapacityT } from "@/lib/format";
 
 /**
  * Send an RFQ to the vendors that own the cranes ticked in the recommendation
  * list.
  *
- * The RFQ itself is always raised from the enquiry line (the backend prefills
+ * The RFQ itself is always raised from the enquiry item (the backend prefills
  * the core requirement; the chosen fields are sent) and then dispatched to the
  * chosen vendors by id. Picking a crane picks its vendor: a
  * vendor with three ticked cranes gets one RFQ, not three, and a vendor with no
  * ticked crane is never contacted.
  *
- * A line has at most one live RFQ. Once it has one, the dialog adds to it
+ * An item has at most one live RFQ. Once it has one, the dialog adds to it
  * instead of raising another (see `AddToRfqDialog`).
  */
 
@@ -243,7 +243,7 @@ function RaiseRfqDialog({
                       {vendor.cranes
                         .map(
                           (crane) =>
-                            `${craneCodeText(crane.craneCode, crane.serialRegistrationNo)} (${Math.round(crane.capacityT)} t)`,
+                            `${craneCodeText(crane.craneCode, crane.serialRegistrationNo)} (${formatCapacityT(crane.capacityT)})`,
                         )
                         .join(" · ")}
                     </p>
@@ -318,7 +318,9 @@ function CraneRow({
     .join(" · ");
   const place = `${crane.currentLocation}${crane.stateName ? `, ${crane.stateName}` : ""}`;
   const warnings = [
-    crane.belowRequiredCapacity ? RECOMMENDATION_COPY.belowCapacity : null,
+    crane.belowRequiredCapacity
+      ? belowCapacityLabel(crane.requiredCapacityT, crane.capacityT)
+      : null,
     crane.locationUnverified ? "Location unverified" : null,
   ].filter((w): w is string => Boolean(w));
   return (
@@ -327,7 +329,7 @@ function CraneRow({
         <span className="text-[14px] leading-none font-semibold tabular-nums">
           {Math.round(crane.capacityT)}
         </span>
-        <span className="mt-0.5 text-[10px] font-semibold tracking-[0.14em] text-slate-500">TON</span>
+        <span className="mt-0.5 text-[10px] font-semibold tracking-[0.14em] text-slate-500">T</span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-3">

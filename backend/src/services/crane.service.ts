@@ -5,11 +5,14 @@ import type { AuthedRequest } from "../middleware/auth";
 import { can } from "../utils/rbac";
 import { storage } from "../lib/storage";
 import { recordAudit, diff } from "./audit.service";
+import { dispatchCraneEvent } from "./salesforce.service";
 import { getSettings, type PortalSettings } from "../utils/settings";
 import { isInsideIndia, tryGeocode, type GeoPoint } from "../lib/geo";
 import { findListedCity } from "../lib/cityList";
 import { startOfUtcDay, todayUtcMidnight } from "../lib/dates";
 import { invalidateDistancesFrom } from "./distance.service";
+import { formatDate } from "../lib/emailFormat";
+import { activeReservationsByCrane, effectiveCraneStatus } from "./reservations.service";
 import {
   createCraneSchema,
   updateCraneSchema,
@@ -34,6 +37,7 @@ import {
   ReservationType,
   RfqStatus,
   ThreadStatus,
+  Prisma,
 } from "../generated/prisma/client";
 import type { ValidatedUpload } from "../middleware/upload";
 
@@ -162,6 +166,7 @@ const CRANE_SELECT = {
   make: true,
   model: true,
   yom: true,
+  modelReviewNote: true,
   mainBoomM: true,
   fixedJibM: true,
   luffingJibM: true,
@@ -238,6 +243,8 @@ export interface CraneView {
   typeOfCrane: { code: string; name: string } | null;
   capacityT: number;
   currentStatus: CraneStatus;
+  /** The stored status — the vendor's own word — for the forms that edit it. */
+  storedStatus: CraneStatus;
   /** Only true while the crane is RESERVED and booked for an enquiry. */
   isDeployed: boolean;
   currentLocation: string;
@@ -246,6 +253,8 @@ export interface CraneView {
   make: string;
   model: string;
   yom: number;
+  /** Review flag when other cranes record this make+model differently. */
+  modelReviewNote: string | null;
   mainBoomM: number | null;
   fixedJibM: number | null;
   luffingJibM: number | null;
@@ -328,7 +337,10 @@ function freshnessOf(
   };
 }
 
-async function toView(row: any): Promise<CraneView> {
+async function toView(
+  row: any,
+  reservations: Array<{ type: ReservationType; startDate: Date; endDate: Date }> = [],
+): Promise<CraneView> {
   const settings = await getSettings();
   return {
     id: row.id,
@@ -336,7 +348,12 @@ async function toView(row: any): Promise<CraneView> {
     typeOfCraneCode: row.typeOfCraneCode,
     typeOfCrane: row.typeOfCrane ?? null,
     capacityT: Number(row.capacityT),
-    currentStatus: row.currentStatus,
+    // The status the screens read: derived from the crane's reservations (a
+    // booking covering today reads Reserved; a Reserved left over from an
+    // award whose booking starts later reads Available). `storedStatus` keeps
+    // the vendor's own word for the forms that edit the status.
+    currentStatus: effectiveCraneStatus(row, reservations, new Date()),
+    storedStatus: row.currentStatus,
     isDeployed: Boolean(row.isDeployed),
     currentLocation: row.currentLocation,
     stateCode: row.stateCode,
@@ -344,6 +361,7 @@ async function toView(row: any): Promise<CraneView> {
     make: row.make,
     model: row.model,
     yom: row.yom,
+    modelReviewNote: row.modelReviewNote ?? null,
     mainBoomM: row.mainBoomM === null ? null : Number(row.mainBoomM),
     fixedJibM: row.fixedJibM === null ? null : Number(row.fixedJibM),
     luffingJibM: row.luffingJibM === null ? null : Number(row.luffingJibM),
@@ -496,7 +514,7 @@ function assertVendorStatus(status: CraneStatus) {
 /**
  * Works out `availableFrom` from a requested status and date.
  *
- * Reserved, On Rent and Under Maintenance need a date of today or later; Not
+ * Booked, On hire and Under maintenance need a date of today or later; Not
  * Available may have one. Every other status clears it: Available,
  * Mobilization and Demobilization assert no date.
  */
@@ -700,6 +718,60 @@ async function invalidateCachedDistancesIfMoved(
 // Create
 // ---------------------------------------------------------------------------
 
+/**
+ * A review flag, not a block. The portal has no model catalogue, so the
+ * existing fleet is the reference: when other cranes record the same make+model
+ * with a different crane type or a materially different capacity, the new row
+ * probably contradicts it. A model nobody has recorded yet gets no flag — the
+ * vendor may simply be right and the older rows wrong, which is why this is a
+ * note on the crane's screens rather than a refusal.
+ */
+async function modelReviewNoteOf(input: {
+  make: string;
+  model: string;
+  typeOfCraneCode: string;
+  capacityT: number;
+  excludeCraneId?: string;
+}): Promise<string | null> {
+  const others = await prisma.crane.findMany({
+    where: {
+      make: { equals: input.make.trim(), mode: "insensitive" },
+      model: { equals: input.model.trim(), mode: "insensitive" },
+      ...(input.excludeCraneId ? { id: { not: input.excludeCraneId } } : {}),
+    },
+    select: {
+      typeOfCraneCode: true,
+      capacityT: true,
+      typeOfCrane: { select: { name: true } },
+    },
+    take: 25,
+  });
+  if (others.length === 0) return null;
+
+  const typeMismatch = others.some((o) => o.typeOfCraneCode !== input.typeOfCraneCode);
+  const capacities = [
+    ...new Set(
+      others
+        .map((o) => Number(o.capacityT))
+        .filter((n) => Number.isFinite(n) && n > 0),
+    ),
+  ];
+  const capacityMismatch = capacities.some(
+    (cap) => Math.abs(cap - input.capacityT) / Math.max(cap, input.capacityT) > 0.1,
+  );
+  if (!typeMismatch && !capacityMismatch) return null;
+
+  const parts: string[] = [];
+  if (typeMismatch) {
+    const names = [...new Set(others.map((o) => o.typeOfCrane?.name ?? o.typeOfCraneCode))];
+    parts.push(`the same make and model is recorded as ${names.join(" / ")} elsewhere`);
+  }
+  if (capacityMismatch) {
+    parts.push(`the same make and model is recorded at ${capacities.slice(0, 3).join(", ")} T elsewhere`);
+  }
+  return `Please review: ${parts.join("; ")}.`;
+}
+
 export async function createCrane(
   rawInput: unknown,
   actor: Actor,
@@ -749,6 +821,12 @@ export async function createCrane(
       make: input.make,
       model: input.model,
       yom: input.yom,
+      modelReviewNote: await modelReviewNoteOf({
+        make: input.make,
+        model: input.model,
+        typeOfCraneCode: input.typeOfCraneCode,
+        capacityT: input.capacityT,
+      }),
       mainBoomM: input.mainBoomM,
       fixedJibM: input.fixedJibM,
       luffingJibM: input.luffingJibM,
@@ -762,7 +840,7 @@ export async function createCrane(
       statusUpdatedAt: now,
       updatedBy: actor.id,
     },
-    select: { ...CRANE_SELECT, vendor: { select: { name: true } } },
+    select: { ...CRANE_SELECT, vendor: { select: { name: true, vendorCode: true } } },
   });
 
   await recordAudit({
@@ -783,6 +861,14 @@ export async function createCrane(
     onBehalfOfVendor: onBehalf,
   });
 
+  // Push the new crane to Salesforce (queued; no-ops when not configured).
+  await dispatchCraneEvent({
+    type: "crane_created",
+    crane: row,
+    vendor: row.vendor,
+    actor: auditActor(actor),
+  });
+
   return await toView(row);
 }
 
@@ -798,6 +884,52 @@ export async function createCrane(
  * the query here so there is exactly one place that decides what a caller may
  * narrow to.
  */
+/**
+ * The `status` filter of the crane list, matched against the status the screens
+ * read (effectiveCraneStatus), not the stored column: a booking covering today
+ * reads Reserved whatever the vendor last set, and a stored Reserved whose
+ * booking starts later reads Available until that booking.
+ */
+function effectiveStatusFilter(status: CraneStatus): Prisma.CraneWhereInput {
+  const today = todayUtcMidnight();
+  const active = { status: ReservationStatus.ACTIVE };
+  const covering = {
+    reservations: {
+      some: { ...active, startDate: { lte: today }, endDate: { gte: today } },
+    },
+  };
+  const noCovering = {
+    reservations: {
+      none: { ...active, startDate: { lte: today }, endDate: { gte: today } },
+    },
+  };
+  const future = {
+    reservations: { some: { ...active, startDate: { gt: today } } },
+  };
+  const noFuture = {
+    reservations: { none: { ...active, startDate: { gt: today } } },
+  };
+  if (status === CraneStatus.RESERVED) {
+    return {
+      OR: [covering, { AND: [{ currentStatus: CraneStatus.RESERVED }, noFuture] }],
+    };
+  }
+  if (status === CraneStatus.AVAILABLE) {
+    return {
+      AND: [
+        noCovering,
+        {
+          OR: [
+            { currentStatus: CraneStatus.AVAILABLE },
+            { AND: [{ currentStatus: CraneStatus.RESERVED }, future] },
+          ],
+        },
+      ],
+    };
+  }
+  return { AND: [{ currentStatus: status }, noCovering] };
+}
+
 export async function listCranes(
   rawQuery: unknown,
   actor: Actor,
@@ -822,7 +954,8 @@ export async function listCranes(
     where: {
       ...(vendorId ? { vendorId } : {}),
       ...(isVendor ? {} : { vendor: { onboardingStatus: "APPROVED" } }),
-      ...(query.status ? { currentStatus: query.status } : {}),
+      // Wrapped in AND so it never collides with the search clause's OR.
+      ...(query.status ? { AND: [effectiveStatusFilter(query.status)] } : {}),
       ...(query.typeOfCraneCode
         ? { typeOfCraneCode: query.typeOfCraneCode }
         : {}),
@@ -854,7 +987,8 @@ export async function listCranes(
     select: { ...CRANE_SELECT, vendor: { select: { name: true } } },
   });
 
-  return Promise.all(rows.map(toView));
+  const reservationMap = await activeReservationsByCrane(rows.map((row) => row.id));
+  return Promise.all(rows.map((row) => toView(row, reservationMap.get(row.id) ?? [])));
 }
 
 export interface UpcomingReservation {
@@ -945,7 +1079,11 @@ export async function getCraneDetail(actor: Actor, craneId: string) {
     },
   });
   if (!row) throw AppError.notFound("Crane not found");
-  return await toView(row);
+  const reservations = await prisma.reservation.findMany({
+    where: { craneId, status: ReservationStatus.ACTIVE },
+    select: { type: true, startDate: true, endDate: true },
+  });
+  return await toView(row, reservations);
 }
 
 // ---------------------------------------------------------------------------
@@ -1097,6 +1235,13 @@ export async function updateCrane(
       make: input.make,
       model: input.model,
       yom: input.yom,
+      modelReviewNote: await modelReviewNoteOf({
+        make: input.make,
+        model: input.model,
+        typeOfCraneCode: input.typeOfCraneCode,
+        capacityT: input.capacityT,
+        excludeCraneId: craneId,
+      }),
       mainBoomM: input.mainBoomM,
       fixedJibM: input.fixedJibM,
       luffingJibM: input.luffingJibM,
@@ -1114,7 +1259,7 @@ export async function updateCrane(
     },
     select: {
       ...CRANE_SELECT,
-      vendor: { select: { name: true } },
+      vendor: { select: { name: true, vendorCode: true } },
       typeOfCrane: { select: { code: true, name: true } },
       state: { select: { code: true, name: true } },
     },
@@ -1153,6 +1298,14 @@ export async function updateCrane(
       onBehalfOfVendor: onBehalf,
     });
   }
+
+  // Push the updated crane to Salesforce (queued; no-ops when not configured).
+  await dispatchCraneEvent({
+    type: "crane_updated",
+    crane: row,
+    vendor: row.vendor,
+    actor: auditActor(actor),
+  });
 
   return await toView(row);
 }
@@ -1226,6 +1379,7 @@ export async function duplicateCranePrefill(actor: Actor, craneId: string) {
     make: row.make,
     model: row.model,
     yom: row.yom,
+    modelReviewNote: row.modelReviewNote ?? null,
     mainBoomM: row.mainBoomM === null ? null : Number(row.mainBoomM),
     fixedJibM: row.fixedJibM === null ? null : Number(row.fixedJibM),
     luffingJibM: row.luffingJibM === null ? null : Number(row.luffingJibM),
@@ -1398,7 +1552,7 @@ export async function deactivateCrane(craneId: string, actor: Actor) {
   });
   if (booking) {
     throw AppError.conflict(
-      `This crane is booked until ${booking.endDate.toISOString().slice(0, 10)}, so it can't be deactivated yet`,
+      `This crane is booked until ${formatDate(booking.endDate)}, so it can't be deactivated yet`,
     );
   }
   const openQuotes = await prisma.quoteThread.count({

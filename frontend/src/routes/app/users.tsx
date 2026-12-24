@@ -42,7 +42,7 @@ const ROLE_TONE: Record<InternalRole, BadgeTone> = {
 
 const ROLE_NOTE: Record<InternalRole, string> = {
   admin_user: "Everything, including users, settings and vendor approval.",
-  sales_user: "Enquiries, Find cranes, RFQs, quotes and awards.",
+  sales_user: "Enquiries, Match cranes, RFQs, quotes and awards.",
 };
 
 const TH =
@@ -98,7 +98,7 @@ export function UsersPage() {
             Users
           </h1>
           <p className="mt-1 text-[15px] text-slate-500">
-            SML staff accounts. Staff sign in with a one-time code sent to their email.
+            SML staff accounts. Staff sign in with a one-time code sent to their email — no password.
           </p>
         </div>
         <button
@@ -288,7 +288,7 @@ export function UsersPage() {
         onDone={(created) => {
           setAdding(false);
           toast.success(
-            `${created.fullName ?? created.email} was added as ${roleLabel(created.role)} and emailed a sign-in link.`,
+            `${created.fullName ?? created.email} was added as ${roleLabel(created.role)} and emailed a link to the sign-in page.`,
           );
           void refresh();
         }}
@@ -390,7 +390,7 @@ function AddUserDialog({
         onOpenChange(next);
       }}
       title="Add user"
-      description="They get an email with the sign-in link. No password is needed."
+      description="They get an email with a link to the sign-in page, then a one-time code sent to their email. No password is needed."
       className="sm:max-w-[520px]"
       footer={
         <div className="flex justify-end gap-2">
@@ -567,7 +567,7 @@ function ToggleActiveDialog({
       description={
         deactivating
           ? "They are signed out straight away and cannot sign in until reactivated. Their history stays."
-          : "They can sign in again with a one-time code."
+          : "They can sign in again with a one-time code sent to their email."
       }
       className="sm:max-w-[480px]"
       footer={

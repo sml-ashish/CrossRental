@@ -14,35 +14,31 @@ import { ApiError } from "@/lib/api";
 import { updateAlertSettings, type PortalSettings } from "@/lib/settings";
 
 /**
- * Alert thresholds (brief 7.3 / open item 11).
+ * Alert thresholds (brief 7.3).
  *
- * The same values drive the dashboard alerts, so every field says what it
- * makes appear and prints the range the API accepts.
- * They are saved together because they are read together.
+ * The booking lead value drives the dashboard alerts, so the field says what
+ * it makes appear and prints the range the API accepts.
  */
 
 interface Draft {
-  rfqSla: string;
   bookingDays: string;
 }
 
 const LIMITS = {
-  rfqSla: { min: 1, max: 720 },
   bookingDays: { min: 1, max: 90 },
 } as const;
 
 function draftFrom(settings: PortalSettings): Draft {
   return {
-    rfqSla: String(settings.alertRfqSlaHours),
     bookingDays: String(settings.alertBookingLeadDays),
   };
 }
 
 function sameDraft(a: Draft, b: Draft): boolean {
-  return a.rfqSla === b.rfqSla && a.bookingDays === b.bookingDays;
+  return a.bookingDays === b.bookingDays;
 }
 
-const EMPTY: Draft = { rfqSla: "", bookingDays: "" };
+const EMPTY: Draft = { bookingDays: "" };
 
 export function AlertsSection({ query }: { query: SettingsQuery }) {
   const queryClient = useQueryClient();
@@ -65,7 +61,6 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
   const save = useMutation({
     mutationFn: (next: Draft) =>
       updateAlertSettings({
-        alertRfqSlaHours: Number(next.rfqSla),
         alertBookingLeadDays: Number(next.bookingDays),
       }),
     onSuccess: (data) => {
@@ -78,7 +73,6 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
   const dirty = Boolean(settings) && !sameDraft(draft, draftFrom(settings as PortalSettings));
 
   const clientErrors = {
-    rfqSla: integerRangeError(draft.rfqSla, LIMITS.rfqSla.min, LIMITS.rfqSla.max),
     bookingDays: integerRangeError(draft.bookingDays, LIMITS.bookingDays.min, LIMITS.bookingDays.max),
   };
   const invalid = Object.values(clientErrors).some(Boolean);
@@ -100,7 +94,7 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
     <SettingsSection
       id="alerts"
       title="Alerts and notifications"
-      summary="When an item starts showing as an alert. These thresholds also decide what the admin dashboard counts."
+      summary="When a booking starts showing as an alert. This threshold also decides what the admin dashboard counts."
       actions={
         <SectionActions
           dirty={dirty}
@@ -113,22 +107,10 @@ export function AlertsSection({ query }: { query: SettingsQuery }) {
         />
       }
     >
-      <SettingsGate query={query} fields={2}>
+      <SettingsGate query={query} fields={1}>
         {() => (
           <>
             <div className="divide-y divide-ink-800">
-              <NumberStepper
-                id="alert-rfq-sla"
-                label="RFQ response SLA"
-                hint="RFQs with no vendor reply after this long appear as alerts."
-                unit="hours"
-                value={draft.rfqSla}
-                onChange={(value) => setDraft((prev) => ({ ...prev, rfqSla: value }))}
-                min={LIMITS.rfqSla.min}
-                max={LIMITS.rfqSla.max}
-                error={clientErrors.rfqSla ?? apiError?.fieldError("alertRfqSlaHours") ?? null}
-                disabled={save.isPending}
-              />
               <NumberStepper
                 id="alert-booking-lead"
                 label="Booking lead alert"

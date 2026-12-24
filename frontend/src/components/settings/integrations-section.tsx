@@ -5,6 +5,7 @@ import { Copy, KeyRound, Plus } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { ConfirmDialog, SettingsSection } from "@/components/settings/parts";
+import { formatDateTime } from "@/lib/format";
 import {
   createApiKey,
   loadApiKeys,
@@ -40,7 +41,7 @@ const RESPONSE_EXAMPLE = `{
 
 function formatWhen(value: string | null): string {
   if (!value) return "Never";
-  return new Date(value).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+  return formatDateTime(value);
 }
 
 async function copyText(text: string, what: string) {

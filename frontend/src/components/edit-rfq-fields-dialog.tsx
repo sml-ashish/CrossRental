@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RfqFieldsScreen } from "@/components/rfq-fields-screen";
 import { ApiError } from "@/lib/api";
 import { rfqToForm, updateRfq, type RfqDetail } from "@/lib/rfqs";
+import { formatItemReference } from "@/lib/format";
 import type { RfqLineFieldKey } from "@/lib/rfqLineFields";
 
 /**
@@ -54,7 +55,7 @@ export function EditRfqFieldsDialog({
       initialKeys={rfq.includedLineFields}
       hideNote
       title={`Edit ${rfq.rfqNumber}`}
-      lineLabel={`${rfq.enquiryNo} · Line ${rfq.lineNo}`}
+      lineLabel={formatItemReference(rfq.enquiryNo, rfq.lineNo)}
       confirmLabel="Save fields"
       pendingLabel="Saving…"
       pending={save.isPending}

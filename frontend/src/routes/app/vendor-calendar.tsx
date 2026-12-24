@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronDown, RefreshCw } from "lucide-react";
 import { PageBackButton } from "@/components/ui/page-back-button";
+import { DateInput } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VendorPage } from "@/components/vendor/vendor-page";
 import {
@@ -34,6 +35,7 @@ import {
   type CalendarView,
 } from "@/lib/calendar";
 import { cn } from "@/lib/cn";
+import { craneTypeLabel, formatCapacityT } from "@/lib/format";
 
 /**
  * The vendor's fleet schedule, answered the same way as the sales-side
@@ -46,11 +48,35 @@ import { cn } from "@/lib/cn";
  *
  * Read-only and vendor-scoped by the endpoint: there is no customer, site,
  * budget or other vendor in the response, and nothing here writes a booking.
- * A day reads as one of the five crane statuses; SML's award makes it Reserved.
+ * A day reads as one of the crane statuses; SML's award makes it Booked.
  */
 
 type GroupKey = "whole" | "part" | "none";
 type GroupFilter = "all" | GroupKey;
+
+/**
+ * The calendar view lives in the URL so a range and its filters survive a
+ * refresh and can be shared. Every value is validated on read.
+ */
+interface CalendarSearch {
+  from?: string;
+  to?: string;
+  available?: "1";
+  group?: "whole" | "part" | "none";
+  type?: string;
+  min?: string;
+}
+
+function parseGroupFilter(value: unknown): GroupFilter {
+  return value === "whole" || value === "part" || value === "none" ? value : "all";
+}
+
+function parseRangeSearch(from: unknown, to: unknown, today: string): { from: string; to: string } {
+  if (typeof from === "string" && typeof to === "string" && isDay(from) && isDay(to) && from <= to) {
+    return { from, to };
+  }
+  return defaultRange(today);
+}
 
 const GROUP_TITLES: Record<GroupKey, string> = {
   whole: "Free for the whole period",
@@ -106,12 +132,38 @@ function reservedPercent(cranes: CalendarCrane[], from: string, to: string): num
 
 export function VendorBookingCalendarPage() {
   const today = todayKey();
-  const [range, setRange] = useState(() => defaultRange(today));
+  const navigate = useNavigate();
+  const routeSearch = useSearch({ strict: false }) as CalendarSearch;
+  const [range, setRange] = useState(() => parseRangeSearch(routeSearch.from, routeSearch.to, today));
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [showNotAvailable, setShowNotAvailable] = useState(false);
-  const [groupFilter, setGroupFilter] = useState<GroupFilter>("all");
-  const [typeCode, setTypeCode] = useState("");
-  const [minCapacity, setMinCapacity] = useState("");
+  const [showNotAvailable, setShowNotAvailable] = useState(() => routeSearch.available === "1");
+  const [groupFilter, setGroupFilter] = useState<GroupFilter>(() => parseGroupFilter(routeSearch.group));
+  const [typeCode, setTypeCode] = useState(() =>
+    typeof routeSearch.type === "string" ? routeSearch.type : "",
+  );
+  const [minCapacity, setMinCapacity] = useState(() =>
+    typeof routeSearch.min === "string" ? routeSearch.min : "",
+  );
+  // Explains any automatic correction (a negative capacity, a reversed period)
+  // instead of applying it silently.
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Shareable view: the range and filters live in the URL (replace, so changing
+  // them does not fill the back stack). Invalid parameters are dropped here.
+  useEffect(() => {
+    void navigate({
+      to: "/app/calendar",
+      replace: true,
+      search: {
+        from: range.from,
+        to: range.to,
+        ...(showNotAvailable ? { available: "1" as const } : {}),
+        ...(groupFilter !== "all" ? { group: groupFilter } : {}),
+        ...(typeCode ? { type: typeCode } : {}),
+        ...(minCapacity ? { min: minCapacity } : {}),
+      },
+    });
+  }, [range, showNotAvailable, groupFilter, typeCode, minCapacity, navigate]);
 
   const chunks = useMemo(() => splitRange(range.from, range.to), [range.from, range.to]);
   const calendar = useQuery({
@@ -160,24 +212,34 @@ export function VendorBookingCalendarPage() {
     setTypeCode("");
     setMinCapacity("");
     setGroupFilter("all");
+    setNotice(null);
     collapse();
   };
 
   const changeFrom = (value: string) => {
     if (!isDay(value)) return;
-    setRange((previous) => ({
-      from: value,
-      to:
-        value > previous.to
-          ? addDays(value, Math.max(0, diffDays(previous.from, previous.to)))
-          : previous.to,
-    }));
+    if (value > range.to) {
+      // The period would invert; push To out by the same length and say so.
+      const nextTo = addDays(value, Math.max(0, diffDays(range.from, range.to)));
+      setRange({ from: value, to: nextTo });
+      setNotice(`From can't be after To — To was moved to ${formatDay(nextTo)} to keep the period valid.`);
+    } else {
+      setRange({ from: value, to: range.to });
+      setNotice(null);
+    }
     collapse();
   };
 
   const changeTo = (value: string) => {
     if (!isDay(value)) return;
-    setRange((previous) => ({ from: value < previous.from ? value : previous.from, to: value }));
+    if (value < range.from) {
+      // The period would invert; pull From back and say so.
+      setRange({ from: value, to: value });
+      setNotice(`To can't be before From — From was moved to ${formatDay(value)} to keep the period valid.`);
+    } else {
+      setRange({ from: range.from, to: value });
+      setNotice(null);
+    }
     collapse();
   };
 
@@ -199,7 +261,7 @@ export function VendorBookingCalendarPage() {
         <div className="min-w-0">
           <PageBackButton className="mb-1 text-slate-500 hover:text-white" />
           <h1 className="enq-serif text-[28px] leading-tight font-medium tracking-tight text-white 2xl:text-[32px]">
-            Fleet schedule
+            Crane schedule
           </h1>
           <p className="mt-1 max-w-3xl text-[15px] text-slate-500">
             When each of your cranes is on hire, booked or unavailable. SML books a crane when a
@@ -240,20 +302,20 @@ export function VendorBookingCalendarPage() {
         {/* Toolbar: the period first, then the narrowing filters. */}
         <div className="flex flex-wrap items-center gap-2 border-b border-ink-800 px-4 py-3">
           <div className="flex items-center gap-1.5">
-            <input
-              type="date"
+            <DateInput
+              id="vendor-calendar-from"
               value={range.from}
-              onChange={(event) => changeFrom(event.target.value)}
-              aria-label="From"
-              className="field-input h-9 w-auto py-0 text-[14px]"
+              onChange={changeFrom}
+              ariaLabel="From"
+              className="h-9 w-auto py-0 text-[14px]"
             />
             <span className="text-[14px] text-slate-500">to</span>
-            <input
-              type="date"
+            <DateInput
+              id="vendor-calendar-to"
               value={range.to}
-              onChange={(event) => changeTo(event.target.value)}
-              aria-label="To"
-              className="field-input h-9 w-auto py-0 text-[14px]"
+              onChange={changeTo}
+              ariaLabel="To"
+              className="h-9 w-auto py-0 text-[14px]"
             />
           </div>
           <div
@@ -270,6 +332,7 @@ export function VendorBookingCalendarPage() {
                   aria-pressed={selected}
                   onClick={() => {
                     setRange({ from: preset.from, to: preset.to });
+                    setNotice(null);
                     collapse();
                   }}
                   className={cn(
@@ -305,11 +368,24 @@ export function VendorBookingCalendarPage() {
             inputMode="numeric"
             value={minCapacity}
             onChange={(event) => {
-              setMinCapacity(event.target.value.replace(/[^0-9]/g, ""));
+              const raw = event.target.value;
+              const cleaned = raw.replace(/[^0-9]/g, "");
+              setMinCapacity(cleaned);
+              if (raw !== cleaned) {
+                setNotice(
+                  raw.includes("-")
+                    ? cleaned
+                      ? `Capacity can't be negative — showing ${cleaned} T instead.`
+                      : "Capacity can't be negative — the filter was cleared."
+                    : "Only digits are allowed in the minimum capacity filter.",
+                );
+              } else {
+                setNotice(null);
+              }
               collapse();
             }}
-            placeholder="Min capacity (t)"
-            aria-label="Minimum capacity in tonnes"
+            placeholder="Min. capacity (T)"
+            aria-label="Minimum capacity in T"
             className="field-input h-9 w-40 py-0 text-[14px]"
           />
           {hasFilters ? (
@@ -323,10 +399,19 @@ export function VendorBookingCalendarPage() {
           ) : null}
           {!calendar.isPending && !calendar.isError && cranes.length > 0 ? (
             <p className="ml-auto text-[14px] text-slate-500 tabular-nums" aria-live="polite">
-              Reserved <span className="font-semibold text-white">{percent}%</span> of this period
+              Booked <span className="font-semibold text-white">{percent}%</span> of this period
             </p>
           ) : null}
         </div>
+
+        {notice ? (
+          <p
+            role="status"
+            className="border-b border-ink-800 bg-ink-900/50 px-4 py-2 text-[13px] text-amber-400"
+          >
+            {notice}
+          </p>
+        ) : null}
 
         {calendar.isPending ? (
           <LoadingRows />
@@ -512,7 +597,7 @@ function CraneRow({
         tabIndex={0}
         aria-expanded={expanded}
         aria-controls={panelId}
-        aria-label={`${crane.craneLabel}, ${crane.capacityT} tonnes, ${crane.craneTypeName}. ${availability.sentence}.`}
+        aria-label={`${crane.craneLabel}, ${formatCapacityT(crane.capacityT)}, ${craneTypeLabel(crane.craneTypeName)}. ${availability.sentence}.`}
         data-selected={expanded}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("a,button")) return;
@@ -534,7 +619,7 @@ function CraneRow({
           <div className="min-w-0">
             <p className="truncate text-[15px] font-semibold text-white 2xl:text-[16px]">{crane.craneLabel}</p>
             <p className="truncate text-[14px] text-slate-500 tabular-nums 2xl:text-[15px]">
-              {crane.capacityT} t · {crane.craneTypeName.replace(/\s+Crane$/i, "")}
+              {formatCapacityT(crane.capacityT)} · {craneTypeLabel(crane.craneTypeName)}
             </p>
           </div>
         </div>

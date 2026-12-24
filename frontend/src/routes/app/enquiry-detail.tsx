@@ -47,6 +47,7 @@ import {
   lineStage,
   lineTitle,
   lineWindow,
+  headerTermGroups,
   plural,
   requirementGroups,
   rfqSentence,
@@ -58,7 +59,7 @@ import {
   type LineActionDescriptor,
   type LineRfqSummary,
 } from "@/lib/enquiryDetail";
-import { formatDateTime } from "@/lib/format";
+import { formatDateShort, formatDateTime, formatItemLabel } from "@/lib/format";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { EnquiryBulkLines } from "@/components/enquiry-bulk-lines";
@@ -272,6 +273,10 @@ export function EnquiryDetailPage() {
   const overview = enquiryOverview(data, rfqRows);
   const cancelTarget = data.lines.find((line) => line.id === cancelFor) ?? null;
   const isLost = data.overallStatus === "LOST";
+  // A fully finalised enquiry is a settled record: every line has an outcome,
+  // so like a lost one it can no longer be edited or added to.
+  const isFinalised = data.overallStatus === "FULLY_FINALISED";
+  const isLocked = isLost || isFinalised;
   // Losing the enquiry would cancel a booked line's RFQ and strand its crane,
   // so the server refuses it; the button goes too.
   const hasBookedLine = data.lines.some((line) => lineStatusOf(line) === "Booked");
@@ -296,7 +301,7 @@ export function EnquiryDetailPage() {
                 {ENQUIRY_LOST_ACTION.button}
               </button>
             ) : null}
-            {isLost ? null : (
+            {isLocked ? null : (
               <Link
                 to="/app/enquiries/$enquiryId/edit"
                 params={{ enquiryId: data.id }}
@@ -313,6 +318,9 @@ export function EnquiryDetailPage() {
       <div className="mx-auto w-full max-w-[1400px] space-y-4">
         {/* ================================ enquiry overview (above the lines) */}
         <EnquiryOverviewCard enquiry={data} overview={overview} />
+
+        {/* ==================== the enquiry's shared terms (header level) */}
+        <HeaderTermsCard enquiry={data} />
 
         {/* =========================================== requirements */}
         <div className="space-y-3">
@@ -386,9 +394,9 @@ export function EnquiryDetailPage() {
                         aria-hidden
                       />
                       <span className={cn("font-mono text-[13px] 2xl:text-[14px]", selected ? "text-emerald-600" : "text-slate-500")}>
-                        L{line.lineNo}
+                        {formatItemLabel(line.lineNo)}
                       </span>
-                      {lineTitle(line).replace(/^Line \d+ · /, "")}
+                      {lineTitle(line).replace(/^Item \d+ · /, "")}
                     </button>
                   );
                 })}
@@ -824,6 +832,59 @@ const OVERALL_TONE: Record<EnquiryOverallStatus, { dot: string; text: string }> 
 };
 
 /**
+ * The terms and scopes the enquiry header shares across every line (moved up
+ * from the line items on 2026-12-22). Rendered once, above the line cards,
+ * because every line of the enquiry carries the same values.
+ */
+function HeaderTermsCard({ enquiry }: { enquiry: EnquiryDetail }) {
+  const groups = headerTermGroups(enquiry);
+  if (groups.length === 0) return null;
+  return (
+    <section
+      aria-label="Scope and terms"
+      className="overflow-hidden rounded-lg border border-ink-800 bg-ink-900"
+    >
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
+          <span className="text-[15px] 2xl:text-[16px] font-medium tracking-[0.1em] text-slate-400 uppercase">
+            Scope &amp; terms
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[15px] 2xl:text-[16px] font-medium text-slate-600 transition-colors group-open:text-white">
+            Applies to every line
+            <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden />
+          </span>
+        </summary>
+        <div className="grid gap-5 border-t border-ink-800 px-5 py-4 sm:grid-cols-2 sm:px-6 xl:grid-cols-3">
+          {groups.map((group) => (
+            <section key={group.title} className="min-w-0">
+              <h4 className="flex items-center gap-2 text-[16px] 2xl:text-[17px] font-semibold text-white">
+                <span className="size-1.5 shrink-0 rounded-full bg-accent-500" aria-hidden />
+                {group.title}
+              </h4>
+              <dl className="mt-2.5 space-y-2">
+                {group.items.map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-ink-800/70 pb-2 last:border-b-0 last:pb-0"
+                  >
+                    <dt className="min-w-0 text-[14px] 2xl:text-[15px] leading-5 font-semibold text-slate-600">
+                      {item.label}
+                    </dt>
+                    <dd className="enq-value min-w-0 flex-1 text-right whitespace-pre-wrap">
+                      {item.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
+      </details>
+    </section>
+  );
+}
+
+/**
  * The enquiry as a whole, above the lines: which enquiry, who and where it is
  * for, how far sourcing has got, and what is about to go late. None of this is
  * repeated on a line card.
@@ -913,7 +974,9 @@ function EnquiryOverviewCard({
             {enquiry.enquiryNo}
           </h1>
           <p className="mt-1 text-[15px] 2xl:text-[16px] text-slate-600">
-            Raised {formatLongDate(enquiry.enquiryDate)}
+            Raised {formatLongDate(enquiry.createdAt)}
+            <span aria-hidden> · </span>
+            Enquiry date {formatLongDate(enquiry.enquiryDate)}
             <span aria-hidden> · </span>
             Updated {formatDateTime(enquiry.updatedAt)}
           </p>
@@ -926,9 +989,9 @@ function EnquiryOverviewCard({
         </span>
       </div>
 
-      <dl className="grid grid-cols-2 gap-px border-t border-ink-800 bg-ink-800 md:grid-cols-3 xl:grid-cols-5">
+      <dl className="flex flex-wrap border-t border-ink-800">
         {stats.map((stat) => (
-          <div key={stat.label} className="min-w-0 bg-ink-900 px-5 py-3 sm:px-6">
+          <div key={stat.label} className="min-w-0 flex-1 basis-1/2 border-b border-ink-800 bg-ink-900 px-5 py-3 sm:px-6 md:basis-1/3 xl:basis-1/5">
             <dt className="enq-label flex items-center gap-1.5">
               {stat.icon}
               {stat.label}
@@ -1098,11 +1161,7 @@ function LoadingPage() {
   );
 }
 
-/** "3 Dec" from a YYYY-MM-DD day, for the fit-and-free hint. */
+/** "03-Dec" from a YYYY-MM-DD day, for the fit-and-free hint. */
 function formatShortDay(day: string): string {
-  return new Date(`${day}T00:00:00.000Z`).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
+  return formatDateShort(day);
 }

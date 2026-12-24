@@ -4,12 +4,18 @@ import {
 } from "../validation/enquiryFields";
 
 /**
- * The optional line fields copied into an RFQ.
+ * The optional fields copied into an RFQ.
  *
- * The picker's keys and the RFQ columns do not always share a name, so this is
- * the one place that maps them. Creation and draft editing both call it: a
- * selection must mean the same thing before and after an RFQ is sent, and a
- * second copy of this table would drift the first time a field was added.
+ * Since 2026-12-22 the terms and scopes live on the enquiry header (shared by
+ * every line); only the requirement fields stay on the line. The picker's keys
+ * and the RFQ columns do not always share a name, so this is the one place that
+ * maps them. Creation and draft editing both call it: a selection must mean the
+ * same thing before and after an RFQ is sent, and a second copy of this table
+ * would drift the first time a field was added.
+ *
+ * Every read function receives one merged row: the line's own fields spread
+ * together with the enquiry header's terms, so a pair can read either source
+ * by name.
  */
 
 type LineRow = Record<string, unknown>;
@@ -22,6 +28,10 @@ export const RFQ_LINE_FIELD_SELECT = {
   liftLoadT: true,
   liftHeightM: true,
   craneConfiguration: true,
+} as const;
+
+/** The enquiry-header columns the picker can copy (the shared terms and scopes). */
+export const RFQ_HEADER_TERMS_SELECT = {
   workingDaysPerMonth: true,
   otCharges: true,
   breakdownTerms: true,
@@ -34,6 +44,7 @@ export const RFQ_LINE_FIELD_SELECT = {
   insuranceTerms: true,
   additionalManpowerScope: true,
   rowScope: true,
+  specialRemarks: true,
 } as const;
 
 interface FieldPair {
@@ -78,6 +89,7 @@ const FIELD_PAIRS: FieldPair[] = [
 const EXTRA_PAIRS: FieldPair[] = [
   { key: "additionalManpowerScope", column: "additionalManpowerScope", read: (l) => l.additionalManpowerScope },
   { key: "rowScope", column: "rowScope", read: (l) => l.rowScope },
+  { key: "specialRemarks", column: "specialRemarks", read: (l) => l.specialRemarks },
 ];
 
 /** The keys with a real value on the line — the options the picker can show. */

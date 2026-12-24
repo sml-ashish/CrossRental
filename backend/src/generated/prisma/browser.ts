@@ -222,3 +222,15 @@ export type MobilisationRate = Prisma.MobilisationRateModel
  * Invitations pushed with a key are recorded as sent by the admin who made it.
  */
 export type ApiKey = Prisma.ApiKeyModel
+/**
+ * Model OutboundEvent
+ * *
+ *  * A crane event waiting to be (or having been) pushed to Salesforce.
+ *  *
+ *  * The dispatcher writes a row when a crane is created or updated; a background
+ *  * job picks up PENDING rows, POSTs the payload to Salesforce with an OAuth
+ *  * access token, and marks the row SENT or FAILED. `eventId` is unique so a
+ *  * retried dispatch never duplicates, and `nextRetryAt` drives exponential
+ *  * backoff between attempts.
+ */
+export type OutboundEvent = Prisma.OutboundEventModel

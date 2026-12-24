@@ -1,7 +1,7 @@
 import { Mail, MapPin, Phone } from "lucide-react";
+import { formatCapacityT } from "@/lib/format";
 import { extraTermRows, type VendorRfqDetail } from "@/lib/quotations";
 import { mapsUrl } from "./rfq-utils";
-import { CraneFiller } from "@/components/ui/crane-filler";
 import { Fact, FactGrid, WorkspaceSection } from "./workspace";
 
 /**
@@ -11,7 +11,8 @@ import { Fact, FactGrid, WorkspaceSection } from "./workspace";
  */
 function machineMeasureRows(rfq: VendorRfqDetail["rfq"]): Array<[string, string]> {
   const rows: Array<[string, string | null]> = [
-    ["Weight to be lifted", rfq.liftLoadT !== null ? `${rfq.liftLoadT} t` : null],
+    ["Weight to be lifted", rfq.liftLoadT !== null ? formatCapacityT(rfq.liftLoadT) : null],
+    ["Height to be lifted", rfq.liftHeightM !== null ? `${rfq.liftHeightM} m` : null],
     ["Working radius", rfq.workingRadiusM !== null ? `${rfq.workingRadiusM} m` : null],
     ["Main boom required", rfq.mainBoomM !== null ? `${rfq.mainBoomM} m` : null],
     ["Fixed jib required", rfq.fixedJibM !== null ? `${rfq.fixedJibM} m` : null],
@@ -146,9 +147,8 @@ function SmlNote({ text }: { text: string }) {
 
 type GroupFact = { label: string; value: string; wide?: boolean };
 
-/** A titled fact grid whose empty end is filled by the driving crane, as on SML's screen. */
+/** A titled fact grid. */
 function Group({ title, facts }: { title: string; facts: GroupFact[] }) {
-  const cells = facts.reduce((sum, fact) => sum + (fact.wide ? 2 : 1), 0);
   return (
     <section>
       <p className="enq-label">{title}</p>
@@ -156,7 +156,6 @@ function Group({ title, facts }: { title: string; facts: GroupFact[] }) {
         {facts.map((fact) => (
           <Fact key={fact.label + fact.value} label={fact.label} value={fact.value} wide={fact.wide} />
         ))}
-        <CraneFiller cells={cells} baseCells={facts.length} />
       </FactGrid>
     </section>
   );
@@ -185,6 +184,14 @@ function termGroupsOf(rfq: VendorRfqDetail["rfq"]) {
 
   const operations = compact([
     { label: "Working hours", value: terms.workingHoursShift },
+    {
+      label: "Working days per month",
+      value: rfq.workingDaysPerMonth !== null ? String(rfq.workingDaysPerMonth) : null,
+    },
+    {
+      label: "Crane age criteria",
+      value: rfq.craneAgeCriteriaYears !== null ? `Up to ${rfq.craneAgeCriteriaYears} years old` : null,
+    },
     { label: "Breakdown", value: terms.breakdownTerms },
     { label: "Extension clause", value: terms.extensionClause },
     ...extra(["prereleaseTerms"]),

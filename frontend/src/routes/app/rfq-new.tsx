@@ -20,6 +20,12 @@ import {
   type RaisableLine,
 } from "@/lib/enquiries";
 import { RfqFieldsScreen } from "@/components/rfq-fields-screen";
+import {
+  craneTypeLabel,
+  formatItemReference,
+  formatMinCapacityT,
+  pluralWord,
+} from "@/lib/format";
 import type { RfqLineFieldKey } from "@/lib/rfqLineFields";
 import { ApiError } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
@@ -31,7 +37,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
 
 /**
- * Raise an RFQ against an enquiry line (P1 section 2, brief 6.7).
+ * Raise an RFQ against an enquiry item (P1 section 2, brief 6.7).
  *
  * The screen exists so there is exactly one way to create an RFQ: choose the
  * line first. The old free-form create asked for an enquiry number and a line
@@ -50,7 +56,7 @@ const DAY = 86_400_000;
 
 function capacityLabel(line: RaisableLine): string {
   if (line.capacityT === null) return "TBC";
-  return `${line.capacityT} t+`;
+  return formatMinCapacityT(line.capacityT);
 }
 
 /** The state is already shown separately, so the city is enough here. */
@@ -234,7 +240,7 @@ export function RfqNewPage() {
           <PageHeader
             back={{ to: "/app/rfqs", label: "Back" }}
             title="Raise an RFQ"
-            description="Every RFQ belongs to one enquiry line item. Pick the line, review what the vendor will see, then create the draft."
+            description="Every RFQ belongs to one enquiry item. Pick the item, review what the vendor will see, then create the draft."
           />
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -243,7 +249,7 @@ export function RfqNewPage() {
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Enquiry number or crane type"
-                aria-label="Search enquiry lines"
+                aria-label="Search enquiry items"
                 className="field-input h-9 py-0 text-[15px]"
               />
               {searchInput ? (
@@ -281,7 +287,7 @@ export function RfqNewPage() {
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <FilterChip active={!filtersOn} onClick={clearFilters}>
-              All lines
+              All items
             </FilterChip>
             <FilterChip active={tbcOnly} onClick={() => setTbcOnly((value) => !value)}>
               Start TBC
@@ -290,14 +296,14 @@ export function RfqNewPage() {
               Has RFQs
             </FilterChip>
             <span className="ml-auto text-[13px] text-slate-500 tabular-nums">
-              {rows.length} {rows.length === 1 ? "line" : "lines"}
+              {rows.length} {pluralWord(rows.length, "item")}
             </span>
           </div>
         </div>
 
         <div
           role="list"
-          aria-label="Enquiry lines ready for an RFQ"
+          aria-label="Enquiry items ready for an RFQ"
           tabIndex={0}
           onKeyDown={listKeyDown}
           className="min-h-0 flex-1 space-y-2 overflow-y-auto px-6 py-4 focus:outline-none"
@@ -311,7 +317,7 @@ export function RfqNewPage() {
           ) : lines.isError ? (
             <div className="rounded-[14px] border border-ink-800 bg-ink-900 p-4">
               <Alert tone="error">
-                {lines.error instanceof Error ? lines.error.message : "Could not load enquiry lines."}
+                {lines.error instanceof Error ? lines.error.message : "Could not load enquiry items."}
               </Alert>
               <button
                 type="button"
@@ -325,7 +331,7 @@ export function RfqNewPage() {
             <div className="rounded-[14px] border border-ink-800 bg-ink-900">
               <EmptyState
                 icon={<Inbox className="size-5" aria-hidden />}
-                title="No lines are ready for an RFQ"
+                title="No items are ready for an RFQ"
                 description={
                   search
                     ? "No open line matches that search. Clear it or check the enquiry for a line still in sourcing."
@@ -411,9 +417,9 @@ export function RfqNewPage() {
         title="Raise an RFQ"
         lineLabel={
           selected
-            ? `${selected.enquiryNo} / line ${selected.lineNo} · ${
-                selected.craneTypeName ?? selected.craneTypeCode ?? "Crane"
-              } · ${capacityLabel(selected)}`
+            ? `${formatItemReference(selected.enquiryNo, selected.lineNo)} · ${craneTypeLabel(
+                selected.craneTypeName ?? selected.craneTypeCode,
+              )} · ${capacityLabel(selected)}`
             : undefined
         }
         confirmLabel="Create draft RFQ"
@@ -487,7 +493,7 @@ function RaisableLineCard({
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={`${line.enquiryNo} line ${line.lineNo}: ${line.craneTypeName ?? line.craneTypeCode ?? "crane"}, ${capacityLabel(line)}`}
+        aria-label={`${formatItemReference(line.enquiryNo, line.lineNo)}: ${craneTypeLabel(line.craneTypeName ?? line.craneTypeCode)}, ${capacityLabel(line)}`}
         className="absolute inset-0 rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
       />
 
@@ -500,7 +506,7 @@ function RaisableLineCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <p className="font-mono text-[12px] tracking-[0.08em] text-slate-500 uppercase">
-              {line.enquiryNo} / line {line.lineNo}
+              {formatItemReference(line.enquiryNo, line.lineNo)}
             </p>
             <StatusPill tone={trail.tone} className="shrink-0">
               {trail.label}
@@ -508,7 +514,7 @@ function RaisableLineCard({
           </div>
 
           <p className="mt-1 truncate text-[17px] font-semibold text-white">
-            {line.craneTypeName ?? line.craneTypeCode ?? "No crane type"}
+            {craneTypeLabel(line.craneTypeName ?? line.craneTypeCode)}
           </p>
 
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-slate-500">
@@ -522,7 +528,7 @@ function RaisableLineCard({
             </span>
             {line.rfqCount > 0 ? (
               <span className="text-amber-600">
-                {line.rfqCount} RFQ{line.rfqCount === 1 ? "" : "s"} already
+                {line.rfqCount} {pluralWord(line.rfqCount, "RFQ")} already
               </span>
             ) : null}
           </div>
@@ -549,7 +555,7 @@ function DraftPreview({
         <Send className="size-6 text-slate-500" aria-hidden />
         <p className="mt-2 text-sm font-medium text-white">Nothing chosen</p>
         <p className="mt-1 text-xs text-slate-500">
-          Pick an enquiry line to see exactly what the vendor will be sent.
+          Pick an enquiry item to see exactly what the vendor will be sent.
         </p>
       </div>
     );
@@ -570,10 +576,10 @@ function DraftPreview({
           Draft preview · what the vendor sees
         </p>
         <h2 className="mt-1 text-lg leading-tight font-semibold text-white">
-          {line.craneTypeName ?? line.craneTypeCode ?? "Crane"} · {capacityLabel(line)}
+          {craneTypeLabel(line.craneTypeName ?? line.craneTypeCode)} · {capacityLabel(line)}
         </h2>
         <p className="mt-0.5 font-mono text-[13px] text-slate-500">
-          {line.enquiryNo} / line {line.lineNo}
+          {formatItemReference(line.enquiryNo, line.lineNo)}
         </p>
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -587,7 +593,7 @@ function DraftPreview({
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-          <PreviewFact label="Crane type" value={line.craneTypeName ?? line.craneTypeCode ?? "—"} />
+          <PreviewFact label="Crane type" value={craneTypeLabel(line.craneTypeName ?? line.craneTypeCode)} />
           <PreviewFact label="Capacity" value={capacityLabel(line)} />
           <PreviewFact label="Required start" value={start} mono={!line.startDateTbc && Boolean(line.requiredStartDate)} />
           <PreviewFact label="Site" value={placeOf(line)} />
@@ -595,7 +601,7 @@ function DraftPreview({
         </dl>
 
         <p className="rounded-lg border border-ink-800 bg-ink-850 px-3 py-2 text-[13px] leading-relaxed text-slate-500">
-          One line sources one crane. Vendor terms are chosen on the RFQ itself; the
+          One item sources one crane. Vendor terms are chosen on the RFQ itself; the
           Sales Partner&rsquo;s name and internal notes are never copied into an RFQ.
         </p>
 

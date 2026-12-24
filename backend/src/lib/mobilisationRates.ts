@@ -27,15 +27,16 @@ const BANDS: Array<{ min: number; max: number | null; multiplier: number }> = [
   { min: 1000, max: null, multiplier: 3.5 },
 ];
 
+/** ₹ per km, before the category multiplier. Fabricated placeholder values — review in Settings. */
 const BASE_BY_TYPE: Record<string, number> = {
-  MINI_CRAWLER: 250,
-  TRACTOR_MOUNTED: 300,
-  TRUCK_MOUNTED: 320,
-  ROUGH_TERRAIN: 350,
-  ALL_TERRAIN: 400,
-  TYRE_MOUNTED: 450,
-  CRAWLER: 600,
-  TOWER: 700,
+  FORKLIFT: 250,
+  JCB: 300,
+  TMC: 320,
+  TELEHANDLER: 350,
+  HYDRA: 400,
+  FARANA: 450,
+  PALFINGER: 500,
+  CC: 600,
 };
 
 export const MOBILISATION_RATES: MobilisationRateSeed[] = Object.entries(

@@ -448,13 +448,17 @@ export interface VendorDetail {
     lockedAt: string | null;
   }[];
   approvedBy: { id: string; fullName: string | null; email: string } | null;
-  /** Present only for an admin. Absent entirely for sales. */
+  /** True when the caller holds vendor:view_bank. The bank block renders with
+   *  masked values and a Reveal button; the clear values come only from
+   *  revealVendorBank(). */
   bankVisible: boolean;
   bankAccountHolderName?: string | null;
   bankName?: string | null;
   bankBranch?: string | null;
   bankAccountType?: string | null;
+  /** Masked (XXXXXXXX + last 4) while unrevealed; clear after revealVendorBank(). */
   bankAccountNo?: string | null;
+  /** "hidden" while unrevealed; clear after revealVendorBank(). */
   bankIfsc?: string | null;
 }
 
@@ -475,6 +479,18 @@ export function listVendors(status: string, search: string) {
 
 export function loadVendorDetail(vendorId: string) {
   return api<VendorDetailResponse>(`/vendors/${encodeURIComponent(vendorId)}`);
+}
+
+/**
+ * Reveals the full bank account number and IFSC for a vendor. The detail
+ * endpoint always masks these; the clear values come only from this call,
+ * which the backend audits on every reveal.
+ */
+export function revealVendorBank(vendorId: string) {
+  return api<{ bankAccountNo: string | null; bankIfsc: string | null }>(
+    `/vendors/${encodeURIComponent(vendorId)}/bank/reveal`,
+    { method: "POST" },
+  );
 }
 
 export function approveVendor(

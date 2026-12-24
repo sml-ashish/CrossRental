@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Segmented } from "@/components/ui/toolbar";
 import { Spinner } from "@/components/ui/spinner";
 import { ReplyDetail } from "@/components/reply-editor";
+import { formatDateTime } from "@/lib/format";
 import { loadReplies, REPLY_STATUS_LABELS, REPLY_STATUS_TONES, type InboundReplyStatus } from "@/lib/replies";
 
 /**
@@ -120,7 +121,7 @@ export function ReplyQueuePage() {
                   {reply.subject ?? reply.parseNote ?? "No subject"}
                 </p>
                 <p className="mt-1 text-[13px] text-slate-400">
-                  {new Date(reply.receivedAt).toLocaleString("en-IN")}
+                  {formatDateTime(reply.receivedAt)}
                 </p>
               </button>
             ))}

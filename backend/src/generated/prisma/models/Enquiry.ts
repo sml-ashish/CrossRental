@@ -26,8 +26,20 @@ export type EnquiryModel = runtime.Types.Result.DefaultSelection<Prisma.$Enquiry
 
 export type AggregateEnquiry = {
   _count: EnquiryCountAggregateOutputType | null
+  _avg: EnquiryAvgAggregateOutputType | null
+  _sum: EnquirySumAggregateOutputType | null
   _min: EnquiryMinAggregateOutputType | null
   _max: EnquiryMaxAggregateOutputType | null
+}
+
+export type EnquiryAvgAggregateOutputType = {
+  workingDaysPerMonth: number | null
+  craneAgeCriteriaYears: number | null
+}
+
+export type EnquirySumAggregateOutputType = {
+  workingDaysPerMonth: number | null
+  craneAgeCriteriaYears: number | null
 }
 
 export type EnquiryMinAggregateOutputType = {
@@ -37,6 +49,24 @@ export type EnquiryMinAggregateOutputType = {
   shipToCity: string | null
   siteStateCode: string | null
   overallStatus: $Enums.EnquiryOverallStatus | null
+  workingDaysPerMonth: number | null
+  otCharges: string | null
+  breakdownTerms: string | null
+  dieselScope: string | null
+  workingHoursPerDay: string | null
+  shift: string | null
+  workingHoursShift: string | null
+  supportCraneScope: string | null
+  steelMatsGroundPrepScope: string | null
+  ehsHrCompliance: string | null
+  insuranceTerms: string | null
+  craneAgeCriteriaYears: number | null
+  craneAgeCriteria: string | null
+  additionalManpowerScope: string | null
+  rowScope: string | null
+  groundPreparationScope: string | null
+  salesforceOpportunityId: string | null
+  specialRemarks: string | null
   createdById: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -49,6 +79,24 @@ export type EnquiryMaxAggregateOutputType = {
   shipToCity: string | null
   siteStateCode: string | null
   overallStatus: $Enums.EnquiryOverallStatus | null
+  workingDaysPerMonth: number | null
+  otCharges: string | null
+  breakdownTerms: string | null
+  dieselScope: string | null
+  workingHoursPerDay: string | null
+  shift: string | null
+  workingHoursShift: string | null
+  supportCraneScope: string | null
+  steelMatsGroundPrepScope: string | null
+  ehsHrCompliance: string | null
+  insuranceTerms: string | null
+  craneAgeCriteriaYears: number | null
+  craneAgeCriteria: string | null
+  additionalManpowerScope: string | null
+  rowScope: string | null
+  groundPreparationScope: string | null
+  salesforceOpportunityId: string | null
+  specialRemarks: string | null
   createdById: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -61,12 +109,40 @@ export type EnquiryCountAggregateOutputType = {
   shipToCity: number
   siteStateCode: number
   overallStatus: number
+  workingDaysPerMonth: number
+  otCharges: number
+  breakdownTerms: number
+  dieselScope: number
+  workingHoursPerDay: number
+  shift: number
+  workingHoursShift: number
+  supportCraneScope: number
+  steelMatsGroundPrepScope: number
+  ehsHrCompliance: number
+  insuranceTerms: number
+  craneAgeCriteriaYears: number
+  craneAgeCriteria: number
+  additionalManpowerScope: number
+  rowScope: number
+  groundPreparationScope: number
+  salesforceOpportunityId: number
+  specialRemarks: number
   createdById: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
+
+export type EnquiryAvgAggregateInputType = {
+  workingDaysPerMonth?: true
+  craneAgeCriteriaYears?: true
+}
+
+export type EnquirySumAggregateInputType = {
+  workingDaysPerMonth?: true
+  craneAgeCriteriaYears?: true
+}
 
 export type EnquiryMinAggregateInputType = {
   id?: true
@@ -75,6 +151,24 @@ export type EnquiryMinAggregateInputType = {
   shipToCity?: true
   siteStateCode?: true
   overallStatus?: true
+  workingDaysPerMonth?: true
+  otCharges?: true
+  breakdownTerms?: true
+  dieselScope?: true
+  workingHoursPerDay?: true
+  shift?: true
+  workingHoursShift?: true
+  supportCraneScope?: true
+  steelMatsGroundPrepScope?: true
+  ehsHrCompliance?: true
+  insuranceTerms?: true
+  craneAgeCriteriaYears?: true
+  craneAgeCriteria?: true
+  additionalManpowerScope?: true
+  rowScope?: true
+  groundPreparationScope?: true
+  salesforceOpportunityId?: true
+  specialRemarks?: true
   createdById?: true
   createdAt?: true
   updatedAt?: true
@@ -87,6 +181,24 @@ export type EnquiryMaxAggregateInputType = {
   shipToCity?: true
   siteStateCode?: true
   overallStatus?: true
+  workingDaysPerMonth?: true
+  otCharges?: true
+  breakdownTerms?: true
+  dieselScope?: true
+  workingHoursPerDay?: true
+  shift?: true
+  workingHoursShift?: true
+  supportCraneScope?: true
+  steelMatsGroundPrepScope?: true
+  ehsHrCompliance?: true
+  insuranceTerms?: true
+  craneAgeCriteriaYears?: true
+  craneAgeCriteria?: true
+  additionalManpowerScope?: true
+  rowScope?: true
+  groundPreparationScope?: true
+  salesforceOpportunityId?: true
+  specialRemarks?: true
   createdById?: true
   createdAt?: true
   updatedAt?: true
@@ -99,6 +211,24 @@ export type EnquiryCountAggregateInputType = {
   shipToCity?: true
   siteStateCode?: true
   overallStatus?: true
+  workingDaysPerMonth?: true
+  otCharges?: true
+  breakdownTerms?: true
+  dieselScope?: true
+  workingHoursPerDay?: true
+  shift?: true
+  workingHoursShift?: true
+  supportCraneScope?: true
+  steelMatsGroundPrepScope?: true
+  ehsHrCompliance?: true
+  insuranceTerms?: true
+  craneAgeCriteriaYears?: true
+  craneAgeCriteria?: true
+  additionalManpowerScope?: true
+  rowScope?: true
+  groundPreparationScope?: true
+  salesforceOpportunityId?: true
+  specialRemarks?: true
   createdById?: true
   createdAt?: true
   updatedAt?: true
@@ -143,6 +273,18 @@ export type EnquiryAggregateArgs<ExtArgs extends runtime.Types.Extensions.Intern
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: EnquiryAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: EnquirySumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: EnquiryMinAggregateInputType
@@ -173,6 +315,8 @@ export type EnquiryGroupByArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   _count?: EnquiryCountAggregateInputType | true
+  _avg?: EnquiryAvgAggregateInputType
+  _sum?: EnquirySumAggregateInputType
   _min?: EnquiryMinAggregateInputType
   _max?: EnquiryMaxAggregateInputType
 }
@@ -184,10 +328,30 @@ export type EnquiryGroupByOutputType = {
   shipToCity: string
   siteStateCode: string
   overallStatus: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth: number | null
+  otCharges: string | null
+  breakdownTerms: string | null
+  dieselScope: string | null
+  workingHoursPerDay: string | null
+  shift: string | null
+  workingHoursShift: string | null
+  supportCraneScope: string | null
+  steelMatsGroundPrepScope: string | null
+  ehsHrCompliance: string | null
+  insuranceTerms: string | null
+  craneAgeCriteriaYears: number | null
+  craneAgeCriteria: string | null
+  additionalManpowerScope: string | null
+  rowScope: string | null
+  groundPreparationScope: string | null
+  salesforceOpportunityId: string | null
+  specialRemarks: string | null
   createdById: string | null
   createdAt: Date
   updatedAt: Date
   _count: EnquiryCountAggregateOutputType | null
+  _avg: EnquiryAvgAggregateOutputType | null
+  _sum: EnquirySumAggregateOutputType | null
   _min: EnquiryMinAggregateOutputType | null
   _max: EnquiryMaxAggregateOutputType | null
 }
@@ -217,6 +381,24 @@ export type EnquiryWhereInput = {
   shipToCity?: Prisma.StringFilter<"Enquiry"> | string
   siteStateCode?: Prisma.StringFilter<"Enquiry"> | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFilter<"Enquiry"> | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.IntNullableFilter<"Enquiry"> | number | null
+  otCharges?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  breakdownTerms?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  dieselScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  workingHoursPerDay?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  shift?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  workingHoursShift?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  supportCraneScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  steelMatsGroundPrepScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  ehsHrCompliance?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  insuranceTerms?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  craneAgeCriteriaYears?: Prisma.IntNullableFilter<"Enquiry"> | number | null
+  craneAgeCriteria?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  additionalManpowerScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  rowScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  groundPreparationScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  salesforceOpportunityId?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  specialRemarks?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   createdById?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Enquiry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Enquiry"> | Date | string
@@ -232,6 +414,24 @@ export type EnquiryOrderByWithRelationInput = {
   shipToCity?: Prisma.SortOrder
   siteStateCode?: Prisma.SortOrder
   overallStatus?: Prisma.SortOrder
+  workingDaysPerMonth?: Prisma.SortOrderInput | Prisma.SortOrder
+  otCharges?: Prisma.SortOrderInput | Prisma.SortOrder
+  breakdownTerms?: Prisma.SortOrderInput | Prisma.SortOrder
+  dieselScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrderInput | Prisma.SortOrder
+  shift?: Prisma.SortOrderInput | Prisma.SortOrder
+  workingHoursShift?: Prisma.SortOrderInput | Prisma.SortOrder
+  supportCraneScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  steelMatsGroundPrepScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  ehsHrCompliance?: Prisma.SortOrderInput | Prisma.SortOrder
+  insuranceTerms?: Prisma.SortOrderInput | Prisma.SortOrder
+  craneAgeCriteriaYears?: Prisma.SortOrderInput | Prisma.SortOrder
+  craneAgeCriteria?: Prisma.SortOrderInput | Prisma.SortOrder
+  additionalManpowerScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  rowScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  groundPreparationScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  salesforceOpportunityId?: Prisma.SortOrderInput | Prisma.SortOrder
+  specialRemarks?: Prisma.SortOrderInput | Prisma.SortOrder
   createdById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -243,6 +443,7 @@ export type EnquiryOrderByWithRelationInput = {
 export type EnquiryWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   enquiryNo?: string
+  salesforceOpportunityId?: string
   AND?: Prisma.EnquiryWhereInput | Prisma.EnquiryWhereInput[]
   OR?: Prisma.EnquiryWhereInput[]
   NOT?: Prisma.EnquiryWhereInput | Prisma.EnquiryWhereInput[]
@@ -250,13 +451,30 @@ export type EnquiryWhereUniqueInput = Prisma.AtLeast<{
   shipToCity?: Prisma.StringFilter<"Enquiry"> | string
   siteStateCode?: Prisma.StringFilter<"Enquiry"> | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFilter<"Enquiry"> | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.IntNullableFilter<"Enquiry"> | number | null
+  otCharges?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  breakdownTerms?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  dieselScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  workingHoursPerDay?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  shift?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  workingHoursShift?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  supportCraneScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  steelMatsGroundPrepScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  ehsHrCompliance?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  insuranceTerms?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  craneAgeCriteriaYears?: Prisma.IntNullableFilter<"Enquiry"> | number | null
+  craneAgeCriteria?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  additionalManpowerScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  rowScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  groundPreparationScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  specialRemarks?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   createdById?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Enquiry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Enquiry"> | Date | string
   siteState?: Prisma.XOR<Prisma.StateScalarRelationFilter, Prisma.StateWhereInput>
   createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   lines?: Prisma.EnquiryLineItemListRelationFilter
-}, "id" | "enquiryNo">
+}, "id" | "enquiryNo" | "salesforceOpportunityId">
 
 export type EnquiryOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -265,12 +483,32 @@ export type EnquiryOrderByWithAggregationInput = {
   shipToCity?: Prisma.SortOrder
   siteStateCode?: Prisma.SortOrder
   overallStatus?: Prisma.SortOrder
+  workingDaysPerMonth?: Prisma.SortOrderInput | Prisma.SortOrder
+  otCharges?: Prisma.SortOrderInput | Prisma.SortOrder
+  breakdownTerms?: Prisma.SortOrderInput | Prisma.SortOrder
+  dieselScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrderInput | Prisma.SortOrder
+  shift?: Prisma.SortOrderInput | Prisma.SortOrder
+  workingHoursShift?: Prisma.SortOrderInput | Prisma.SortOrder
+  supportCraneScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  steelMatsGroundPrepScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  ehsHrCompliance?: Prisma.SortOrderInput | Prisma.SortOrder
+  insuranceTerms?: Prisma.SortOrderInput | Prisma.SortOrder
+  craneAgeCriteriaYears?: Prisma.SortOrderInput | Prisma.SortOrder
+  craneAgeCriteria?: Prisma.SortOrderInput | Prisma.SortOrder
+  additionalManpowerScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  rowScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  groundPreparationScope?: Prisma.SortOrderInput | Prisma.SortOrder
+  salesforceOpportunityId?: Prisma.SortOrderInput | Prisma.SortOrder
+  specialRemarks?: Prisma.SortOrderInput | Prisma.SortOrder
   createdById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.EnquiryCountOrderByAggregateInput
+  _avg?: Prisma.EnquiryAvgOrderByAggregateInput
   _max?: Prisma.EnquiryMaxOrderByAggregateInput
   _min?: Prisma.EnquiryMinOrderByAggregateInput
+  _sum?: Prisma.EnquirySumOrderByAggregateInput
 }
 
 export type EnquiryScalarWhereWithAggregatesInput = {
@@ -283,6 +521,24 @@ export type EnquiryScalarWhereWithAggregatesInput = {
   shipToCity?: Prisma.StringWithAggregatesFilter<"Enquiry"> | string
   siteStateCode?: Prisma.StringWithAggregatesFilter<"Enquiry"> | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusWithAggregatesFilter<"Enquiry"> | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.IntNullableWithAggregatesFilter<"Enquiry"> | number | null
+  otCharges?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  breakdownTerms?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  dieselScope?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  workingHoursPerDay?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  shift?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  workingHoursShift?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  supportCraneScope?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  steelMatsGroundPrepScope?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  ehsHrCompliance?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  insuranceTerms?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  craneAgeCriteriaYears?: Prisma.IntNullableWithAggregatesFilter<"Enquiry"> | number | null
+  craneAgeCriteria?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  additionalManpowerScope?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  rowScope?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  groundPreparationScope?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  salesforceOpportunityId?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
+  specialRemarks?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
   createdById?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Enquiry"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Enquiry"> | Date | string
@@ -294,6 +550,24 @@ export type EnquiryCreateInput = {
   enquiryDate: Date | string
   shipToCity: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   siteState: Prisma.StateCreateNestedOneWithoutEnquiriesInput
@@ -308,6 +582,24 @@ export type EnquiryUncheckedCreateInput = {
   shipToCity: string
   siteStateCode: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -320,6 +612,24 @@ export type EnquiryUpdateInput = {
   enquiryDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   siteState?: Prisma.StateUpdateOneRequiredWithoutEnquiriesNestedInput
@@ -334,6 +644,24 @@ export type EnquiryUncheckedUpdateInput = {
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   siteStateCode?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -347,6 +675,24 @@ export type EnquiryCreateManyInput = {
   shipToCity: string
   siteStateCode: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -358,6 +704,24 @@ export type EnquiryUpdateManyMutationInput = {
   enquiryDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -369,6 +733,24 @@ export type EnquiryUncheckedUpdateManyInput = {
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   siteStateCode?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -391,9 +773,32 @@ export type EnquiryCountOrderByAggregateInput = {
   shipToCity?: Prisma.SortOrder
   siteStateCode?: Prisma.SortOrder
   overallStatus?: Prisma.SortOrder
+  workingDaysPerMonth?: Prisma.SortOrder
+  otCharges?: Prisma.SortOrder
+  breakdownTerms?: Prisma.SortOrder
+  dieselScope?: Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrder
+  shift?: Prisma.SortOrder
+  workingHoursShift?: Prisma.SortOrder
+  supportCraneScope?: Prisma.SortOrder
+  steelMatsGroundPrepScope?: Prisma.SortOrder
+  ehsHrCompliance?: Prisma.SortOrder
+  insuranceTerms?: Prisma.SortOrder
+  craneAgeCriteriaYears?: Prisma.SortOrder
+  craneAgeCriteria?: Prisma.SortOrder
+  additionalManpowerScope?: Prisma.SortOrder
+  rowScope?: Prisma.SortOrder
+  groundPreparationScope?: Prisma.SortOrder
+  salesforceOpportunityId?: Prisma.SortOrder
+  specialRemarks?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type EnquiryAvgOrderByAggregateInput = {
+  workingDaysPerMonth?: Prisma.SortOrder
+  craneAgeCriteriaYears?: Prisma.SortOrder
 }
 
 export type EnquiryMaxOrderByAggregateInput = {
@@ -403,6 +808,24 @@ export type EnquiryMaxOrderByAggregateInput = {
   shipToCity?: Prisma.SortOrder
   siteStateCode?: Prisma.SortOrder
   overallStatus?: Prisma.SortOrder
+  workingDaysPerMonth?: Prisma.SortOrder
+  otCharges?: Prisma.SortOrder
+  breakdownTerms?: Prisma.SortOrder
+  dieselScope?: Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrder
+  shift?: Prisma.SortOrder
+  workingHoursShift?: Prisma.SortOrder
+  supportCraneScope?: Prisma.SortOrder
+  steelMatsGroundPrepScope?: Prisma.SortOrder
+  ehsHrCompliance?: Prisma.SortOrder
+  insuranceTerms?: Prisma.SortOrder
+  craneAgeCriteriaYears?: Prisma.SortOrder
+  craneAgeCriteria?: Prisma.SortOrder
+  additionalManpowerScope?: Prisma.SortOrder
+  rowScope?: Prisma.SortOrder
+  groundPreparationScope?: Prisma.SortOrder
+  salesforceOpportunityId?: Prisma.SortOrder
+  specialRemarks?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -415,9 +838,32 @@ export type EnquiryMinOrderByAggregateInput = {
   shipToCity?: Prisma.SortOrder
   siteStateCode?: Prisma.SortOrder
   overallStatus?: Prisma.SortOrder
+  workingDaysPerMonth?: Prisma.SortOrder
+  otCharges?: Prisma.SortOrder
+  breakdownTerms?: Prisma.SortOrder
+  dieselScope?: Prisma.SortOrder
+  workingHoursPerDay?: Prisma.SortOrder
+  shift?: Prisma.SortOrder
+  workingHoursShift?: Prisma.SortOrder
+  supportCraneScope?: Prisma.SortOrder
+  steelMatsGroundPrepScope?: Prisma.SortOrder
+  ehsHrCompliance?: Prisma.SortOrder
+  insuranceTerms?: Prisma.SortOrder
+  craneAgeCriteriaYears?: Prisma.SortOrder
+  craneAgeCriteria?: Prisma.SortOrder
+  additionalManpowerScope?: Prisma.SortOrder
+  rowScope?: Prisma.SortOrder
+  groundPreparationScope?: Prisma.SortOrder
+  salesforceOpportunityId?: Prisma.SortOrder
+  specialRemarks?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type EnquirySumOrderByAggregateInput = {
+  workingDaysPerMonth?: Prisma.SortOrder
+  craneAgeCriteriaYears?: Prisma.SortOrder
 }
 
 export type EnquiryScalarRelationFilter = {
@@ -533,6 +979,24 @@ export type EnquiryCreateWithoutSiteStateInput = {
   enquiryDate: Date | string
   shipToCity: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy?: Prisma.UserCreateNestedOneWithoutCreatedEnquiriesInput
@@ -545,6 +1009,24 @@ export type EnquiryUncheckedCreateWithoutSiteStateInput = {
   enquiryDate: Date | string
   shipToCity: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -587,6 +1069,24 @@ export type EnquiryScalarWhereInput = {
   shipToCity?: Prisma.StringFilter<"Enquiry"> | string
   siteStateCode?: Prisma.StringFilter<"Enquiry"> | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFilter<"Enquiry"> | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.IntNullableFilter<"Enquiry"> | number | null
+  otCharges?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  breakdownTerms?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  dieselScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  workingHoursPerDay?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  shift?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  workingHoursShift?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  supportCraneScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  steelMatsGroundPrepScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  ehsHrCompliance?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  insuranceTerms?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  craneAgeCriteriaYears?: Prisma.IntNullableFilter<"Enquiry"> | number | null
+  craneAgeCriteria?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  additionalManpowerScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  rowScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  groundPreparationScope?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  salesforceOpportunityId?: Prisma.StringNullableFilter<"Enquiry"> | string | null
+  specialRemarks?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   createdById?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Enquiry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Enquiry"> | Date | string
@@ -598,6 +1098,24 @@ export type EnquiryCreateWithoutCreatedByInput = {
   enquiryDate: Date | string
   shipToCity: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   siteState: Prisma.StateCreateNestedOneWithoutEnquiriesInput
@@ -611,6 +1129,24 @@ export type EnquiryUncheckedCreateWithoutCreatedByInput = {
   shipToCity: string
   siteStateCode: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   lines?: Prisma.EnquiryLineItemUncheckedCreateNestedManyWithoutEnquiryInput
@@ -648,6 +1184,24 @@ export type EnquiryCreateWithoutLinesInput = {
   enquiryDate: Date | string
   shipToCity: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   siteState: Prisma.StateCreateNestedOneWithoutEnquiriesInput
@@ -661,6 +1215,24 @@ export type EnquiryUncheckedCreateWithoutLinesInput = {
   shipToCity: string
   siteStateCode: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -688,6 +1260,24 @@ export type EnquiryUpdateWithoutLinesInput = {
   enquiryDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   siteState?: Prisma.StateUpdateOneRequiredWithoutEnquiriesNestedInput
@@ -701,6 +1291,24 @@ export type EnquiryUncheckedUpdateWithoutLinesInput = {
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   siteStateCode?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -712,6 +1320,24 @@ export type EnquiryCreateManySiteStateInput = {
   enquiryDate: Date | string
   shipToCity: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -723,6 +1349,24 @@ export type EnquiryUpdateWithoutSiteStateInput = {
   enquiryDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneWithoutCreatedEnquiriesNestedInput
@@ -735,6 +1379,24 @@ export type EnquiryUncheckedUpdateWithoutSiteStateInput = {
   enquiryDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -747,6 +1409,24 @@ export type EnquiryUncheckedUpdateManyWithoutSiteStateInput = {
   enquiryDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -759,6 +1439,24 @@ export type EnquiryCreateManyCreatedByInput = {
   shipToCity: string
   siteStateCode: string
   overallStatus?: $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: number | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursPerDay?: string | null
+  shift?: string | null
+  workingHoursShift?: string | null
+  supportCraneScope?: string | null
+  steelMatsGroundPrepScope?: string | null
+  ehsHrCompliance?: string | null
+  insuranceTerms?: string | null
+  craneAgeCriteriaYears?: number | null
+  craneAgeCriteria?: string | null
+  additionalManpowerScope?: string | null
+  rowScope?: string | null
+  groundPreparationScope?: string | null
+  salesforceOpportunityId?: string | null
+  specialRemarks?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -769,6 +1467,24 @@ export type EnquiryUpdateWithoutCreatedByInput = {
   enquiryDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   siteState?: Prisma.StateUpdateOneRequiredWithoutEnquiriesNestedInput
@@ -782,6 +1498,24 @@ export type EnquiryUncheckedUpdateWithoutCreatedByInput = {
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   siteStateCode?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lines?: Prisma.EnquiryLineItemUncheckedUpdateManyWithoutEnquiryNestedInput
@@ -794,6 +1528,24 @@ export type EnquiryUncheckedUpdateManyWithoutCreatedByInput = {
   shipToCity?: Prisma.StringFieldUpdateOperationsInput | string
   siteStateCode?: Prisma.StringFieldUpdateOperationsInput | string
   overallStatus?: Prisma.EnumEnquiryOverallStatusFieldUpdateOperationsInput | $Enums.EnquiryOverallStatus
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursPerDay?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCraneScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrepScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrCompliance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  craneAgeCriteria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  additionalManpowerScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rowScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  groundPreparationScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salesforceOpportunityId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  specialRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -836,6 +1588,24 @@ export type EnquirySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   shipToCity?: boolean
   siteStateCode?: boolean
   overallStatus?: boolean
+  workingDaysPerMonth?: boolean
+  otCharges?: boolean
+  breakdownTerms?: boolean
+  dieselScope?: boolean
+  workingHoursPerDay?: boolean
+  shift?: boolean
+  workingHoursShift?: boolean
+  supportCraneScope?: boolean
+  steelMatsGroundPrepScope?: boolean
+  ehsHrCompliance?: boolean
+  insuranceTerms?: boolean
+  craneAgeCriteriaYears?: boolean
+  craneAgeCriteria?: boolean
+  additionalManpowerScope?: boolean
+  rowScope?: boolean
+  groundPreparationScope?: boolean
+  salesforceOpportunityId?: boolean
+  specialRemarks?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -852,6 +1622,24 @@ export type EnquirySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   shipToCity?: boolean
   siteStateCode?: boolean
   overallStatus?: boolean
+  workingDaysPerMonth?: boolean
+  otCharges?: boolean
+  breakdownTerms?: boolean
+  dieselScope?: boolean
+  workingHoursPerDay?: boolean
+  shift?: boolean
+  workingHoursShift?: boolean
+  supportCraneScope?: boolean
+  steelMatsGroundPrepScope?: boolean
+  ehsHrCompliance?: boolean
+  insuranceTerms?: boolean
+  craneAgeCriteriaYears?: boolean
+  craneAgeCriteria?: boolean
+  additionalManpowerScope?: boolean
+  rowScope?: boolean
+  groundPreparationScope?: boolean
+  salesforceOpportunityId?: boolean
+  specialRemarks?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -866,6 +1654,24 @@ export type EnquirySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   shipToCity?: boolean
   siteStateCode?: boolean
   overallStatus?: boolean
+  workingDaysPerMonth?: boolean
+  otCharges?: boolean
+  breakdownTerms?: boolean
+  dieselScope?: boolean
+  workingHoursPerDay?: boolean
+  shift?: boolean
+  workingHoursShift?: boolean
+  supportCraneScope?: boolean
+  steelMatsGroundPrepScope?: boolean
+  ehsHrCompliance?: boolean
+  insuranceTerms?: boolean
+  craneAgeCriteriaYears?: boolean
+  craneAgeCriteria?: boolean
+  additionalManpowerScope?: boolean
+  rowScope?: boolean
+  groundPreparationScope?: boolean
+  salesforceOpportunityId?: boolean
+  specialRemarks?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -880,12 +1686,30 @@ export type EnquirySelectScalar = {
   shipToCity?: boolean
   siteStateCode?: boolean
   overallStatus?: boolean
+  workingDaysPerMonth?: boolean
+  otCharges?: boolean
+  breakdownTerms?: boolean
+  dieselScope?: boolean
+  workingHoursPerDay?: boolean
+  shift?: boolean
+  workingHoursShift?: boolean
+  supportCraneScope?: boolean
+  steelMatsGroundPrepScope?: boolean
+  ehsHrCompliance?: boolean
+  insuranceTerms?: boolean
+  craneAgeCriteriaYears?: boolean
+  craneAgeCriteria?: boolean
+  additionalManpowerScope?: boolean
+  rowScope?: boolean
+  groundPreparationScope?: boolean
+  salesforceOpportunityId?: boolean
+  specialRemarks?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type EnquiryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "enquiryNo" | "enquiryDate" | "shipToCity" | "siteStateCode" | "overallStatus" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["enquiry"]>
+export type EnquiryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "enquiryNo" | "enquiryDate" | "shipToCity" | "siteStateCode" | "overallStatus" | "workingDaysPerMonth" | "otCharges" | "breakdownTerms" | "dieselScope" | "workingHoursPerDay" | "shift" | "workingHoursShift" | "supportCraneScope" | "steelMatsGroundPrepScope" | "ehsHrCompliance" | "insuranceTerms" | "craneAgeCriteriaYears" | "craneAgeCriteria" | "additionalManpowerScope" | "rowScope" | "groundPreparationScope" | "salesforceOpportunityId" | "specialRemarks" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["enquiry"]>
 export type EnquiryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   siteState?: boolean | Prisma.StateDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.Enquiry$createdByArgs<ExtArgs>
@@ -918,6 +1742,48 @@ export type $EnquiryPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     shipToCity: string
     siteStateCode: string
     overallStatus: $Enums.EnquiryOverallStatus
+    /**
+     * The terms a vendor is asked to price live on the RFQ, where they can be
+     * chosen per invitation; the enquiry header carries the customer's terms
+     * that every line of the enquiry shares.
+     */
+    workingDaysPerMonth: number | null
+    otCharges: string | null
+    breakdownTerms: string | null
+    dieselScope: string | null
+    workingHoursPerDay: string | null
+    shift: string | null
+    /**
+     * Working hours and shift are captured separately; workingHoursShift is the
+     * combined value carried into an RFQ for the vendor.
+     */
+    workingHoursShift: string | null
+    supportCraneScope: string | null
+    steelMatsGroundPrepScope: string | null
+    ehsHrCompliance: string | null
+    insuranceTerms: string | null
+    craneAgeCriteriaYears: number | null
+    /**
+     * Crane age criteria as written by the customer, e.g. "5- 10 Years"
+     * (Salesforce intake). The Int column above only holds a single year count.
+     */
+    craneAgeCriteria: string | null
+    additionalManpowerScope: string | null
+    rowScope: string | null
+    /**
+     * Ground preparation scope, separate from steel mats/plates. Salesforce
+     * sends them as two fields; the combined column predates that.
+     */
+    groundPreparationScope: string | null
+    /**
+     * Salesforce Opportunity Id, when the enquiry arrived from Salesforce.
+     * Unique so a retried push never creates a duplicate enquiry.
+     */
+    salesforceOpportunityId: string | null
+    /**
+     * Free-text remarks from the customer, carried into the RFQ.
+     */
+    specialRemarks: string | null
     createdById: string | null
     createdAt: Date
     updatedAt: Date
@@ -1353,6 +2219,24 @@ export interface EnquiryFieldRefs {
   readonly shipToCity: Prisma.FieldRef<"Enquiry", 'String'>
   readonly siteStateCode: Prisma.FieldRef<"Enquiry", 'String'>
   readonly overallStatus: Prisma.FieldRef<"Enquiry", 'EnquiryOverallStatus'>
+  readonly workingDaysPerMonth: Prisma.FieldRef<"Enquiry", 'Int'>
+  readonly otCharges: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly breakdownTerms: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly dieselScope: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly workingHoursPerDay: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly shift: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly workingHoursShift: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly supportCraneScope: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly steelMatsGroundPrepScope: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly ehsHrCompliance: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly insuranceTerms: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly craneAgeCriteriaYears: Prisma.FieldRef<"Enquiry", 'Int'>
+  readonly craneAgeCriteria: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly additionalManpowerScope: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly rowScope: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly groundPreparationScope: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly salesforceOpportunityId: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly specialRemarks: Prisma.FieldRef<"Enquiry", 'String'>
   readonly createdById: Prisma.FieldRef<"Enquiry", 'String'>
   readonly createdAt: Prisma.FieldRef<"Enquiry", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Enquiry", 'DateTime'>

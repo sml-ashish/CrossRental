@@ -2,7 +2,6 @@ import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/database";
 import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
-import { getSettings } from "../utils/settings";
 
 /**
  * Vendor analytics.
@@ -108,8 +107,6 @@ export interface VendorAttentionItem {
   craneTypeName: string;
   siteLocation: string;
   kind: "QUOTE" | "COUNTER";
-  dueAt: string;
-  hoursLeft: number;
   roundsUsed: number;
   roundsMax: number;
 }
@@ -641,15 +638,10 @@ interface PendingRow {
   craneTypeName: string;
   siteLocation: string;
   kind: "QUOTE" | "COUNTER";
-  dueAt: Date;
-  hoursLeft: number;
   roundsUsed: number;
 }
 
-async function pendingRows(
-  filters: VendorFilters,
-  slaHours: number,
-): Promise<PendingRow[]> {
+async function pendingRows(filters: VendorFilters): Promise<PendingRow[]> {
   const rows = await prisma.$queryRaw<PendingRow[]>(Prisma.sql`
     ${scopedCtes(filters)},
     latest AS (
@@ -679,18 +671,6 @@ async function pendingRows(
       s."craneTypeName",
       s."siteLocation",
       CASE WHEN l."offeredBy" = 'SML' THEN 'COUNTER'::text ELSE 'QUOTE'::text END AS kind,
-      CASE
-        WHEN l."offeredBy" = 'SML'
-          THEN l."submittedAt" + make_interval(hours => ${slaHours})
-        ELSE COALESCE(s."sentAt", s."invitedAt") + make_interval(hours => ${slaHours})
-      END AS "dueAt",
-      EXTRACT(EPOCH FROM (
-        CASE
-          WHEN l."offeredBy" = 'SML'
-            THEN l."submittedAt" + make_interval(hours => ${slaHours})
-          ELSE COALESCE(s."sentAt", s."invitedAt") + make_interval(hours => ${slaHours})
-        END - CURRENT_TIMESTAMP
-      ))::double precision / 3600.0 AS "hoursLeft",
       COALESCE(sr.rounds, 0)::int AS "roundsUsed"
     FROM quote_threads t
     JOIN scoped s ON s.id = t."rfqId"
@@ -701,12 +681,10 @@ async function pendingRows(
       AND s.status = 'OPEN'
       AND (l."offeredBy" IS NULL OR l."offeredBy" = 'SML')
       AND (l."offeredBy" IS NULL OR COALESCE(sr.rounds, 0) < ${MAX_COUNTER_ROUNDS})
-    ORDER BY "dueAt" ASC
+    ORDER BY COALESCE(s."sentAt", s."invitedAt") ASC
   `);
   return rows.map((row) => ({
     ...row,
-    dueAt: row.dueAt,
-    hoursLeft: Math.round(numeric(row.hoursLeft) * 10) / 10,
     roundsUsed: numeric(row.roundsUsed),
   }));
 }
@@ -719,8 +697,6 @@ function attentionItems(rows: PendingRow[]): VendorAttentionItem[] {
     craneTypeName: row.craneTypeName,
     siteLocation: row.siteLocation,
     kind: row.kind,
-    dueAt: row.dueAt.toISOString(),
-    hoursLeft: row.hoursLeft,
     roundsUsed: row.roundsUsed,
     roundsMax: MAX_COUNTER_ROUNDS,
   }));
@@ -734,8 +710,6 @@ export async function vendorAnalyticsSummary(
   input: VendorAnalyticsInput,
 ): Promise<VendorAnalyticsSummary> {
   const filters = resolveFilters(input);
-  const settings = await getSettings();
-  const slaHours = settings.alertRfqSlaHours;
   const previousFilters = { ...filters, ...previousPeriod(filters) };
 
   const [
@@ -767,8 +741,8 @@ export async function vendorAnalyticsSummary(
     outcomeRows(filters),
     categories(filters),
     negotiation(filters),
-    pendingRows(filters, slaHours),
-    pendingRows(previousFilters, slaHours),
+    pendingRows(filters),
+    pendingRows(previousFilters),
   ]);
 
   const currentWinRate = percent(counts.awarded, counts.quoted);
@@ -814,8 +788,7 @@ export async function vendorAnalyticsAttention(
   input: VendorAnalyticsInput,
 ): Promise<VendorAnalyticsAttention> {
   const filters = resolveFilters(input);
-  const settings = await getSettings();
-  const rows = await pendingRows(filters, settings.alertRfqSlaHours);
+  const rows = await pendingRows(filters);
   const awaitingQuote = rows.filter((row) => row.kind === "QUOTE").length;
   const awaitingCounter = rows.filter((row) => row.kind === "COUNTER").length;
 

@@ -2,7 +2,6 @@ import { Prisma, RfqStatus } from "../generated/prisma/client";
 import { prisma } from "../lib/database";
 import { AppError } from "../middleware/errorHandler";
 import type { AuthedRequest } from "../middleware/auth";
-import { getSettings } from "../utils/settings";
 
 /**
  * Analytics for the RFQ portal.
@@ -135,15 +134,12 @@ export interface VendorAnalyticsRow {
   avgAwardedPrice: number | null;
   avgDiscountPct: number | null;
   avgResponseTatHours: number | null;
-  onTimePct: number | null;
   avgPriceRatio: number | null;
   score: number;
   scoreBreakdown: {
     winRate: number;
     responseRate: number;
-    speed: number;
     price: number;
-    onTime: number;
   };
   rank: number;
   sparkline: number[];
@@ -157,7 +153,6 @@ export interface AnalyticsVendors {
 
 export interface AnalyticsTat {
   filters: AnalyticsFilterEcho;
-  slaHours: number;
   overall: { count: number; avgHours: number | null; medianHours: number | null };
   cycle: { count: number; avgHours: number | null; medianHours: number | null };
   byVendor: Array<{
@@ -166,7 +161,6 @@ export interface AnalyticsTat {
     count: number;
     avgHours: number | null;
     medianHours: number | null;
-    onTimePct: number | null;
   }>;
   distribution: Array<{ bucket: string; label: string; count: number }>;
   heatmap: Array<{ day: number; hour: number; count: number; avgHours: number | null }>;
@@ -852,7 +846,6 @@ interface VendorAccumulator {
   avgAwardedPrice: number | null;
   avgDiscountPct: number | null;
   avgResponseTatHours: number | null;
-  onTimePct: number | null;
   avgPriceRatio: number | null;
   sparklineMap: Map<string, number>;
 }
@@ -869,8 +862,6 @@ function monthKeys(filters: ResolvedFilters, count = 6): string[] {
 
 export async function analyticsVendors(input: AnalyticsInput): Promise<AnalyticsVendors> {
   const filters = resolveFilters(input);
-  const settings = await getSettings();
-  const slaHours = settings.alertRfqSlaHours;
 
   const [invitationRows, quoteRows, awardRows, discountRows, ratioRows, sparkRows] =
     await Promise.all([
@@ -894,7 +885,6 @@ export async function analyticsVendors(input: AnalyticsInput): Promise<Analytics
           quotedThreads: number;
           avgQuotedPrice: number | null;
           avgTatHours: number | null;
-          onTimePct: number | null;
         }>
       >(Prisma.sql`
         ${cohortCte(filters)},
@@ -910,14 +900,7 @@ export async function analyticsVendors(input: AnalyticsInput): Promise<Analytics
             COUNT(DISTINCT vr."rfqId")::int AS "quotedRfqs",
             AVG(
               EXTRACT(EPOCH FROM (vr."firstAt" - vr."invitedAt"))::double precision / 3600.0
-            ) AS "avgTatHours",
-            AVG(
-              CASE
-                WHEN EXTRACT(EPOCH FROM (vr."firstAt" - vr."invitedAt"))::double precision / 3600.0
-                  <= ${slaHours}
-                THEN 1.0 ELSE 0.0
-              END
-            ) * 100 AS "onTimePct"
+            ) AS "avgTatHours"
           FROM vendor_rfq vr
           JOIN cohort c ON c.id = vr."rfqId"
           WHERE c."sentAt" IS NOT NULL AND vr."firstAt" >= vr."invitedAt"
@@ -936,8 +919,7 @@ export async function analyticsVendors(input: AnalyticsInput): Promise<Analytics
           t."quotedRfqs",
           th."quotedThreads",
           th."avgQuotedPrice",
-          t."avgTatHours",
-          t."onTimePct"
+          t."avgTatHours"
         FROM tat t
         JOIN threads th ON th."vendorId" = t."vendorId"
       `),
@@ -1027,7 +1009,6 @@ export async function analyticsVendors(input: AnalyticsInput): Promise<Analytics
       avgAwardedPrice: null,
       avgDiscountPct: null,
       avgResponseTatHours: null,
-      onTimePct: null,
       avgPriceRatio: null,
       sparklineMap: new Map(),
     };
@@ -1045,7 +1026,6 @@ export async function analyticsVendors(input: AnalyticsInput): Promise<Analytics
     entry.quotedThreads = Number(row.quotedThreads);
     entry.avgQuotedPrice = row.avgQuotedPrice === null ? null : Number(row.avgQuotedPrice);
     entry.avgResponseTatHours = row.avgTatHours === null ? null : Number(row.avgTatHours);
-    entry.onTimePct = row.onTimePct === null ? null : Number(row.onTimePct);
   }
   for (const row of awardRows) {
     const entry = ensure(row.vendorId);
@@ -1073,34 +1053,28 @@ export async function analyticsVendors(input: AnalyticsInput): Promise<Analytics
       const responseRate = percent(entry.quotedRfqs, entry.invitations);
       const conversionRate = percent(entry.awardedRfqs, entry.invitations);
       const winRate = percent(entry.awardedQuotes, entry.quotedThreads);
-      const onTimePct = entry.onTimePct === null ? null : Math.round(entry.onTimePct * 10) / 10;
-      const speed =
-        entry.avgResponseTatHours === null || slaHours <= 0
-          ? 0
-          : clamp01(1 - entry.avgResponseTatHours / slaHours) * 100;
       const price =
         entry.avgPriceRatio === null ? 0 : clamp01(1 - entry.avgPriceRatio) * 100;
       const winComponent = clamp01((winRate ?? 0) / 100) * 100;
       const responseComponent = clamp01((responseRate ?? 0) / 100) * 100;
-      const onTimeComponent = clamp01((onTimePct ?? 0) / 100) * 100;
 
       /*
        * Composite vendor score (0–100), documented here because the number is
-       * shown as a rank and must not be a black box:
-       *   30% win rate                 awarded quotes / quoted threads
-       *   20% response rate            quoted RFQs / invited RFQs
-       *   20% response speed           1 − avg response TAT / response SLA
-       *   15% price competitiveness    1 − avg awarded price / avg latest quote on the RFQ
-       *   15% on-time response         first quote within the response SLA
-       * A component with no data scores 0; speed and price are clamped to 0–1.
+       * shown as a rank and must not be a black box. The original formula also
+       * carried response-speed (20%) and on-time (15%) components tied to the
+       * response SLA; with the SLA removed those components are gone and the
+       * remaining weights are rebalanced proportionally (30/20/15 over 65
+       * becomes 6/13, 4/13, 3/13):
+       *   6/13 win rate                awarded quotes / quoted threads
+       *   4/13 response rate           quoted RFQs / invited RFQs
+       *   3/13 price competitiveness   1 − avg awarded price / avg latest quote on the RFQ
+       * A component with no data scores 0; price is clamped to 0–1.
        */
       const score =
         Math.round(
-          (winComponent * 0.3 +
-            responseComponent * 0.2 +
-            speed * 0.2 +
-            price * 0.15 +
-            onTimeComponent * 0.15) *
+          (winComponent * (6 / 13) +
+            responseComponent * (4 / 13) +
+            price * (3 / 13)) *
             10,
         ) / 10;
 
@@ -1120,15 +1094,12 @@ export async function analyticsVendors(input: AnalyticsInput): Promise<Analytics
         avgAwardedPrice: entry.avgAwardedPrice,
         avgDiscountPct: entry.avgDiscountPct,
         avgResponseTatHours: entry.avgResponseTatHours,
-        onTimePct,
         avgPriceRatio: entry.avgPriceRatio,
         score,
         scoreBreakdown: {
           winRate: Math.round(winComponent * 10) / 10,
           responseRate: Math.round(responseComponent * 10) / 10,
-          speed: Math.round(speed * 10) / 10,
           price: Math.round(price * 10) / 10,
-          onTime: Math.round(onTimeComponent * 10) / 10,
         },
         rank: 0,
         sparkline: keys.map((key) => entry.sparklineMap.get(key) ?? 0),
@@ -1147,7 +1118,7 @@ export async function analyticsVendors(input: AnalyticsInput): Promise<Analytics
     filters: filterEcho(filters),
     vendors,
     scoreFormula:
-      "30% win rate + 20% response rate + 20% response speed + 15% price competitiveness + 15% on-time response",
+      "46% win rate + 31% response rate + 23% price competitiveness (rebalanced after the response-SLA components were removed)",
   };
 }
 
@@ -1171,8 +1142,6 @@ function tatStats(row: TatStatsRow | undefined): AnalyticsTat["overall"] {
 
 export async function analyticsTat(input: AnalyticsInput): Promise<AnalyticsTat> {
   const filters = resolveFilters(input);
-  const settings = await getSettings();
-  const slaHours = settings.alertRfqSlaHours;
   const gran = granSql(filters);
 
   const firstCte = Prisma.sql`
@@ -1224,7 +1193,6 @@ export async function analyticsTat(input: AnalyticsInput): Promise<AnalyticsTat>
           count: number;
           avgHours: number | null;
           medianHours: number | null;
-          onTimePct: number | null;
         }>
       >(Prisma.sql`
         ${firstCte},
@@ -1242,8 +1210,7 @@ export async function analyticsTat(input: AnalyticsInput): Promise<AnalyticsTat>
           v.name AS "vendorName",
           COUNT(*)::int AS count,
           AVG(vf.hours) AS "avgHours",
-          percentile_cont(0.5) WITHIN GROUP (ORDER BY vf.hours) AS "medianHours",
-          AVG(CASE WHEN vf.hours <= ${slaHours} THEN 1.0 ELSE 0.0 END) * 100 AS "onTimePct"
+          percentile_cont(0.5) WITHIN GROUP (ORDER BY vf.hours) AS "medianHours"
         FROM vendor_first vf
         JOIN vendors v ON v.id = vf."vendorId"
         GROUP BY vf."vendorId", v.name
@@ -1327,7 +1294,6 @@ export async function analyticsTat(input: AnalyticsInput): Promise<AnalyticsTat>
 
   return {
     filters: filterEcho(filters),
-    slaHours,
     overall: tatStats(overallRows[0]),
     cycle: tatStats(cycleRows[0]),
     byVendor: vendorRows.map((row) => ({
@@ -1336,7 +1302,6 @@ export async function analyticsTat(input: AnalyticsInput): Promise<AnalyticsTat>
       count: Number(row.count),
       avgHours: round(row.avgHours, 2),
       medianHours: round(row.medianHours, 2),
-      onTimePct: row.onTimePct === null ? null : Math.round(Number(row.onTimePct) * 10) / 10,
     })),
     distribution: distributionOrder.map(([bucket, label]) => ({
       bucket,
@@ -1701,7 +1666,7 @@ export interface AnalyticsCoverage {
   categories: Array<{
     code: string;
     name: string;
-    /** "≤100 t", "100–300 t", "300 t+" or "Any capacity". */
+    /** "≤100 T", "100–300 T", "Min. 300 T" or "Any capacity". */
     band: string;
     /** Enquiry lines asking for this type and band, enquiries created in the period. */
     lines: number;
@@ -1720,9 +1685,9 @@ export interface AnalyticsCoverage {
 const BAND_SQL = (column: Prisma.Sql) => Prisma.sql`
   CASE
     WHEN ${column} IS NULL THEN 'Any capacity'
-    WHEN ${column} <= 100 THEN '≤100 t'
-    WHEN ${column} <= 300 THEN '100–300 t'
-    ELSE '300 t+'
+    WHEN ${column} <= 100 THEN '≤100 T'
+    WHEN ${column} <= 300 THEN '100–300 T'
+    ELSE 'Min. 300 T'
   END
 `;
 

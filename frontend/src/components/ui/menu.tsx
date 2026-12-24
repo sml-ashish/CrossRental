@@ -34,7 +34,7 @@ export function Menu({
   variant = "outline",
   className,
 }: {
-  /** Read out for the icon-only trigger: "More actions", "Actions for Line 1". */
+  /** Read out for the icon-only trigger: "More actions", "Actions for Item 1". */
   label: string;
   items: MenuItem[];
   align?: "left" | "right";

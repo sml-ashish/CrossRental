@@ -15,6 +15,7 @@ import {
 } from "@/components/settings/parts";
 import { useNow } from "@/components/admin/hooks";
 import { cn } from "@/lib/cn";
+import { formatDate } from "@/lib/format";
 import {
   buildPreviewHtml,
   friendlyTemplateName,
@@ -56,11 +57,7 @@ function editedLabel(iso: string, now: number): string {
   if (hours < 24) return `Last edited ${hours} hour${hours === 1 ? "" : "s"} ago`;
   const days = Math.floor(hours / 24);
   if (days < 30) return `Last edited ${days} day${days === 1 ? "" : "s"} ago`;
-  return `Last edited ${new Date(then).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })}`;
+  return `Last edited ${formatDate(then)}`;
 }
 
 export function EmailTemplatesSection() {

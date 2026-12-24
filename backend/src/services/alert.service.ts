@@ -2,22 +2,21 @@ import { prisma } from "../lib/database";
 import { getSettings } from "../utils/settings";
 import { Raw, sendTemplate } from "./email.service";
 import { portalUrl } from "../utils/jwt";
+import { formatDate } from "../lib/emailFormat";
 
 /**
  * P5 alerts (BPD 7.3).
  *
  * Alerts are computed from the live rows each time a dashboard is opened, not
- * stored: an item is "an RFQ past its SLA" only while it is still past its SLA,
- * so a stored row would need a second lifecycle to stay honest. The same
- * functions feed the daily email digest, which is the only scheduled part.
+ * stored: an item is "an alert" only while the condition holds, so a stored
+ * row would need a second lifecycle to stay honest. The same functions feed
+ * the daily email digest, which is the only scheduled part.
  *
- * Every alert carries a link into the record it names. SLA values come from
- * `app_settings` (open item 11), so an admin changes them without a deploy.
+ * Every alert carries a link into the record it names. Thresholds come from
+ * `app_settings`, so an admin changes them without a deploy.
  */
 
 export type AlertKind =
-  | "RFQ_SLA"
-  | "NO_VENDOR_RESPONSE"
   | "BOOKING_UNCONFIRMED"
   | "STALE_FLEET"
   | "ONBOARDING_REQUEST"
@@ -37,10 +36,6 @@ export interface AlertItem {
 
 const MAX_ALERTS_PER_KIND = 25;
 
-function hoursAgo(hours: number): Date {
-  return new Date(Date.now() - hours * 3_600_000);
-}
-
 function daysFromNow(days: number): Date {
   return new Date(Date.now() + days * 86_400_000);
 }
@@ -54,58 +49,9 @@ function daysAgo(days: number): Date {
 export async function salesAlerts(): Promise<AlertItem[]> {
   const settings = await getSettings();
   const now = new Date();
-  const slaBefore = hoursAgo(settings.alertRfqSlaHours);
 
-  const [slaThreads, silentLines, unconfirmedBookings] =
-    await Promise.all([
-    // (a) A quote thread still waiting for the vendor beyond the SLA. Threads
-    // have no deadline, so age since dispatch is the only chase signal.
-    prisma.quoteThread.findMany({
-      where: {
-        status: "WAITING_FOR_VENDOR",
-        quotations: { none: {} },
-        rfq: {
-          sentAt: { not: null, lt: slaBefore },
-          status: { in: ["OPEN", "AWARDED"] },
-        },
-      },
-      select: {
-        id: true,
-        rfqId: true,
-        rfq: { select: { rfqNumber: true } },
-        vendor: { select: { name: true } },
-      },
-      orderBy: { rfq: { sentAt: "asc" } },
-      take: MAX_ALERTS_PER_KIND,
-    }),
-
-    // (b) A line whose RFQs have been out past the SLA with no vendor having
-    // quoted. Only silence is the alert.
-    prisma.enquiryLineItem.findMany({
-      where: {
-        trailStatus: { in: ["RFQ_SENT", "AWAITING_QUOTES"] },
-        rfqs: {
-          some: {
-            sentAt: { not: null, lt: slaBefore },
-            threads: {
-              some: {},
-              every: { quotations: { none: {} } },
-            },
-          },
-        },
-      },
-      select: {
-        id: true,
-        lineNo: true,
-        enquiryId: true,
-        craneTypeCode: true,
-        enquiry: { select: { enquiryNo: true } },
-      },
-      orderBy: { updatedAt: "asc" },
-      take: MAX_ALERTS_PER_KIND,
-    }),
-
-    // (c) A booking starting soon whose quotation did not confirm availability.
+  const [unconfirmedBookings] = await Promise.all([
+    // A booking starting soon whose quotation did not confirm availability.
     // Admin sees the same condition on its own dashboard.
     prisma.reservation.findMany({
       where: {
@@ -131,34 +77,12 @@ export async function salesAlerts(): Promise<AlertItem[]> {
 
   const alerts: AlertItem[] = [];
 
-  for (const row of slaThreads) {
-    alerts.push({
-      id: `rfq-sla:${row.id}`,
-      kind: "RFQ_SLA",
-      tone: "warning",
-      title: `${row.rfq.rfqNumber}: no response from ${row.vendor.name ?? "vendor"}`,
-      detail: `Awaiting an offer for more than ${settings.alertRfqSlaHours}h.`,
-      to: `/app/rfqs/${row.rfqId}/threads/${row.id}`,
-    });
-  }
-
-  for (const row of silentLines) {
-    alerts.push({
-      id: `no-response:${row.id}`,
-      kind: "NO_VENDOR_RESPONSE",
-      tone: "error",
-      title: `Line ${row.lineNo} on ${row.enquiry.enquiryNo} has no vendor responses`,
-      detail: "No vendor has quoted despite the RFQ being sent.",
-      to: `/app/enquiries/lines/${row.id}`,
-    });
-  }
-
   for (const row of unconfirmedBookings) {
     alerts.push({
       id: `booking-unconfirmed:${row.id}`,
       kind: "BOOKING_UNCONFIRMED",
       tone: "warning",
-      title: `Booking for ${row.crane.craneCode} · ${row.crane.serialRegistrationNo} starts ${row.startDate.toLocaleDateString()}`,
+      title: `Booking for ${row.crane.craneCode} · ${row.crane.serialRegistrationNo} starts ${formatDate(row.startDate)}`,
       detail: row.quotation
         ? "The selected quotation did not confirm availability."
         : "The booking has no linked quotation.",
@@ -230,7 +154,7 @@ export async function adminAlerts(): Promise<AlertItem[]> {
       id: `booking-unconfirmed:${row.id}`,
       kind: "BOOKING_UNCONFIRMED",
       tone: "warning",
-      title: `Booking for ${row.crane.craneCode} · ${row.crane.serialRegistrationNo} starts ${row.startDate.toLocaleDateString()}`,
+      title: `Booking for ${row.crane.craneCode} · ${row.crane.serialRegistrationNo} starts ${formatDate(row.startDate)}`,
       detail: row.quotation
         ? "The selected quotation did not confirm availability."
         : "The booking has no linked quotation.",

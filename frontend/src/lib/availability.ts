@@ -1,5 +1,6 @@
 import type { CalendarCrane, CalendarDay, CalendarDayState } from "@/lib/calendar";
 import { CRANE_STATUS_LABELS } from "@/lib/craneStatus";
+import { formatCapacityT, formatDateShort, formatDateWeekday } from "@/lib/format";
 
 /**
  * Pure answers to the only question this screen asks: "which cranes are free
@@ -13,6 +14,9 @@ import { CRANE_STATUS_LABELS } from "@/lib/craneStatus";
  */
 
 const DAY_MS = 86_400_000;
+
+/** India is fixed at UTC+05:30, so no date library is needed to shift it. */
+const IST_OFFSET_MS = 5 * 60 * 60 * 1000 + 30 * 60 * 1000;
 
 /** The API accepts at most 92 days per calendar request. */
 export const MAX_CHUNK_DAYS = 92;
@@ -37,7 +41,7 @@ export interface RangeAvailability {
   totalDays: number;
   /** The one plain sentence shown at the right of the row. */
   sentence: string;
-  /** "Reserved 5 to 9 Dec" — what is in the way, for a partly free crane. */
+  /** "Booked 5 to 9 Dec" — what is in the way, for a partly free crane. */
   blocker: string | null;
 }
 
@@ -54,7 +58,10 @@ export function isoDay(date: Date): string {
 }
 
 export function todayKey(now: Date = new Date()): string {
-  return isoDay(now);
+  // "Today" is the India calendar day: between 00:00 and 05:30 IST the UTC day
+  // is still yesterday, and the presets would start a day early. The day keys
+  // themselves stay UTC-format calendar dates, matching the backend.
+  return isoDay(new Date(now.getTime() + IST_OFFSET_MS));
 }
 
 export function addDays(day: string, delta: number): string {
@@ -100,43 +107,22 @@ export function splitRange(from: string, to: string): { from: string; to: string
   return chunks;
 }
 
-const dayFormat = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
+/** "02-Dec" — the same compact date the rest of the app uses. */
+export const formatDay = formatDateShort;
 
-const fullDayFormat = new Intl.DateTimeFormat("en-IN", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
+/** "Tue 02-Dec-2026" — for a title or a screen-reader label. */
+export const formatDayFull = formatDateWeekday;
 
-/** "2 Dec" */
-export function formatDay(day: string): string {
-  return dayFormat.format(utcDate(day));
-}
-
-/** "Tue 2 Dec 2026" — for a title or a screen-reader label. */
-export function formatDayFull(day: string): string {
-  return fullDayFormat.format(utcDate(day));
-}
-
-/** "2 Dec – 31 Jan" */
+/** "02-Dec – 31-Jan" */
 export function formatRange(from: string, to: string): string {
   if (from === to) return formatDay(from);
   return `${formatDay(from)} – ${formatDay(to)}`;
 }
 
-/** "5 to 9 Dec" (same month), "28 Dec to 3 Jan", or "5 Dec". */
+/** "05-Dec – 09-Dec" */
 export function formatSpan(start: string, end: string): string {
   if (start === end) return formatDay(start);
-  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
-  return sameMonth
-    ? `${utcDate(start).getUTCDate()} to ${formatDay(end)}`
-    : `${formatDay(start)} to ${formatDay(end)}`;
+  return `${formatDay(start)} – ${formatDay(end)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -145,8 +131,8 @@ export function formatSpan(start: string, end: string): string {
 
 /**
  * How a day counts toward "free" (decided 2026-12-14): only Available is free.
- * Reserved, On Rent and the moving states hold the crane; Under Maintenance
- * and Not Available take it out of service.
+ * Booked, On hire and the moving states hold the crane; Under maintenance and
+ * Not available take it out of service.
  */
 export function stripKind(state: CalendarDayState): StripKind {
   switch (state) {
@@ -164,17 +150,17 @@ function isFreeDay(day: CalendarDay): boolean {
   return stripKind(day.state) === "free";
 }
 
-/** "Available", "Reserved", "On Rent", … — the crane status label. */
+/** "Available", "Booked", "On hire", … — the crane status label. */
 export function stateWord(state: CalendarDayState): string {
   return CRANE_STATUS_LABELS[state] ?? state;
 }
 
-/** The word used mid-sentence: "then reserved", "then on rent". */
+/** The word used mid-sentence: "then booked", "then on hire". */
 function busyWord(state: CalendarDayState): string {
   return stateWord(state).toLowerCase();
 }
 
-/** The word that starts a sentence: "Reserved until…", "On Rent until…". */
+/** The word that starts a sentence: "Booked until…", "On hire until…". */
 function busyLead(state: CalendarDayState): string {
   return stateWord(state);
 }
@@ -216,7 +202,7 @@ export function bookingsWithin(crane: CalendarCrane, from: string, to: string): 
   return segmentsWithin(crane, from, to).filter((segment) => segment.state !== "AVAILABLE");
 }
 
-/** "Reserved, 12 Nov to 3 Jan" / "Mobilization in Progress, 5 Dec". */
+/** "Booked, 12 Nov to 3 Jan" / "Mobilising, 5 Dec". */
 export function bookingLine(segment: DaySegment): string {
   return `${stateWord(segment.state)}, ${formatSpan(segment.start, segment.end)}`;
 }
@@ -267,7 +253,7 @@ function availabilityText(crane: CalendarCrane, from: string, to: string): Omit<
   const firstBusy = days[firstBusyIndex]!;
 
   if (firstBusyIndex === 0) {
-    // Starts busy, becomes free: "Reserved until 3 Jan, available from 4 Jan".
+    // Starts busy, becomes free: "Booked until 3 Jan, available from 4 Jan".
     const firstFreeIndex = days.findIndex(isFreeDay);
     const lastBusy = days[firstFreeIndex - 1]!;
     const nextFree = days[firstFreeIndex]!;
@@ -428,7 +414,7 @@ export function matchesFilters(
       crane.currentLocation,
       crane.stateName,
       crane.craneTypeName,
-      `${crane.capacityT} t`,
+      formatCapacityT(crane.capacityT),
     ]
       .join(" ")
       .toLowerCase();

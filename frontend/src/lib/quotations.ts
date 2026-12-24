@@ -1,6 +1,8 @@
 import { api } from "@/lib/api";
 import type { RfqStatus } from "@/lib/rfqs";
 
+export { formatInr } from "@/lib/format";
+
 /**
  * Client for the vendor's own RFQs (brief 7.8, M5).
  *
@@ -13,7 +15,7 @@ export type RateBasis = "PER_DAY" | "PER_MONTH";
 export type DurationUnit = "DAYS" | "MONTHS";
 export type DistanceMethod = "road" | "straight_line";
 /** Server-owned rollup of this vendor's quote threads on one RFQ. */
-export type VendorRfqStatus = "YOUR_TURN" | "AWAITING_SML" | "AWARDED" | "CLOSED";
+export type VendorRfqStatus = "YOUR_TURN" | "AWAITING_SML" | "AWARDED" | "CLOSED" | "EXPIRED";
 
 export const RATE_BASIS_LABELS: Record<RateBasis, string> = {
   PER_DAY: "Per day",
@@ -60,6 +62,8 @@ export interface VendorRfqDetail {
   rfq: {
     rfqId: string;
     rfqNumber: string;
+    /** The RFQ's own status — the same words the SML side uses. */
+    status: RfqStatus;
     enquiryNo: string;
     lineNo: string;
     craneType: string;
@@ -71,6 +75,9 @@ export interface VendorRfqDetail {
     mainBoomM: number | null;
     jibLengthM: number | null;
     liftLoadT: number | null;
+    liftHeightM: number | null;
+    workingDaysPerMonth: number | null;
+    craneAgeCriteriaYears: number | null;
     workingRadiusM: number | null;
     fixedJibM: number | null;
     luffingJibM: number | null;
@@ -157,13 +164,4 @@ export function listVendorRfqs(query: { status?: string; search?: string } = {})
 
 export function getVendorRfq(rfqId: string) {
   return api<VendorRfqDetail>(`/vendor/rfqs/${rfqId}`);
-}
-
-/** Indian rupees, in the digit grouping vendors use. */
-export function formatInr(value: number | null | undefined, fractionDigits = 2): string {
-  if (value === null || value === undefined) return "—";
-  return `₹${value.toLocaleString("en-IN", {
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  })}`;
 }

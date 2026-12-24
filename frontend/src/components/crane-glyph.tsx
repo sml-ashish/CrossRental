@@ -30,6 +30,7 @@ export const CRANE_VIEWBOX = {
 } as const;
 
 import { craneFill as statusFill } from "@/lib/craneStatus";
+import { formatCapacityT } from "@/lib/format";
 
 /**
  * The pin artwork reads its status colour and word from `lib/craneStatus`, the
@@ -47,7 +48,7 @@ export interface MarkerArtwork {
 }
 
 /**
- * A crane pin: `● 220t` in a rounded pill with a short tail.
+ * A crane pin: `● 220 T` in a rounded pill with a short tail.
  *
  * The tail is part of the outline rather than a separate triangle, so the border
  * runs unbroken around the whole shape. A selected pin inverts to white with a
@@ -58,7 +59,7 @@ export function cranePillSvg(
   capacityT: number,
   selected = false,
 ): MarkerArtwork {
-  const label = `${Math.round(capacityT)}t`;
+  const label = formatCapacityT(capacityT);
   const height = selected ? 30 : 26;
   const fontSize = selected ? 12 : 11;
   const dotR = selected ? 4 : 3.5;

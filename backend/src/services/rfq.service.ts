@@ -11,16 +11,25 @@ import {
 } from "./thread.service";
 import { nextRfqNumber } from "./rfqNumber.service";
 import { mergeTaggedCraneIds, taggedCraneIdsOf } from "./rfq-snapshot";
-import { candidatesForRfq, type CandidateCrane } from "./candidate.service";
+import { candidatesForRfq, daysSince, type CandidateCrane } from "./candidate.service";
+import { getSettings } from "../utils/settings";
 import { invalidateDistancesFrom } from "./distance.service";
 import { onRfqSent } from "./enquiryTrail.service";
 import { tryGeocode, isInsideIndia, type GeoPoint } from "../lib/geo";
 import {
   RFQ_LINE_FIELD_SELECT,
+  RFQ_HEADER_TERMS_SELECT,
   mergeLineFieldSelection,
 } from "../lib/rfq-line-fields";
 import { sendTemplate } from "./email.service";
 import { emailReplyBlock, replyAddressFor } from "./replyAddress.service";
+import {
+  formatCapacityT,
+  formatCraneTypeLabel,
+  formatDate,
+  formatDateTime,
+  formatItemReference,
+} from "../lib/emailFormat";
 import {
   isWhatsAppConfigured,
   normaliseWhatsAppNumber,
@@ -345,10 +354,10 @@ async function lineIdentityOf(enquiryLineId: string) {
       enquiry: { select: { enquiryNo: true } },
     },
   });
-  if (!line) throw AppError.badRequest("That enquiry line does not exist");
+  if (!line) throw AppError.badRequest("That enquiry item does not exist");
   if (line.cancelledAt) {
     throw AppError.badRequest(
-      "That enquiry line is cancelled — raise the RFQ from an active line",
+      "That enquiry item is cancelled — raise the RFQ from an active item",
     );
   }
   // Sourcing has ended for these; a new RFQ would reopen a closed trail.
@@ -359,7 +368,7 @@ async function lineIdentityOf(enquiryLineId: string) {
     line.trailStatus === EnquiryLineTrailStatus.FULFILLED_INTERNALLY
   ) {
     throw AppError.badRequest(
-      "That enquiry line is already finalised — raise the RFQ from a line still in sourcing",
+      "That enquiry item is already finalised — raise the RFQ from an item still in sourcing",
     );
   }
   return {
@@ -388,7 +397,36 @@ export async function createRfq(
   assertInternal(actor);
   const input: CreateRfqInput = createRfqSchema.parse(raw);
   await assertCraneType(input.craneType);
-  const stateName = await stateNameOf(input.siteStateCode);
+
+  // An RFQ raised from an enquiry line copies the enquiry's site — city, state,
+  // PIN and map pin — so the two can never drift apart. The caller's own site
+  // fields are ignored for a line-linked RFQ.
+  let siteInput = input;
+  if (input.enquiryLineId) {
+    const line = await prisma.enquiryLineItem.findUnique({
+      where: { id: input.enquiryLineId },
+      select: {
+        enquiry: {
+          select: {
+            shipToCity: true,
+            siteStateCode: true,
+          },
+        },
+      },
+    });
+    const enquiry = line?.enquiry;
+    if (enquiry) {
+      // The enquiry copies only the city and state. It no longer carries a PIN
+      // or map pin, so the RFQ resolves its own site point from the city via
+      // the geocoder / city-centre fallbacks (or a pin the caller supplied).
+      siteInput = {
+        ...input,
+        siteLocation: enquiry.shipToCity,
+        siteStateCode: enquiry.siteStateCode,
+      };
+    }
+  }
+  const stateName = await stateNameOf(siteInput.siteStateCode);
 
   // The line is the source of truth when supplied; the legacy SAP pair is only
   // a fallback for callers that arrive without a native line.
@@ -396,23 +434,23 @@ export async function createRfq(
     ? await lineIdentityOf(input.enquiryLineId)
     : { enquiryNo: input.enquiryNo, lineNo: input.lineNo };
   if (!identity.enquiryNo || !identity.lineNo) {
-    throw AppError.badRequest("Choose the enquiry line this RFQ is for");
+    throw AppError.badRequest("Choose the enquiry item this RFQ is for");
   }
   if (input.enquiryLineId) {
     const existing = await findLiveRfqForLine(input.enquiryLineId);
     if (existing) {
       throw AppError.conflict(
-        `This enquiry line already has ${existing.rfqNumber}. Open that RFQ instead of raising another.`,
+        `This enquiry item already has ${existing.rfqNumber}. Open that RFQ instead of raising another.`,
       );
     }
   }
 
   const site = await resolveSite({
-    siteLocation: input.siteLocation,
-    siteStateCode: input.siteStateCode,
-    sitePincode: input.sitePincode,
-    siteLatitude: input.siteLatitude ?? null,
-    siteLongitude: input.siteLongitude ?? null,
+    siteLocation: siteInput.siteLocation,
+    siteStateCode: siteInput.siteStateCode,
+    sitePincode: siteInput.sitePincode,
+    siteLatitude: siteInput.siteLatitude ?? null,
+    siteLongitude: siteInput.siteLongitude ?? null,
     siteCoordinateSource: options.siteCoordinateSource,
     stateName,
   });
@@ -444,9 +482,9 @@ export async function createRfq(
     startDateTbc: input.startDateTbc,
     workingDaysPerMonth: input.workingDaysPerMonth ?? null,
     quantity: input.quantity,
-    siteLocation: input.siteLocation,
-    siteStateCode: input.siteStateCode,
-    sitePincode: input.sitePincode,
+    siteLocation: siteInput.siteLocation,
+    siteStateCode: siteInput.siteStateCode,
+    sitePincode: siteInput.sitePincode,
     siteLatitude: site.siteLatitude,
     siteLongitude: site.siteLongitude,
     siteCoordinateSource: site.siteCoordinateSource,
@@ -578,12 +616,17 @@ export async function updateRfq(rfqId: string, raw: unknown, actor: Actor) {
   if (input.includedLineFields !== undefined && existing.enquiryLineId) {
     const line = await prisma.enquiryLineItem.findUnique({
       where: { id: existing.enquiryLineId },
-      select: RFQ_LINE_FIELD_SELECT,
+      select: {
+        ...RFQ_LINE_FIELD_SELECT,
+        // The terms and scopes are read from the enquiry header.
+        enquiry: { select: RFQ_HEADER_TERMS_SELECT },
+      },
     });
-    if (!line) throw AppError.badRequest("That enquiry line no longer exists");
+    if (!line) throw AppError.badRequest("That enquiry item no longer exists");
+    const source = { ...line, ...line.enquiry } as Record<string, unknown>;
     Object.assign(
       data,
-      mergeLineFieldSelection(line as Record<string, unknown>, input, includedLineFields),
+      mergeLineFieldSelection(source, input, includedLineFields),
     );
   }
 
@@ -598,6 +641,22 @@ export async function updateRfq(rfqId: string, raw: unknown, actor: Actor) {
     entityId: rfqId,
     action: "update",
     actor: auditActor(actor),
+    // A site move is the change sales most often asks about afterwards, so it
+    // carries the before/after instead of a bare "update".
+    ...(siteChanged
+      ? {
+          oldValue: {
+            siteLocation: existing.siteLocation,
+            siteStateCode: existing.siteStateCode,
+            sitePincode: existing.sitePincode,
+          },
+          newValue: {
+            siteLocation: input.siteLocation,
+            siteStateCode: input.siteStateCode,
+            sitePincode: input.sitePincode,
+          },
+        }
+      : {}),
   });
 
   return toRfqView(row);
@@ -1070,7 +1129,7 @@ export async function remindVendor(
   const craneList = waiting
     .map(({ crane }) => {
       const makeModel = [crane.make, crane.model].filter(Boolean).join(" ");
-      return `- ${crane.craneCode} · ${crane.serialRegistrationNo} (${Number(crane.capacityT)} t${makeModel ? `, ${makeModel}` : ""})`;
+      return `- ${crane.craneCode} · ${crane.serialRegistrationNo} (${formatCapacityT(Number(crane.capacityT))}${makeModel ? `, ${makeModel}` : ""})`;
     })
     .join("\n");
   const vars = {
@@ -1157,25 +1216,69 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
         },
       },
       _count: { select: { quotations: true } },
+      // The standing offer's author, so a counter waiting on the vendor reads
+      // "Countered" rather than "Awaiting quote".
+      quotations: {
+        where: { isLatest: true },
+        select: { offeredBy: true },
+        take: 1,
+      },
     },
     orderBy: [{ vendor: { name: "asc" } }, { createdAt: "asc" }],
   });
   const reminded = await lastRemindersFor(rfqId);
 
+  // Invitation email outcomes per recipient, from EmailLog. The recipient row
+  // itself stores no delivery state; a failed send must still be visible on the
+  // Vendors tab instead of reading "Not opened yet". Addresses are matched in
+  // JS (lowercased) because the column comparison is case-sensitive.
+  const inviteLogs = await prisma.emailLog.findMany({
+    where: {
+      entity: "rfq",
+      entityId: rfqId,
+      template: "rfq_invitation",
+      direction: "OUTBOUND",
+    },
+    orderBy: { createdAt: "desc" },
+    select: { toEmail: true, status: true, error: true },
+  });
+  const inviteByEmail = new Map<string, Array<{ status: string; error: string | null }>>();
+  for (const log of inviteLogs) {
+    const key = log.toEmail.toLowerCase();
+    const list = inviteByEmail.get(key) ?? [];
+    list.push({ status: log.status, error: log.error });
+    inviteByEmail.set(key, list);
+  }
+
   return {
     ...toRfqView(rfq),
-    recipients: rfq.recipients.map((recipient) => ({
-      recipientId: recipient.id,
-      vendorId: recipient.vendorId,
-      vendorName: recipient.vendor.name,
-      vendorOnboardingStatus: recipient.vendor.onboardingStatus,
-      emails: recipient.emails,
-      whatsappPhones: recipient.whatsappPhones,
-      firstViewedAt: recipient.firstViewedAt,
-      candidateSnapshot: recipient.candidateSnapshot,
-      taggedCraneIds: taggedCraneIdsOf(recipient.candidateSnapshot),
-      lastRemindedAt: reminded.get(recipient.vendorId)?.toISOString() ?? null,
-    })),
+    recipients: rfq.recipients.map((recipient) => {
+      // Delivered when any of the vendor's addresses got a SENT invitation;
+      // failed when invitations were attempted but none was sent.
+      let inviteDelivery: "delivered" | "failed" | "unknown" = "unknown";
+      let inviteError: string | null = null;
+      const attempts = recipient.emails.flatMap((email) => inviteByEmail.get(email.toLowerCase()) ?? []);
+      if (attempts.some((a) => a.status === "SENT")) {
+        inviteDelivery = "delivered";
+      } else if (attempts.length > 0) {
+        inviteDelivery = "failed";
+        inviteError = attempts.find((a) => a.error)?.error ?? null;
+      }
+      return {
+        recipientId: recipient.id,
+        vendorId: recipient.vendorId,
+        vendorName: recipient.vendor.name,
+        vendorOnboardingStatus: recipient.vendor.onboardingStatus,
+        emails: recipient.emails,
+        whatsappPhones: recipient.whatsappPhones,
+        firstViewedAt: recipient.firstViewedAt,
+        candidateSnapshot: recipient.candidateSnapshot,
+        taggedCraneIds: taggedCraneIdsOf(recipient.candidateSnapshot),
+        lastRemindedAt: reminded.get(recipient.vendorId)?.toISOString() ?? null,
+        inviteDelivery,
+        inviteError,
+      };
+    }),
     threads: threads.map((thread) => ({
       threadId: thread.id,
       vendorId: thread.vendorId,
@@ -1183,9 +1286,12 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
       craneId: thread.craneId,
       craneSerial: thread.crane.serialRegistrationNo,
       craneCode: thread.crane.craneCode,
-      craneLabel: `${thread.crane.typeOfCraneCode} · ${Number(thread.crane.capacityT)} t · ${thread.crane.currentLocation}`,
+      craneLabel: `${thread.crane.typeOfCraneCode} · ${formatCapacityT(Number(thread.crane.capacityT))} · ${thread.crane.currentLocation}`,
       status: thread.status,
       closedReason: thread.closedReason,
+      // Who put the standing offer on the thread: a counter still waiting on
+      // the vendor reads "Countered", not "Awaiting quote".
+      latestOfferedBy: thread.quotations[0]?.offeredBy ?? null,
       version: thread.version,
       offerCount: thread._count.quotations,
       lastActivityAt: thread.updatedAt,
@@ -1259,7 +1365,7 @@ async function listQuotationsForRfq(rfqId: string) {
     message: r.message,
     onBehalfOfVendor: r.onBehalfOfVendor,
     channel: r.channel,
-    craneDescription: `${r.crane.typeOfCrane.name} ${r.crane.capacityT}t ${r.crane.make} ${r.crane.model}`,
+    craneDescription: `${r.crane.typeOfCrane.name} ${formatCapacityT(r.crane.capacityT)} ${r.crane.make} ${r.crane.model}`,
     rentalRate: num(r.rentalRate) ?? 0,
     rateBasis: r.rateBasis,
     mobilisationCharges: num(r.mobilisationCharges) ?? 0,
@@ -1408,46 +1514,6 @@ async function resolveRecipients(
   return resolved;
 }
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-/**
- * Deterministic date formatting for email bodies.
- *
- * Deliberately not `toLocaleString`: the server's locale would decide whether a
- * vendor in Gujarat reads "11/4/2026" or "04/11/2026", and the same enquiry mail
- * has to mean one date everywhere. Month names are spelled out rather than
- * localised for the same reason — these strings are asserted in tests.
- */
-function formatDate(date: Date): string {
-  return `${String(date.getDate()).padStart(2, "0")} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
-}
-
-/** "07 Dec, 14:30 IST": the reminder cooldown is told in India time, whatever the server's zone. */
-function formatDateTime(date: Date): string {
-  const text = new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "Asia/Kolkata",
-  }).format(date);
-  return `${text} IST`;
-}
-
 /** "5 days" / "2 months" — the template's `durationText`. */
 function durationText(value: number, unit: string): string {
   const n = Number.isInteger(value) ? String(value) : String(value);
@@ -1484,10 +1550,11 @@ function invitationVars(
     v === null || v === undefined || v === "" ? "—" : String(v);
   return {
     rfqNumber: String(rfq.rfqNumber),
+    itemReference: formatItemReference(rfq.enquiryNo as string, rfq.lineNo as string),
     siteLocation: String(rfq.siteLocation),
     siteState: String((rfq.siteState as { name: string }).name),
-    craneType: String((rfq.craneTypeRef as { name: string }).name),
-    capacityT: num(rfq.capacityT) ?? 0,
+    craneType: formatCraneTypeLabel((rfq.craneTypeRef as { name: string }).name),
+    capacityT: formatCapacityT(num(rfq.capacityT)),
     capacityNote: orDash(rfq.capacityNote),
     applicationDescription: orDash(rfq.applicationDescription),
     loadDescription: orDash(rfq.loadDescription),
@@ -1541,9 +1608,13 @@ function requirementLines(rfq: Record<string, unknown>): string {
   const withUnit = (v: unknown, unit: string) => (num(v) === null || num(v) === undefined ? null : `${num(v)} ${unit}`);
   const rows: Array<[string, string | null]> = [
     ["RFQ number", String(rfq.rfqNumber)],
+    ["Enquiry item", formatItemReference(rfq.enquiryNo as string, rfq.lineNo as string)],
     ["Site", `${String(rfq.siteLocation)}, ${String((rfq.siteState as { name: string }).name)}`],
-    ["Crane requirement", `${String((rfq.craneTypeRef as { name: string }).name)}, ${num(rfq.capacityT) ?? 0} t, quantity ${String(rfq.quantity)}`],
-    ["Weight to be lifted", withUnit(rfq.liftLoadT, "t")],
+    [
+      "Crane requirement",
+      `${formatCraneTypeLabel((rfq.craneTypeRef as { name: string }).name)}, ${formatCapacityT(num(rfq.capacityT))}, quantity ${String(rfq.quantity)}`,
+    ],
+    ["Weight to be lifted", num(rfq.liftLoadT) === null ? null : formatCapacityT(rfq.liftLoadT)],
     ["Height to be lifted", withUnit(rfq.liftHeightM, "m")],
     ["Application", text(rfq.applicationDescription)],
     ["Load", text(rfq.loadDescription)],
@@ -1606,6 +1677,26 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
     throw AppError.conflict(
       "WhatsApp is not configured on this deployment, so choose email only or ask an admin to finish the WhatsApp setup",
     );
+  }
+
+  // A tagged crane whose record has gone stale (not confirmed for
+  // staleFlagDays or more) must be reconfirmed by the vendor before the RFQ
+  // goes out: its availability and details may be months out of date.
+  const taggedIds = input.craneIds ?? [];
+  if (taggedIds.length > 0) {
+    const settings = await getSettings();
+    const tagged = await prisma.crane.findMany({
+      where: { id: { in: taggedIds } },
+      select: { craneCode: true, statusUpdatedAt: true },
+    });
+    const stale = tagged
+      .map((crane) => ({ code: crane.craneCode, days: daysSince(crane.statusUpdatedAt) }))
+      .filter((entry) => entry.days >= settings.staleFlagDays);
+    if (stale.length > 0) {
+      throw AppError.conflict(
+        `${stale.map((entry) => `${entry.code} (not confirmed for ${entry.days} days)`).join(", ")} — ask the vendor to reconfirm ${stale.length === 1 ? "this crane" : "these cranes"} before sending the RFQ`,
+      );
+    }
   }
 
   const recipients = await resolveRecipients(input.vendorIds, channels);
@@ -2129,14 +2220,16 @@ export async function getRfqAudit(rfqId: string, actor: Actor) {
 
   for (const thread of threads) {
     const crane = thread.crane
-      ? `${thread.crane.craneCode} · ${thread.crane.serialRegistrationNo} (${Number(thread.crane.capacityT)} t)`
+      ? `${thread.crane.craneCode} · ${thread.crane.serialRegistrationNo} (${formatCapacityT(Number(thread.crane.capacityT))})`
       : null;
     derived.push(event(`thread-open:${thread.id}`, thread.createdAt, "quote_thread", "opened", thread.vendorId, { crane }));
     // Closures made by an award or a cancel are not logged per thread; the
     // vendor's and SML's own closes (withdraw, decline, reject) already are.
     if (
       thread.closedAt &&
-      (thread.closedReason === "OTHER_VENDOR_AWARDED" || thread.closedReason === "RFQ_CANCELLED")
+      (thread.closedReason === "OTHER_VENDOR_AWARDED" ||
+        thread.closedReason === "OTHER_CRANE_AWARDED" ||
+        thread.closedReason === "RFQ_CANCELLED")
     ) {
       derived.push(
         event(`thread-close:${thread.id}`, thread.closedAt, "quote_thread", "auto_closed", thread.vendorId, {
