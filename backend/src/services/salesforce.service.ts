@@ -119,8 +119,14 @@ export function craneEventFields(
   },
   vendorCode: string,
 ): Record<string, unknown> {
+  // craneCode format: <TAG>-<NNNNNN>, e.g. VCD-000022.
+  // The numeric part is the serial number Salesforce expects as `id`.
+  // The tag is the vendor code fallback when the vendor has no vendorCode.
+  const [tag, serial] = crane.craneCode.split("-");
+  const serialNumber = serial ? parseInt(serial, 10) : 0;
+  const effectiveVendorCode = vendorCode || tag || "VEN";
   return {
-    id: crane.id,
+    id: serialNumber,
     craneCode: crane.craneCode,
     typeOfCraneCode: crane.typeOfCraneCode,
     capacityT: Number(crane.capacityT),
@@ -136,7 +142,7 @@ export function craneEventFields(
     status: crane.currentStatus,
     // Stable key for Salesforce external-ID upserts: {vendorCode}_{craneCode}.
     // A retried event updates the same Salesforce record instead of duplicating.
-    uniqueKey: `${vendorCode}_${crane.craneCode}`,
+    uniqueKey: `${effectiveVendorCode}_${crane.craneCode}`,
   };
 }
 
@@ -174,7 +180,9 @@ export async function dispatchCraneEvent(input: {
 }): Promise<void> {
   if (!salesforceConfigured()) return;
   try {
-    const vendorCode = input.vendor.vendorCode ?? "";
+    // Fall back to the crane code tag when the vendor has no vendorCode.
+    const tag = input.crane.craneCode.split("-")[0] || "VEN";
+    const vendorCode = input.vendor.vendorCode || tag;
     const payload: SalesforceCraneEvent = {
       eventId: Date.now(),
       occurredAt: new Date().toISOString(),
@@ -226,7 +234,9 @@ export async function dispatchCraneBatch(input: {
 }): Promise<void> {
   if (!salesforceConfigured() || input.cranes.length === 0) return;
   try {
-    const vendorCode = input.vendor.vendorCode ?? "";
+    // Fall back to the first crane's code tag when the vendor has no vendorCode.
+    const tag = input.cranes[0].craneCode.split("-")[0] || "VEN";
+    const vendorCode = input.vendor.vendorCode || tag;
     const payload: SalesforceCraneEvent = {
       eventId: Date.now(),
       occurredAt: new Date().toISOString(),
