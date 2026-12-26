@@ -1250,6 +1250,22 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
     inviteByEmail.set(key, list);
   }
 
+  const vendorResponses = await prisma.rfqVendorResponse.findMany({
+    where: { rfqId },
+    orderBy: { createdAt: 'desc' },
+    select: { vendorId: true, status: true, reason: true, channel: true, createdAt: true },
+  });
+  const responseByVendor = new Map<string, (typeof vendorResponses)[number]>();
+  for (const r of vendorResponses) if (!responseByVendor.has(r.vendorId)) responseByVendor.set(r.vendorId, r);
+
+  const waDeliveries = await prisma.whatsAppMessageDelivery.findMany({
+    where: { rfqId },
+    orderBy: { updatedAt: 'desc' },
+    select: { vendorId: true, status: true, error: true, updatedAt: true, toPhone: true },
+  }).catch(() => []);
+  const waByVendor = new Map<string, any>();
+  for (const d of waDeliveries as any[]) if (d.vendorId && !waByVendor.has(d.vendorId)) waByVendor.set(d.vendorId, d);
+
   return {
     ...toRfqView(rfq),
     recipients: rfq.recipients.map((recipient) => {
@@ -1273,6 +1289,8 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
         whatsappPhones: recipient.whatsappPhones,
         firstViewedAt: recipient.firstViewedAt,
         candidateSnapshot: recipient.candidateSnapshot,
+        vendorResponse: (() => { const r = responseByVendor.get(recipient.vendorId); return r ? { status: r.status, reason: r.reason, channel: r.channel, createdAt: r.createdAt.toISOString() } : null; })(),
+        whatsappDelivery: (() => { const d = waByVendor.get(recipient.vendorId); return d ? { status: d.status, error: d.error, updatedAt: d.updatedAt.toISOString(), toPhone: d.toPhone } : null; })(),
         taggedCraneIds: taggedCraneIdsOf(recipient.candidateSnapshot),
         lastRemindedAt: reminded.get(recipient.vendorId)?.toISOString() ?? null,
         inviteDelivery,
@@ -1842,6 +1860,38 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
       // One message per vendor contact would spam the same office. The first
       // number is the RFQ contact; the row keeps every number for matching.
       for (const phone of recipient.phones.slice(0, 1)) {
+        // Phase 3: issue flow token + vendor crane list for the Flow button (stub IDs).
+        let flowToken: string | undefined;
+        let flowCraneList: Array<{ id: string; title: string; description?: string }> | undefined;
+        try {
+          const { issueFlowToken } = await import("./whatsappFlow.service");
+          const { token } = await issueFlowToken({ vendorId: recipient.vendorId, phone, purpose: "quote", rfqId });
+          flowToken = token;
+          // Strict spec: tagged/suggested first, then vendor's other eligible cranes of required type.
+          const taggedIds = mergeTaggedCraneIds((await prisma.rfqVendorRecipient.findUnique({ where: { rfqId_vendorId: { rfqId, vendorId: recipient.vendorId } }, select: { candidateSnapshot: true } }))?.candidateSnapshot, []);
+          const cranes = await prisma.crane.findMany({
+            where: { vendorId: recipient.vendorId, isActive: true, typeOfCraneCode: full.craneType },
+            select: { id: true, craneCode: true, make: true, model: true, capacityT: true, currentStatus: true, availableFrom: true, loadChartFileRef: true },
+            orderBy: { createdAt: "desc" },
+            take: 50,
+          });
+          const taggedSet = new Set(taggedIds);
+          const sorted = [...cranes].sort((a,b)=> (taggedSet.has(a.id)?0:1) - (taggedSet.has(b.id)?0:1));
+          flowCraneList = [
+            ...sorted.map((c) => {
+              const base = String(c.craneCode ?? `${c.make} ${c.model}`);
+              const title = `${taggedSet.has(c.id) ? 'Suggested: ' : ''}${base}`.slice(0, 30);
+              return {
+                id: c.id,
+                title,
+                description: `${c.make} ${c.model} ${c.capacityT}T · ${c.currentStatus}${!c.loadChartFileRef ? ' · load chart missing' : ''}`.slice(0, 300),
+              };
+            }).slice(0, 29),
+            { id: "not_available", title: "Not available", description: "I cannot quote this RFQ" },
+          ];
+        } catch (e) {
+          console.error('[rfq] whatsapp flow token/list failed', e);
+        }
         const attempt = await sendWhatsAppTemplate({
           to: phone,
           vendorName: recipient.vendorName,
@@ -1850,8 +1900,15 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
           requirementDetails: whatsappRequirementDetails(full, vars),
           smlContact: vars.contactLines.replace(/\n/g, " · "),
           portalUrl: String(vars.rfqUrl),
+          flowToken,
+          flowCraneList,
         });
-        if (!attempt.sent) reached = false;
+        if (attempt.sent && attempt.messageId) {
+          await prisma.whatsAppMessageDelivery.create({ data: { messageId: attempt.messageId, rfqId, vendorId: recipient.vendorId, toPhone: phone, status: 'sent' } }).catch(() => null);
+        } else if (!attempt.sent) {
+          reached = false;
+          await prisma.whatsAppMessageDelivery.create({ data: { messageId: `failed:${rfqId}:${recipient.vendorId}:${Date.now()}`, rfqId, vendorId: recipient.vendorId, toPhone: phone, status: 'failed', error: attempt.error ?? 'send failed' } }).catch(() => null);
+        }
       }
     }
 
