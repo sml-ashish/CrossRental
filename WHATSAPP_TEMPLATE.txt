@@ -1,0 +1,59 @@
+WHATSAPP RFQ TEMPLATE — copy-paste into Meta WhatsApp Manager → Message Templates
+
+Name: rfq_invitation
+Category: Utility
+Language: English
+Header / Footer / Buttons: none (body only)
+
+--- COPY-PASTE BODY START ---
+Dear {{1}},
+
+SML invites you to quote for RFQ {{2}} ({{3}}).
+
+{{4}}
+
+SML contact: {{5}}
+Full requirement: {{6}}
+
+Reply on WhatsApp with:
+Crane registration:
+Rental rate: INR ___ per day / per month
+Mobilisation: INR ___
+Demobilisation: INR ___
+Available from: DD-MMM-YYYY
+Available for required dates: Yes / No
+Accept commercial terms: Yes / No
+Remarks:
+
+PDF quotation may be attached; SML will verify it before recording.
+--- COPY-PASTE BODY END ---
+
+Variable mapping (6 body parameters, exact order):
+{{1}} Vendor name
+{{2}} RFQ number
+{{3}} Enquiry item reference (e.g. CR-2026-0001 · Item 1)
+{{4}} Requirement details: site, crane type/capacity/quantity, lift weight & height,
+     main boom, jib, configuration, application, load, tentative start date,
+     hiring duration, working days per month, OT charges, breakdown charges,
+     diesel scope, working hours/shift, crane age criteria, support crane,
+     steel mats & ground prep, EHS/HR, insurance, payment terms,
+     mobilisation terms, accommodation/conveyance, extension clause, note from SML
+{{5}} SML contact (name, mobile, email)
+{{6}} Portal link to the full RFQ
+
+Sample values for Meta's "Add sample data" step (enter in this exact order):
+{{1}} ABC Crane Services Pvt Ltd
+{{2}} RFQ-2026-0001
+{{3}} CR-2026-0001 · Item 1
+{{4}} Site: Pune, Maharashtra 411001; Crane: Crawler crane, 300 T, qty 1; Lift: 120 T · 40 m; Boom / jib / config: 48 m · 18 m · Luffing jib; Start: 15-Jan-2027; Duration: 2 months; Working days/month: 26; Payment: 30 days from invoice; Crane age: Up to 12 years old
+{{5}} Rajesh Sharma — 9822012345 · rajesh@sanghvimovers.com
+{{6}} https://sandbox.sanghvimovers.com/app/rfqs/6f1a2b3c-4d5e-6f7a-8b9c-0d1e2f3a4b5c
+
+Notes:
+- Keep the 6 variables in this exact order and do not add header/footer/button
+  variables; the sender supplies exactly 6 body parameters.
+- {{4}} is clipped to keep the rendered message within Meta's 1024-character
+  body limit; the portal link in {{6}} always carries the complete requirement.
+- The "Reply on WhatsApp with:" labels mirror the inbound reply parser, so a
+  complete reply auto-converts into a quotation.
+- After approval, set WHATSAPP_TEMPLATE_NAME=rfq_invitation in the server .env.

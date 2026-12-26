@@ -56,7 +56,7 @@ export function SsoCallbackPage() {
         {error ? (
           <div className="mt-4 text-left">
             <Alert>{error}</Alert>
-            <a href="/crossrental/auth/otp" className="btn-secondary mt-4 w-full">
+            <a href="/auth/otp" className="btn-secondary mt-4 w-full">
               Use a sign-in code instead
             </a>
           </div>
