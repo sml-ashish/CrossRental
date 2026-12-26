@@ -1037,10 +1037,15 @@ producing a malformed `uniqueKey`.
 
 Verified by backend typecheck (clean) and payload generation test.
 
-## 67. Frontend base path: `/crossrental/` prefix for all routes
+## 67. ~~Frontend base path: `/crossrental/` prefix for all routes~~ — REVERTED
 
 The UAT environment serves the app under `https://sandbox.sanghvimovers.com/crossrental/`.
 All frontend routes, static assets, and API calls now use the `/crossrental/` prefix.
+
+**REVERTED:** This change was reverted because it caused `ERR_TOO_MANY_REDIRECTS`
+on UAT and the app was working fine without it. All files reverted to their
+pre-§67 state: router `basepath` removed, API base URL back to `/api`,
+nginx.conf restored, hardcoded links reverted, navigationHistory reverted.
 
 **`vite.config.ts`** — `base: "/crossrental/"` (was already set). Added dev
 proxy for `/crossrental/api` → backend `/api` (with rewrite).
@@ -1068,6 +1073,12 @@ basepath automatically).
 
 **`src/lib/navigationHistory.ts`** — strips `/crossrental` prefix before
 storing hrefs, so `Link` doesn't double-prefix on back navigation.
+
+**Redirect loop fix** — the initial nginx config had `location = /` returning
+`302 /crossrental/`, which conflicted with the router's basepath redirects and
+caused `ERR_TOO_MANY_REDIRECTS`. Removed the nginx redirect; the SPA is now
+served at both `/` and `/crossrental/` via `try_files ... /index.html`, and
+the router handles the basepath internally.
 
 Verified by frontend typecheck (only the 7 known pre-existing errors).
 

@@ -2,7 +2,7 @@ WHATSAPP EVENT MAP
 
 | Event                              | Direction           | What happens                                      |
 |------------------------------------|---------------------|---------------------------------------------------|
-| RFQ sent to vendor                 | Outbound            | Approved template: vendor name, RFQ no., site, link |
+| RFQ sent to vendor                 | Outbound            | Approved template with full RFQ details + reply format |
 | Vendor replies to RFQ              | Inbound             | Text / PDF / image -> matched -> parsed            |
 |                                    |                     | Complete -> auto quotation; else admin review queue |
 | SML logs vendor's WhatsApp offer   | Inbound (recorded)  | Received via = WhatsApp; quote document required   |

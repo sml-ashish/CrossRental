@@ -16,10 +16,7 @@ let awaitingPopState = false;
 
 /** Only real signed-in screens are remembered; the `/app` redirect is not. */
 export function isTrackedAppHref(href: string): boolean {
-  // Handles both the bare path (/app/...) and the basepath-prefixed one
-  // (/crossrental/app/...) so history tracking works with the router basepath.
-  const path = href.replace(/^\/crossrental/, "");
-  return path.startsWith("/app/") && path !== "/app/";
+  return href.startsWith("/app/") && href !== "/app/";
 }
 
 function readHistory(): string[] {
@@ -74,23 +71,21 @@ export function markBrowserHistoryPop(): void {
 /** Called whenever the router commits a new location. */
 export function recordVisit(href: string): void {
   if (!isTrackedAppHref(href)) return;
-  // Store paths without the router basepath so Link can prepend it again.
-  const path = href.replace(/^\/crossrental/, "") || "/";
 
-  const restoring = pendingTarget === path || awaitingPopState;
+  const restoring = pendingTarget === href || awaitingPopState;
   pendingTarget = null;
   awaitingPopState = false;
 
   const entries = readHistory();
-  if (entries[entries.length - 1] === path && !restoring) return;
+  if (entries[entries.length - 1] === href && !restoring) return;
 
   if (restoring) {
-    const index = entries.lastIndexOf(path);
-    writeHistory(index >= 0 ? entries.slice(0, index + 1) : [...entries, path]);
+    const index = entries.lastIndexOf(href);
+    writeHistory(index >= 0 ? entries.slice(0, index + 1) : [...entries, href]);
     return;
   }
 
-  writeHistory([...entries, path]);
+  writeHistory([...entries, href]);
 }
 
 /** Called on sign out so the next session starts with a clean memory. */

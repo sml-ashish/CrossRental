@@ -6,9 +6,11 @@ import { storage } from "../lib/storage";
  * P6 WhatsApp Cloud API adapter.
  *
  * Outbound is a single approved template because WhatsApp does not allow free
- * text outside a customer service window. The template body is expected to take
- * four parameters in this order:
- *   vendor name, RFQ number, site location, portal link.
+ * text outside a customer service window. The template body takes six
+ * parameters in this order:
+ *   vendor name, RFQ number, item reference, requirement details,
+ *   SML contact, portal link.
+ * The approved wording is in WHATSAPP_TEMPLATE.txt at the repo root.
  *
  * Inbound arrives as Meta's webhook envelope. The controller verifies the
  * signature against the raw body before this module sees it; the parser here is
@@ -19,8 +21,36 @@ export interface WhatsAppSendInput {
   to: string;
   vendorName: string;
   rfqNumber: string;
-  siteLocation: string;
+  itemReference: string;
+  requirementDetails: string;
+  smlContact: string;
   portalUrl: string;
+}
+
+/** Meta caps a rendered WhatsApp template body at 1024 characters. */
+const MAX_BODY_CHARS = 1024;
+/** Approved body length with {{1}}..{{6}} removed; keep in sync with WHATSAPP_TEMPLATE.txt. */
+const STATIC_BODY_CHARS = 392;
+const MAX_FIELD_CHARS = [35, 20, 28, 55, 110] as const;
+
+function clip(value: string, max: number): string {
+  const clean = value.trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
+}
+
+function bodyParameters(input: WhatsAppSendInput) {
+  const fixed = [
+    clip(input.vendorName, MAX_FIELD_CHARS[0]),
+    clip(input.rfqNumber, MAX_FIELD_CHARS[1]),
+    clip(input.itemReference, MAX_FIELD_CHARS[2]),
+    "",
+    clip(input.smlContact, MAX_FIELD_CHARS[3]),
+    clip(input.portalUrl, MAX_FIELD_CHARS[4]),
+  ];
+  const used = STATIC_BODY_CHARS + fixed.reduce((sum, value, index) => sum + (index === 3 ? 0 : value.length), 0);
+  fixed[3] = clip(input.requirementDetails, Math.max(0, MAX_BODY_CHARS - used)) || "See portal";
+  return fixed.map((text) => ({ type: "text", text }));
 }
 
 export interface WhatsAppSendResult {
@@ -81,12 +111,7 @@ export async function sendWhatsAppTemplate(
       components: [
         {
           type: "body",
-          parameters: [
-            { type: "text", text: input.vendorName },
-            { type: "text", text: input.rfqNumber },
-            { type: "text", text: input.siteLocation },
-            { type: "text", text: input.portalUrl },
-          ],
+          parameters: bodyParameters(input),
         },
       ],
     },

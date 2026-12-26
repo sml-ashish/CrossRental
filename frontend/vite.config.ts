@@ -18,11 +18,6 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      "/crossrental/api": {
-        target: proxyTarget,
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/crossrental\/api/, "/api"),
-      },
       "/api": {
         target: proxyTarget,
         changeOrigin: true,

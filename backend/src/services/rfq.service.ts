@@ -1650,6 +1650,66 @@ function contactLines(rfq: Record<string, unknown>): string {
 }
 
 /**
+ * Compact requirement digest for the WhatsApp template: the same vendor-visible
+ * facts as `requirementLines`, condensed to fit Meta's 1024-character body.
+ * The sender clips it further if needed; the portal link carries the full RFQ.
+ */
+function whatsappRequirementDetails(
+  rfq: Record<string, unknown>,
+  v: ReturnType<typeof invitationVars>,
+): string {
+  const clean = (value: unknown): string | null => {
+    if (value === null || value === undefined) return null;
+    const trimmed = String(value).trim().replace(/\s+/g, " ");
+    return trimmed === "" || trimmed === "—" ? null : trimmed;
+  };
+  const liftLoad = num(rfq.liftLoadT);
+  const liftHeight = num(rfq.liftHeightM);
+  const lift = [
+    liftLoad === null ? null : formatCapacityT(liftLoad),
+    liftHeight === null ? null : `${liftHeight} m`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const boomJibConfig = [
+    clean(v.mainBoomText),
+    clean(v.jibText),
+    clean(v.configuration),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const rows: Array<[string, string | null]> = [
+    ["Site", `${clean(v.siteLocation)}, ${clean(v.siteState)}${clean(rfq.sitePincode) ? ` ${clean(rfq.sitePincode)}` : ""}`],
+    ["Crane", `${v.craneType}, ${v.capacityT}, qty ${v.quantity}`],
+    ["Lift", lift || null],
+    ["Boom / jib / config", boomJibConfig || null],
+    ["Application", clean(v.applicationDescription)],
+    ["Load", clean(v.loadDescription)],
+    ["Start", v.requiredStartDate],
+    ["Duration", v.durationText],
+    ["Working days/month", clean(rfq.workingDaysPerMonth)],
+    ["OT", clean(v.otCharges)],
+    ["Breakdown", clean(v.breakdownTerms)],
+    ["Diesel", clean(v.dieselScope)],
+    ["Hours", clean(v.workingHoursShift)],
+    ["Crane age", clean(v.craneAgeCriteria)],
+    ["Support crane", clean(v.supportCrane)],
+    ["Mats / ground prep", clean(v.steelMatsGroundPrep)],
+    ["EHS / HR", clean(v.ehsHrRequirements)],
+    ["Insurance", clean(v.insuranceTerms)],
+    ["Payment", clean(v.paymentTerms)],
+    ["Mobilisation terms", clean(v.mobilisationTerms)],
+    ["Accommodation", clean(v.accommodationConveyance)],
+    ["Extension", clean(v.extensionClause)],
+    ["Note from SML", clean(rfq.notes)],
+  ];
+  return rows
+    .filter(([, value]) => value !== null)
+    .map(([label, value]) => `${label}: ${value}`)
+    .join("\n");
+}
+
+/**
  * Send an RFQ by email (brief 6.7 dispatch).
  *
  * Every recipient is attempted even if an earlier one fails. The RFQ moves to
@@ -1786,7 +1846,9 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
           to: phone,
           vendorName: recipient.vendorName,
           rfqNumber: full.rfqNumber,
-          siteLocation: full.siteLocation,
+          itemReference: vars.itemReference,
+          requirementDetails: whatsappRequirementDetails(full, vars),
+          smlContact: vars.contactLines.replace(/\n/g, " · "),
           portalUrl: String(vars.rfqUrl),
         });
         if (!attempt.sent) reached = false;
