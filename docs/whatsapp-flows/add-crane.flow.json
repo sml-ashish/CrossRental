@@ -1,0 +1,167 @@
+{
+  "version": "5.0",
+  "screens": [
+    {
+      "id": "ADD_CRANE",
+      "title": "Add crane",
+      "terminal": true,
+      "data": {
+        "crane_types": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" }
+            }
+          },
+          "__example__": [
+            { "id": "TRUCK_CRANE", "title": "Truck crane" },
+            { "id": "ALL_TERRAIN_CRANE", "title": "All terrain crane" },
+            { "id": "CRAWLER_CRANE", "title": "Crawler crane" }
+          ]
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" }
+            }
+          },
+          "__example__": [
+            { "id": "MH", "title": "Maharashtra" },
+            { "id": "GJ", "title": "Gujarat" },
+            { "id": "KA", "title": "Karnataka" }
+          ]
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" }
+            }
+          },
+          "__example__": [
+            { "id": "AVAILABLE", "title": "Available" },
+            { "id": "DEPLOYED", "title": "Deployed" },
+            { "id": "UNDER_MAINTENANCE", "title": "Under maintenance" }
+          ]
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "Add a crane"
+          },
+          {
+            "type": "TextBody",
+            "text": "Enter crane details. After submit, we will ask for location pin and load chart in chat (optional)."
+          },
+          {
+            "type": "Dropdown",
+            "name": "typeOfCraneCode",
+            "label": "Crane type",
+            "required": true,
+            "data-source": "${data.crane_types}"
+          },
+          {
+            "type": "TextInput",
+            "name": "make",
+            "label": "Make",
+            "required": true,
+            "input-type": "text"
+          },
+          {
+            "type": "TextInput",
+            "name": "model",
+            "label": "Model",
+            "required": true,
+            "input-type": "text"
+          },
+          {
+            "type": "TextInput",
+            "name": "capacityT",
+            "label": "Capacity (tonnes)",
+            "required": true,
+            "input-type": "number"
+          },
+          {
+            "type": "TextInput",
+            "name": "yom",
+            "label": "Year of manufacture",
+            "required": true,
+            "input-type": "number"
+          },
+          {
+            "type": "TextInput",
+            "name": "serialRegistrationNo",
+            "label": "Serial / registration number",
+            "required": true,
+            "input-type": "text"
+          },
+          {
+            "type": "Dropdown",
+            "name": "currentStatus",
+            "label": "Current status",
+            "required": true,
+            "data-source": "${data.statuses}"
+          },
+          {
+            "type": "DatePicker",
+            "name": "availableFrom",
+            "label": "Free from date (if not available now)",
+            "required": false
+          },
+          {
+            "type": "TextInput",
+            "name": "currentLocation",
+            "label": "City / location",
+            "required": true,
+            "input-type": "text"
+          },
+          {
+            "type": "Dropdown",
+            "name": "stateCode",
+            "label": "State",
+            "required": true,
+            "data-source": "${data.states}"
+          },
+          {
+            "type": "TextInput",
+            "name": "pincode",
+            "label": "Pincode (optional)",
+            "required": false,
+            "input-type": "number"
+          },
+          {
+            "type": "Footer",
+            "label": "Submit",
+            "on-click-action": {
+              "name": "complete",
+              "payload": {
+                "purpose": "add_crane",
+                "typeOfCraneCode": "${form.typeOfCraneCode}",
+                "make": "${form.make}",
+                "model": "${form.model}",
+                "capacityT": "${form.capacityT}",
+                "yom": "${form.yom}",
+                "serialRegistrationNo": "${form.serialRegistrationNo}",
+                "currentStatus": "${form.currentStatus}",
+                "availableFrom": "${form.availableFrom}",
+                "currentLocation": "${form.currentLocation}",
+                "stateCode": "${form.stateCode}",
+                "pincode": "${form.pincode}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
