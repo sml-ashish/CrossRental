@@ -1,10 +1,11 @@
 {
-  "version": "5.0",
+  "version": "7.3",
   "screens": [
     {
       "id": "QUOTE_DETAILS",
       "title": "Quote RFQ",
       "terminal": true,
+      "success": true,
       "data": {
         "rfq_id": {
           "type": "string",
@@ -23,14 +24,33 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": { "type": "string" },
-              "title": { "type": "string" }
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
             }
           },
           "__example__": [
-            { "id": "crane_001", "title": "Suggested: VN-000123 · Tata 1109 · 20T" },
-            { "id": "crane_002", "title": "VN-000124 · ACE 14XW · 14T" },
-            { "id": "not_available", "title": "Not available (I cannot quote this RFQ)" }
+            {
+              "id": "crane_001",
+              "title": "Suggested: Tata 1109",
+              "description": "Tata 1109 · 20T · Available"
+            },
+            {
+              "id": "crane_002",
+              "title": "ACE 14XW 14T",
+              "description": "ACE 14XW · 14T · Available"
+            },
+            {
+              "id": "not_available",
+              "title": "Not available",
+              "description": "I cannot quote this RFQ"
+            }
           ]
         },
         "rate_basis_options": {
@@ -38,13 +58,23 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": { "type": "string" },
-              "title": { "type": "string" }
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
             }
           },
           "__example__": [
-            { "id": "PER_MONTH", "title": "Per month" },
-            { "id": "PER_DAY", "title": "Per day" }
+            {
+              "id": "PER_MONTH",
+              "title": "Per month"
+            },
+            {
+              "id": "PER_DAY",
+              "title": "Per day"
+            }
           ]
         },
         "tax_basis_options": {
@@ -52,13 +82,23 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": { "type": "string" },
-              "title": { "type": "string" }
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
             }
           },
           "__example__": [
-            { "id": "EXCLUSIVE_OF_GST", "title": "GST extra (exclusive)" },
-            { "id": "INCLUSIVE_OF_GST", "title": "GST included" }
+            {
+              "id": "EXCLUSIVE_OF_GST",
+              "title": "GST extra"
+            },
+            {
+              "id": "INCLUSIVE_OF_GST",
+              "title": "GST included"
+            }
           ]
         },
         "availability_options": {
@@ -66,13 +106,23 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": { "type": "string" },
-              "title": { "type": "string" }
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
             }
           },
           "__example__": [
-            { "id": "true", "title": "Yes, crane is available" },
-            { "id": "false", "title": "No / tentative (explain in note)" }
+            {
+              "id": "true",
+              "title": "Yes, available"
+            },
+            {
+              "id": "false",
+              "title": "No / tentative"
+            }
           ]
         }
       },
@@ -85,85 +135,90 @@
           },
           {
             "type": "TextBody",
-            "text": "RFQ: ${data.rfq_number}. Select a crane and enter quote details. If not available, choose Not available and add a reason."
+            "text": "Select a crane and enter your quote. If you cannot quote, choose Not available and give a reason."
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.rfq_number}"
           },
           {
             "type": "Dropdown",
-            "name": "craneId",
-            "label": "Crane / response",
+            "name": "crane_id",
+            "label": "Crane / option",
             "required": true,
             "data-source": "${data.crane_list}"
           },
           {
             "type": "TextInput",
-            "name": "rentalRate",
-            "label": "Rental rate (numbers only)",
+            "name": "rental_rate",
+            "label": "Rental rate",
             "required": false,
             "input-type": "number",
-            "helper-text": "Required if you are quoting a crane."
+            "helper-text": "Required when quoting a crane"
           },
           {
             "type": "Dropdown",
-            "name": "rateBasis",
+            "name": "rate_basis",
             "label": "Rate basis",
             "required": false,
             "data-source": "${data.rate_basis_options}"
           },
           {
             "type": "Dropdown",
-            "name": "taxBasis",
+            "name": "tax_basis",
             "label": "GST basis",
             "required": false,
             "data-source": "${data.tax_basis_options}"
           },
           {
             "type": "TextInput",
-            "name": "mobilisationCharges",
-            "label": "Mobilisation charges",
+            "name": "mobilisation_charges",
+            "label": "Mobilisation",
             "required": false,
             "input-type": "number"
           },
           {
             "type": "TextInput",
-            "name": "demobilisationCharges",
-            "label": "Demobilisation charges",
+            "name": "demobilisation_charges",
+            "label": "Demobilisation",
             "required": false,
             "input-type": "number"
           },
           {
             "type": "Dropdown",
-            "name": "availabilityConfirmed",
-            "label": "Availability confirmed",
+            "name": "availability_confirmed",
+            "label": "Available?",
             "required": false,
             "data-source": "${data.availability_options}"
           },
           {
             "type": "DatePicker",
-            "name": "availableFrom",
-            "label": "Available from (if not immediate)",
-            "required": false
+            "name": "available_from",
+            "label": "Available from",
+            "required": false,
+            "helper-text": "Only if not available immediately"
           },
           {
             "type": "TextInput",
-            "name": "notAvailableReason",
-            "label": "Reason if not available",
+            "name": "not_available_reason",
+            "label": "Reason",
             "required": false,
             "input-type": "text",
-            "helper-text": "Fill this when you selected Not available."
+            "helper-text": "Required if Not available selected"
           },
           {
-            "type": "TextInput",
-            "name": "deviationText",
-            "label": "Deviation / terms note (optional)",
+            "type": "TextArea",
+            "name": "deviation_text",
+            "label": "Deviations",
             "required": false,
-            "input-type": "text"
+            "helper-text": "Optional terms or deviations"
           },
           {
-            "type": "TextInput",
+            "type": "TextArea",
             "name": "message",
-            "label": "Message to SML (optional)",
+            "label": "Note to SML",
             "required": false,
-            "input-type": "text"
+            "helper-text": "Optional message to SML"
           },
           {
             "type": "Footer",
@@ -174,17 +229,17 @@
                 "purpose": "quote",
                 "rfqId": "${data.rfq_id}",
                 "flow_token": "${data.flow_token}",
-                "craneId": "${form.craneId}",
-                "rentalRate": "${form.rentalRate}",
-                "rateBasis": "${form.rateBasis}",
-                "mobilisationCharges": "${form.mobilisationCharges}",
-                "demobilisationCharges": "${form.demobilisationCharges}",
-                "taxBasis": "${form.taxBasis}",
-                "availabilityConfirmed": "${form.availabilityConfirmed}",
-                "availableFrom": "${form.availableFrom}",
-                "selectedOption": "${form.craneId}",
-                "reason": "${form.notAvailableReason}",
-                "deviationText": "${form.deviationText}",
+                "craneId": "${form.crane_id}",
+                "rentalRate": "${form.rental_rate}",
+                "rateBasis": "${form.rate_basis}",
+                "mobilisationCharges": "${form.mobilisation_charges}",
+                "demobilisationCharges": "${form.demobilisation_charges}",
+                "taxBasis": "${form.tax_basis}",
+                "availabilityConfirmed": "${form.availability_confirmed}",
+                "availableFrom": "${form.available_from}",
+                "selectedOption": "${form.crane_id}",
+                "reason": "${form.not_available_reason}",
+                "deviationText": "${form.deviation_text}",
                 "message": "${form.message}"
               }
             }

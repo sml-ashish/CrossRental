@@ -1,24 +1,42 @@
 {
-  "version": "5.0",
+  "version": "7.3",
   "screens": [
     {
       "id": "ADD_CRANE",
       "title": "Add crane",
       "terminal": true,
+      "success": true,
       "data": {
         "crane_types": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "id": { "type": "string" },
-              "title": { "type": "string" }
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
             }
           },
           "__example__": [
-            { "id": "TRUCK_CRANE", "title": "Truck crane" },
-            { "id": "ALL_TERRAIN_CRANE", "title": "All terrain crane" },
-            { "id": "CRAWLER_CRANE", "title": "Crawler crane" }
+            {
+              "id": "TRUCK_CRANE",
+              "title": "Truck crane"
+            },
+            {
+              "id": "ALL_TERRAIN_CRANE",
+              "title": "All terrain crane"
+            },
+            {
+              "id": "CRAWLER_CRANE",
+              "title": "Crawler crane"
+            },
+            {
+              "id": "ROUGH_TERRAIN_CRANE",
+              "title": "Rough terrain crane"
+            }
           ]
         },
         "states": {
@@ -26,14 +44,31 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": { "type": "string" },
-              "title": { "type": "string" }
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
             }
           },
           "__example__": [
-            { "id": "MH", "title": "Maharashtra" },
-            { "id": "GJ", "title": "Gujarat" },
-            { "id": "KA", "title": "Karnataka" }
+            {
+              "id": "MH",
+              "title": "Maharashtra"
+            },
+            {
+              "id": "GJ",
+              "title": "Gujarat"
+            },
+            {
+              "id": "KA",
+              "title": "Karnataka"
+            },
+            {
+              "id": "TN",
+              "title": "Tamil Nadu"
+            }
           ]
         },
         "statuses": {
@@ -41,14 +76,27 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": { "type": "string" },
-              "title": { "type": "string" }
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
             }
           },
           "__example__": [
-            { "id": "AVAILABLE", "title": "Available" },
-            { "id": "DEPLOYED", "title": "Deployed" },
-            { "id": "UNDER_MAINTENANCE", "title": "Under maintenance" }
+            {
+              "id": "AVAILABLE",
+              "title": "Available"
+            },
+            {
+              "id": "DEPLOYED",
+              "title": "Deployed"
+            },
+            {
+              "id": "UNDER_MAINTENANCE",
+              "title": "Under maintenance"
+            }
           ]
         }
       },
@@ -61,11 +109,11 @@
           },
           {
             "type": "TextBody",
-            "text": "Enter crane details. After submit, we will ask for location pin and load chart in chat (optional)."
+            "text": "Enter crane details. After submit, we will ask for a location pin and load chart in chat (optional)."
           },
           {
             "type": "Dropdown",
-            "name": "typeOfCraneCode",
+            "name": "type_of_crane_code",
             "label": "Crane type",
             "required": true,
             "data-source": "${data.crane_types}"
@@ -86,48 +134,49 @@
           },
           {
             "type": "TextInput",
-            "name": "capacityT",
-            "label": "Capacity (tonnes)",
+            "name": "capacity_t",
+            "label": "Capacity (T)",
             "required": true,
             "input-type": "number"
           },
           {
             "type": "TextInput",
             "name": "yom",
-            "label": "Year of manufacture",
+            "label": "Year of mfg",
             "required": true,
             "input-type": "number"
           },
           {
             "type": "TextInput",
-            "name": "serialRegistrationNo",
-            "label": "Serial / registration number",
+            "name": "serial_registration_no",
+            "label": "Serial / reg no",
             "required": true,
             "input-type": "text"
           },
           {
             "type": "Dropdown",
-            "name": "currentStatus",
-            "label": "Current status",
+            "name": "current_status",
+            "label": "Status",
             "required": true,
             "data-source": "${data.statuses}"
           },
           {
             "type": "DatePicker",
-            "name": "availableFrom",
-            "label": "Free from date (if not available now)",
-            "required": false
+            "name": "available_from",
+            "label": "Free from date",
+            "required": false,
+            "helper-text": "Only if not available immediately"
           },
           {
             "type": "TextInput",
-            "name": "currentLocation",
+            "name": "current_location",
             "label": "City / location",
             "required": true,
             "input-type": "text"
           },
           {
             "type": "Dropdown",
-            "name": "stateCode",
+            "name": "state_code",
             "label": "State",
             "required": true,
             "data-source": "${data.states}"
@@ -135,9 +184,10 @@
           {
             "type": "TextInput",
             "name": "pincode",
-            "label": "Pincode (optional)",
+            "label": "Pincode",
             "required": false,
-            "input-type": "number"
+            "input-type": "number",
+            "helper-text": "Optional 6-digit pincode"
           },
           {
             "type": "Footer",
@@ -146,16 +196,16 @@
               "name": "complete",
               "payload": {
                 "purpose": "add_crane",
-                "typeOfCraneCode": "${form.typeOfCraneCode}",
+                "typeOfCraneCode": "${form.type_of_crane_code}",
                 "make": "${form.make}",
                 "model": "${form.model}",
-                "capacityT": "${form.capacityT}",
+                "capacityT": "${form.capacity_t}",
                 "yom": "${form.yom}",
-                "serialRegistrationNo": "${form.serialRegistrationNo}",
-                "currentStatus": "${form.currentStatus}",
-                "availableFrom": "${form.availableFrom}",
-                "currentLocation": "${form.currentLocation}",
-                "stateCode": "${form.stateCode}",
+                "serialRegistrationNo": "${form.serial_registration_no}",
+                "currentStatus": "${form.current_status}",
+                "availableFrom": "${form.available_from}",
+                "currentLocation": "${form.current_location}",
+                "stateCode": "${form.state_code}",
                 "pincode": "${form.pincode}"
               }
             }
