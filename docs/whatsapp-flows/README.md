@@ -7,14 +7,16 @@ Both Flows use **Flow JSON version 7.3** (currently supported/recommended), have
 ## Add crane flow (`add-crane.flow.json`)
 - Screen `ADD_CRANE` (terminal, `success: true`), Footer action `complete`.
 - Dynamic dropdown data: `crane_types`, `states`, `statuses` (preview examples included).
-- Completed payload fields map to `createCraneSchema`: `typeOfCraneCode`, `make`, `model`, `capacityT`, `yom`, `serialRegistrationNo`, `currentStatus`, `availableFrom`, `currentLocation`, `stateCode`, `pincode` (+ `purpose: "add_crane"`).
+- Completed payload fields map to `createCraneSchema`: `typeOfCraneCode`, `make`, `model`, `capacityT`, `mainBoomM`, `yom`, `serialRegistrationNo`, `currentStatus`, `availableFrom`, `currentLocation`, `stateCode`, `pincode` (+ `purpose: "add_crane"`).
 - After submit, the bot asks for a location pin and load chart in chat (both optional).
+- If Meta refuses the Flow message (e.g. error 139000), the bot starts the same fields as a one-question-at-a-time chat wizard with buttons/lists, a confirmation summary, and the same `createCrane` validation/service. `cancel` or `menu` exits at any step. The Flow is always tried first.
 
 ## Quote flow (`quote.flow.json`)
 - Screen `QUOTE_DETAILS` (terminal, `success: true`), Footer action `complete`.
 - Dynamic data: `rfq_id`, `flow_token`, `rfq_number`, `crane_list` (includes `not_available`), `rate_basis_options`, `tax_basis_options`, `availability_options` (preview examples included).
 - Completed payload: `purpose: "quote"`, `rfqId`, `flow_token`, `craneId`, `rentalRate`, `rateBasis`, `mobilisationCharges`, `demobilisationCharges`, `taxBasis`, `availabilityConfirmed`, `availableFrom`, `selectedOption`, `reason`, `deviationText`, `message`.
 - At runtime, `flow_token` and `crane_list` are supplied in the `rfq_invitation` Flow button `flow_action_data`; the server then computes the total/warnings and asks for `Send quote` / `Edit` in chat.
+- If Meta refuses the Flow message (e.g. error 139000), the bot collects the same quote fields in chat using buttons/lists and the same `previewOffer` / `appendOffer` portal rules, with a confirmation summary; `cancel` or `menu` exits at any step.
 
 ## Publish steps (manual)
 1. Meta Business Manager → WhatsApp Manager → Flows → Create Flow.
