@@ -694,6 +694,9 @@ export type RfqWhereInput = {
   reservations?: Prisma.ReservationListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
   threads?: Prisma.QuoteThreadListRelationFilter
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenListRelationFilter
+  vendorResponses?: Prisma.RfqVendorResponseListRelationFilter
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryListRelationFilter
 }
 
 export type RfqOrderByWithRelationInput = {
@@ -765,6 +768,9 @@ export type RfqOrderByWithRelationInput = {
   reservations?: Prisma.ReservationOrderByRelationAggregateInput
   inboundReplies?: Prisma.InboundReplyOrderByRelationAggregateInput
   threads?: Prisma.QuoteThreadOrderByRelationAggregateInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenOrderByRelationAggregateInput
+  vendorResponses?: Prisma.RfqVendorResponseOrderByRelationAggregateInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryOrderByRelationAggregateInput
 }
 
 export type RfqWhereUniqueInput = Prisma.AtLeast<{
@@ -839,6 +845,9 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   reservations?: Prisma.ReservationListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
   threads?: Prisma.QuoteThreadListRelationFilter
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenListRelationFilter
+  vendorResponses?: Prisma.RfqVendorResponseListRelationFilter
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryListRelationFilter
 }, "id" | "rfqNumber">
 
 export type RfqOrderByWithAggregationInput = {
@@ -1036,6 +1045,9 @@ export type RfqCreateInput = {
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateInput = {
@@ -1103,6 +1115,9 @@ export type RfqUncheckedCreateInput = {
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUpdateInput = {
@@ -1170,6 +1185,9 @@ export type RfqUpdateInput = {
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateInput = {
@@ -1237,6 +1255,9 @@ export type RfqUncheckedUpdateInput = {
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateManyInput = {
@@ -1941,6 +1962,52 @@ export type RfqUpdateOneWithoutInboundRepliesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutInboundRepliesInput, Prisma.RfqUpdateWithoutInboundRepliesInput>, Prisma.RfqUncheckedUpdateWithoutInboundRepliesInput>
 }
 
+export type RfqCreateNestedOneWithoutWhatsappFlowTokensInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutWhatsappFlowTokensInput, Prisma.RfqUncheckedCreateWithoutWhatsappFlowTokensInput>
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutWhatsappFlowTokensInput
+  connect?: Prisma.RfqWhereUniqueInput
+}
+
+export type RfqUpdateOneWithoutWhatsappFlowTokensNestedInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutWhatsappFlowTokensInput, Prisma.RfqUncheckedCreateWithoutWhatsappFlowTokensInput>
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutWhatsappFlowTokensInput
+  upsert?: Prisma.RfqUpsertWithoutWhatsappFlowTokensInput
+  disconnect?: Prisma.RfqWhereInput | boolean
+  delete?: Prisma.RfqWhereInput | boolean
+  connect?: Prisma.RfqWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutWhatsappFlowTokensInput, Prisma.RfqUpdateWithoutWhatsappFlowTokensInput>, Prisma.RfqUncheckedUpdateWithoutWhatsappFlowTokensInput>
+}
+
+export type RfqCreateNestedOneWithoutVendorResponsesInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutVendorResponsesInput, Prisma.RfqUncheckedCreateWithoutVendorResponsesInput>
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutVendorResponsesInput
+  connect?: Prisma.RfqWhereUniqueInput
+}
+
+export type RfqUpdateOneRequiredWithoutVendorResponsesNestedInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutVendorResponsesInput, Prisma.RfqUncheckedCreateWithoutVendorResponsesInput>
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutVendorResponsesInput
+  upsert?: Prisma.RfqUpsertWithoutVendorResponsesInput
+  connect?: Prisma.RfqWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutVendorResponsesInput, Prisma.RfqUpdateWithoutVendorResponsesInput>, Prisma.RfqUncheckedUpdateWithoutVendorResponsesInput>
+}
+
+export type RfqCreateNestedOneWithoutWhatsappMessageDeliveriesInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutWhatsappMessageDeliveriesInput, Prisma.RfqUncheckedCreateWithoutWhatsappMessageDeliveriesInput>
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutWhatsappMessageDeliveriesInput
+  connect?: Prisma.RfqWhereUniqueInput
+}
+
+export type RfqUpdateOneWithoutWhatsappMessageDeliveriesNestedInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutWhatsappMessageDeliveriesInput, Prisma.RfqUncheckedCreateWithoutWhatsappMessageDeliveriesInput>
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutWhatsappMessageDeliveriesInput
+  upsert?: Prisma.RfqUpsertWithoutWhatsappMessageDeliveriesInput
+  disconnect?: Prisma.RfqWhereInput | boolean
+  delete?: Prisma.RfqWhereInput | boolean
+  connect?: Prisma.RfqWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutWhatsappMessageDeliveriesInput, Prisma.RfqUpdateWithoutWhatsappMessageDeliveriesInput>, Prisma.RfqUncheckedUpdateWithoutWhatsappMessageDeliveriesInput>
+}
+
 export type RfqCreateWithoutSiteStateInput = {
   id?: string
   rfqNumber: string
@@ -2005,6 +2072,9 @@ export type RfqCreateWithoutSiteStateInput = {
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutSiteStateInput = {
@@ -2071,6 +2141,9 @@ export type RfqUncheckedCreateWithoutSiteStateInput = {
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutSiteStateInput = {
@@ -2227,6 +2300,9 @@ export type RfqCreateWithoutCraneTypeRefInput = {
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutCraneTypeRefInput = {
@@ -2293,6 +2369,9 @@ export type RfqUncheckedCreateWithoutCraneTypeRefInput = {
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutCraneTypeRefInput = {
@@ -2385,6 +2464,9 @@ export type RfqCreateWithoutCreatedByInput = {
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutCreatedByInput = {
@@ -2451,6 +2533,9 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutCreatedByInput = {
@@ -2543,6 +2628,9 @@ export type RfqCreateWithoutAttachmentsInput = {
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutAttachmentsInput = {
@@ -2609,6 +2697,9 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutAttachmentsInput = {
@@ -2691,6 +2782,9 @@ export type RfqUpdateWithoutAttachmentsInput = {
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutAttachmentsInput = {
@@ -2757,6 +2851,9 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutReservationsInput = {
@@ -2823,6 +2920,9 @@ export type RfqCreateWithoutReservationsInput = {
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutReservationsInput = {
@@ -2889,6 +2989,9 @@ export type RfqUncheckedCreateWithoutReservationsInput = {
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutReservationsInput = {
@@ -2971,6 +3074,9 @@ export type RfqUpdateWithoutReservationsInput = {
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutReservationsInput = {
@@ -3037,6 +3143,9 @@ export type RfqUncheckedUpdateWithoutReservationsInput = {
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutRecipientsInput = {
@@ -3103,6 +3212,9 @@ export type RfqCreateWithoutRecipientsInput = {
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutRecipientsInput = {
@@ -3169,6 +3281,9 @@ export type RfqUncheckedCreateWithoutRecipientsInput = {
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutRecipientsInput = {
@@ -3251,6 +3366,9 @@ export type RfqUpdateWithoutRecipientsInput = {
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutRecipientsInput = {
@@ -3317,6 +3435,9 @@ export type RfqUncheckedUpdateWithoutRecipientsInput = {
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutQuotationsInput = {
@@ -3383,6 +3504,9 @@ export type RfqCreateWithoutQuotationsInput = {
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutQuotationsInput = {
@@ -3449,6 +3573,9 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutQuotationsInput = {
@@ -3531,6 +3658,9 @@ export type RfqUpdateWithoutQuotationsInput = {
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutQuotationsInput = {
@@ -3597,6 +3727,9 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutThreadsInput = {
@@ -3663,6 +3796,9 @@ export type RfqCreateWithoutThreadsInput = {
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutThreadsInput = {
@@ -3729,6 +3865,9 @@ export type RfqUncheckedCreateWithoutThreadsInput = {
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutThreadsInput = {
@@ -3811,6 +3950,9 @@ export type RfqUpdateWithoutThreadsInput = {
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutThreadsInput = {
@@ -3877,6 +4019,9 @@ export type RfqUncheckedUpdateWithoutThreadsInput = {
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutEnquiryLineInput = {
@@ -3943,6 +4088,9 @@ export type RfqCreateWithoutEnquiryLineInput = {
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutEnquiryLineInput = {
@@ -4009,6 +4157,9 @@ export type RfqUncheckedCreateWithoutEnquiryLineInput = {
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutEnquiryLineInput = {
@@ -4101,6 +4252,9 @@ export type RfqCreateWithoutInboundRepliesInput = {
   attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutInboundRepliesInput = {
@@ -4167,6 +4321,9 @@ export type RfqUncheckedCreateWithoutInboundRepliesInput = {
   attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutInboundRepliesInput = {
@@ -4249,6 +4406,9 @@ export type RfqUpdateWithoutInboundRepliesInput = {
   attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutInboundRepliesInput = {
@@ -4315,6 +4475,885 @@ export type RfqUncheckedUpdateWithoutInboundRepliesInput = {
   attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
+}
+
+export type RfqCreateWithoutWhatsappFlowTokensInput = {
+  id?: string
+  rfqNumber: string
+  enquiryNo: string
+  lineNo: string
+  capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: number
+  capacityNote?: string | null
+  applicationDescription?: string | null
+  loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
+  mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: boolean
+  workingDaysPerMonth?: number | null
+  siteLocation: string
+  sitePincode?: string | null
+  siteLatitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: $Enums.CoordinateSource | null
+  requiredStartDate: Date | string
+  durationValue: runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit: $Enums.DurationUnit
+  configuration?: string | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursShift?: string | null
+  craneAgeCriteriaYears?: number | null
+  accommodationConveyance?: string | null
+  paymentTerms?: string | null
+  notes?: string | null
+  mobilisationTerms?: string | null
+  supportCrane?: string | null
+  steelMatsGroundPrep?: string | null
+  ehsHrRequirements?: string | null
+  insuranceTerms?: string | null
+  extensionClause?: string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: string | null
+  smlContactMobile?: string | null
+  smlContactEmail?: string | null
+  status?: $Enums.RfqStatus
+  cancelledAt?: Date | string | null
+  cancelReason?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sentAt?: Date | string | null
+  channels?: Prisma.RfqCreatechannelsInput | $Enums.MessageChannel[]
+  craneTypeRef: Prisma.CraneTypeCreateNestedOneWithoutRfqCandidatesInput
+  siteState: Prisma.StateCreateNestedOneWithoutRfqsInput
+  enquiryLine?: Prisma.EnquiryLineItemCreateNestedOneWithoutRfqsInput
+  createdBy: Prisma.UserCreateNestedOneWithoutCreatedRfqsInput
+  recipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutRfqInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
+  attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
+  reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
+  inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
+}
+
+export type RfqUncheckedCreateWithoutWhatsappFlowTokensInput = {
+  id?: string
+  rfqNumber: string
+  enquiryNo: string
+  lineNo: string
+  craneType: string
+  capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: number
+  capacityNote?: string | null
+  applicationDescription?: string | null
+  loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
+  mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: boolean
+  workingDaysPerMonth?: number | null
+  siteLocation: string
+  siteStateCode: string
+  sitePincode?: string | null
+  siteLatitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: $Enums.CoordinateSource | null
+  requiredStartDate: Date | string
+  durationValue: runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit: $Enums.DurationUnit
+  configuration?: string | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursShift?: string | null
+  craneAgeCriteriaYears?: number | null
+  accommodationConveyance?: string | null
+  paymentTerms?: string | null
+  notes?: string | null
+  mobilisationTerms?: string | null
+  supportCrane?: string | null
+  steelMatsGroundPrep?: string | null
+  ehsHrRequirements?: string | null
+  insuranceTerms?: string | null
+  extensionClause?: string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: string | null
+  smlContactMobile?: string | null
+  smlContactEmail?: string | null
+  status?: $Enums.RfqStatus
+  cancelledAt?: Date | string | null
+  cancelReason?: string | null
+  enquiryLineId?: string | null
+  createdById: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sentAt?: Date | string | null
+  channels?: Prisma.RfqCreatechannelsInput | $Enums.MessageChannel[]
+  recipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutRfqInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
+  attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
+  reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
+  inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
+}
+
+export type RfqCreateOrConnectWithoutWhatsappFlowTokensInput = {
+  where: Prisma.RfqWhereUniqueInput
+  create: Prisma.XOR<Prisma.RfqCreateWithoutWhatsappFlowTokensInput, Prisma.RfqUncheckedCreateWithoutWhatsappFlowTokensInput>
+}
+
+export type RfqUpsertWithoutWhatsappFlowTokensInput = {
+  update: Prisma.XOR<Prisma.RfqUpdateWithoutWhatsappFlowTokensInput, Prisma.RfqUncheckedUpdateWithoutWhatsappFlowTokensInput>
+  create: Prisma.XOR<Prisma.RfqCreateWithoutWhatsappFlowTokensInput, Prisma.RfqUncheckedCreateWithoutWhatsappFlowTokensInput>
+  where?: Prisma.RfqWhereInput
+}
+
+export type RfqUpdateToOneWithWhereWithoutWhatsappFlowTokensInput = {
+  where?: Prisma.RfqWhereInput
+  data: Prisma.XOR<Prisma.RfqUpdateWithoutWhatsappFlowTokensInput, Prisma.RfqUncheckedUpdateWithoutWhatsappFlowTokensInput>
+}
+
+export type RfqUpdateWithoutWhatsappFlowTokensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
+  lineNo?: Prisma.StringFieldUpdateOperationsInput | string
+  capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
+  mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  siteLocation?: Prisma.StringFieldUpdateOperationsInput | string
+  sitePincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  siteLatitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
+  requiredStartDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit?: Prisma.EnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit
+  configuration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accommodationConveyance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobilisationTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCrane?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrRequirements?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extensionClause?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  channels?: Prisma.RfqUpdatechannelsInput | $Enums.MessageChannel[]
+  craneTypeRef?: Prisma.CraneTypeUpdateOneRequiredWithoutRfqCandidatesNestedInput
+  siteState?: Prisma.StateUpdateOneRequiredWithoutRfqsNestedInput
+  enquiryLine?: Prisma.EnquiryLineItemUpdateOneWithoutRfqsNestedInput
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedRfqsNestedInput
+  recipients?: Prisma.RfqVendorRecipientUpdateManyWithoutRfqNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
+  attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
+  reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
+  inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
+}
+
+export type RfqUncheckedUpdateWithoutWhatsappFlowTokensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
+  lineNo?: Prisma.StringFieldUpdateOperationsInput | string
+  craneType?: Prisma.StringFieldUpdateOperationsInput | string
+  capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
+  mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  siteLocation?: Prisma.StringFieldUpdateOperationsInput | string
+  siteStateCode?: Prisma.StringFieldUpdateOperationsInput | string
+  sitePincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  siteLatitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
+  requiredStartDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit?: Prisma.EnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit
+  configuration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accommodationConveyance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobilisationTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCrane?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrRequirements?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extensionClause?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  channels?: Prisma.RfqUpdatechannelsInput | $Enums.MessageChannel[]
+  recipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutRfqNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
+  attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
+  reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
+  inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
+}
+
+export type RfqCreateWithoutVendorResponsesInput = {
+  id?: string
+  rfqNumber: string
+  enquiryNo: string
+  lineNo: string
+  capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: number
+  capacityNote?: string | null
+  applicationDescription?: string | null
+  loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
+  mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: boolean
+  workingDaysPerMonth?: number | null
+  siteLocation: string
+  sitePincode?: string | null
+  siteLatitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: $Enums.CoordinateSource | null
+  requiredStartDate: Date | string
+  durationValue: runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit: $Enums.DurationUnit
+  configuration?: string | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursShift?: string | null
+  craneAgeCriteriaYears?: number | null
+  accommodationConveyance?: string | null
+  paymentTerms?: string | null
+  notes?: string | null
+  mobilisationTerms?: string | null
+  supportCrane?: string | null
+  steelMatsGroundPrep?: string | null
+  ehsHrRequirements?: string | null
+  insuranceTerms?: string | null
+  extensionClause?: string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: string | null
+  smlContactMobile?: string | null
+  smlContactEmail?: string | null
+  status?: $Enums.RfqStatus
+  cancelledAt?: Date | string | null
+  cancelReason?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sentAt?: Date | string | null
+  channels?: Prisma.RfqCreatechannelsInput | $Enums.MessageChannel[]
+  craneTypeRef: Prisma.CraneTypeCreateNestedOneWithoutRfqCandidatesInput
+  siteState: Prisma.StateCreateNestedOneWithoutRfqsInput
+  enquiryLine?: Prisma.EnquiryLineItemCreateNestedOneWithoutRfqsInput
+  createdBy: Prisma.UserCreateNestedOneWithoutCreatedRfqsInput
+  recipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutRfqInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
+  attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
+  reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
+  inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutRfqInput
+}
+
+export type RfqUncheckedCreateWithoutVendorResponsesInput = {
+  id?: string
+  rfqNumber: string
+  enquiryNo: string
+  lineNo: string
+  craneType: string
+  capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: number
+  capacityNote?: string | null
+  applicationDescription?: string | null
+  loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
+  mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: boolean
+  workingDaysPerMonth?: number | null
+  siteLocation: string
+  siteStateCode: string
+  sitePincode?: string | null
+  siteLatitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: $Enums.CoordinateSource | null
+  requiredStartDate: Date | string
+  durationValue: runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit: $Enums.DurationUnit
+  configuration?: string | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursShift?: string | null
+  craneAgeCriteriaYears?: number | null
+  accommodationConveyance?: string | null
+  paymentTerms?: string | null
+  notes?: string | null
+  mobilisationTerms?: string | null
+  supportCrane?: string | null
+  steelMatsGroundPrep?: string | null
+  ehsHrRequirements?: string | null
+  insuranceTerms?: string | null
+  extensionClause?: string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: string | null
+  smlContactMobile?: string | null
+  smlContactEmail?: string | null
+  status?: $Enums.RfqStatus
+  cancelledAt?: Date | string | null
+  cancelReason?: string | null
+  enquiryLineId?: string | null
+  createdById: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sentAt?: Date | string | null
+  channels?: Prisma.RfqCreatechannelsInput | $Enums.MessageChannel[]
+  recipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutRfqInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
+  attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
+  reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
+  inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutRfqInput
+}
+
+export type RfqCreateOrConnectWithoutVendorResponsesInput = {
+  where: Prisma.RfqWhereUniqueInput
+  create: Prisma.XOR<Prisma.RfqCreateWithoutVendorResponsesInput, Prisma.RfqUncheckedCreateWithoutVendorResponsesInput>
+}
+
+export type RfqUpsertWithoutVendorResponsesInput = {
+  update: Prisma.XOR<Prisma.RfqUpdateWithoutVendorResponsesInput, Prisma.RfqUncheckedUpdateWithoutVendorResponsesInput>
+  create: Prisma.XOR<Prisma.RfqCreateWithoutVendorResponsesInput, Prisma.RfqUncheckedCreateWithoutVendorResponsesInput>
+  where?: Prisma.RfqWhereInput
+}
+
+export type RfqUpdateToOneWithWhereWithoutVendorResponsesInput = {
+  where?: Prisma.RfqWhereInput
+  data: Prisma.XOR<Prisma.RfqUpdateWithoutVendorResponsesInput, Prisma.RfqUncheckedUpdateWithoutVendorResponsesInput>
+}
+
+export type RfqUpdateWithoutVendorResponsesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
+  lineNo?: Prisma.StringFieldUpdateOperationsInput | string
+  capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
+  mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  siteLocation?: Prisma.StringFieldUpdateOperationsInput | string
+  sitePincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  siteLatitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
+  requiredStartDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit?: Prisma.EnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit
+  configuration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accommodationConveyance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobilisationTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCrane?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrRequirements?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extensionClause?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  channels?: Prisma.RfqUpdatechannelsInput | $Enums.MessageChannel[]
+  craneTypeRef?: Prisma.CraneTypeUpdateOneRequiredWithoutRfqCandidatesNestedInput
+  siteState?: Prisma.StateUpdateOneRequiredWithoutRfqsNestedInput
+  enquiryLine?: Prisma.EnquiryLineItemUpdateOneWithoutRfqsNestedInput
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedRfqsNestedInput
+  recipients?: Prisma.RfqVendorRecipientUpdateManyWithoutRfqNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
+  attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
+  reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
+  inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
+}
+
+export type RfqUncheckedUpdateWithoutVendorResponsesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
+  lineNo?: Prisma.StringFieldUpdateOperationsInput | string
+  craneType?: Prisma.StringFieldUpdateOperationsInput | string
+  capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
+  mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  siteLocation?: Prisma.StringFieldUpdateOperationsInput | string
+  siteStateCode?: Prisma.StringFieldUpdateOperationsInput | string
+  sitePincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  siteLatitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
+  requiredStartDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit?: Prisma.EnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit
+  configuration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accommodationConveyance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobilisationTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCrane?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrRequirements?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extensionClause?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  channels?: Prisma.RfqUpdatechannelsInput | $Enums.MessageChannel[]
+  recipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutRfqNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
+  attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
+  reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
+  inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
+}
+
+export type RfqCreateWithoutWhatsappMessageDeliveriesInput = {
+  id?: string
+  rfqNumber: string
+  enquiryNo: string
+  lineNo: string
+  capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: number
+  capacityNote?: string | null
+  applicationDescription?: string | null
+  loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
+  mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: boolean
+  workingDaysPerMonth?: number | null
+  siteLocation: string
+  sitePincode?: string | null
+  siteLatitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: $Enums.CoordinateSource | null
+  requiredStartDate: Date | string
+  durationValue: runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit: $Enums.DurationUnit
+  configuration?: string | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursShift?: string | null
+  craneAgeCriteriaYears?: number | null
+  accommodationConveyance?: string | null
+  paymentTerms?: string | null
+  notes?: string | null
+  mobilisationTerms?: string | null
+  supportCrane?: string | null
+  steelMatsGroundPrep?: string | null
+  ehsHrRequirements?: string | null
+  insuranceTerms?: string | null
+  extensionClause?: string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: string | null
+  smlContactMobile?: string | null
+  smlContactEmail?: string | null
+  status?: $Enums.RfqStatus
+  cancelledAt?: Date | string | null
+  cancelReason?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sentAt?: Date | string | null
+  channels?: Prisma.RfqCreatechannelsInput | $Enums.MessageChannel[]
+  craneTypeRef: Prisma.CraneTypeCreateNestedOneWithoutRfqCandidatesInput
+  siteState: Prisma.StateCreateNestedOneWithoutRfqsInput
+  enquiryLine?: Prisma.EnquiryLineItemCreateNestedOneWithoutRfqsInput
+  createdBy: Prisma.UserCreateNestedOneWithoutCreatedRfqsInput
+  recipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutRfqInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
+  attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
+  reservations?: Prisma.ReservationCreateNestedManyWithoutRfqInput
+  inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutRfqInput
+}
+
+export type RfqUncheckedCreateWithoutWhatsappMessageDeliveriesInput = {
+  id?: string
+  rfqNumber: string
+  enquiryNo: string
+  lineNo: string
+  craneType: string
+  capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: number
+  capacityNote?: string | null
+  applicationDescription?: string | null
+  loadDescription?: string | null
+  includedLineFields?: Prisma.RfqCreateincludedLineFieldsInput | string[]
+  mainBoomM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: boolean
+  workingDaysPerMonth?: number | null
+  siteLocation: string
+  siteStateCode: string
+  sitePincode?: string | null
+  siteLatitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: $Enums.CoordinateSource | null
+  requiredStartDate: Date | string
+  durationValue: runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit: $Enums.DurationUnit
+  configuration?: string | null
+  otCharges?: string | null
+  breakdownTerms?: string | null
+  dieselScope?: string | null
+  workingHoursShift?: string | null
+  craneAgeCriteriaYears?: number | null
+  accommodationConveyance?: string | null
+  paymentTerms?: string | null
+  notes?: string | null
+  mobilisationTerms?: string | null
+  supportCrane?: string | null
+  steelMatsGroundPrep?: string | null
+  ehsHrRequirements?: string | null
+  insuranceTerms?: string | null
+  extensionClause?: string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: string | null
+  smlContactMobile?: string | null
+  smlContactEmail?: string | null
+  status?: $Enums.RfqStatus
+  cancelledAt?: Date | string | null
+  cancelReason?: string | null
+  enquiryLineId?: string | null
+  createdById: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sentAt?: Date | string | null
+  channels?: Prisma.RfqCreatechannelsInput | $Enums.MessageChannel[]
+  recipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutRfqInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
+  attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
+  reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutRfqInput
+  inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutRfqInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutRfqInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutRfqInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutRfqInput
+}
+
+export type RfqCreateOrConnectWithoutWhatsappMessageDeliveriesInput = {
+  where: Prisma.RfqWhereUniqueInput
+  create: Prisma.XOR<Prisma.RfqCreateWithoutWhatsappMessageDeliveriesInput, Prisma.RfqUncheckedCreateWithoutWhatsappMessageDeliveriesInput>
+}
+
+export type RfqUpsertWithoutWhatsappMessageDeliveriesInput = {
+  update: Prisma.XOR<Prisma.RfqUpdateWithoutWhatsappMessageDeliveriesInput, Prisma.RfqUncheckedUpdateWithoutWhatsappMessageDeliveriesInput>
+  create: Prisma.XOR<Prisma.RfqCreateWithoutWhatsappMessageDeliveriesInput, Prisma.RfqUncheckedCreateWithoutWhatsappMessageDeliveriesInput>
+  where?: Prisma.RfqWhereInput
+}
+
+export type RfqUpdateToOneWithWhereWithoutWhatsappMessageDeliveriesInput = {
+  where?: Prisma.RfqWhereInput
+  data: Prisma.XOR<Prisma.RfqUpdateWithoutWhatsappMessageDeliveriesInput, Prisma.RfqUncheckedUpdateWithoutWhatsappMessageDeliveriesInput>
+}
+
+export type RfqUpdateWithoutWhatsappMessageDeliveriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
+  lineNo?: Prisma.StringFieldUpdateOperationsInput | string
+  capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
+  mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  siteLocation?: Prisma.StringFieldUpdateOperationsInput | string
+  sitePincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  siteLatitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
+  requiredStartDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit?: Prisma.EnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit
+  configuration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accommodationConveyance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobilisationTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCrane?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrRequirements?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extensionClause?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  channels?: Prisma.RfqUpdatechannelsInput | $Enums.MessageChannel[]
+  craneTypeRef?: Prisma.CraneTypeUpdateOneRequiredWithoutRfqCandidatesNestedInput
+  siteState?: Prisma.StateUpdateOneRequiredWithoutRfqsNestedInput
+  enquiryLine?: Prisma.EnquiryLineItemUpdateOneWithoutRfqsNestedInput
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedRfqsNestedInput
+  recipients?: Prisma.RfqVendorRecipientUpdateManyWithoutRfqNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
+  attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
+  reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
+  inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+}
+
+export type RfqUncheckedUpdateWithoutWhatsappMessageDeliveriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
+  lineNo?: Prisma.StringFieldUpdateOperationsInput | string
+  craneType?: Prisma.StringFieldUpdateOperationsInput | string
+  capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedLineFields?: Prisma.RfqUpdateincludedLineFieldsInput | string[]
+  mainBoomM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  jibLengthM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftLoadT?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  liftHeightM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  workingRadiusM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fixedJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  luffingJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  windJibM?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  startDateTbc?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  workingDaysPerMonth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  siteLocation?: Prisma.StringFieldUpdateOperationsInput | string
+  siteStateCode?: Prisma.StringFieldUpdateOperationsInput | string
+  sitePincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  siteLatitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteLongitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  siteCoordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
+  requiredStartDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationUnit?: Prisma.EnumDurationUnitFieldUpdateOperationsInput | $Enums.DurationUnit
+  configuration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otCharges?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  breakdownTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dieselScope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workingHoursShift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneAgeCriteriaYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accommodationConveyance?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paymentTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mobilisationTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportCrane?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  steelMatsGroundPrep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ehsHrRequirements?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  insuranceTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extensionClause?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commercialTermsExtra?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  smlContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactMobile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  smlContactEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  enquiryLineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  channels?: Prisma.RfqUpdatechannelsInput | $Enums.MessageChannel[]
+  recipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutRfqNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
+  attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
+  reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
+  inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateManySiteStateInput = {
@@ -4441,6 +5480,9 @@ export type RfqUpdateWithoutSiteStateInput = {
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutSiteStateInput = {
@@ -4507,6 +5549,9 @@ export type RfqUncheckedUpdateWithoutSiteStateInput = {
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutSiteStateInput = {
@@ -4693,6 +5738,9 @@ export type RfqUpdateWithoutCraneTypeRefInput = {
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutCraneTypeRefInput = {
@@ -4759,6 +5807,9 @@ export type RfqUncheckedUpdateWithoutCraneTypeRefInput = {
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutCraneTypeRefInput = {
@@ -4945,6 +5996,9 @@ export type RfqUpdateWithoutCreatedByInput = {
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutCreatedByInput = {
@@ -5011,6 +6065,9 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
@@ -5197,6 +6254,9 @@ export type RfqUpdateWithoutEnquiryLineInput = {
   reservations?: Prisma.ReservationUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutEnquiryLineInput = {
@@ -5263,6 +6323,9 @@ export type RfqUncheckedUpdateWithoutEnquiryLineInput = {
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutRfqNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutRfqNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutRfqNestedInput
+  vendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutRfqNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutEnquiryLineInput = {
@@ -5337,6 +6400,9 @@ export type RfqCountOutputType = {
   reservations: number
   inboundReplies: number
   threads: number
+  whatsappFlowTokens: number
+  vendorResponses: number
+  whatsappMessageDeliveries: number
 }
 
 export type RfqCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5346,6 +6412,9 @@ export type RfqCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.In
   reservations?: boolean | RfqCountOutputTypeCountReservationsArgs
   inboundReplies?: boolean | RfqCountOutputTypeCountInboundRepliesArgs
   threads?: boolean | RfqCountOutputTypeCountThreadsArgs
+  whatsappFlowTokens?: boolean | RfqCountOutputTypeCountWhatsappFlowTokensArgs
+  vendorResponses?: boolean | RfqCountOutputTypeCountVendorResponsesArgs
+  whatsappMessageDeliveries?: boolean | RfqCountOutputTypeCountWhatsappMessageDeliveriesArgs
 }
 
 /**
@@ -5398,6 +6467,27 @@ export type RfqCountOutputTypeCountInboundRepliesArgs<ExtArgs extends runtime.Ty
  */
 export type RfqCountOutputTypeCountThreadsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.QuoteThreadWhereInput
+}
+
+/**
+ * RfqCountOutputType without action
+ */
+export type RfqCountOutputTypeCountWhatsappFlowTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WhatsAppFlowTokenWhereInput
+}
+
+/**
+ * RfqCountOutputType without action
+ */
+export type RfqCountOutputTypeCountVendorResponsesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RfqVendorResponseWhereInput
+}
+
+/**
+ * RfqCountOutputType without action
+ */
+export type RfqCountOutputTypeCountWhatsappMessageDeliveriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WhatsAppMessageDeliveryWhereInput
 }
 
 
@@ -5470,6 +6560,9 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   reservations?: boolean | Prisma.Rfq$reservationsArgs<ExtArgs>
   inboundReplies?: boolean | Prisma.Rfq$inboundRepliesArgs<ExtArgs>
   threads?: boolean | Prisma.Rfq$threadsArgs<ExtArgs>
+  whatsappFlowTokens?: boolean | Prisma.Rfq$whatsappFlowTokensArgs<ExtArgs>
+  vendorResponses?: boolean | Prisma.Rfq$vendorResponsesArgs<ExtArgs>
+  whatsappMessageDeliveries?: boolean | Prisma.Rfq$whatsappMessageDeliveriesArgs<ExtArgs>
   _count?: boolean | Prisma.RfqCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["rfq"]>
 
@@ -5676,6 +6769,9 @@ export type RfqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   reservations?: boolean | Prisma.Rfq$reservationsArgs<ExtArgs>
   inboundReplies?: boolean | Prisma.Rfq$inboundRepliesArgs<ExtArgs>
   threads?: boolean | Prisma.Rfq$threadsArgs<ExtArgs>
+  whatsappFlowTokens?: boolean | Prisma.Rfq$whatsappFlowTokensArgs<ExtArgs>
+  vendorResponses?: boolean | Prisma.Rfq$vendorResponsesArgs<ExtArgs>
+  whatsappMessageDeliveries?: boolean | Prisma.Rfq$whatsappMessageDeliveriesArgs<ExtArgs>
   _count?: boolean | Prisma.RfqCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type RfqIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5704,6 +6800,9 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     reservations: Prisma.$ReservationPayload<ExtArgs>[]
     inboundReplies: Prisma.$InboundReplyPayload<ExtArgs>[]
     threads: Prisma.$QuoteThreadPayload<ExtArgs>[]
+    whatsappFlowTokens: Prisma.$WhatsAppFlowTokenPayload<ExtArgs>[]
+    vendorResponses: Prisma.$RfqVendorResponsePayload<ExtArgs>[]
+    whatsappMessageDeliveries: Prisma.$WhatsAppMessageDeliveryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -6177,6 +7276,9 @@ export interface Prisma__RfqClient<T, Null = never, ExtArgs extends runtime.Type
   reservations<T extends Prisma.Rfq$reservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inboundReplies<T extends Prisma.Rfq$inboundRepliesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$inboundRepliesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InboundReplyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   threads<T extends Prisma.Rfq$threadsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$threadsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuoteThreadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  whatsappFlowTokens<T extends Prisma.Rfq$whatsappFlowTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$whatsappFlowTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WhatsAppFlowTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  vendorResponses<T extends Prisma.Rfq$vendorResponsesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$vendorResponsesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqVendorResponsePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  whatsappMessageDeliveries<T extends Prisma.Rfq$whatsappMessageDeliveriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$whatsappMessageDeliveriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WhatsAppMessageDeliveryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6825,6 +7927,78 @@ export type Rfq$threadsArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   distinct?: Prisma.QuoteThreadScalarFieldEnum | Prisma.QuoteThreadScalarFieldEnum[]
+}
+
+/**
+ * Rfq.whatsappFlowTokens
+ */
+export type Rfq$whatsappFlowTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WhatsAppFlowToken
+   */
+  select?: Prisma.WhatsAppFlowTokenSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WhatsAppFlowToken
+   */
+  omit?: Prisma.WhatsAppFlowTokenOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhatsAppFlowTokenInclude<ExtArgs> | null
+  where?: Prisma.WhatsAppFlowTokenWhereInput
+  orderBy?: Prisma.WhatsAppFlowTokenOrderByWithRelationInput | Prisma.WhatsAppFlowTokenOrderByWithRelationInput[]
+  cursor?: Prisma.WhatsAppFlowTokenWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WhatsAppFlowTokenScalarFieldEnum | Prisma.WhatsAppFlowTokenScalarFieldEnum[]
+}
+
+/**
+ * Rfq.vendorResponses
+ */
+export type Rfq$vendorResponsesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RfqVendorResponse
+   */
+  select?: Prisma.RfqVendorResponseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RfqVendorResponse
+   */
+  omit?: Prisma.RfqVendorResponseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RfqVendorResponseInclude<ExtArgs> | null
+  where?: Prisma.RfqVendorResponseWhereInput
+  orderBy?: Prisma.RfqVendorResponseOrderByWithRelationInput | Prisma.RfqVendorResponseOrderByWithRelationInput[]
+  cursor?: Prisma.RfqVendorResponseWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RfqVendorResponseScalarFieldEnum | Prisma.RfqVendorResponseScalarFieldEnum[]
+}
+
+/**
+ * Rfq.whatsappMessageDeliveries
+ */
+export type Rfq$whatsappMessageDeliveriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WhatsAppMessageDelivery
+   */
+  select?: Prisma.WhatsAppMessageDeliverySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WhatsAppMessageDelivery
+   */
+  omit?: Prisma.WhatsAppMessageDeliveryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhatsAppMessageDeliveryInclude<ExtArgs> | null
+  where?: Prisma.WhatsAppMessageDeliveryWhereInput
+  orderBy?: Prisma.WhatsAppMessageDeliveryOrderByWithRelationInput | Prisma.WhatsAppMessageDeliveryOrderByWithRelationInput[]
+  cursor?: Prisma.WhatsAppMessageDeliveryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WhatsAppMessageDeliveryScalarFieldEnum | Prisma.WhatsAppMessageDeliveryScalarFieldEnum[]
 }
 
 /**

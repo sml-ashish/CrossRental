@@ -325,6 +325,8 @@ export type UserWhereInput = {
   createdEnquiries?: Prisma.EnquiryListRelationFilter
   recommendationSnapshots?: Prisma.RecommendationSnapshotListRelationFilter
   inboundRepliesReviewed?: Prisma.InboundReplyListRelationFilter
+  whatsappConversations?: Prisma.WhatsAppConversationListRelationFilter
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -358,6 +360,8 @@ export type UserOrderByWithRelationInput = {
   createdEnquiries?: Prisma.EnquiryOrderByRelationAggregateInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotOrderByRelationAggregateInput
   inboundRepliesReviewed?: Prisma.InboundReplyOrderByRelationAggregateInput
+  whatsappConversations?: Prisma.WhatsAppConversationOrderByRelationAggregateInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -394,6 +398,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   createdEnquiries?: Prisma.EnquiryListRelationFilter
   recommendationSnapshots?: Prisma.RecommendationSnapshotListRelationFilter
   inboundRepliesReviewed?: Prisma.InboundReplyListRelationFilter
+  whatsappConversations?: Prisma.WhatsAppConversationListRelationFilter
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseListRelationFilter
 }, "id" | "email" | "activationToken" | "resetToken">
 
 export type UserOrderByWithAggregationInput = {
@@ -474,6 +480,8 @@ export type UserCreateInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -506,6 +514,8 @@ export type UserUncheckedCreateInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUpdateInput = {
@@ -538,6 +548,8 @@ export type UserUpdateInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -570,6 +582,8 @@ export type UserUncheckedUpdateInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -949,6 +963,38 @@ export type UserUpdateOneRequiredWithoutApiKeysNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutApiKeysInput, Prisma.UserUpdateWithoutApiKeysInput>, Prisma.UserUncheckedUpdateWithoutApiKeysInput>
 }
 
+export type UserCreateNestedOneWithoutWhatsappConversationsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutWhatsappConversationsInput, Prisma.UserUncheckedCreateWithoutWhatsappConversationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutWhatsappConversationsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutWhatsappConversationsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutWhatsappConversationsInput, Prisma.UserUncheckedCreateWithoutWhatsappConversationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutWhatsappConversationsInput
+  upsert?: Prisma.UserUpsertWithoutWhatsappConversationsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutWhatsappConversationsInput, Prisma.UserUpdateWithoutWhatsappConversationsInput>, Prisma.UserUncheckedUpdateWithoutWhatsappConversationsInput>
+}
+
+export type UserCreateNestedOneWithoutRfqVendorResponsesCreatedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRfqVendorResponsesCreatedInput, Prisma.UserUncheckedCreateWithoutRfqVendorResponsesCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRfqVendorResponsesCreatedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutRfqVendorResponsesCreatedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRfqVendorResponsesCreatedInput, Prisma.UserUncheckedCreateWithoutRfqVendorResponsesCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRfqVendorResponsesCreatedInput
+  upsert?: Prisma.UserUpsertWithoutRfqVendorResponsesCreatedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRfqVendorResponsesCreatedInput, Prisma.UserUpdateWithoutRfqVendorResponsesCreatedInput>, Prisma.UserUncheckedUpdateWithoutRfqVendorResponsesCreatedInput>
+}
+
 export type UserCreateWithoutApprovedVendorsInput = {
   id?: string
   email: string
@@ -978,6 +1024,8 @@ export type UserCreateWithoutApprovedVendorsInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutApprovedVendorsInput = {
@@ -1009,6 +1057,8 @@ export type UserUncheckedCreateWithoutApprovedVendorsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutApprovedVendorsInput = {
@@ -1045,6 +1095,8 @@ export type UserCreateWithoutVendorInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutVendorInput = {
@@ -1076,6 +1128,8 @@ export type UserUncheckedCreateWithoutVendorInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutVendorInput = {
@@ -1128,6 +1182,8 @@ export type UserUpdateWithoutApprovedVendorsInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutApprovedVendorsInput = {
@@ -1159,6 +1215,8 @@ export type UserUncheckedUpdateWithoutApprovedVendorsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUpsertWithWhereUniqueWithoutVendorInput = {
@@ -1229,6 +1287,8 @@ export type UserCreateWithoutSentInvitationsInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutSentInvitationsInput = {
@@ -1260,6 +1320,8 @@ export type UserUncheckedCreateWithoutSentInvitationsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutSentInvitationsInput = {
@@ -1307,6 +1369,8 @@ export type UserUpdateWithoutSentInvitationsInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSentInvitationsInput = {
@@ -1338,6 +1402,8 @@ export type UserUncheckedUpdateWithoutSentInvitationsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutVendorDecisionsInput = {
@@ -1369,6 +1435,8 @@ export type UserCreateWithoutVendorDecisionsInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutVendorDecisionsInput = {
@@ -1400,6 +1468,8 @@ export type UserUncheckedCreateWithoutVendorDecisionsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutVendorDecisionsInput = {
@@ -1447,6 +1517,8 @@ export type UserUpdateWithoutVendorDecisionsInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVendorDecisionsInput = {
@@ -1478,6 +1550,8 @@ export type UserUncheckedUpdateWithoutVendorDecisionsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutOtpsInput = {
@@ -1509,6 +1583,8 @@ export type UserCreateWithoutOtpsInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutOtpsInput = {
@@ -1540,6 +1616,8 @@ export type UserUncheckedCreateWithoutOtpsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutOtpsInput = {
@@ -1587,6 +1665,8 @@ export type UserUpdateWithoutOtpsInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOtpsInput = {
@@ -1618,6 +1698,8 @@ export type UserUncheckedUpdateWithoutOtpsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutCreatedRfqsInput = {
@@ -1649,6 +1731,8 @@ export type UserCreateWithoutCreatedRfqsInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedRfqsInput = {
@@ -1680,6 +1764,8 @@ export type UserUncheckedCreateWithoutCreatedRfqsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedRfqsInput = {
@@ -1727,6 +1813,8 @@ export type UserUpdateWithoutCreatedRfqsInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedRfqsInput = {
@@ -1758,6 +1846,8 @@ export type UserUncheckedUpdateWithoutCreatedRfqsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutReservationsCreatedInput = {
@@ -1789,6 +1879,8 @@ export type UserCreateWithoutReservationsCreatedInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutReservationsCreatedInput = {
@@ -1820,6 +1912,8 @@ export type UserUncheckedCreateWithoutReservationsCreatedInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutReservationsCreatedInput = {
@@ -1856,6 +1950,8 @@ export type UserCreateWithoutReservationsReleasedInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutReservationsReleasedInput = {
@@ -1887,6 +1983,8 @@ export type UserUncheckedCreateWithoutReservationsReleasedInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutReservationsReleasedInput = {
@@ -1934,6 +2032,8 @@ export type UserUpdateWithoutReservationsCreatedInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReservationsCreatedInput = {
@@ -1965,6 +2065,8 @@ export type UserUncheckedUpdateWithoutReservationsCreatedInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUpsertWithoutReservationsReleasedInput = {
@@ -2007,6 +2109,8 @@ export type UserUpdateWithoutReservationsReleasedInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReservationsReleasedInput = {
@@ -2038,6 +2142,8 @@ export type UserUncheckedUpdateWithoutReservationsReleasedInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutCreatedEnquiriesInput = {
@@ -2069,6 +2175,8 @@ export type UserCreateWithoutCreatedEnquiriesInput = {
   reservationsReleased?: Prisma.ReservationCreateNestedManyWithoutReleasedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedEnquiriesInput = {
@@ -2100,6 +2208,8 @@ export type UserUncheckedCreateWithoutCreatedEnquiriesInput = {
   reservationsReleased?: Prisma.ReservationUncheckedCreateNestedManyWithoutReleasedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedEnquiriesInput = {
@@ -2147,6 +2257,8 @@ export type UserUpdateWithoutCreatedEnquiriesInput = {
   reservationsReleased?: Prisma.ReservationUpdateManyWithoutReleasedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedEnquiriesInput = {
@@ -2178,6 +2290,8 @@ export type UserUncheckedUpdateWithoutCreatedEnquiriesInput = {
   reservationsReleased?: Prisma.ReservationUncheckedUpdateManyWithoutReleasedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutAuditLogsInput = {
@@ -2209,6 +2323,8 @@ export type UserCreateWithoutAuditLogsInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutAuditLogsInput = {
@@ -2240,6 +2356,8 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -2287,6 +2405,8 @@ export type UserUpdateWithoutAuditLogsInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditLogsInput = {
@@ -2318,6 +2438,8 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutInboundRepliesReviewedInput = {
@@ -2349,6 +2471,8 @@ export type UserCreateWithoutInboundRepliesReviewedInput = {
   reservationsReleased?: Prisma.ReservationCreateNestedManyWithoutReleasedByInput
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutInboundRepliesReviewedInput = {
@@ -2380,6 +2504,8 @@ export type UserUncheckedCreateWithoutInboundRepliesReviewedInput = {
   reservationsReleased?: Prisma.ReservationUncheckedCreateNestedManyWithoutReleasedByInput
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutInboundRepliesReviewedInput = {
@@ -2427,6 +2553,8 @@ export type UserUpdateWithoutInboundRepliesReviewedInput = {
   reservationsReleased?: Prisma.ReservationUpdateManyWithoutReleasedByNestedInput
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInboundRepliesReviewedInput = {
@@ -2458,6 +2586,8 @@ export type UserUncheckedUpdateWithoutInboundRepliesReviewedInput = {
   reservationsReleased?: Prisma.ReservationUncheckedUpdateManyWithoutReleasedByNestedInput
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutRecommendationSnapshotsInput = {
@@ -2489,6 +2619,8 @@ export type UserCreateWithoutRecommendationSnapshotsInput = {
   reservationsReleased?: Prisma.ReservationCreateNestedManyWithoutReleasedByInput
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutRecommendationSnapshotsInput = {
@@ -2520,6 +2652,8 @@ export type UserUncheckedCreateWithoutRecommendationSnapshotsInput = {
   reservationsReleased?: Prisma.ReservationUncheckedCreateNestedManyWithoutReleasedByInput
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutRecommendationSnapshotsInput = {
@@ -2567,6 +2701,8 @@ export type UserUpdateWithoutRecommendationSnapshotsInput = {
   reservationsReleased?: Prisma.ReservationUpdateManyWithoutReleasedByNestedInput
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRecommendationSnapshotsInput = {
@@ -2598,6 +2734,8 @@ export type UserUncheckedUpdateWithoutRecommendationSnapshotsInput = {
   reservationsReleased?: Prisma.ReservationUncheckedUpdateManyWithoutReleasedByNestedInput
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutApiKeysInput = {
@@ -2629,6 +2767,8 @@ export type UserCreateWithoutApiKeysInput = {
   createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutApiKeysInput = {
@@ -2660,6 +2800,8 @@ export type UserUncheckedCreateWithoutApiKeysInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutApiKeysInput = {
@@ -2707,6 +2849,8 @@ export type UserUpdateWithoutApiKeysInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutApiKeysInput = {
@@ -2738,6 +2882,304 @@ export type UserUncheckedUpdateWithoutApiKeysInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutWhatsappConversationsInput = {
+  id?: string
+  email: string
+  passwordHash?: string | null
+  fullName?: string | null
+  role: $Enums.UserRole
+  isActive?: boolean
+  activationToken?: string | null
+  activationTokenExpiresAt?: Date | string | null
+  activatedAt?: Date | string | null
+  resetToken?: string | null
+  resetTokenExpiresAt?: Date | string | null
+  failedLoginCount?: number
+  lockedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
+  approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
+  sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
+  apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutCreatedByInput
+  vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
+  otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
+  createdRfqs?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  reservationsCreated?: Prisma.ReservationCreateNestedManyWithoutCreatedByInput
+  reservationsReleased?: Prisma.ReservationCreateNestedManyWithoutReleasedByInput
+  createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
+  recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
+  inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutWhatsappConversationsInput = {
+  id?: string
+  email: string
+  passwordHash?: string | null
+  fullName?: string | null
+  role: $Enums.UserRole
+  vendorId?: string | null
+  isActive?: boolean
+  activationToken?: string | null
+  activationTokenExpiresAt?: Date | string | null
+  activatedAt?: Date | string | null
+  resetToken?: string | null
+  resetTokenExpiresAt?: Date | string | null
+  failedLoginCount?: number
+  lockedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
+  sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
+  apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutCreatedByInput
+  vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
+  otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
+  createdRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  reservationsCreated?: Prisma.ReservationUncheckedCreateNestedManyWithoutCreatedByInput
+  reservationsReleased?: Prisma.ReservationUncheckedCreateNestedManyWithoutReleasedByInput
+  createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
+  recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
+  inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutWhatsappConversationsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutWhatsappConversationsInput, Prisma.UserUncheckedCreateWithoutWhatsappConversationsInput>
+}
+
+export type UserUpsertWithoutWhatsappConversationsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutWhatsappConversationsInput, Prisma.UserUncheckedUpdateWithoutWhatsappConversationsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutWhatsappConversationsInput, Prisma.UserUncheckedCreateWithoutWhatsappConversationsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutWhatsappConversationsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutWhatsappConversationsInput, Prisma.UserUncheckedUpdateWithoutWhatsappConversationsInput>
+}
+
+export type UserUpdateWithoutWhatsappConversationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  resetToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  resetTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
+  approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
+  sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
+  apiKeys?: Prisma.ApiKeyUpdateManyWithoutCreatedByNestedInput
+  vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
+  otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
+  createdRfqs?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  reservationsCreated?: Prisma.ReservationUpdateManyWithoutCreatedByNestedInput
+  reservationsReleased?: Prisma.ReservationUpdateManyWithoutReleasedByNestedInput
+  createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
+  recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
+  inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutWhatsappConversationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  resetToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  resetTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
+  sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
+  apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutCreatedByNestedInput
+  vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
+  otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
+  createdRfqs?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  reservationsCreated?: Prisma.ReservationUncheckedUpdateManyWithoutCreatedByNestedInput
+  reservationsReleased?: Prisma.ReservationUncheckedUpdateManyWithoutReleasedByNestedInput
+  createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
+  recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
+  inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutRfqVendorResponsesCreatedInput = {
+  id?: string
+  email: string
+  passwordHash?: string | null
+  fullName?: string | null
+  role: $Enums.UserRole
+  isActive?: boolean
+  activationToken?: string | null
+  activationTokenExpiresAt?: Date | string | null
+  activatedAt?: Date | string | null
+  resetToken?: string | null
+  resetTokenExpiresAt?: Date | string | null
+  failedLoginCount?: number
+  lockedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vendor?: Prisma.VendorCreateNestedOneWithoutUsersInput
+  approvedVendors?: Prisma.VendorCreateNestedManyWithoutApprovedByInput
+  sentInvitations?: Prisma.VendorInvitationCreateNestedManyWithoutCreatedByInput
+  apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutCreatedByInput
+  vendorDecisions?: Prisma.VendorDecisionCreateNestedManyWithoutDecidedByInput
+  otps?: Prisma.LoginOtpCreateNestedManyWithoutUserInput
+  createdRfqs?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  reservationsCreated?: Prisma.ReservationCreateNestedManyWithoutCreatedByInput
+  reservationsReleased?: Prisma.ReservationCreateNestedManyWithoutReleasedByInput
+  createdEnquiries?: Prisma.EnquiryCreateNestedManyWithoutCreatedByInput
+  recommendationSnapshots?: Prisma.RecommendationSnapshotCreateNestedManyWithoutCreatedByInput
+  inboundRepliesReviewed?: Prisma.InboundReplyCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutRfqVendorResponsesCreatedInput = {
+  id?: string
+  email: string
+  passwordHash?: string | null
+  fullName?: string | null
+  role: $Enums.UserRole
+  vendorId?: string | null
+  isActive?: boolean
+  activationToken?: string | null
+  activationTokenExpiresAt?: Date | string | null
+  activatedAt?: Date | string | null
+  resetToken?: string | null
+  resetTokenExpiresAt?: Date | string | null
+  failedLoginCount?: number
+  lockedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  approvedVendors?: Prisma.VendorUncheckedCreateNestedManyWithoutApprovedByInput
+  sentInvitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutCreatedByInput
+  apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutCreatedByInput
+  vendorDecisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutDecidedByInput
+  otps?: Prisma.LoginOtpUncheckedCreateNestedManyWithoutUserInput
+  createdRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  reservationsCreated?: Prisma.ReservationUncheckedCreateNestedManyWithoutCreatedByInput
+  reservationsReleased?: Prisma.ReservationUncheckedCreateNestedManyWithoutReleasedByInput
+  createdEnquiries?: Prisma.EnquiryUncheckedCreateNestedManyWithoutCreatedByInput
+  recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedCreateNestedManyWithoutCreatedByInput
+  inboundRepliesReviewed?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutReviewedByInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutRfqVendorResponsesCreatedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutRfqVendorResponsesCreatedInput, Prisma.UserUncheckedCreateWithoutRfqVendorResponsesCreatedInput>
+}
+
+export type UserUpsertWithoutRfqVendorResponsesCreatedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutRfqVendorResponsesCreatedInput, Prisma.UserUncheckedUpdateWithoutRfqVendorResponsesCreatedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutRfqVendorResponsesCreatedInput, Prisma.UserUncheckedCreateWithoutRfqVendorResponsesCreatedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutRfqVendorResponsesCreatedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutRfqVendorResponsesCreatedInput, Prisma.UserUncheckedUpdateWithoutRfqVendorResponsesCreatedInput>
+}
+
+export type UserUpdateWithoutRfqVendorResponsesCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  resetToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  resetTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vendor?: Prisma.VendorUpdateOneWithoutUsersNestedInput
+  approvedVendors?: Prisma.VendorUpdateManyWithoutApprovedByNestedInput
+  sentInvitations?: Prisma.VendorInvitationUpdateManyWithoutCreatedByNestedInput
+  apiKeys?: Prisma.ApiKeyUpdateManyWithoutCreatedByNestedInput
+  vendorDecisions?: Prisma.VendorDecisionUpdateManyWithoutDecidedByNestedInput
+  otps?: Prisma.LoginOtpUpdateManyWithoutUserNestedInput
+  createdRfqs?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  reservationsCreated?: Prisma.ReservationUpdateManyWithoutCreatedByNestedInput
+  reservationsReleased?: Prisma.ReservationUpdateManyWithoutReleasedByNestedInput
+  createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
+  recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
+  inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutRfqVendorResponsesCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  resetToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  resetTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  approvedVendors?: Prisma.VendorUncheckedUpdateManyWithoutApprovedByNestedInput
+  sentInvitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutCreatedByNestedInput
+  apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutCreatedByNestedInput
+  vendorDecisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
+  otps?: Prisma.LoginOtpUncheckedUpdateManyWithoutUserNestedInput
+  createdRfqs?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  reservationsCreated?: Prisma.ReservationUncheckedUpdateManyWithoutCreatedByNestedInput
+  reservationsReleased?: Prisma.ReservationUncheckedUpdateManyWithoutReleasedByNestedInput
+  createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
+  recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
+  inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyVendorInput = {
@@ -2788,6 +3230,8 @@ export type UserUpdateWithoutVendorInput = {
   createdEnquiries?: Prisma.EnquiryUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVendorInput = {
@@ -2819,6 +3263,8 @@ export type UserUncheckedUpdateWithoutVendorInput = {
   createdEnquiries?: Prisma.EnquiryUncheckedUpdateManyWithoutCreatedByNestedInput
   recommendationSnapshots?: Prisma.RecommendationSnapshotUncheckedUpdateManyWithoutCreatedByNestedInput
   inboundRepliesReviewed?: Prisma.InboundReplyUncheckedUpdateManyWithoutReviewedByNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutUserNestedInput
+  rfqVendorResponsesCreated?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutVendorInput = {
@@ -2858,6 +3304,8 @@ export type UserCountOutputType = {
   createdEnquiries: number
   recommendationSnapshots: number
   inboundRepliesReviewed: number
+  whatsappConversations: number
+  rfqVendorResponsesCreated: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2873,6 +3321,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   createdEnquiries?: boolean | UserCountOutputTypeCountCreatedEnquiriesArgs
   recommendationSnapshots?: boolean | UserCountOutputTypeCountRecommendationSnapshotsArgs
   inboundRepliesReviewed?: boolean | UserCountOutputTypeCountInboundRepliesReviewedArgs
+  whatsappConversations?: boolean | UserCountOutputTypeCountWhatsappConversationsArgs
+  rfqVendorResponsesCreated?: boolean | UserCountOutputTypeCountRfqVendorResponsesCreatedArgs
 }
 
 /**
@@ -2969,6 +3419,20 @@ export type UserCountOutputTypeCountInboundRepliesReviewedArgs<ExtArgs extends r
   where?: Prisma.InboundReplyWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountWhatsappConversationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WhatsAppConversationWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountRfqVendorResponsesCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RfqVendorResponseWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3001,6 +3465,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   createdEnquiries?: boolean | Prisma.User$createdEnquiriesArgs<ExtArgs>
   recommendationSnapshots?: boolean | Prisma.User$recommendationSnapshotsArgs<ExtArgs>
   inboundRepliesReviewed?: boolean | Prisma.User$inboundRepliesReviewedArgs<ExtArgs>
+  whatsappConversations?: boolean | Prisma.User$whatsappConversationsArgs<ExtArgs>
+  rfqVendorResponsesCreated?: boolean | Prisma.User$rfqVendorResponsesCreatedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -3081,6 +3547,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   createdEnquiries?: boolean | Prisma.User$createdEnquiriesArgs<ExtArgs>
   recommendationSnapshots?: boolean | Prisma.User$recommendationSnapshotsArgs<ExtArgs>
   inboundRepliesReviewed?: boolean | Prisma.User$inboundRepliesReviewedArgs<ExtArgs>
+  whatsappConversations?: boolean | Prisma.User$whatsappConversationsArgs<ExtArgs>
+  rfqVendorResponsesCreated?: boolean | Prisma.User$rfqVendorResponsesCreatedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3106,6 +3574,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     createdEnquiries: Prisma.$EnquiryPayload<ExtArgs>[]
     recommendationSnapshots: Prisma.$RecommendationSnapshotPayload<ExtArgs>[]
     inboundRepliesReviewed: Prisma.$InboundReplyPayload<ExtArgs>[]
+    whatsappConversations: Prisma.$WhatsAppConversationPayload<ExtArgs>[]
+    rfqVendorResponsesCreated: Prisma.$RfqVendorResponsePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3532,6 +4002,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   createdEnquiries<T extends Prisma.User$createdEnquiriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdEnquiriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EnquiryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   recommendationSnapshots<T extends Prisma.User$recommendationSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$recommendationSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecommendationSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inboundRepliesReviewed<T extends Prisma.User$inboundRepliesReviewedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$inboundRepliesReviewedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InboundReplyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  whatsappConversations<T extends Prisma.User$whatsappConversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$whatsappConversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WhatsAppConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  rfqVendorResponsesCreated<T extends Prisma.User$rfqVendorResponsesCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$rfqVendorResponsesCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqVendorResponsePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4283,6 +4755,54 @@ export type User$inboundRepliesReviewedArgs<ExtArgs extends runtime.Types.Extens
   take?: number
   skip?: number
   distinct?: Prisma.InboundReplyScalarFieldEnum | Prisma.InboundReplyScalarFieldEnum[]
+}
+
+/**
+ * User.whatsappConversations
+ */
+export type User$whatsappConversationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WhatsAppConversation
+   */
+  select?: Prisma.WhatsAppConversationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WhatsAppConversation
+   */
+  omit?: Prisma.WhatsAppConversationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhatsAppConversationInclude<ExtArgs> | null
+  where?: Prisma.WhatsAppConversationWhereInput
+  orderBy?: Prisma.WhatsAppConversationOrderByWithRelationInput | Prisma.WhatsAppConversationOrderByWithRelationInput[]
+  cursor?: Prisma.WhatsAppConversationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WhatsAppConversationScalarFieldEnum | Prisma.WhatsAppConversationScalarFieldEnum[]
+}
+
+/**
+ * User.rfqVendorResponsesCreated
+ */
+export type User$rfqVendorResponsesCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RfqVendorResponse
+   */
+  select?: Prisma.RfqVendorResponseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RfqVendorResponse
+   */
+  omit?: Prisma.RfqVendorResponseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RfqVendorResponseInclude<ExtArgs> | null
+  where?: Prisma.RfqVendorResponseWhereInput
+  orderBy?: Prisma.RfqVendorResponseOrderByWithRelationInput | Prisma.RfqVendorResponseOrderByWithRelationInput[]
+  cursor?: Prisma.RfqVendorResponseWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RfqVendorResponseScalarFieldEnum | Prisma.RfqVendorResponseScalarFieldEnum[]
 }
 
 /**

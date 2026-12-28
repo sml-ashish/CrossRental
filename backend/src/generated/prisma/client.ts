@@ -256,3 +256,28 @@ export type ApiKey = Prisma.ApiKeyModel
  *  * backoff between attempts.
  */
 export type OutboundEvent = Prisma.OutboundEventModel
+/**
+ * Model WhatsAppConversation
+ * 
+ */
+export type WhatsAppConversation = Prisma.WhatsAppConversationModel
+/**
+ * Model WhatsAppWebhookEvent
+ * 
+ */
+export type WhatsAppWebhookEvent = Prisma.WhatsAppWebhookEventModel
+/**
+ * Model WhatsAppFlowToken
+ * 
+ */
+export type WhatsAppFlowToken = Prisma.WhatsAppFlowTokenModel
+/**
+ * Model RfqVendorResponse
+ * 
+ */
+export type RfqVendorResponse = Prisma.RfqVendorResponseModel
+/**
+ * Model WhatsAppMessageDelivery
+ * 
+ */
+export type WhatsAppMessageDelivery = Prisma.WhatsAppMessageDeliveryModel

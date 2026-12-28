@@ -156,6 +156,8 @@ export interface RfqRecipient {
   inviteDelivery: "delivered" | "failed" | "unknown";
   /** SMTP error from the latest failed invitation attempt, when delivery failed. */
   inviteError: string | null;
+  vendorResponse?: { status: string; reason: string | null; channel: string; createdAt: string } | null;
+  whatsappDelivery?: { status: string; error: string | null; updatedAt: string; toPhone: string } | null;
 }
 
 /** One quote thread on the detail screen; the server owns its status and counts. */

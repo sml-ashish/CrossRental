@@ -414,7 +414,12 @@ export const ModelName = {
   RecommendationSnapshot: 'RecommendationSnapshot',
   MobilisationRate: 'MobilisationRate',
   ApiKey: 'ApiKey',
-  OutboundEvent: 'OutboundEvent'
+  OutboundEvent: 'OutboundEvent',
+  WhatsAppConversation: 'WhatsAppConversation',
+  WhatsAppWebhookEvent: 'WhatsAppWebhookEvent',
+  WhatsAppFlowToken: 'WhatsAppFlowToken',
+  RfqVendorResponse: 'RfqVendorResponse',
+  WhatsAppMessageDelivery: 'WhatsAppMessageDelivery'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -430,7 +435,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "state" | "craneType" | "vendor" | "vendorContact" | "vendorDocument" | "vendorInvitation" | "vendorDecision" | "user" | "loginOtp" | "crane" | "rfq" | "rfqAttachment" | "reservation" | "rfqVendorRecipient" | "quotation" | "quotationAttachment" | "quoteThread" | "enquiry" | "enquiryLineItem" | "enquirySequence" | "auditLog" | "emailLog" | "inboundReply" | "distanceCache" | "appSetting" | "rfqSequence" | "emailTemplate" | "recommendationSnapshot" | "mobilisationRate" | "apiKey" | "outboundEvent"
+    modelProps: "state" | "craneType" | "vendor" | "vendorContact" | "vendorDocument" | "vendorInvitation" | "vendorDecision" | "user" | "loginOtp" | "crane" | "rfq" | "rfqAttachment" | "reservation" | "rfqVendorRecipient" | "quotation" | "quotationAttachment" | "quoteThread" | "enquiry" | "enquiryLineItem" | "enquirySequence" | "auditLog" | "emailLog" | "inboundReply" | "distanceCache" | "appSetting" | "rfqSequence" | "emailTemplate" | "recommendationSnapshot" | "mobilisationRate" | "apiKey" | "outboundEvent" | "whatsAppConversation" | "whatsAppWebhookEvent" | "whatsAppFlowToken" | "rfqVendorResponse" | "whatsAppMessageDelivery"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2728,6 +2733,376 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    WhatsAppConversation: {
+      payload: Prisma.$WhatsAppConversationPayload<ExtArgs>
+      fields: Prisma.WhatsAppConversationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.WhatsAppConversationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.WhatsAppConversationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload>
+        }
+        findFirst: {
+          args: Prisma.WhatsAppConversationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.WhatsAppConversationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload>
+        }
+        findMany: {
+          args: Prisma.WhatsAppConversationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload>[]
+        }
+        create: {
+          args: Prisma.WhatsAppConversationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload>
+        }
+        createMany: {
+          args: Prisma.WhatsAppConversationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.WhatsAppConversationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload>[]
+        }
+        delete: {
+          args: Prisma.WhatsAppConversationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload>
+        }
+        update: {
+          args: Prisma.WhatsAppConversationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload>
+        }
+        deleteMany: {
+          args: Prisma.WhatsAppConversationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.WhatsAppConversationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.WhatsAppConversationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload>[]
+        }
+        upsert: {
+          args: Prisma.WhatsAppConversationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppConversationPayload>
+        }
+        aggregate: {
+          args: Prisma.WhatsAppConversationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateWhatsAppConversation>
+        }
+        groupBy: {
+          args: Prisma.WhatsAppConversationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WhatsAppConversationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.WhatsAppConversationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WhatsAppConversationCountAggregateOutputType> | number
+        }
+      }
+    }
+    WhatsAppWebhookEvent: {
+      payload: Prisma.$WhatsAppWebhookEventPayload<ExtArgs>
+      fields: Prisma.WhatsAppWebhookEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.WhatsAppWebhookEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.WhatsAppWebhookEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload>
+        }
+        findFirst: {
+          args: Prisma.WhatsAppWebhookEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.WhatsAppWebhookEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload>
+        }
+        findMany: {
+          args: Prisma.WhatsAppWebhookEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload>[]
+        }
+        create: {
+          args: Prisma.WhatsAppWebhookEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload>
+        }
+        createMany: {
+          args: Prisma.WhatsAppWebhookEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.WhatsAppWebhookEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload>[]
+        }
+        delete: {
+          args: Prisma.WhatsAppWebhookEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload>
+        }
+        update: {
+          args: Prisma.WhatsAppWebhookEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.WhatsAppWebhookEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.WhatsAppWebhookEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.WhatsAppWebhookEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.WhatsAppWebhookEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppWebhookEventPayload>
+        }
+        aggregate: {
+          args: Prisma.WhatsAppWebhookEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateWhatsAppWebhookEvent>
+        }
+        groupBy: {
+          args: Prisma.WhatsAppWebhookEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WhatsAppWebhookEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.WhatsAppWebhookEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WhatsAppWebhookEventCountAggregateOutputType> | number
+        }
+      }
+    }
+    WhatsAppFlowToken: {
+      payload: Prisma.$WhatsAppFlowTokenPayload<ExtArgs>
+      fields: Prisma.WhatsAppFlowTokenFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.WhatsAppFlowTokenFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.WhatsAppFlowTokenFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload>
+        }
+        findFirst: {
+          args: Prisma.WhatsAppFlowTokenFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.WhatsAppFlowTokenFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload>
+        }
+        findMany: {
+          args: Prisma.WhatsAppFlowTokenFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload>[]
+        }
+        create: {
+          args: Prisma.WhatsAppFlowTokenCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload>
+        }
+        createMany: {
+          args: Prisma.WhatsAppFlowTokenCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.WhatsAppFlowTokenCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload>[]
+        }
+        delete: {
+          args: Prisma.WhatsAppFlowTokenDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload>
+        }
+        update: {
+          args: Prisma.WhatsAppFlowTokenUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload>
+        }
+        deleteMany: {
+          args: Prisma.WhatsAppFlowTokenDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.WhatsAppFlowTokenUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.WhatsAppFlowTokenUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload>[]
+        }
+        upsert: {
+          args: Prisma.WhatsAppFlowTokenUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppFlowTokenPayload>
+        }
+        aggregate: {
+          args: Prisma.WhatsAppFlowTokenAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateWhatsAppFlowToken>
+        }
+        groupBy: {
+          args: Prisma.WhatsAppFlowTokenGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WhatsAppFlowTokenGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.WhatsAppFlowTokenCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WhatsAppFlowTokenCountAggregateOutputType> | number
+        }
+      }
+    }
+    RfqVendorResponse: {
+      payload: Prisma.$RfqVendorResponsePayload<ExtArgs>
+      fields: Prisma.RfqVendorResponseFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RfqVendorResponseFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RfqVendorResponseFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload>
+        }
+        findFirst: {
+          args: Prisma.RfqVendorResponseFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RfqVendorResponseFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload>
+        }
+        findMany: {
+          args: Prisma.RfqVendorResponseFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload>[]
+        }
+        create: {
+          args: Prisma.RfqVendorResponseCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload>
+        }
+        createMany: {
+          args: Prisma.RfqVendorResponseCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RfqVendorResponseCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload>[]
+        }
+        delete: {
+          args: Prisma.RfqVendorResponseDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload>
+        }
+        update: {
+          args: Prisma.RfqVendorResponseUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload>
+        }
+        deleteMany: {
+          args: Prisma.RfqVendorResponseDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RfqVendorResponseUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RfqVendorResponseUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload>[]
+        }
+        upsert: {
+          args: Prisma.RfqVendorResponseUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RfqVendorResponsePayload>
+        }
+        aggregate: {
+          args: Prisma.RfqVendorResponseAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRfqVendorResponse>
+        }
+        groupBy: {
+          args: Prisma.RfqVendorResponseGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RfqVendorResponseGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RfqVendorResponseCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RfqVendorResponseCountAggregateOutputType> | number
+        }
+      }
+    }
+    WhatsAppMessageDelivery: {
+      payload: Prisma.$WhatsAppMessageDeliveryPayload<ExtArgs>
+      fields: Prisma.WhatsAppMessageDeliveryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.WhatsAppMessageDeliveryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.WhatsAppMessageDeliveryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload>
+        }
+        findFirst: {
+          args: Prisma.WhatsAppMessageDeliveryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.WhatsAppMessageDeliveryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload>
+        }
+        findMany: {
+          args: Prisma.WhatsAppMessageDeliveryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload>[]
+        }
+        create: {
+          args: Prisma.WhatsAppMessageDeliveryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload>
+        }
+        createMany: {
+          args: Prisma.WhatsAppMessageDeliveryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.WhatsAppMessageDeliveryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload>[]
+        }
+        delete: {
+          args: Prisma.WhatsAppMessageDeliveryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload>
+        }
+        update: {
+          args: Prisma.WhatsAppMessageDeliveryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload>
+        }
+        deleteMany: {
+          args: Prisma.WhatsAppMessageDeliveryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.WhatsAppMessageDeliveryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.WhatsAppMessageDeliveryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload>[]
+        }
+        upsert: {
+          args: Prisma.WhatsAppMessageDeliveryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhatsAppMessageDeliveryPayload>
+        }
+        aggregate: {
+          args: Prisma.WhatsAppMessageDeliveryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateWhatsAppMessageDelivery>
+        }
+        groupBy: {
+          args: Prisma.WhatsAppMessageDeliveryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WhatsAppMessageDeliveryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.WhatsAppMessageDeliveryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WhatsAppMessageDeliveryCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3422,6 +3797,80 @@ export const OutboundEventScalarFieldEnum = {
 } as const
 
 export type OutboundEventScalarFieldEnum = (typeof OutboundEventScalarFieldEnum)[keyof typeof OutboundEventScalarFieldEnum]
+
+
+export const WhatsAppConversationScalarFieldEnum = {
+  id: 'id',
+  phone: 'phone',
+  vendorId: 'vendorId',
+  contactId: 'contactId',
+  userId: 'userId',
+  state: 'state',
+  context: 'context',
+  lastInboundAt: 'lastInboundAt',
+  optedOutAt: 'optedOutAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WhatsAppConversationScalarFieldEnum = (typeof WhatsAppConversationScalarFieldEnum)[keyof typeof WhatsAppConversationScalarFieldEnum]
+
+
+export const WhatsAppWebhookEventScalarFieldEnum = {
+  id: 'id',
+  providerMessageId: 'providerMessageId',
+  kind: 'kind',
+  phone: 'phone',
+  payload: 'payload',
+  processedAt: 'processedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type WhatsAppWebhookEventScalarFieldEnum = (typeof WhatsAppWebhookEventScalarFieldEnum)[keyof typeof WhatsAppWebhookEventScalarFieldEnum]
+
+
+export const WhatsAppFlowTokenScalarFieldEnum = {
+  id: 'id',
+  tokenHash: 'tokenHash',
+  vendorId: 'vendorId',
+  rfqId: 'rfqId',
+  phone: 'phone',
+  purpose: 'purpose',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type WhatsAppFlowTokenScalarFieldEnum = (typeof WhatsAppFlowTokenScalarFieldEnum)[keyof typeof WhatsAppFlowTokenScalarFieldEnum]
+
+
+export const RfqVendorResponseScalarFieldEnum = {
+  id: 'id',
+  rfqId: 'rfqId',
+  vendorId: 'vendorId',
+  status: 'status',
+  reason: 'reason',
+  channel: 'channel',
+  createdById: 'createdById',
+  createdAt: 'createdAt'
+} as const
+
+export type RfqVendorResponseScalarFieldEnum = (typeof RfqVendorResponseScalarFieldEnum)[keyof typeof RfqVendorResponseScalarFieldEnum]
+
+
+export const WhatsAppMessageDeliveryScalarFieldEnum = {
+  id: 'id',
+  messageId: 'messageId',
+  rfqId: 'rfqId',
+  vendorId: 'vendorId',
+  toPhone: 'toPhone',
+  status: 'status',
+  error: 'error',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WhatsAppMessageDeliveryScalarFieldEnum = (typeof WhatsAppMessageDeliveryScalarFieldEnum)[keyof typeof WhatsAppMessageDeliveryScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -4143,6 +4592,11 @@ export type GlobalOmitConfig = {
   mobilisationRate?: Prisma.MobilisationRateOmit
   apiKey?: Prisma.ApiKeyOmit
   outboundEvent?: Prisma.OutboundEventOmit
+  whatsAppConversation?: Prisma.WhatsAppConversationOmit
+  whatsAppWebhookEvent?: Prisma.WhatsAppWebhookEventOmit
+  whatsAppFlowToken?: Prisma.WhatsAppFlowTokenOmit
+  rfqVendorResponse?: Prisma.RfqVendorResponseOmit
+  whatsAppMessageDelivery?: Prisma.WhatsAppMessageDeliveryOmit
 }
 
 /* Types for Logging */

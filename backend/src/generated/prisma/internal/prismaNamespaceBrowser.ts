@@ -81,7 +81,12 @@ export const ModelName = {
   RecommendationSnapshot: 'RecommendationSnapshot',
   MobilisationRate: 'MobilisationRate',
   ApiKey: 'ApiKey',
-  OutboundEvent: 'OutboundEvent'
+  OutboundEvent: 'OutboundEvent',
+  WhatsAppConversation: 'WhatsAppConversation',
+  WhatsAppWebhookEvent: 'WhatsAppWebhookEvent',
+  WhatsAppFlowToken: 'WhatsAppFlowToken',
+  RfqVendorResponse: 'RfqVendorResponse',
+  WhatsAppMessageDelivery: 'WhatsAppMessageDelivery'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -755,6 +760,80 @@ export const OutboundEventScalarFieldEnum = {
 } as const
 
 export type OutboundEventScalarFieldEnum = (typeof OutboundEventScalarFieldEnum)[keyof typeof OutboundEventScalarFieldEnum]
+
+
+export const WhatsAppConversationScalarFieldEnum = {
+  id: 'id',
+  phone: 'phone',
+  vendorId: 'vendorId',
+  contactId: 'contactId',
+  userId: 'userId',
+  state: 'state',
+  context: 'context',
+  lastInboundAt: 'lastInboundAt',
+  optedOutAt: 'optedOutAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WhatsAppConversationScalarFieldEnum = (typeof WhatsAppConversationScalarFieldEnum)[keyof typeof WhatsAppConversationScalarFieldEnum]
+
+
+export const WhatsAppWebhookEventScalarFieldEnum = {
+  id: 'id',
+  providerMessageId: 'providerMessageId',
+  kind: 'kind',
+  phone: 'phone',
+  payload: 'payload',
+  processedAt: 'processedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type WhatsAppWebhookEventScalarFieldEnum = (typeof WhatsAppWebhookEventScalarFieldEnum)[keyof typeof WhatsAppWebhookEventScalarFieldEnum]
+
+
+export const WhatsAppFlowTokenScalarFieldEnum = {
+  id: 'id',
+  tokenHash: 'tokenHash',
+  vendorId: 'vendorId',
+  rfqId: 'rfqId',
+  phone: 'phone',
+  purpose: 'purpose',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type WhatsAppFlowTokenScalarFieldEnum = (typeof WhatsAppFlowTokenScalarFieldEnum)[keyof typeof WhatsAppFlowTokenScalarFieldEnum]
+
+
+export const RfqVendorResponseScalarFieldEnum = {
+  id: 'id',
+  rfqId: 'rfqId',
+  vendorId: 'vendorId',
+  status: 'status',
+  reason: 'reason',
+  channel: 'channel',
+  createdById: 'createdById',
+  createdAt: 'createdAt'
+} as const
+
+export type RfqVendorResponseScalarFieldEnum = (typeof RfqVendorResponseScalarFieldEnum)[keyof typeof RfqVendorResponseScalarFieldEnum]
+
+
+export const WhatsAppMessageDeliveryScalarFieldEnum = {
+  id: 'id',
+  messageId: 'messageId',
+  rfqId: 'rfqId',
+  vendorId: 'vendorId',
+  toPhone: 'toPhone',
+  status: 'status',
+  error: 'error',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WhatsAppMessageDeliveryScalarFieldEnum = (typeof WhatsAppMessageDeliveryScalarFieldEnum)[keyof typeof WhatsAppMessageDeliveryScalarFieldEnum]
 
 
 export const SortOrder = {

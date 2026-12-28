@@ -169,6 +169,13 @@ export const env = Object.freeze({
     appSecret: process.env["WHATSAPP_APP_SECRET"] ?? null,
     templateName: process.env["WHATSAPP_TEMPLATE_NAME"] ?? null,
     templateLanguage: str("WHATSAPP_TEMPLATE_LANGUAGE", "en"),
+    // Flow IDs are stubs until shared. Publish flows in Meta and fill these.
+    addCraneFlowId: process.env["WHATSAPP_ADD_CRANE_FLOW_ID"] ?? null,
+    quoteFlowId: process.env["WHATSAPP_QUOTE_FLOW_ID"] ?? null,
+    flowPrivateKey: process.env["WHATSAPP_FLOW_PRIVATE_KEY"] ?? null,
+    // Meta template button parameter names for RFQ Flow dispatch (stubs).
+    quoteFlowButtonFlowTokenParam: process.env["WHATSAPP_QUOTE_FLOW_TOKEN_PARAM"] ?? "flow_token",
+    quoteFlowButtonCraneListParam: process.env["WHATSAPP_QUOTE_FLOW_CRANES_PARAM"] ?? "crane_list",
   }),
 
   // Outbound-only Meta WhatsApp Cloud API client (lib/metaWhatsApp.ts). The
