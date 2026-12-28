@@ -1,4 +1,4 @@
-import { api, apiUpload, getStoredToken } from "@/lib/api";
+import { BASE_URL, api, apiUpload, getStoredToken } from "@/lib/api";
 import type { CraneStatus as SharedCraneStatus } from "./craneStatus";
 
 /**
@@ -428,7 +428,7 @@ export function importBulkCranes(vendorId: string | undefined, file: File): Prom
  * bearer token.
  */
 export async function downloadBulkCraneTemplate(): Promise<void> {
-  const base = import.meta.env.VITE_API_BASE_URL ?? "/api";
+  const base = BASE_URL;
   const response = await fetch(`${base}/cranes/bulk/template`, {
     headers: { Authorization: `Bearer ${getStoredToken() ?? ""}` },
   });
@@ -452,7 +452,7 @@ export async function downloadBulkCraneTemplate(): Promise<void> {
  * and handed to the browser as an object URL.
  */
 async function fetchLoadChartBlob(craneId: string): Promise<Blob> {
-  const base = import.meta.env.VITE_API_BASE_URL ?? "/api";
+  const base = BASE_URL;
   const response = await fetch(`${base}/cranes/${craneId}/load-chart`, {
     headers: { Authorization: `Bearer ${getStoredToken() ?? ""}` },
   });

@@ -1,4 +1,4 @@
-import { api, apiUpload, getStoredToken } from "@/lib/api";
+import { BASE_URL, api, apiUpload, getStoredToken } from "@/lib/api";
 
 /**
  * The single quote-thread client.
@@ -313,7 +313,7 @@ export async function downloadQuotationAttachment(
   threadId: string,
   attachment: OfferAttachment,
 ): Promise<void> {
-  const base = import.meta.env.VITE_API_BASE_URL ?? "/api";
+  const base = BASE_URL;
   const response = await fetch(`${base}${quotationAttachmentUrl(threadId, attachment.id)}`, {
     headers: { Authorization: `Bearer ${getStoredToken() ?? ""}` },
   });
