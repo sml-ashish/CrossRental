@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { SendChannelPicker, useSendChannels } from "@/components/send-channel-picker";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Segmented, SearchInput } from "@/components/ui/toolbar";
 import { cn } from "@/lib/cn";
@@ -139,7 +140,7 @@ export function VendorPickerSection({
     return names;
   }, [located, unverified, approved.data]);
 
-  const [channels, setChannels] = useState<import('@/lib/rfqs').MessageChannel[]>(["EMAIL"]);
+  const { channels, setChannels, whatsappEnabled } = useSendChannels();
   const send = useMutation({
     mutationFn: () => sendRfq(rfq.id, selected, channels.length ? channels : ["EMAIL"], selectedCranes),
     onSuccess: (result) => {
@@ -473,12 +474,12 @@ export function VendorPickerSection({
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-slate-400">
-        <span className="text-slate-500">Send by</span>
-        <label className="inline-flex items-center gap-2"><input type="checkbox" checked={channels.includes('EMAIL')} onChange={(e)=>setChannels((prev)=>{ const next = new Set(prev); if(e.target.checked) next.add('EMAIL'); else next.delete('EMAIL'); return Array.from(next) as any; })} />Email</label>
-        <label className="inline-flex items-center gap-2"><input type="checkbox" checked={channels.includes('WHATSAPP')} onChange={(e)=>setChannels((prev)=>{ const next = new Set(prev); if(e.target.checked) next.add('WHATSAPP'); else next.delete('WHATSAPP'); return Array.from(next) as any; })} />WhatsApp</label>
-        {channels.length===0 ? <span className="text-amber-500">Choose at least one channel.</span> : null}
-      </div>
+      <SendChannelPicker
+        className="mt-3"
+        channels={channels}
+        setChannels={setChannels}
+        whatsappEnabled={whatsappEnabled}
+      />
       <SendBar
         selected={selectedVendors}
         canSend={canSend && channels.length>0}

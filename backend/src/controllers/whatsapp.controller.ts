@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { asyncHandler } from "../middleware/asyncHandler";
+import { env } from "../config/env";
 import {
   downloadWhatsAppMedia,
   isWhatsAppConfigured,
@@ -16,6 +17,16 @@ import { handleInboundMessage, handleInboundStatus } from "../services/whatsappB
  * raw body is available, and a bad signature is rejected before anything is
  * written.
  */
+/** Safe, secret-free capability flags for the SML send-channel UI. */
+export const config = asyncHandler(async (_req: Request, res: Response) => {
+  res.json({
+    enabled: isWhatsAppConfigured(),
+    flowMessageMode: env.whatsapp.flowMessageMode,
+    addCraneFlowConfigured: Boolean(env.whatsapp.addCraneFlowId),
+    quoteFlowConfigured: Boolean(env.whatsapp.quoteFlowId),
+  });
+});
+
 export const verify = asyncHandler(async (req: Request, res: Response) => {
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
