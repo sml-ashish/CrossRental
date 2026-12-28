@@ -141,6 +141,13 @@
           },
           {
             "type": "TextInput",
+            "name": "main_boom_m",
+            "label": "Main boom (m)",
+            "required": true,
+            "input-type": "number"
+          },
+          {
+            "type": "TextInput",
             "name": "yom",
             "label": "Year of mfg",
             "required": true,
@@ -200,6 +207,7 @@
                 "make": "${form.make}",
                 "model": "${form.model}",
                 "capacityT": "${form.capacity_t}",
+                "mainBoomM": "${form.main_boom_m}",
                 "yom": "${form.yom}",
                 "serialRegistrationNo": "${form.serial_registration_no}",
                 "currentStatus": "${form.current_status}",
