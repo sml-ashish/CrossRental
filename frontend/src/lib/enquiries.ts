@@ -1,4 +1,4 @@
-import { api, apiUpload, getStoredToken } from "@/lib/api";
+import { BASE_URL, api, apiUpload, getStoredToken } from "@/lib/api";
 import { formatDate as formatSharedDate } from "@/lib/format";
 
 /**
@@ -719,7 +719,7 @@ export function importBulkEnquiries(file: File): Promise<BulkEnquiryResult> {
  * the bearer token.
  */
 export async function downloadBulkEnquiryTemplate(): Promise<void> {
-  const base = import.meta.env.VITE_API_BASE_URL ?? "/api";
+  const base = BASE_URL;
   const response = await fetch(`${base}/enquiries/bulk/template`, {
     headers: { Authorization: `Bearer ${getStoredToken() ?? ""}` },
   });

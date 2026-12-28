@@ -1,4 +1,4 @@
-import { api, getStoredToken } from "@/lib/api";
+import { BASE_URL, api, getStoredToken } from "@/lib/api";
 
 /**
  * P5 reports and CSV export. The server applies the caller's scope, so the
@@ -71,7 +71,7 @@ export async function loadReport(filters: ReportFilters): Promise<Report> {
 /** Triggers the browser download without putting the bearer token in a URL. */
 export async function downloadReportCsv(filters: ReportFilters): Promise<void> {
   const token = getStoredToken();
-  const baseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api";
+  const baseUrl = BASE_URL;
   const response = await fetch(`${baseUrl}/reports?${queryString(filters)}&format=csv`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });

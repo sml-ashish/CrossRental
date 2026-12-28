@@ -1,4 +1,4 @@
-import { api, apiUpload, getStoredToken } from "@/lib/api";
+import { BASE_URL, api, apiUpload, getStoredToken } from "@/lib/api";
 
 /**
  * Client for the M2 onboarding endpoints (brief 7.2, 7.3).
@@ -304,7 +304,7 @@ export async function downloadDocument(
   const authToken = token ?? getStoredToken();
   if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
 
-  const response = await fetch(`${import.meta.env.VITE_API_BASE_URL ?? "/api"}${path}`, { headers });
+  const response = await fetch(`${BASE_URL}${path}`, { headers });
   if (!response.ok) {
     throw new Error("That file could not be downloaded.");
   }
@@ -600,7 +600,7 @@ export function importBulkInvitations(file: File): Promise<InviteImportResult> {
  * here and handed to the browser as an object URL.
  */
 export async function downloadInviteTemplate(): Promise<void> {
-  const base = import.meta.env.VITE_API_BASE_URL ?? "/api";
+  const base = BASE_URL;
   const response = await fetch(`${base}/vendors/invitations/bulk/template`, {
     headers: { Authorization: `Bearer ${getStoredToken() ?? ""}` },
   });
