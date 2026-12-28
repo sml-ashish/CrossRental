@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { toastSendResult } from "@/lib/rfqToasts";
+import { SendChannelPicker, useSendChannels } from "@/components/send-channel-picker";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -100,6 +101,7 @@ function RaiseRfqDialog({
   const [allApproved, setAllApproved] = useState(false);
   /** Tag the ticked cranes against the RFQ. Off, and ignored, for "all approved vendors". */
   const [tagCranes, setTagCranes] = useState(true);
+  const { channels, setChannels, whatsappEnabled } = useSendChannels();
   const [busy, setBusy] = useState(false);
   /** Set once the RFQ exists, so a failed send is retried without a duplicate. */
   const [rfq, setRfq] = useState<{ id: string; rfqNumber: string } | null>(null);
@@ -124,7 +126,6 @@ function RaiseRfqDialog({
         setRfq(target);
         onRaised();
       }
-      // Email is the only channel.
       const vendorIds = allApproved
         ? (await listApprovedVendors("")).vendors.map((vendor) => vendor.id)
         : vendors.map((vendor) => vendor.vendorId);
@@ -132,7 +133,7 @@ function RaiseRfqDialog({
       // Sending to every approved vendor goes out untagged; a send to the ticked
       // cranes' vendors tags those cranes when the box is on.
       const craneIds = !allApproved && tagCranes ? cranes.map((crane) => crane.craneId) : undefined;
-      const sent = await sendRfq(target.id, vendorIds, ["EMAIL"], craneIds);
+      const sent = await sendRfq(target.id, vendorIds, channels, craneIds);
       await queryClient.invalidateQueries({ queryKey: ["enquiries"] });
       onSent();
       const sentRfqId = target.id;
@@ -171,7 +172,7 @@ function RaiseRfqDialog({
       title="Raise RFQ"
       lineLabel={
         allApproved
-          ? `${lineLabel} · every approved vendor, by email`
+          ? `${lineLabel} · every approved vendor`
           : `${lineLabel} · ${vendors.length} vendor${vendors.length === 1 ? "" : "s"}, ${cranes.length} ${craneScope} crane${cranes.length === 1 ? "" : "s"}`
       }
       confirmLabel={
@@ -180,12 +181,12 @@ function RaiseRfqDialog({
           : rfq
             ? "Retry sending"
             : allApproved
-              ? "Raise and email every approved vendor"
-              : `Raise and email ${vendors.length} vendor${vendors.length === 1 ? "" : "s"}`
+              ? "Raise and send to every approved vendor"
+              : `Raise and send to ${vendors.length} vendor${vendors.length === 1 ? "" : "s"}`
       }
       pending={busy}
       locked={Boolean(rfq)}
-      confirmDisabled={!allApproved && vendors.length === 0}
+      confirmDisabled={(!allApproved && vendors.length === 0) || channels.length === 0}
       onConfirm={(keys, remark) => void submit(keys, remark)}
       onClose={() => onOpenChange(false)}
       extra={
@@ -203,8 +204,8 @@ function RaiseRfqDialog({
               <span className="font-semibold">Send to all approved vendors</span>
               <span className="mt-0.5 block text-[13px] text-slate-600">
                 {craneScope === "recommended"
-                  ? "Emails every approved vendor, not just the ones with recommended cranes."
-                  : "Emails every approved vendor, not just the ones with ticked cranes."}
+                  ? "Sends to every approved vendor, not just the ones with recommended cranes."
+                  : "Sends to every approved vendor, not just the ones with ticked cranes."}
               </span>
             </span>
           </label>
@@ -252,6 +253,13 @@ function RaiseRfqDialog({
               </ul>
             </div>
           ) : null}
+
+          <SendChannelPicker
+            className="pt-1"
+            channels={channels}
+            setChannels={setChannels}
+            whatsappEnabled={whatsappEnabled}
+          />
         </section>
       }
     />
@@ -389,6 +397,7 @@ function AddToRfqDialog({
   const livePlan = useMemo(() => planAdd(cranes, coverage), [cranes, coverage]);
   /** Also invite every approved vendor not yet on the RFQ, untagged. */
   const [allApproved, setAllApproved] = useState(false);
+  const { channels, setChannels, whatsappEnabled } = useSendChannels();
   const [busy, setBusy] = useState(false);
   /** The plan as sent: the coverage refetch afterwards must not rewrite the outcome. */
   const [sentPlan, setSentPlan] = useState<{ plan: AddPlan; extra: number; result: SendResult } | null>(null);
@@ -404,7 +413,7 @@ function AddToRfqDialog({
   const canSend = OPEN_FOR_SENDING.has(rfq.status);
   /** Every chosen crane is already on the RFQ: nothing to add, only to remind. */
   const nothingNew = sendableVendors.length === 0;
-  const confirmDisabled = busy || !canSend || (nothingNew && !allApproved);
+  const confirmDisabled = busy || !canSend || channels.length === 0 || (nothingNew && !allApproved);
   const addedCount = sendableVendors.reduce((sum, group) => sum + group.cranes.length, 0);
   const confirmLabel = busy
     ? "Adding…"
@@ -437,7 +446,7 @@ function AddToRfqDialog({
       }
       // The new cranes are always tagged: tagging is what puts a crane on the RFQ.
       const craneIds = sendableVendors.flatMap((group) => group.cranes.map((crane) => crane.craneId));
-      const sent = await sendRfq(rfq.id, [...vendorIds], ["EMAIL"], craneIds);
+      const sent = await sendRfq(rfq.id, [...vendorIds], channels, craneIds);
       await queryClient.invalidateQueries({ queryKey: ["enquiries"] });
       onSent();
       toastSendResult({
@@ -610,10 +619,18 @@ function AddToRfqDialog({
             <span>
               <span className="font-semibold">Also invite every approved vendor</span>
               <span className="mt-0.5 block text-[13px] text-slate-600">
-                Only vendors not yet on {rfq.rfqNumber} are emailed, without tagged cranes.
+                Only vendors not yet on {rfq.rfqNumber} are invited, without tagged cranes.
               </span>
             </span>
           </label>
+        ) : null}
+
+        {canSend && !sentPlan ? (
+          <SendChannelPicker
+            channels={channels}
+            setChannels={setChannels}
+            whatsappEnabled={whatsappEnabled}
+          />
         ) : null}
       </div>
     </Dialog>

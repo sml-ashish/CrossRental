@@ -18,6 +18,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { SendChannelPicker, useSendChannels } from "@/components/send-channel-picker";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/cn";
 import {
@@ -221,6 +222,7 @@ function RfqCard({
   vendorName,
   vendorBlocked,
   sendPending,
+  sendDisabled,
   sentNumber,
   distance,
   onSend,
@@ -229,6 +231,7 @@ function RfqCard({
   vendorName: string;
   vendorBlocked: boolean;
   sendPending: boolean;
+  sendDisabled: boolean;
   sentNumber?: string;
   distance?: RequirementDistance;
   onSend: () => void;
@@ -284,7 +287,7 @@ function RfqCard({
             type="button"
             className="btn-primary !py-2 !text-[14px]"
             onClick={onSend}
-            disabled={vendorBlocked || sendPending}
+            disabled={vendorBlocked || sendPending || sendDisabled}
             title={disabledReason}
           >
             {sendPending ? <Spinner /> : <Mail className="size-3.5" aria-hidden />}
@@ -302,6 +305,7 @@ function LineCard({
   craneLine,
   vendorBlocked,
   pending,
+  createDisabled,
   distance,
   onCreate,
 }: {
@@ -310,6 +314,7 @@ function LineCard({
   craneLine: string;
   vendorBlocked: boolean;
   pending: boolean;
+  createDisabled: boolean;
   distance?: RequirementDistance;
   onCreate: (fields: RfqLineFieldKey[], remark: string | undefined, tagCrane: boolean) => void;
 }) {
@@ -372,11 +377,11 @@ function LineCard({
           type="button"
           className="btn-primary ml-auto !py-2 !text-[14px]"
           onClick={() => setFieldsOpen(true)}
-          disabled={vendorBlocked || pending}
+          disabled={vendorBlocked || pending || createDisabled}
           title={
             vendorBlocked
               ? "This vendor is not approved or is inactive."
-              : "Choose the line fields and whether to tag this crane. The RFQ is created and emailed to this vendor."
+              : "Choose the line fields and whether to tag this crane. The RFQ is created and sent to this vendor."
           }
         >
           {pending ? <Spinner /> : <Plus className="size-3.5" aria-hidden />}
@@ -499,6 +504,7 @@ export function RequestCraneDialog({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [sentByRfq, setSentByRfq] = useState<Record<string, string>>({});
+  const { channels, setChannels, whatsappEnabled } = useSendChannels();
 
   // The discovery card is reused when a different crane is selected, so no
   // transient state may follow the window from one crane to the next: a "Sent"
@@ -687,7 +693,7 @@ export function RequestCraneDialog({
 
   const send = useMutation({
     mutationFn: (rfq: RfqListRow) =>
-      sendRfq(rfq.id, [crane.vendorId], ["EMAIL"], [crane.craneId]),
+      sendRfq(rfq.id, [crane.vendorId], channels, [crane.craneId]),
     onSuccess: (response, rfq) => {
       if (response.result.sent > 0) {
         setSentByRfq((previous) => ({ ...previous, [rfq.id]: rfq.rfqNumber }));
@@ -733,7 +739,7 @@ export function RequestCraneDialog({
         const { result } = await sendRfq(
           created.rfq.id,
           [crane.vendorId],
-          ["EMAIL"],
+          channels,
           tagCrane ? [crane.craneId] : undefined,
         );
         return { created, delivered: result.sent > 0, failure: null as string | null, line, tagCrane };
@@ -843,6 +849,14 @@ export function RequestCraneDialog({
       closeLabel="Close request window"
     >
       <div className="space-y-5">
+        {!vendorBlocked && !nothingToDo ? (
+          <SendChannelPicker
+            channels={channels}
+            setChannels={setChannels}
+            whatsappEnabled={whatsappEnabled}
+          />
+        ) : null}
+
         {vendorBlocked ? (
           <Alert title="This vendor cannot be invited">
             The crane&rsquo;s vendor is not approved or is inactive. Approve the vendor
@@ -890,7 +904,7 @@ export function RequestCraneDialog({
                 title="Open RFQs"
                 count={visibleRows.openRfqs.length}
               >
-                Sending an RFQ here emails {crane.vendorName} straight away and tags this crane.
+                Sending an RFQ here sends it to {crane.vendorName} straight away and tags this crane.
               </SectionHeading>
               <div className="mt-4">
                 {visibleRows.openRfqs.length === 0 ? (
@@ -905,6 +919,7 @@ export function RequestCraneDialog({
                       vendorName={crane.vendorName}
                       vendorBlocked={vendorBlocked}
                       sendPending={send.isPending && send.variables?.id === row.rfq.id}
+                      sendDisabled={channels.length === 0}
                       sentNumber={sentByRfq[row.rfq.id]}
                       distance={distanceByRow.get(row.key)}
                       onSend={() => send.mutate(row.rfq)}
@@ -920,7 +935,7 @@ export function RequestCraneDialog({
                 title="Items that need an RFQ"
                 count={visibleRows.lines.length}
               >
-                Creating an RFQ here emails it to {crane.vendorName} straight away. You choose whether to tag this crane.
+                Creating an RFQ here sends it to {crane.vendorName} straight away. You choose whether to tag this crane.
               </SectionHeading>
               <div className="mt-4">
                 {visibleRows.lines.length === 0 ? (
@@ -936,6 +951,7 @@ export function RequestCraneDialog({
                       craneLine={craneLine}
                       vendorBlocked={vendorBlocked}
                       pending={raise.isPending && raise.variables?.line.id === row.line.id}
+                      createDisabled={channels.length === 0}
                       distance={distanceByRow.get(row.key)}
                       onCreate={(fields, remark, tagCrane) => raise.mutate({ line: row.line, fields, remark, tagCrane })}
                     />

@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, MapPin, Send } from "lucide-react";
 import { RfqFieldsScreen } from "@/components/rfq-fields-screen";
+import { SendChannelPicker, useSendChannels } from "@/components/send-channel-picker";
 import { useLineRecommendations } from "@/components/discovery/recommendation-panel";
 import { Dialog } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/alert";
@@ -51,6 +52,7 @@ export function CreateRfqWizard({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [rfq, setRfq] = useState<{ id: string; rfqNumber: string } | null>(null);
+  const { channels, setChannels, whatsappEnabled } = useSendChannels();
 
   // Start over for each line the wizard is opened on.
   const [openedFor, setOpenedFor] = useState<string | null>(null);
@@ -86,7 +88,7 @@ export function CreateRfqWizard({
   }
 
   async function send() {
-    if (!line || !fields || vendorIds.length === 0) return;
+    if (!line || !fields || vendorIds.length === 0 || channels.length === 0) return;
     setBusy(true);
     let target = rfq;
     try {
@@ -98,7 +100,7 @@ export function CreateRfqWizard({
       const sent = await sendRfq(
         target.id,
         vendorIds,
-        ["EMAIL"],
+        channels,
         chosen.map((crane) => crane.craneId),
       );
       await queryClient.invalidateQueries({ queryKey: ["enquiries"] });
@@ -164,7 +166,7 @@ export function CreateRfqWizard({
               <p className="text-[14px] text-slate-500" aria-live="polite">
                 {chosen.length === 0
                   ? "Tick the cranes to send this RFQ to."
-                  : `${chosen.length} crane${chosen.length === 1 ? "" : "s"} from ${vendorIds.length} vendor${vendorIds.length === 1 ? "" : "s"}. Each vendor gets one email.`}
+                  : `${chosen.length} crane${chosen.length === 1 ? "" : "s"} from ${vendorIds.length} vendor${vendorIds.length === 1 ? "" : "s"}. Each vendor gets one message per selected channel.`}
               </p>
               <div className="flex gap-2 sm:justify-end">
                 <button
@@ -179,7 +181,7 @@ export function CreateRfqWizard({
                 <button
                   type="button"
                   onClick={() => void send()}
-                  disabled={busy || vendorIds.length === 0}
+                  disabled={busy || vendorIds.length === 0 || channels.length === 0}
                   className="btn-primary btn-gradient flex-1 !py-2 !text-[14px] sm:flex-none"
                 >
                   {busy ? <Spinner /> : <Send className="size-4" aria-hidden />}
@@ -202,6 +204,12 @@ export function CreateRfqWizard({
                 {RECOMMENDATION_COPY.sorts.best.label}: {RECOMMENDATION_COPY.sorts.best.hint}
               </p>
             </div>
+
+            <SendChannelPicker
+              channels={channels}
+              setChannels={setChannels}
+              whatsappEnabled={whatsappEnabled}
+            />
 
             {recommendations.isPending ? (
               <div className="space-y-2">

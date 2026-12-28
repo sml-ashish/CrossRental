@@ -612,6 +612,17 @@ function InternalRfqDetailPage() {
                   ) : null}
                 </div>
 
+                {(() => {
+                  const failedWhatsApp = rfq.recipients.filter((r) => r.whatsappDelivery?.status === "failed");
+                  if (failedWhatsApp.length === 0 || addingVendors) return null;
+                  return (
+                    <div className="mx-4 my-3 rounded-lg border border-amber-300/40 bg-amber-500/10 px-3 py-2 text-[13px] text-amber-200 sm:mx-6">
+                      <p className="font-medium">WhatsApp failed for {failedWhatsApp.length} vendor{failedWhatsApp.length === 1 ? "" : "s"} — send by email as follow-up.</p>
+                      <p className="mt-0.5 text-amber-100/80">{failedWhatsApp.map((r) => r.vendorName).join(", ")}</p>
+                    </div>
+                  );
+                })()}
+
                 {rfq.recipients.length > 0 && !addingVendors ? (
                   <div className="border-b border-ink-800">
                     <InvitedVendorsSection
@@ -625,7 +636,7 @@ function InternalRfqDetailPage() {
                   <WorkspaceSection
                     index="02"
                     title="Choose vendors"
-                    description="Tick the cranes you want invited, then send by email."
+                    description="Tick the cranes you want invited, then choose channels and send."
                   >
                     <VendorPickerSection
                       rfq={rfq}
