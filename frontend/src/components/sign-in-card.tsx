@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
@@ -44,10 +44,10 @@ export function SignInCard({
         <p className="mt-2 text-sm text-white/60">
           You are signed in as <span className="font-medium text-white">{name}</span>.
         </p>
-        <a href={homeOf(user)} className="btn-primary mt-6 w-full">
+        <Link to={homeOf(user)} className="btn-primary mt-6 w-full">
           Open crossrental
           <ArrowRight className="size-4" aria-hidden />
-        </a>
+        </Link>
         <button type="button" onClick={logout} className="mt-3 w-full text-center text-sm text-white/50 hover:text-white">
           Sign out
         </button>
