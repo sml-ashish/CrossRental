@@ -9,6 +9,7 @@ import { buildCraneTemplate } from "../lib/craneTemplate";
 import { createCraneSchema } from "../validation/craneFields";
 import { findListedCity } from "../lib/cityList";
 import { createCrane, resolveImportTarget, type Actor } from "./crane.service";
+import { resolveCraneTypeLabel } from "../lib/emailFormat";
 import { dispatchCraneBatch } from "./salesforce.service";
 import { recordAudit } from "./audit.service";
 import {
@@ -187,7 +188,7 @@ export async function importCranes(input: {
       continue;
     }
 
-    const typeCode = resolveReference(values["typeOfCraneCode"], craneTypes);
+    const typeCode = resolveCraneTypeLabel(values["typeOfCraneCode"], craneTypes);
     if (!typeCode) {
       fail(
         `Crane type: “${values["typeOfCraneCode"] ?? ""}” is not one of the types on the Lists sheet`,

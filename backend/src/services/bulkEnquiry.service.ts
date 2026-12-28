@@ -7,7 +7,11 @@ import {
   parseSheetDate,
 } from "../lib/enquirySheet";
 import { buildEnquiryTemplate } from "../lib/enquiryTemplate";
-import { formatItemLabel, formatItemReference } from "../lib/emailFormat";
+import {
+  formatItemLabel,
+  formatItemReference,
+  resolveCraneTypeLabel,
+} from "../lib/emailFormat";
 import { createEnquirySchema, addLineSchema } from "../validation/enquiryFields";
 import { addLine, createEnquiry } from "./enquiry.service";
 import type { Actor } from "./rfq.service";
@@ -168,7 +172,7 @@ function buildLine(
   values: Record<string, string>,
   craneTypes: Array<{ code: string; name: string }>,
 ): LineBuild {
-  const craneTypeCode = resolveReference(values["craneTypeCode"], craneTypes);
+  const craneTypeCode = resolveCraneTypeLabel(values["craneTypeCode"], craneTypes);
   if (!craneTypeCode) {
     return {
       ok: false,

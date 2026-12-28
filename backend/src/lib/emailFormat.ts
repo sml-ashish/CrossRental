@@ -63,6 +63,31 @@ export function formatCraneTypeLabel(name: string | null | undefined): string {
   return withNoun.charAt(0).toUpperCase() + withNoun.slice(1);
 }
 
+/**
+ * Resolves a crane type typed into an uploaded sheet to its stored code.
+ *
+ * The downloadable templates put `formatCraneTypeLabel(name)` on their Lists
+ * sheet ("Tmc crane", "Telehandler crane"), while older sheets and the form use
+ * the raw code or name ("TMC", "Telehandler"). Accept all three so a value
+ * picked straight from the dropdown never fails validation.
+ */
+export function resolveCraneTypeLabel(
+  raw: string | undefined,
+  entries: Array<{ code: string; name: string }>,
+): string | null {
+  const normalise = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const wanted = normalise((raw ?? "").trim());
+  if (!wanted) return null;
+  return (
+    entries.find(
+      (entry) =>
+        normalise(entry.code) === wanted ||
+        normalise(entry.name) === wanted ||
+        normalise(formatCraneTypeLabel(entry.name)) === wanted,
+    )?.code ?? null
+  );
+}
+
 /** "Item 1" — the short label used by alerts and upload results. */
 export function formatItemLabel(itemNo: number | string | null | undefined): string {
   return itemNo === null || itemNo === undefined || itemNo === "" ? "Item" : `Item ${itemNo}`;
