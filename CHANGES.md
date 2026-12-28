@@ -1037,15 +1037,47 @@ producing a malformed `uniqueKey`.
 
 Verified by backend typecheck (clean) and payload generation test.
 
-## 67. ~~Frontend base path: `/crossrental/` prefix for all routes~~ — REVERTED
+## 67. Frontend base path: `/crossrental/` prefix for all routes
 
 The UAT environment serves the app under `https://sandbox.sanghvimovers.com/crossrental/`.
-All frontend routes, static assets, and API calls now use the `/crossrental/` prefix.
+All frontend routes, static assets, and API calls use the `/crossrental/` prefix.
 
-**REVERTED:** This change was reverted because it caused `ERR_TOO_MANY_REDIRECTS`
-on UAT and the app was working fine without it. All files reverted to their
-pre-§67 state: router `basepath` removed, API base URL back to `/api`,
-nginx.conf restored, hardcoded links reverted, navigationHistory reverted.
+**`vite.config.ts`** — `base: "/crossrental/"` (was already set). Added dev
+proxy for `/crossrental/api` → backend `/api` (with rewrite).
+
+**`src/router.tsx`** — added `basepath: "/crossrental"` to `createRouter`.
+Changed raw `<a href>` tags to TanStack Router `<Link>` (which handles
+basepath automatically).
+
+**`src/lib/api.ts`** — default `BASE_URL` changed from `/api` to
+`/crossrental/api`. `.env` and `.env.example` updated.
+
+**`frontend/nginx.conf`** — rewritten for the base path:
+- `/crossrental/api/*` → backend `/api/*` (prefix stripped via proxy_pass)
+- `/crossrental/*` → rewrite strips `/crossrental` prefix, then `try_files`
+  serves actual files (`/crossrental/assets/x.js` → `/assets/x.js`,
+  `/crossrental/favicon.svg` → `/favicon.svg`) or falls back to `index.html`
+  for SPA routes
+- `/assets/*` and `/` → kept for root-level access
+- No nginx redirects — the router handles basepath internally (prevents
+  `ERR_TOO_MANY_REDIRECTS`)
+
+**Hardcoded links fixed** (raw `<a>` tags don't get basepath):
+- `router.tsx` — 2× `homeOf` links → `Link`, `/auth/login` → `/crossrental/auth/login`
+- `guards.tsx` — `homeOf` link → `Link`
+- `sign-in-card.tsx` — `homeOf` link → `Link`
+- `sso.tsx` — `/auth/otp` → `/crossrental/auth/otp`
+- `onboarding/start.tsx` — `/app` → `/crossrental/app`
+
+**`src/lib/navigationHistory.ts`** — strips `/crossrental` prefix before
+storing hrefs, so `Link` doesn't double-prefix on back navigation.
+
+**Assets:** hardcoded image paths (`/images/...`, `/favicon.svg`) in
+`brand-logo.tsx`, `crane-drive.tsx`, `landing.tsx`, `index.html` work because
+the `location /` fallback serves them from the dist root. The
+`/crossrental/` rewrite in nginx handles Vite-generated asset URLs.
+
+Verified by frontend typecheck (only the 7 known pre-existing errors).
 
 **`vite.config.ts`** — `base: "/crossrental/"` (was already set). Added dev
 proxy for `/crossrental/api` → backend `/api` (with rewrite).
