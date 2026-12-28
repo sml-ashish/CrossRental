@@ -105,6 +105,20 @@ export interface SendListInput {
   sections: ListSection[];
 }
 
+export interface SendFlowInput {
+  to: string;
+  bodyText: string;
+  ctaText: string;
+  flowId: string;
+  /** "draft" for unpublished/testing Flows, "published" for live. */
+  mode?: "draft" | "published";
+  flowToken?: string;
+  /** Initial screen data/action payload for the Flow (flow_action_payload.data). */
+  flowActionPayload?: Record<string, unknown>;
+  headerText?: string;
+  footerText?: string;
+}
+
 export interface SendBulkTemplateInput {
   recipients: string[];
   templateName: string;
@@ -433,6 +447,35 @@ export function buildListPayload(to: string, input: Omit<SendListInput, "to">): 
   });
 }
 
+export function buildFlowPayload(to: string, input: Omit<SendFlowInput, "to">): MessagePayload {
+  requireText(input.bodyText, "Message body");
+  requireText(input.ctaText, "Flow button text", MAX_BUTTON_TITLE);
+  requireText(input.flowId, "Flow id", 256);
+  const parameters: Record<string, unknown> = {
+    flow_message_version: "3",
+    flow_token: input.flowToken ?? `flow_${Date.now()}`,
+    flow_id: input.flowId,
+    flow_cta: input.ctaText,
+    flow_action: "navigate",
+    mode: input.mode ?? env.whatsapp.flowMessageMode,
+  };
+  if (input.flowActionPayload && Object.keys(input.flowActionPayload).length > 0) {
+    parameters["flow_action_payload"] = input.flowActionPayload;
+  }
+  return envelope(to, "interactive", {
+    interactive: {
+      type: "flow",
+      ...(input.headerText ? { header: { type: "text", text: input.headerText } } : {}),
+      body: { text: input.bodyText },
+      ...(input.footerText ? { footer: { text: input.footerText } } : {}),
+      action: {
+        name: "flow",
+        parameters,
+      },
+    },
+  });
+}
+
 /** Variables in a template body: {{1}} style or {{name}} style, unique, in order. */
 export function templateVariables(bodyText: string | null): string[] {
   if (!bodyText) return [];
@@ -508,6 +551,11 @@ export class MetaWhatsAppClient {
 
   async sendList(input: SendListInput): Promise<string> {
     return this.send(buildListPayload(this.normalizePhone(input.to), input), "list");
+  }
+
+  /** Sends an interactive Flow message (draft or published). */
+  async sendFlow(input: SendFlowInput): Promise<string> {
+    return this.send(buildFlowPayload(this.normalizePhone(input.to), input), "flow");
   }
 
   /**
