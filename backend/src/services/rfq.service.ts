@@ -1860,35 +1860,14 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
       // One message per vendor contact would spam the same office. The first
       // number is the RFQ contact; the row keeps every number for matching.
       for (const phone of recipient.phones.slice(0, 1)) {
-        // Phase 3: issue flow token + vendor crane list for the Flow button (stub IDs).
+        // Phase 3: issue flow token + eligible crane list for the Flow button.
         let flowToken: string | undefined;
         let flowCraneList: Array<{ id: string; title: string; description?: string }> | undefined;
         try {
-          const { issueFlowToken } = await import("./whatsappFlow.service");
-          const { token } = await issueFlowToken({ vendorId: recipient.vendorId, phone, purpose: "quote", rfqId });
-          flowToken = token;
-          // Strict spec: tagged/suggested first, then vendor's other eligible cranes of required type.
-          const taggedIds = mergeTaggedCraneIds((await prisma.rfqVendorRecipient.findUnique({ where: { rfqId_vendorId: { rfqId, vendorId: recipient.vendorId } }, select: { candidateSnapshot: true } }))?.candidateSnapshot, []);
-          const cranes = await prisma.crane.findMany({
-            where: { vendorId: recipient.vendorId, isActive: true, typeOfCraneCode: full.craneType },
-            select: { id: true, craneCode: true, make: true, model: true, capacityT: true, currentStatus: true, availableFrom: true, loadChartFileRef: true },
-            orderBy: { createdAt: "desc" },
-            take: 50,
-          });
-          const taggedSet = new Set(taggedIds);
-          const sorted = [...cranes].sort((a,b)=> (taggedSet.has(a.id)?0:1) - (taggedSet.has(b.id)?0:1));
-          flowCraneList = [
-            ...sorted.map((c) => {
-              const base = String(c.craneCode ?? `${c.make} ${c.model}`);
-              const title = `${taggedSet.has(c.id) ? 'Suggested: ' : ''}${base}`.slice(0, 30);
-              return {
-                id: c.id,
-                title,
-                description: `${c.make} ${c.model} ${c.capacityT}T · ${c.currentStatus}${!c.loadChartFileRef ? ' · load chart missing' : ''}`.slice(0, 300),
-              };
-            }).slice(0, 29),
-            { id: "not_available", title: "Not available", description: "I cannot quote this RFQ" },
-          ];
+          const { buildQuoteFlowCraneList } = await import("./whatsappFlow.service");
+          const built = await buildQuoteFlowCraneList({ vendorId: recipient.vendorId, phone, rfqId });
+          flowToken = built?.token;
+          flowCraneList = built?.craneList;
         } catch (e) {
           console.error('[rfq] whatsapp flow token/list failed', e);
         }

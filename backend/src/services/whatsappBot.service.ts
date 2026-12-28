@@ -3,10 +3,11 @@ import { recordAudit } from "./audit.service";
 import { normaliseWhatsAppNumber } from "./whatsapp.service";
 import { metaWhatsApp } from "../lib/metaWhatsApp";
 import { env } from "../config/env";
+import { VENDOR_SELECTABLE_STATUSES, CRANE_STATUS_LABELS, needsAvailableFrom } from "../lib/craneStatus";
 import { OnboardingStatus } from "../generated/prisma/client";
 import type { ParsedWhatsAppMessage, ParsedWhatsAppStatus } from "./whatsapp.service";
-import { issueFlowToken, consumeFlowToken, flowConfigured } from "./whatsappFlow.service";
-import { createCrane } from "./crane.service";
+import { issueFlowToken, consumeFlowToken, flowConfigured, buildQuoteFlowCraneList } from "./whatsappFlow.service";
+import { createCrane, updateCrane } from "./crane.service";
 import { storage } from "../lib/storage";
 import { validateUpload } from "../middleware/upload";
 import { ensureThreadForCrane, previewOffer, appendOffer } from "./thread.service";
@@ -124,6 +125,70 @@ async function sendAddCraneFlow(to: string, vendorId: string, name: string, cont
   if (!result.sent) {
     await metaWhatsApp().sendText({ to, body: `Could not open the Add crane form (${result.error ?? "WhatsApp error"}). Please add the crane on the portal: ${env.appUrl}/app/fleet` }).catch(() => null);
   }
+}
+
+const STATUS_ALIASES: Record<string, string> = {
+  AVAILABLE: "AVAILABLE",
+  NOT_AVAILABLE: "NOT_AVAILABLE",
+  UNAVAILABLE: "NOT_AVAILABLE",
+  RESERVED: "RESERVED",
+  BOOKED: "RESERVED",
+  UNDER_MAINTENANCE: "UNDER_MAINTENANCE",
+  MAINTENANCE: "UNDER_MAINTENANCE",
+  MOBILIZATION_IN_PROGRESS: "MOBILIZATION_IN_PROGRESS",
+  MOBILIZING: "MOBILIZATION_IN_PROGRESS",
+  ON_RENT: "ON_RENT",
+  ON_HIRE: "ON_RENT",
+  DEMOBILIZATION_IN_PROGRESS: "DEMOBILIZATION_IN_PROGRESS",
+  DEMOBILIZING: "DEMOBILIZATION_IN_PROGRESS",
+};
+
+/**
+ * Applies a chat-driven crane edit through the portal's own `updateCrane`
+ * service so validation, geocoding, statusUpdatedAt and audit stay in one place.
+ */
+async function updateCraneFromWhatsApp(
+  crane: any,
+  actor: any,
+  patch: {
+    currentStatus?: string;
+    availableFrom?: string | Date | null;
+    latitude?: number;
+    longitude?: number;
+    currentLocation?: string;
+    stateCode?: string;
+    pincode?: string | null;
+  },
+) {
+  const numberOrUndefined = (value: unknown) =>
+    value === null || value === undefined ? undefined : Number(value);
+  return updateCrane(
+    crane.id,
+    {
+      typeOfCraneCode: crane.typeOfCraneCode,
+      capacityT: Number(crane.capacityT),
+      currentLocation: patch.currentLocation ?? crane.currentLocation,
+      stateCode: patch.stateCode ?? crane.stateCode,
+      make: crane.make,
+      model: crane.model,
+      yom: crane.yom,
+      mainBoomM: numberOrUndefined(crane.mainBoomM),
+      fixedJibM: numberOrUndefined(crane.fixedJibM),
+      luffingJibM: numberOrUndefined(crane.luffingJibM),
+      windJibM: numberOrUndefined(crane.windJibM),
+      serialRegistrationNo: crane.serialRegistrationNo,
+      pincode: patch.pincode !== undefined ? patch.pincode : (crane.pincode ?? null),
+      latitude: patch.latitude ?? undefined,
+      longitude: patch.longitude ?? undefined,
+      currentStatus: (patch.currentStatus ?? crane.currentStatus) as any,
+      availableFrom:
+        patch.availableFrom !== undefined
+          ? patch.availableFrom
+          : (crane.availableFrom ?? undefined),
+      isDeployed: Boolean(crane.isDeployed),
+    },
+    actor,
+  );
 }
 
 async function promptAfterCraneSaved(to: string, vendorId: string, crane: any, context: any) {
@@ -299,13 +364,45 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
   }
   if (convo.state === "MY_CRANE_STATUS") {
     const craneId = String((convo.context as any)?.craneId ?? "");
-    const [statusRaw, ...rest] = text.trim().split(/\s+/);
-    const status = (statusRaw ?? "").toUpperCase();
+    const [statusRaw, dateRaw] = text.trim().split(/\s+/);
+    const status = STATUS_ALIASES[(statusRaw ?? "").toUpperCase()];
+    if (!status || !VENDOR_SELECTABLE_STATUSES.includes(status as any)) {
+      await metaWhatsApp().sendText({ to: from, body: `Reply with a status: ${VENDOR_SELECTABLE_STATUSES.join(", ")} (add YYYY-MM-DD for Booked, On hire or Under maintenance). Or "menu".` }).catch(() => null);
+    } else {
+      try {
+        const crane = await prisma.crane.findFirst({ where: { id: craneId, vendorId: vendor.id } as any });
+        if (!crane) throw new Error("Crane not found in your fleet");
+        if (needsAvailableFrom(status as any)) {
+          if (!dateRaw || !/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)) {
+            await setConversation(from, { state: "MY_CRANE_STATUS_DATE", context: { craneId, status }, vendorId: vendor.id, lastInboundAt: new Date() });
+            await metaWhatsApp().sendText({ to: from, body: `Reply with the date (YYYY-MM-DD) this crane becomes available as ${CRANE_STATUS_LABELS[status as keyof typeof CRANE_STATUS_LABELS]}. Or "menu".` }).catch(() => null);
+            await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
+            return;
+          }
+          await updateCraneFromWhatsApp(crane, user, { currentStatus: status, availableFrom: dateRaw });
+        } else {
+          await updateCraneFromWhatsApp(crane, user, { currentStatus: status });
+        }
+        await metaWhatsApp().sendText({ to: from, body: `Crane status updated to ${CRANE_STATUS_LABELS[status as keyof typeof CRANE_STATUS_LABELS]}. Reply "menu" for options.` }).catch(() => null);
+      } catch (e: any) {
+        await metaWhatsApp().sendText({ to: from, body: `Could not update status: ${e?.message ?? "error"}. Reply with a valid status or "menu".` }).catch(() => null);
+      }
+    }
+    await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
+    return;
+  }
+  if (convo.state === "MY_CRANE_STATUS_DATE") {
+    const { craneId, status } = (convo.context ?? {}) as { craneId?: string; status?: string };
     try {
-      await prisma.crane.update({ where: { id: craneId, vendorId: vendor.id } as any, data: { currentStatus: status as any, statusRemark: rest.join(" ") || null } as any });
-      await metaWhatsApp().sendText({ to: from, body: `Crane status updated to ${status}. Reply \"menu\" for options.` }).catch(() => null);
-    } catch (e:any) {
-      await metaWhatsApp().sendText({ to: from, body: `Could not update status: ${e?.message ?? 'error'}. Reply with a valid status or \"menu\".` }).catch(() => null);
+      const crane = await prisma.crane.findFirst({ where: { id: craneId, vendorId: vendor.id } as any });
+      if (!crane) throw new Error("Crane not found in your fleet");
+      await updateCraneFromWhatsApp(crane, user, { currentStatus: status, availableFrom: text.trim() });
+      await metaWhatsApp().sendText({ to: from, body: `Crane status updated to ${status ? CRANE_STATUS_LABELS[status as keyof typeof CRANE_STATUS_LABELS] ?? status : "the new status"}. Reply "menu" for options.` }).catch(() => null);
+    } catch (e: any) {
+      await metaWhatsApp().sendText({ to: from, body: `Could not update status: ${e?.message ?? "error"}. Reply with a valid date (YYYY-MM-DD) or "menu".` }).catch(() => null);
+      await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
+      return;
     }
     await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
     await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
@@ -316,19 +413,26 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     try {
       const lat = Number(message.location?.latitude);
       const lng = Number(message.location?.longitude);
-      const data: any = { latitude: lat, longitude: lng, coordinateSource: "manual_pin", geocodedAt: new Date(), geocodedBy: "whatsapp_pin" };
+      const patch: { latitude: number; longitude: number; currentLocation?: string; stateCode?: string; pincode?: string | null } = { latitude: lat, longitude: lng };
+      // Non-blocking: store the pin even when reverse geocoding cannot fill the city.
       try {
         const { getGeoProvider } = await import("../lib/geo");
         const provider = getGeoProvider();
         if (provider.reverseGeocode) {
           const rev = await provider.reverseGeocode({ lat, lng });
-          if (rev.ok) { if (rev.address.currentLocation) data.currentLocation = rev.address.currentLocation; if (rev.address.stateCode) data.stateCode = rev.address.stateCode; if (rev.address.pincode) data.pincode = rev.address.pincode; data.coordinateSource = "geocoded"; data.geocodedBy = rev.provider; }
+          if (rev.ok) {
+            if (rev.address.currentLocation) patch.currentLocation = rev.address.currentLocation;
+            if (rev.address.stateCode) patch.stateCode = rev.address.stateCode;
+            if (rev.address.pincode) patch.pincode = rev.address.pincode;
+          }
         }
       } catch {}
-      await prisma.crane.update({ where: { id: craneId, vendorId: vendor.id } as any, data });
+      const crane = await prisma.crane.findFirst({ where: { id: craneId, vendorId: vendor.id } as any });
+      if (!crane) throw new Error("Crane not found in your fleet");
+      await updateCraneFromWhatsApp(crane, user, patch);
       await metaWhatsApp().sendText({ to: from, body: "Crane location updated. Reply \"menu\" for options." }).catch(() => null);
-    } catch (e:any) {
-      await metaWhatsApp().sendText({ to: from, body: `Could not update location: ${e?.message ?? 'error'}` }).catch(() => null);
+    } catch (e: any) {
+      await metaWhatsApp().sendText({ to: from, body: `Could not update location: ${e?.message ?? "error"}` }).catch(() => null);
     }
     await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
     await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
@@ -368,12 +472,16 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
         await setConversation(from, { state: "IDLE", context: { rfqId }, lastInboundAt: new Date() });
         await metaWhatsApp().sendText({ to: from, body: "Quote Flow is not configured yet (WHATSAPP_QUOTE_FLOW_ID missing). Please use the portal or ask SML to resend the RFQ. Reply \"menu\" for options." }).catch(()=>null);
       } else {
-        const rfq = await prisma.rfq.findUnique({ where: { id: rfqId }, select: { id: true, rfqNumber: true, craneType: true } });
-        const { token } = await issueFlowToken({ vendorId: vendor.id, phone: from, purpose: "quote", rfqId });
-        const cranes = await prisma.crane.findMany({ where: { vendorId: vendor.id, isActive: true, ...(rfq?.craneType ? { typeOfCraneCode: rfq.craneType } : {}) }, select: { id: true, craneCode: true, make: true, model: true, capacityT: true, currentStatus: true, loadChartFileRef: true }, orderBy: { createdAt: 'desc' }, take: 29 });
-        const craneList = [...cranes.map((c:any) => ({ id: c.id, title: String(c.craneCode ?? `${c.make} ${c.model}`).slice(0,30), description: `${c.make} ${c.model} ${c.capacityT}T · ${c.currentStatus}${!c.loadChartFileRef ? ' · load chart missing' : ''}`.slice(0,300) })), { id: 'not_available', title: 'Not available', description: 'I cannot quote this RFQ' }];
+        const built = await buildQuoteFlowCraneList({ vendorId: vendor.id, phone: from, rfqId });
+        if (!built) {
+          await metaWhatsApp().sendText({ to: from, body: 'That RFQ was not found. Reply "menu" for options.' }).catch(()=>null);
+          await setConversation(from, { state: 'IDLE', context: null, lastInboundAt: new Date() });
+          await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
+          return;
+        }
+        const { token, craneList, rfq } = built;
         const { sendWhatsAppFlow } = await import('./whatsapp.service');
-        const result = await sendWhatsAppFlow({ to: from, flowId, ctaText: 'Submit quote', bodyText: `Submit quotation for ${rfq?.rfqNumber ?? 'this RFQ'}. Select a crane and enter details.`, flowToken: token, flowActionPayload: { screen: 'QUOTE_DETAILS', data: { rfq_id: rfqId, flow_token: token, rfq_number: rfq?.rfqNumber ?? '', crane_list: craneList, rate_basis_options: [{id:'PER_MONTH',title:'Per month'},{id:'PER_DAY',title:'Per day'}], tax_basis_options: [{id:'EXCLUSIVE_OF_GST',title:'GST extra'},{id:'INCLUSIVE_OF_GST',title:'GST included'}], availability_options: [{id:'true',title:'Yes, available'},{id:'false',title:'No / tentative'}] } } });
+        const result = await sendWhatsAppFlow({ to: from, flowId, ctaText: 'Submit quote', bodyText: `Submit quotation for ${rfq.rfqNumber ?? 'this RFQ'}. Select a crane and enter details.`, flowToken: token, flowActionPayload: { screen: 'QUOTE_DETAILS', data: { rfq_id: rfqId, flow_token: token, rfq_number: rfq.rfqNumber ?? '', crane_list: craneList, rate_basis_options: [{id:'PER_MONTH',title:'Per month'},{id:'PER_DAY',title:'Per day'}], tax_basis_options: [{id:'EXCLUSIVE_OF_GST',title:'GST extra'},{id:'INCLUSIVE_OF_GST',title:'GST included'}], availability_options: [{id:'true',title:'Yes, available'},{id:'false',title:'No / tentative'}] } } });
         if (!result.sent) await metaWhatsApp().sendText({ to: from, body: `Could not open quote form (${result.error ?? 'WhatsApp error'}). Reply "menu".` }).catch(()=>null);
         else await setConversation(from, { state: 'IDLE', context: { rfqId }, lastInboundAt: new Date() });
       }

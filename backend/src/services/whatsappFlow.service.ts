@@ -2,6 +2,9 @@ import crypto from "crypto";
 import { prisma } from "../lib/database";
 import { env } from "../config/env";
 import { VENDOR_SELECTABLE_STATUSES, CRANE_STATUS_LABELS } from "../lib/craneStatus";
+import { quoteBlockers } from "./quotation.service";
+import { findOverlappingReservation, reservationWindowForRfq } from "./reservations.service";
+import { mergeTaggedCraneIds } from "./rfq-snapshot";
 
 export function createFlowToken(): string {
   return crypto.randomBytes(24).toString("base64url");
@@ -45,4 +48,99 @@ export async function getAddCraneFlowData() {
 
 export function flowConfigured(kind: "add_crane" | "quote") {
   return kind === "add_crane" ? Boolean(env.whatsapp.addCraneFlowId) : Boolean(env.whatsapp.quoteFlowId);
+}
+
+/**
+ * The crane list a quote Flow (template button or interactive message) receives,
+ * plus a fresh single-use `flow_token`.
+ *
+ * Reuses the portal's own quote rules: only the requested crane type, no status
+ * blockers (`quoteBlockers`), and no ACTIVE reservation overlapping the RFQ's
+ * window (`findOverlappingReservation`). Suggested/tagged cranes come first,
+ * followed by the vendor's other eligible cranes, capped at Meta's 29-row list
+ * limit with `not_available` appended.
+ */
+export async function buildQuoteFlowCraneList(input: {
+  vendorId: string;
+  phone: string;
+  rfqId: string;
+}) {
+  const rfq = await prisma.rfq.findUnique({
+    where: { id: input.rfqId },
+    select: {
+      id: true,
+      rfqNumber: true,
+      craneType: true,
+      craneTypeRef: { select: { name: true } },
+      requiredStartDate: true,
+      startDateTbc: true,
+      durationValue: true,
+      durationUnit: true,
+    },
+  });
+  if (!rfq) return null;
+
+  const { token } = await issueFlowToken({
+    vendorId: input.vendorId,
+    phone: input.phone,
+    rfqId: input.rfqId,
+    purpose: "quote",
+  });
+
+  const recipient = await prisma.rfqVendorRecipient.findUnique({
+    where: { rfqId_vendorId: { rfqId: input.rfqId, vendorId: input.vendorId } },
+    select: { candidateSnapshot: true },
+  });
+  const taggedIds = new Set(mergeTaggedCraneIds(recipient?.candidateSnapshot, []));
+
+  const cranes = await prisma.crane.findMany({
+    where: {
+      vendorId: input.vendorId,
+      isActive: true,
+      typeOfCraneCode: rfq.craneType,
+    },
+    select: {
+      id: true,
+      craneCode: true,
+      make: true,
+      model: true,
+      capacityT: true,
+      currentStatus: true,
+      availableFrom: true,
+      loadChartFileRef: true,
+      typeOfCraneCode: true,
+      typeOfCrane: { select: { name: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+
+  const window = reservationWindowForRfq(rfq as any);
+  const eligible: typeof cranes = [];
+  for (const crane of cranes) {
+    if (quoteBlockers(rfq as any, crane as any).length > 0) continue;
+    if (window) {
+      const clash = await findOverlappingReservation(crane.id, window.start, window.end);
+      if (clash) continue;
+    }
+    eligible.push(crane);
+  }
+
+  const sorted = eligible.sort(
+    (a, b) => Number(taggedIds.has(b.id)) - Number(taggedIds.has(a.id)),
+  );
+  const craneList = [
+    ...sorted.slice(0, 29).map((crane) => {
+      const base = String(crane.craneCode ?? `${crane.make} ${crane.model}`);
+      const title = `${taggedIds.has(crane.id) ? "Suggested: " : ""}${base}`.slice(0, 30);
+      return {
+        id: crane.id,
+        title,
+        description: `${crane.make} ${crane.model} ${crane.capacityT}T · ${crane.currentStatus}${!crane.loadChartFileRef ? " · load chart missing" : ""}`.slice(0, 300),
+      };
+    }),
+    { id: "not_available", title: "Not available", description: "I cannot quote this RFQ" },
+  ];
+
+  return { token, craneList, rfq };
 }
