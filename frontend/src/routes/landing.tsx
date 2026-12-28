@@ -253,7 +253,7 @@ function FindPreview() {
   return (
     <div aria-hidden className="absolute inset-0">
       <img
-        src="/images/landing-map.webp"
+        src="/crossrental/images/landing-map.webp"
         alt=""
         className="absolute inset-0 size-full object-cover opacity-70 select-none"
         draggable={false}
@@ -660,7 +660,7 @@ export function LandingPage() {
           {/* The Pune map backdrop SML supplied; it carries its own fade at the top. */}
           <div aria-hidden className="pointer-events-none absolute inset-0">
             <img
-              src="/images/landing-map.webp"
+              src="/crossrental/images/landing-map.webp"
               alt=""
               className="size-full object-cover select-none"
               draggable={false}
@@ -754,7 +754,7 @@ export function LandingPage() {
               <div className="rounded-3xl border border-slate-200 bg-[#fff] p-3 shadow-[0_30px_60px_-24px_rgba(15,23,42,0.45)]">
                 <div className="relative overflow-hidden rounded-2xl bg-slate-100">
                   <img
-                    src="/images/sanghvi-crane-photo.jpg"
+                    src="/crossrental/images/sanghvi-crane-photo.jpg"
                     alt="A Sanghvi all-terrain crane"
                     width={1000}
                     height={341}
