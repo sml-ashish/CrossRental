@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { env } from "../config/env";
 import { storage } from "../lib/storage";
+import { metaWhatsApp } from "../lib/metaWhatsApp";
 
 /**
  * P6 WhatsApp Cloud API adapter.
@@ -62,6 +63,17 @@ export interface WhatsAppSendResult {
   error?: string;
 }
 
+export interface WhatsAppFlowSendInput {
+  to: string;
+  bodyText: string;
+  ctaText: string;
+  flowId: string;
+  flowToken?: string;
+  flowActionPayload?: Record<string, unknown>;
+  headerText?: string;
+  footerText?: string;
+}
+
 export function isWhatsAppConfigured(): boolean {
   return (
     env.whatsapp.provider === "meta" &&
@@ -90,6 +102,31 @@ export function normaliseWhatsAppNumber(raw: string): string | null {
   if (digits.startsWith("0") && digits.length === 11) return `91${digits.slice(1)}`;
   if (digits.length >= 11 && digits.length <= 15) return digits;
   return null;
+}
+
+export async function sendWhatsAppFlow(input: WhatsAppFlowSendInput): Promise<WhatsAppSendResult> {
+  if (!isWhatsAppConfigured()) {
+    return { sent: false, error: "WhatsApp is not configured on this deployment" };
+  }
+  if (!normaliseWhatsAppNumber(input.to)) {
+    return { sent: false, error: "No valid WhatsApp number" };
+  }
+  try {
+    const messageId = await metaWhatsApp().sendFlow({
+      to: input.to,
+      bodyText: input.bodyText,
+      ctaText: input.ctaText,
+      flowId: input.flowId,
+      mode: env.whatsapp.flowMessageMode,
+      flowToken: input.flowToken,
+      flowActionPayload: input.flowActionPayload,
+      headerText: input.headerText,
+      footerText: input.footerText,
+    });
+    return { sent: true, messageId };
+  } catch (error) {
+    return { sent: false, error: error instanceof Error ? error.message : "WhatsApp could not be reached" };
+  }
 }
 
 export async function sendWhatsAppTemplate(

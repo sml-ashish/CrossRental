@@ -106,13 +106,24 @@ async function countOpenRfqs(vendorId: string): Promise<number> {
 }
 
 async function sendAddCraneFlow(to: string, vendorId: string, name: string, context: any = {}) {
-  if (!flowConfigured("add_crane")) {
+  const flowId = env.whatsapp.addCraneFlowId;
+  if (!flowConfigured("add_crane") || !flowId) {
     await metaWhatsApp().sendText({ to, body: `Add crane Flow is not configured yet (WHATSAPP_ADD_CRANE_FLOW_ID missing). Please add the crane on the portal for now: ${env.appUrl}/app/fleet\n\nReply "menu" for options.` }).catch(() => null);
     return;
   }
   const { token } = await issueFlowToken({ vendorId, phone: to, purpose: "add_crane", rfqId: context.rfqId ?? null });
-  // Flow send requires template/button wiring with flow token params; until Flow ID/param names are confirmed, we keep token + instruct.
-  await metaWhatsApp().sendText({ to, body: `Add crane form is ready (Flow token issued). Once the Flow button is connected in Meta, this will open the Add crane form. For now, please add the crane on the portal: ${env.appUrl}/app/fleet\n\nRef: ${token.slice(0, 8)}` }).catch(() => null);
+  const { sendWhatsAppFlow } = await import("./whatsapp.service");
+  const result = await sendWhatsAppFlow({
+    to,
+    flowId,
+    ctaText: "Add crane",
+    bodyText: `Hi ${name}, please fill the crane details form. After submit, I will ask for location pin and load chart in chat (optional).`,
+    flowToken: token,
+    flowActionPayload: { screen: "ADD_CRANE" },
+  });
+  if (!result.sent) {
+    await metaWhatsApp().sendText({ to, body: `Could not open the Add crane form (${result.error ?? "WhatsApp error"}). Please add the crane on the portal: ${env.appUrl}/app/fleet` }).catch(() => null);
+  }
 }
 
 async function promptAfterCraneSaved(to: string, vendorId: string, crane: any, context: any) {
@@ -232,7 +243,18 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
   }
   if (isMenu(text)) {
     await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
-    await sendMenu(from, contact.name, await countOpenRfqs(vendor.id));
+    if (convo.state === "IDLE" && env.whatsapp.flowMessageMode === "draft") {
+      // Draft Flow testing: greeting ("hi"/"hello"/"menu") sends the draft
+      // Add crane Flow as an interactive message (no RFQ template required).
+      if (env.whatsapp.addCraneFlowId) {
+        await sendAddCraneFlow(from, vendor.id, contact.name);
+      } else {
+        await metaWhatsApp().sendText({ to: from, body: "Draft Flow mode is on, but WHATSAPP_ADD_CRANE_FLOW_ID is not set. Set it to your draft Flow ID and restart the backend." }).catch(() => null);
+        await sendMenu(from, contact.name, await countOpenRfqs(vendor.id));
+      }
+    } else {
+      await sendMenu(from, contact.name, await countOpenRfqs(vendor.id));
+    }
     await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
     return;
   }
@@ -341,9 +363,20 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
       }
       await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
     } else if (choice === "rfq_quote" || choice === "1" || choice === "rfq_revise" || choice === "2") {
-      // Guide to Flow button (real flow send requires template/Flow ID)
-      await setConversation(from, { state: "IDLE", context: { rfqId }, lastInboundAt: new Date() });
-      await metaWhatsApp().sendText({ to: from, body: "To submit/revise a quote, please use the Submit Quotation form button from the RFQ WhatsApp message. If you don't see it, ask SML to resend the RFQ on WhatsApp. Reply \"menu\" for options." }).catch(()=>null);
+      const flowId = env.whatsapp.quoteFlowId;
+      if (!flowConfigured("quote") || !flowId) {
+        await setConversation(from, { state: "IDLE", context: { rfqId }, lastInboundAt: new Date() });
+        await metaWhatsApp().sendText({ to: from, body: "Quote Flow is not configured yet (WHATSAPP_QUOTE_FLOW_ID missing). Please use the portal or ask SML to resend the RFQ. Reply \"menu\" for options." }).catch(()=>null);
+      } else {
+        const rfq = await prisma.rfq.findUnique({ where: { id: rfqId }, select: { id: true, rfqNumber: true, craneType: true } });
+        const { token } = await issueFlowToken({ vendorId: vendor.id, phone: from, purpose: "quote", rfqId });
+        const cranes = await prisma.crane.findMany({ where: { vendorId: vendor.id, isActive: true, ...(rfq?.craneType ? { typeOfCraneCode: rfq.craneType } : {}) }, select: { id: true, craneCode: true, make: true, model: true, capacityT: true, currentStatus: true, loadChartFileRef: true }, orderBy: { createdAt: 'desc' }, take: 29 });
+        const craneList = [...cranes.map((c:any) => ({ id: c.id, title: String(c.craneCode ?? `${c.make} ${c.model}`).slice(0,30), description: `${c.make} ${c.model} ${c.capacityT}T · ${c.currentStatus}${!c.loadChartFileRef ? ' · load chart missing' : ''}`.slice(0,300) })), { id: 'not_available', title: 'Not available', description: 'I cannot quote this RFQ' }];
+        const { sendWhatsAppFlow } = await import('./whatsapp.service');
+        const result = await sendWhatsAppFlow({ to: from, flowId, ctaText: 'Submit quote', bodyText: `Submit quotation for ${rfq?.rfqNumber ?? 'this RFQ'}. Select a crane and enter details.`, flowToken: token, flowActionPayload: { screen: 'QUOTE_DETAILS', data: { rfq_id: rfqId, flow_token: token, rfq_number: rfq?.rfqNumber ?? '', crane_list: craneList, rate_basis_options: [{id:'PER_MONTH',title:'Per month'},{id:'PER_DAY',title:'Per day'}], tax_basis_options: [{id:'EXCLUSIVE_OF_GST',title:'GST extra'},{id:'INCLUSIVE_OF_GST',title:'GST included'}], availability_options: [{id:'true',title:'Yes, available'},{id:'false',title:'No / tentative'}] } } });
+        if (!result.sent) await metaWhatsApp().sendText({ to: from, body: `Could not open quote form (${result.error ?? 'WhatsApp error'}). Reply "menu".` }).catch(()=>null);
+        else await setConversation(from, { state: 'IDLE', context: { rfqId }, lastInboundAt: new Date() });
+      }
     } else {
       await sendMenu(from, contact.name, await countOpenRfqs(vendor.id));
     }

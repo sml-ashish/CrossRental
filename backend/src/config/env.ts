@@ -176,6 +176,9 @@ export const env = Object.freeze({
     // Meta template button parameter names for RFQ Flow dispatch (stubs).
     quoteFlowButtonFlowTokenParam: process.env["WHATSAPP_QUOTE_FLOW_TOKEN_PARAM"] ?? "flow_token",
     quoteFlowButtonCraneListParam: process.env["WHATSAPP_QUOTE_FLOW_CRANES_PARAM"] ?? "crane_list",
+    // "draft" sends interactive Flow messages in draft mode (for testing before
+    // Meta business verification). "published" (default) for live Flows.
+    flowMessageMode: (str("WHATSAPP_FLOW_MESSAGE_MODE", "published") === "draft" ? "draft" : "published") as "draft" | "published",
   }),
 
   // Outbound-only Meta WhatsApp Cloud API client (lib/metaWhatsApp.ts). The

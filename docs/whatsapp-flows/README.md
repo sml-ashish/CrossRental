@@ -24,3 +24,13 @@ Both Flows use **Flow JSON version 7.3** (currently supported/recommended), have
 5. Configure the Flow button on the `rfq_invitation` template (button index `0`) and confirm the button parameter names (`WHATSAPP_QUOTE_FLOW_TOKEN_PARAM`, `WHATSAPP_QUOTE_FLOW_CRANES_PARAM`) with the values shown by Meta.
 
 Until Flow IDs are configured, the bot uses the chat menu/lists and does not send Flow messages.
+
+## Testing an unpublished (draft) Flow
+
+Set `WHATSAPP_FLOW_MESSAGE_MODE=draft` (default: `published`) and `WHATSAPP_ADD_CRANE_FLOW_ID=<draft flow id>` in `backend/.env`, then restart the backend.
+
+1. From a registered vendor contact number, send `hi` to the business WhatsApp number.
+2. The bot replies with an **interactive Flow message** in `mode: "draft"` (no `rfq_invitation` template is used), opening the `ADD_CRANE` screen.
+3. Submit the Flow; the bot then asks for the optional location pin and load chart in chat.
+
+Draft mode is intended for pre-verification testing with the app's test numbers; Meta restricts who can receive draft Flow messages. Once verified and published, switch back to `WHATSAPP_FLOW_MESSAGE_MODE=published`.
