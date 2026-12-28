@@ -399,6 +399,10 @@ model Vendor {
   quotations       Quotation[]
   inboundReplies   InboundReply[]
   threads          QuoteThread[]
+  whatsappConversations WhatsAppConversation[]
+  whatsappFlowTokens    WhatsAppFlowToken[]
+  rfqVendorResponses    RfqVendorResponse[]
+  whatsappMessageDeliveries WhatsAppMessageDelivery[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -422,6 +426,7 @@ model VendorContact {
   isPrimary Boolean @default(false)
 
   vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  whatsappConversations WhatsAppConversation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -580,6 +585,8 @@ model User {
   createdEnquiries        Enquiry[]                @relation("EnquiryCreatedBy")
   recommendationSnapshots RecommendationSnapshot[] @relation("RecommendationSnapshotBy")
   inboundRepliesReviewed  InboundReply[]           @relation("InboundReplyReviewedBy")
+  whatsappConversations     WhatsAppConversation[] @relation("WhatsAppConversationUser")
+  rfqVendorResponsesCreated RfqVendorResponse[] @relation("RfqVendorResponseCreatedBy")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -809,6 +816,9 @@ model Rfq {
   reservations   Reservation[]
   inboundReplies InboundReply[]
   threads        QuoteThread[]
+  whatsappFlowTokens WhatsAppFlowToken[] @relation("WhatsAppFlowTokenRfq")
+  vendorResponses    RfqVendorResponse[] @relation("RfqVendorResponseRfq")
+  whatsappMessageDeliveries WhatsAppMessageDelivery[]
 
   @@index([status])
   @@index([createdAt])
@@ -1493,4 +1503,96 @@ model OutboundEvent {
 
   @@index([status, nextRetryAt])
   @@map("outbound_events")
+}
+
+// ---------------------------------------------------------------------------
+// WhatsApp bot (Phase 1)
+// ---------------------------------------------------------------------------
+
+model WhatsAppConversation {
+  id            String    @id @default(uuid())
+  phone         String    @unique
+  vendorId      String?
+  vendor        Vendor?   @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  contactId     String?
+  contact       VendorContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  userId        String?
+  user          User?     @relation("WhatsAppConversationUser", fields: [userId], references: [id], onDelete: SetNull)
+  state         String    @default("IDLE")
+  context       Json?
+  lastInboundAt DateTime?
+  optedOutAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([vendorId])
+  @@map("whatsapp_conversations")
+}
+
+model WhatsAppWebhookEvent {
+  id                String    @id @default(uuid())
+  providerMessageId String
+  kind              String
+  phone             String?
+  payload           Json?
+  processedAt       DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@unique([providerMessageId, kind])
+  @@map("whatsapp_webhook_events")
+}
+
+model WhatsAppFlowToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  vendorId  String
+  vendor    Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  rfqId     String?
+  rfq       Rfq?      @relation("WhatsAppFlowTokenRfq", fields: [rfqId], references: [id], onDelete: SetNull)
+  phone     String
+  purpose   String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([vendorId])
+  @@index([rfqId])
+  @@map("whatsapp_flow_tokens")
+}
+
+model RfqVendorResponse {
+  id          String   @id @default(uuid())
+  rfqId       String
+  rfq         Rfq      @relation("RfqVendorResponseRfq", fields: [rfqId], references: [id], onDelete: Cascade)
+  vendorId    String
+  vendor      Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  status      String
+  reason      String?
+  channel     String   @default("WHATSAPP")
+  createdById String?
+  createdBy   User?    @relation("RfqVendorResponseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@index([rfqId])
+  @@index([vendorId])
+  @@unique([rfqId, vendorId, status])
+  @@map("rfq_vendor_responses")
+}
+
+model WhatsAppMessageDelivery {
+  id        String   @id @default(uuid())
+  messageId String   @unique
+  rfqId     String?
+  rfq       Rfq?     @relation(fields: [rfqId], references: [id], onDelete: SetNull)
+  vendorId  String?
+  vendor    Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  toPhone   String
+  status    String   @default("sent")
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([rfqId])
+  @@index([vendorId])
+  @@map("whatsapp_message_deliveries")
 }

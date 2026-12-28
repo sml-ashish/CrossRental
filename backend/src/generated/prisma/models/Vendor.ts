@@ -612,6 +612,10 @@ export type VendorWhereInput = {
   quotations?: Prisma.QuotationListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
   threads?: Prisma.QuoteThreadListRelationFilter
+  whatsappConversations?: Prisma.WhatsAppConversationListRelationFilter
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenListRelationFilter
+  rfqVendorResponses?: Prisma.RfqVendorResponseListRelationFilter
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryListRelationFilter
 }
 
 export type VendorOrderByWithRelationInput = {
@@ -679,6 +683,10 @@ export type VendorOrderByWithRelationInput = {
   quotations?: Prisma.QuotationOrderByRelationAggregateInput
   inboundReplies?: Prisma.InboundReplyOrderByRelationAggregateInput
   threads?: Prisma.QuoteThreadOrderByRelationAggregateInput
+  whatsappConversations?: Prisma.WhatsAppConversationOrderByRelationAggregateInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenOrderByRelationAggregateInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseOrderByRelationAggregateInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryOrderByRelationAggregateInput
 }
 
 export type VendorWhereUniqueInput = Prisma.AtLeast<{
@@ -749,6 +757,10 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   quotations?: Prisma.QuotationListRelationFilter
   inboundReplies?: Prisma.InboundReplyListRelationFilter
   threads?: Prisma.QuoteThreadListRelationFilter
+  whatsappConversations?: Prisma.WhatsAppConversationListRelationFilter
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenListRelationFilter
+  rfqVendorResponses?: Prisma.RfqVendorResponseListRelationFilter
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryListRelationFilter
 }, "id" | "pan" | "gstn" | "vendorCode">
 
 export type VendorOrderByWithAggregationInput = {
@@ -932,6 +944,10 @@ export type VendorCreateInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateInput = {
@@ -997,6 +1013,10 @@ export type VendorUncheckedCreateInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUpdateInput = {
@@ -1062,6 +1082,10 @@ export type VendorUpdateInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateInput = {
@@ -1127,6 +1151,10 @@ export type VendorUncheckedUpdateInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateManyInput = {
@@ -1763,6 +1791,66 @@ export type VendorUpdateOneWithoutInboundRepliesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutInboundRepliesInput, Prisma.VendorUpdateWithoutInboundRepliesInput>, Prisma.VendorUncheckedUpdateWithoutInboundRepliesInput>
 }
 
+export type VendorCreateNestedOneWithoutWhatsappConversationsInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappConversationsInput, Prisma.VendorUncheckedCreateWithoutWhatsappConversationsInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutWhatsappConversationsInput
+  connect?: Prisma.VendorWhereUniqueInput
+}
+
+export type VendorUpdateOneWithoutWhatsappConversationsNestedInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappConversationsInput, Prisma.VendorUncheckedCreateWithoutWhatsappConversationsInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutWhatsappConversationsInput
+  upsert?: Prisma.VendorUpsertWithoutWhatsappConversationsInput
+  disconnect?: Prisma.VendorWhereInput | boolean
+  delete?: Prisma.VendorWhereInput | boolean
+  connect?: Prisma.VendorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutWhatsappConversationsInput, Prisma.VendorUpdateWithoutWhatsappConversationsInput>, Prisma.VendorUncheckedUpdateWithoutWhatsappConversationsInput>
+}
+
+export type VendorCreateNestedOneWithoutWhatsappFlowTokensInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappFlowTokensInput, Prisma.VendorUncheckedCreateWithoutWhatsappFlowTokensInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutWhatsappFlowTokensInput
+  connect?: Prisma.VendorWhereUniqueInput
+}
+
+export type VendorUpdateOneRequiredWithoutWhatsappFlowTokensNestedInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappFlowTokensInput, Prisma.VendorUncheckedCreateWithoutWhatsappFlowTokensInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutWhatsappFlowTokensInput
+  upsert?: Prisma.VendorUpsertWithoutWhatsappFlowTokensInput
+  connect?: Prisma.VendorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutWhatsappFlowTokensInput, Prisma.VendorUpdateWithoutWhatsappFlowTokensInput>, Prisma.VendorUncheckedUpdateWithoutWhatsappFlowTokensInput>
+}
+
+export type VendorCreateNestedOneWithoutRfqVendorResponsesInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutRfqVendorResponsesInput, Prisma.VendorUncheckedCreateWithoutRfqVendorResponsesInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutRfqVendorResponsesInput
+  connect?: Prisma.VendorWhereUniqueInput
+}
+
+export type VendorUpdateOneRequiredWithoutRfqVendorResponsesNestedInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutRfqVendorResponsesInput, Prisma.VendorUncheckedCreateWithoutRfqVendorResponsesInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutRfqVendorResponsesInput
+  upsert?: Prisma.VendorUpsertWithoutRfqVendorResponsesInput
+  connect?: Prisma.VendorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutRfqVendorResponsesInput, Prisma.VendorUpdateWithoutRfqVendorResponsesInput>, Prisma.VendorUncheckedUpdateWithoutRfqVendorResponsesInput>
+}
+
+export type VendorCreateNestedOneWithoutWhatsappMessageDeliveriesInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappMessageDeliveriesInput, Prisma.VendorUncheckedCreateWithoutWhatsappMessageDeliveriesInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutWhatsappMessageDeliveriesInput
+  connect?: Prisma.VendorWhereUniqueInput
+}
+
+export type VendorUpdateOneWithoutWhatsappMessageDeliveriesNestedInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappMessageDeliveriesInput, Prisma.VendorUncheckedCreateWithoutWhatsappMessageDeliveriesInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutWhatsappMessageDeliveriesInput
+  upsert?: Prisma.VendorUpsertWithoutWhatsappMessageDeliveriesInput
+  disconnect?: Prisma.VendorWhereInput | boolean
+  delete?: Prisma.VendorWhereInput | boolean
+  connect?: Prisma.VendorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutWhatsappMessageDeliveriesInput, Prisma.VendorUpdateWithoutWhatsappMessageDeliveriesInput>, Prisma.VendorUncheckedUpdateWithoutWhatsappMessageDeliveriesInput>
+}
+
 export type VendorCreateWithoutAddressStateInput = {
   id?: string
   name?: string | null
@@ -1825,6 +1913,10 @@ export type VendorCreateWithoutAddressStateInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutAddressStateInput = {
@@ -1889,6 +1981,10 @@ export type VendorUncheckedCreateWithoutAddressStateInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutAddressStateInput = {
@@ -2037,6 +2133,10 @@ export type VendorCreateWithoutContactsInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutContactsInput = {
@@ -2101,6 +2201,10 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutContactsInput = {
@@ -2181,6 +2285,10 @@ export type VendorUpdateWithoutContactsInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutContactsInput = {
@@ -2245,6 +2353,10 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutDocumentsInput = {
@@ -2309,6 +2421,10 @@ export type VendorCreateWithoutDocumentsInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutDocumentsInput = {
@@ -2373,6 +2489,10 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutDocumentsInput = {
@@ -2453,6 +2573,10 @@ export type VendorUpdateWithoutDocumentsInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutDocumentsInput = {
@@ -2517,6 +2641,10 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutInvitationsInput = {
@@ -2581,6 +2709,10 @@ export type VendorCreateWithoutInvitationsInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutInvitationsInput = {
@@ -2645,6 +2777,10 @@ export type VendorUncheckedCreateWithoutInvitationsInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutInvitationsInput = {
@@ -2725,6 +2861,10 @@ export type VendorUpdateWithoutInvitationsInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutInvitationsInput = {
@@ -2789,6 +2929,10 @@ export type VendorUncheckedUpdateWithoutInvitationsInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutDecisionsInput = {
@@ -2853,6 +2997,10 @@ export type VendorCreateWithoutDecisionsInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutDecisionsInput = {
@@ -2917,6 +3065,10 @@ export type VendorUncheckedCreateWithoutDecisionsInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutDecisionsInput = {
@@ -2997,6 +3149,10 @@ export type VendorUpdateWithoutDecisionsInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutDecisionsInput = {
@@ -3061,6 +3217,10 @@ export type VendorUncheckedUpdateWithoutDecisionsInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutUsersInput = {
@@ -3125,6 +3285,10 @@ export type VendorCreateWithoutUsersInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutUsersInput = {
@@ -3189,6 +3353,10 @@ export type VendorUncheckedCreateWithoutUsersInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutUsersInput = {
@@ -3258,6 +3426,10 @@ export type VendorCreateWithoutApprovedByInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutApprovedByInput = {
@@ -3322,6 +3494,10 @@ export type VendorUncheckedCreateWithoutApprovedByInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutApprovedByInput = {
@@ -3407,6 +3583,10 @@ export type VendorUpdateWithoutUsersInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutUsersInput = {
@@ -3471,6 +3651,10 @@ export type VendorUncheckedUpdateWithoutUsersInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUpsertWithWhereUniqueWithoutApprovedByInput = {
@@ -3551,6 +3735,10 @@ export type VendorCreateWithoutCranesInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutCranesInput = {
@@ -3615,6 +3803,10 @@ export type VendorUncheckedCreateWithoutCranesInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutCranesInput = {
@@ -3695,6 +3887,10 @@ export type VendorUpdateWithoutCranesInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutCranesInput = {
@@ -3759,6 +3955,10 @@ export type VendorUncheckedUpdateWithoutCranesInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutRfqRecipientsInput = {
@@ -3823,6 +4023,10 @@ export type VendorCreateWithoutRfqRecipientsInput = {
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
@@ -3887,6 +4091,10 @@ export type VendorUncheckedCreateWithoutRfqRecipientsInput = {
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutRfqRecipientsInput = {
@@ -3967,6 +4175,10 @@ export type VendorUpdateWithoutRfqRecipientsInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
@@ -4031,6 +4243,10 @@ export type VendorUncheckedUpdateWithoutRfqRecipientsInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutQuotationsInput = {
@@ -4095,6 +4311,10 @@ export type VendorCreateWithoutQuotationsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutQuotationsInput = {
@@ -4159,6 +4379,10 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutQuotationsInput = {
@@ -4239,6 +4463,10 @@ export type VendorUpdateWithoutQuotationsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutQuotationsInput = {
@@ -4303,6 +4531,10 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutThreadsInput = {
@@ -4367,6 +4599,10 @@ export type VendorCreateWithoutThreadsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutThreadsInput = {
@@ -4431,6 +4667,10 @@ export type VendorUncheckedCreateWithoutThreadsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutThreadsInput = {
@@ -4511,6 +4751,10 @@ export type VendorUpdateWithoutThreadsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutThreadsInput = {
@@ -4575,6 +4819,10 @@ export type VendorUncheckedUpdateWithoutThreadsInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateWithoutInboundRepliesInput = {
@@ -4639,6 +4887,10 @@ export type VendorCreateWithoutInboundRepliesInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
 }
 
 export type VendorUncheckedCreateWithoutInboundRepliesInput = {
@@ -4703,6 +4955,10 @@ export type VendorUncheckedCreateWithoutInboundRepliesInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
 }
 
 export type VendorCreateOrConnectWithoutInboundRepliesInput = {
@@ -4783,6 +5039,10 @@ export type VendorUpdateWithoutInboundRepliesInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
@@ -4847,6 +5107,1162 @@ export type VendorUncheckedUpdateWithoutInboundRepliesInput = {
   rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorCreateWithoutWhatsappConversationsInput = {
+  id?: string
+  name?: string | null
+  natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
+  houseNumber?: string | null
+  city?: string | null
+  district?: string | null
+  pincode?: string | null
+  country?: string | null
+  telephone?: string | null
+  email?: string | null
+  pan?: string | null
+  tan?: string | null
+  gstRegistered?: boolean | null
+  gstRegistrationType?: $Enums.GstRegistrationType | null
+  gstn?: string | null
+  gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
+  cin?: string | null
+  msmeRegistered?: boolean | null
+  msmeRegNo?: string | null
+  msmeExemptionDate?: Date | string | null
+  tdsLowerDeduction?: boolean | null
+  tdsCertificateNo?: string | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Date | string | null
+  tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: string | null
+  bankName?: string | null
+  bankBranch?: string | null
+  bankAccountType?: $Enums.BankAccountType | null
+  bankAccountNoEnc?: string | null
+  bankAccountNoLast4?: string | null
+  bankIfscEnc?: string | null
+  bankMicr?: string | null
+  bankIban?: string | null
+  bankSwift?: string | null
+  codeOfConductAccepted?: boolean | null
+  declarationName?: string | null
+  declarationDesignation?: string | null
+  declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
+  onboardingStatus?: $Enums.OnboardingStatus
+  approvedAt?: Date | string | null
+  adminRemarks?: string | null
+  totalFleetSize?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  updatedBy?: string | null
+  addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
+  approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
+  users?: Prisma.UserCreateNestedManyWithoutVendorInput
+  invitations?: Prisma.VendorInvitationCreateNestedManyWithoutVendorInput
+  cranes?: Prisma.CraneCreateNestedManyWithoutVendorInput
+  rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
+  inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
+}
+
+export type VendorUncheckedCreateWithoutWhatsappConversationsInput = {
+  id?: string
+  name?: string | null
+  natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
+  houseNumber?: string | null
+  city?: string | null
+  district?: string | null
+  stateCode?: string | null
+  pincode?: string | null
+  country?: string | null
+  telephone?: string | null
+  email?: string | null
+  pan?: string | null
+  tan?: string | null
+  gstRegistered?: boolean | null
+  gstRegistrationType?: $Enums.GstRegistrationType | null
+  gstn?: string | null
+  gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
+  cin?: string | null
+  msmeRegistered?: boolean | null
+  msmeRegNo?: string | null
+  msmeExemptionDate?: Date | string | null
+  tdsLowerDeduction?: boolean | null
+  tdsCertificateNo?: string | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Date | string | null
+  tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: string | null
+  bankName?: string | null
+  bankBranch?: string | null
+  bankAccountType?: $Enums.BankAccountType | null
+  bankAccountNoEnc?: string | null
+  bankAccountNoLast4?: string | null
+  bankIfscEnc?: string | null
+  bankMicr?: string | null
+  bankIban?: string | null
+  bankSwift?: string | null
+  codeOfConductAccepted?: boolean | null
+  declarationName?: string | null
+  declarationDesignation?: string | null
+  declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
+  onboardingStatus?: $Enums.OnboardingStatus
+  approvedById?: string | null
+  approvedAt?: Date | string | null
+  adminRemarks?: string | null
+  totalFleetSize?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  updatedBy?: string | null
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutVendorInput
+  invitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutVendorInput
+  cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutVendorInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
+  inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
+}
+
+export type VendorCreateOrConnectWithoutWhatsappConversationsInput = {
+  where: Prisma.VendorWhereUniqueInput
+  create: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappConversationsInput, Prisma.VendorUncheckedCreateWithoutWhatsappConversationsInput>
+}
+
+export type VendorUpsertWithoutWhatsappConversationsInput = {
+  update: Prisma.XOR<Prisma.VendorUpdateWithoutWhatsappConversationsInput, Prisma.VendorUncheckedUpdateWithoutWhatsappConversationsInput>
+  create: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappConversationsInput, Prisma.VendorUncheckedCreateWithoutWhatsappConversationsInput>
+  where?: Prisma.VendorWhereInput
+}
+
+export type VendorUpdateToOneWithWhereWithoutWhatsappConversationsInput = {
+  where?: Prisma.VendorWhereInput
+  data: Prisma.XOR<Prisma.VendorUpdateWithoutWhatsappConversationsInput, Prisma.VendorUncheckedUpdateWithoutWhatsappConversationsInput>
+}
+
+export type VendorUpdateWithoutWhatsappConversationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  gstRegistrationType?: Prisma.NullableEnumGstRegistrationTypeFieldUpdateOperationsInput | $Enums.GstRegistrationType | null
+  gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
+  cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountType?: Prisma.NullableEnumBankAccountTypeFieldUpdateOperationsInput | $Enums.BankAccountType | null
+  bankAccountNoEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNoLast4?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankMicr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIban?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codeOfConductAccepted?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totalFleetSize?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
+  approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
+  users?: Prisma.UserUpdateManyWithoutVendorNestedInput
+  invitations?: Prisma.VendorInvitationUpdateManyWithoutVendorNestedInput
+  cranes?: Prisma.CraneUpdateManyWithoutVendorNestedInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
+  inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorUncheckedUpdateWithoutWhatsappConversationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  gstRegistrationType?: Prisma.NullableEnumGstRegistrationTypeFieldUpdateOperationsInput | $Enums.GstRegistrationType | null
+  gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
+  cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountType?: Prisma.NullableEnumBankAccountTypeFieldUpdateOperationsInput | $Enums.BankAccountType | null
+  bankAccountNoEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNoLast4?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankMicr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIban?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codeOfConductAccepted?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totalFleetSize?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutVendorNestedInput
+  invitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutVendorNestedInput
+  cranes?: Prisma.CraneUncheckedUpdateManyWithoutVendorNestedInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
+  inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorCreateWithoutWhatsappFlowTokensInput = {
+  id?: string
+  name?: string | null
+  natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
+  houseNumber?: string | null
+  city?: string | null
+  district?: string | null
+  pincode?: string | null
+  country?: string | null
+  telephone?: string | null
+  email?: string | null
+  pan?: string | null
+  tan?: string | null
+  gstRegistered?: boolean | null
+  gstRegistrationType?: $Enums.GstRegistrationType | null
+  gstn?: string | null
+  gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
+  cin?: string | null
+  msmeRegistered?: boolean | null
+  msmeRegNo?: string | null
+  msmeExemptionDate?: Date | string | null
+  tdsLowerDeduction?: boolean | null
+  tdsCertificateNo?: string | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Date | string | null
+  tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: string | null
+  bankName?: string | null
+  bankBranch?: string | null
+  bankAccountType?: $Enums.BankAccountType | null
+  bankAccountNoEnc?: string | null
+  bankAccountNoLast4?: string | null
+  bankIfscEnc?: string | null
+  bankMicr?: string | null
+  bankIban?: string | null
+  bankSwift?: string | null
+  codeOfConductAccepted?: boolean | null
+  declarationName?: string | null
+  declarationDesignation?: string | null
+  declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
+  onboardingStatus?: $Enums.OnboardingStatus
+  approvedAt?: Date | string | null
+  adminRemarks?: string | null
+  totalFleetSize?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  updatedBy?: string | null
+  addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
+  approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
+  users?: Prisma.UserCreateNestedManyWithoutVendorInput
+  invitations?: Prisma.VendorInvitationCreateNestedManyWithoutVendorInput
+  cranes?: Prisma.CraneCreateNestedManyWithoutVendorInput
+  rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
+  inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
+}
+
+export type VendorUncheckedCreateWithoutWhatsappFlowTokensInput = {
+  id?: string
+  name?: string | null
+  natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
+  houseNumber?: string | null
+  city?: string | null
+  district?: string | null
+  stateCode?: string | null
+  pincode?: string | null
+  country?: string | null
+  telephone?: string | null
+  email?: string | null
+  pan?: string | null
+  tan?: string | null
+  gstRegistered?: boolean | null
+  gstRegistrationType?: $Enums.GstRegistrationType | null
+  gstn?: string | null
+  gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
+  cin?: string | null
+  msmeRegistered?: boolean | null
+  msmeRegNo?: string | null
+  msmeExemptionDate?: Date | string | null
+  tdsLowerDeduction?: boolean | null
+  tdsCertificateNo?: string | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Date | string | null
+  tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: string | null
+  bankName?: string | null
+  bankBranch?: string | null
+  bankAccountType?: $Enums.BankAccountType | null
+  bankAccountNoEnc?: string | null
+  bankAccountNoLast4?: string | null
+  bankIfscEnc?: string | null
+  bankMicr?: string | null
+  bankIban?: string | null
+  bankSwift?: string | null
+  codeOfConductAccepted?: boolean | null
+  declarationName?: string | null
+  declarationDesignation?: string | null
+  declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
+  onboardingStatus?: $Enums.OnboardingStatus
+  approvedById?: string | null
+  approvedAt?: Date | string | null
+  adminRemarks?: string | null
+  totalFleetSize?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  updatedBy?: string | null
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutVendorInput
+  invitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutVendorInput
+  cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutVendorInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
+  inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
+}
+
+export type VendorCreateOrConnectWithoutWhatsappFlowTokensInput = {
+  where: Prisma.VendorWhereUniqueInput
+  create: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappFlowTokensInput, Prisma.VendorUncheckedCreateWithoutWhatsappFlowTokensInput>
+}
+
+export type VendorUpsertWithoutWhatsappFlowTokensInput = {
+  update: Prisma.XOR<Prisma.VendorUpdateWithoutWhatsappFlowTokensInput, Prisma.VendorUncheckedUpdateWithoutWhatsappFlowTokensInput>
+  create: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappFlowTokensInput, Prisma.VendorUncheckedCreateWithoutWhatsappFlowTokensInput>
+  where?: Prisma.VendorWhereInput
+}
+
+export type VendorUpdateToOneWithWhereWithoutWhatsappFlowTokensInput = {
+  where?: Prisma.VendorWhereInput
+  data: Prisma.XOR<Prisma.VendorUpdateWithoutWhatsappFlowTokensInput, Prisma.VendorUncheckedUpdateWithoutWhatsappFlowTokensInput>
+}
+
+export type VendorUpdateWithoutWhatsappFlowTokensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  gstRegistrationType?: Prisma.NullableEnumGstRegistrationTypeFieldUpdateOperationsInput | $Enums.GstRegistrationType | null
+  gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
+  cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountType?: Prisma.NullableEnumBankAccountTypeFieldUpdateOperationsInput | $Enums.BankAccountType | null
+  bankAccountNoEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNoLast4?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankMicr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIban?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codeOfConductAccepted?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totalFleetSize?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
+  approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
+  users?: Prisma.UserUpdateManyWithoutVendorNestedInput
+  invitations?: Prisma.VendorInvitationUpdateManyWithoutVendorNestedInput
+  cranes?: Prisma.CraneUpdateManyWithoutVendorNestedInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
+  inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorUncheckedUpdateWithoutWhatsappFlowTokensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  gstRegistrationType?: Prisma.NullableEnumGstRegistrationTypeFieldUpdateOperationsInput | $Enums.GstRegistrationType | null
+  gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
+  cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountType?: Prisma.NullableEnumBankAccountTypeFieldUpdateOperationsInput | $Enums.BankAccountType | null
+  bankAccountNoEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNoLast4?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankMicr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIban?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codeOfConductAccepted?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totalFleetSize?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutVendorNestedInput
+  invitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutVendorNestedInput
+  cranes?: Prisma.CraneUncheckedUpdateManyWithoutVendorNestedInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
+  inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorCreateWithoutRfqVendorResponsesInput = {
+  id?: string
+  name?: string | null
+  natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
+  houseNumber?: string | null
+  city?: string | null
+  district?: string | null
+  pincode?: string | null
+  country?: string | null
+  telephone?: string | null
+  email?: string | null
+  pan?: string | null
+  tan?: string | null
+  gstRegistered?: boolean | null
+  gstRegistrationType?: $Enums.GstRegistrationType | null
+  gstn?: string | null
+  gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
+  cin?: string | null
+  msmeRegistered?: boolean | null
+  msmeRegNo?: string | null
+  msmeExemptionDate?: Date | string | null
+  tdsLowerDeduction?: boolean | null
+  tdsCertificateNo?: string | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Date | string | null
+  tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: string | null
+  bankName?: string | null
+  bankBranch?: string | null
+  bankAccountType?: $Enums.BankAccountType | null
+  bankAccountNoEnc?: string | null
+  bankAccountNoLast4?: string | null
+  bankIfscEnc?: string | null
+  bankMicr?: string | null
+  bankIban?: string | null
+  bankSwift?: string | null
+  codeOfConductAccepted?: boolean | null
+  declarationName?: string | null
+  declarationDesignation?: string | null
+  declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
+  onboardingStatus?: $Enums.OnboardingStatus
+  approvedAt?: Date | string | null
+  adminRemarks?: string | null
+  totalFleetSize?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  updatedBy?: string | null
+  addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
+  approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
+  users?: Prisma.UserCreateNestedManyWithoutVendorInput
+  invitations?: Prisma.VendorInvitationCreateNestedManyWithoutVendorInput
+  cranes?: Prisma.CraneCreateNestedManyWithoutVendorInput
+  rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
+  inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutVendorInput
+}
+
+export type VendorUncheckedCreateWithoutRfqVendorResponsesInput = {
+  id?: string
+  name?: string | null
+  natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
+  houseNumber?: string | null
+  city?: string | null
+  district?: string | null
+  stateCode?: string | null
+  pincode?: string | null
+  country?: string | null
+  telephone?: string | null
+  email?: string | null
+  pan?: string | null
+  tan?: string | null
+  gstRegistered?: boolean | null
+  gstRegistrationType?: $Enums.GstRegistrationType | null
+  gstn?: string | null
+  gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
+  cin?: string | null
+  msmeRegistered?: boolean | null
+  msmeRegNo?: string | null
+  msmeExemptionDate?: Date | string | null
+  tdsLowerDeduction?: boolean | null
+  tdsCertificateNo?: string | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Date | string | null
+  tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: string | null
+  bankName?: string | null
+  bankBranch?: string | null
+  bankAccountType?: $Enums.BankAccountType | null
+  bankAccountNoEnc?: string | null
+  bankAccountNoLast4?: string | null
+  bankIfscEnc?: string | null
+  bankMicr?: string | null
+  bankIban?: string | null
+  bankSwift?: string | null
+  codeOfConductAccepted?: boolean | null
+  declarationName?: string | null
+  declarationDesignation?: string | null
+  declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
+  onboardingStatus?: $Enums.OnboardingStatus
+  approvedById?: string | null
+  approvedAt?: Date | string | null
+  adminRemarks?: string | null
+  totalFleetSize?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  updatedBy?: string | null
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutVendorInput
+  invitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutVendorInput
+  cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutVendorInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
+  inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutVendorInput
+}
+
+export type VendorCreateOrConnectWithoutRfqVendorResponsesInput = {
+  where: Prisma.VendorWhereUniqueInput
+  create: Prisma.XOR<Prisma.VendorCreateWithoutRfqVendorResponsesInput, Prisma.VendorUncheckedCreateWithoutRfqVendorResponsesInput>
+}
+
+export type VendorUpsertWithoutRfqVendorResponsesInput = {
+  update: Prisma.XOR<Prisma.VendorUpdateWithoutRfqVendorResponsesInput, Prisma.VendorUncheckedUpdateWithoutRfqVendorResponsesInput>
+  create: Prisma.XOR<Prisma.VendorCreateWithoutRfqVendorResponsesInput, Prisma.VendorUncheckedCreateWithoutRfqVendorResponsesInput>
+  where?: Prisma.VendorWhereInput
+}
+
+export type VendorUpdateToOneWithWhereWithoutRfqVendorResponsesInput = {
+  where?: Prisma.VendorWhereInput
+  data: Prisma.XOR<Prisma.VendorUpdateWithoutRfqVendorResponsesInput, Prisma.VendorUncheckedUpdateWithoutRfqVendorResponsesInput>
+}
+
+export type VendorUpdateWithoutRfqVendorResponsesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  gstRegistrationType?: Prisma.NullableEnumGstRegistrationTypeFieldUpdateOperationsInput | $Enums.GstRegistrationType | null
+  gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
+  cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountType?: Prisma.NullableEnumBankAccountTypeFieldUpdateOperationsInput | $Enums.BankAccountType | null
+  bankAccountNoEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNoLast4?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankMicr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIban?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codeOfConductAccepted?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totalFleetSize?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
+  approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
+  users?: Prisma.UserUpdateManyWithoutVendorNestedInput
+  invitations?: Prisma.VendorInvitationUpdateManyWithoutVendorNestedInput
+  cranes?: Prisma.CraneUpdateManyWithoutVendorNestedInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
+  inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorUncheckedUpdateWithoutRfqVendorResponsesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  gstRegistrationType?: Prisma.NullableEnumGstRegistrationTypeFieldUpdateOperationsInput | $Enums.GstRegistrationType | null
+  gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
+  cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountType?: Prisma.NullableEnumBankAccountTypeFieldUpdateOperationsInput | $Enums.BankAccountType | null
+  bankAccountNoEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNoLast4?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankMicr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIban?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codeOfConductAccepted?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totalFleetSize?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutVendorNestedInput
+  invitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutVendorNestedInput
+  cranes?: Prisma.CraneUncheckedUpdateManyWithoutVendorNestedInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
+  inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorCreateWithoutWhatsappMessageDeliveriesInput = {
+  id?: string
+  name?: string | null
+  natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
+  houseNumber?: string | null
+  city?: string | null
+  district?: string | null
+  pincode?: string | null
+  country?: string | null
+  telephone?: string | null
+  email?: string | null
+  pan?: string | null
+  tan?: string | null
+  gstRegistered?: boolean | null
+  gstRegistrationType?: $Enums.GstRegistrationType | null
+  gstn?: string | null
+  gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
+  cin?: string | null
+  msmeRegistered?: boolean | null
+  msmeRegNo?: string | null
+  msmeExemptionDate?: Date | string | null
+  tdsLowerDeduction?: boolean | null
+  tdsCertificateNo?: string | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Date | string | null
+  tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: string | null
+  bankName?: string | null
+  bankBranch?: string | null
+  bankAccountType?: $Enums.BankAccountType | null
+  bankAccountNoEnc?: string | null
+  bankAccountNoLast4?: string | null
+  bankIfscEnc?: string | null
+  bankMicr?: string | null
+  bankIban?: string | null
+  bankSwift?: string | null
+  codeOfConductAccepted?: boolean | null
+  declarationName?: string | null
+  declarationDesignation?: string | null
+  declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
+  onboardingStatus?: $Enums.OnboardingStatus
+  approvedAt?: Date | string | null
+  adminRemarks?: string | null
+  totalFleetSize?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  updatedBy?: string | null
+  addressState?: Prisma.StateCreateNestedOneWithoutVendorsWithAddressInput
+  approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedVendorsInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  decisions?: Prisma.VendorDecisionCreateNestedManyWithoutVendorInput
+  users?: Prisma.UserCreateNestedManyWithoutVendorInput
+  invitations?: Prisma.VendorInvitationCreateNestedManyWithoutVendorInput
+  cranes?: Prisma.CraneCreateNestedManyWithoutVendorInput
+  rfqRecipients?: Prisma.RfqVendorRecipientCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
+  inboundReplies?: Prisma.InboundReplyCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseCreateNestedManyWithoutVendorInput
+}
+
+export type VendorUncheckedCreateWithoutWhatsappMessageDeliveriesInput = {
+  id?: string
+  name?: string | null
+  natureOfCompany?: $Enums.NatureOfCompany | null
+  street?: string | null
+  houseNumber?: string | null
+  city?: string | null
+  district?: string | null
+  stateCode?: string | null
+  pincode?: string | null
+  country?: string | null
+  telephone?: string | null
+  email?: string | null
+  pan?: string | null
+  tan?: string | null
+  gstRegistered?: boolean | null
+  gstRegistrationType?: $Enums.GstRegistrationType | null
+  gstn?: string | null
+  gstr1FilingFrequency?: $Enums.GstFilingFrequency | null
+  cin?: string | null
+  msmeRegistered?: boolean | null
+  msmeRegNo?: string | null
+  msmeExemptionDate?: Date | string | null
+  tdsLowerDeduction?: boolean | null
+  tdsCertificateNo?: string | null
+  tdsRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Date | string | null
+  tdsValidTo?: Date | string | null
+  tdsExemptionAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: string | null
+  bankName?: string | null
+  bankBranch?: string | null
+  bankAccountType?: $Enums.BankAccountType | null
+  bankAccountNoEnc?: string | null
+  bankAccountNoLast4?: string | null
+  bankIfscEnc?: string | null
+  bankMicr?: string | null
+  bankIban?: string | null
+  bankSwift?: string | null
+  codeOfConductAccepted?: boolean | null
+  declarationName?: string | null
+  declarationDesignation?: string | null
+  declarationDate?: Date | string | null
+  vendorCode?: string | null
+  craneCodeTag?: string | null
+  onboardingStatus?: $Enums.OnboardingStatus
+  approvedById?: string | null
+  approvedAt?: Date | string | null
+  adminRemarks?: string | null
+  totalFleetSize?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  updatedBy?: string | null
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  decisions?: Prisma.VendorDecisionUncheckedCreateNestedManyWithoutVendorInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutVendorInput
+  invitations?: Prisma.VendorInvitationUncheckedCreateNestedManyWithoutVendorInput
+  cranes?: Prisma.CraneUncheckedCreateNestedManyWithoutVendorInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUncheckedCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
+  inboundReplies?: Prisma.InboundReplyUncheckedCreateNestedManyWithoutVendorInput
+  threads?: Prisma.QuoteThreadUncheckedCreateNestedManyWithoutVendorInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutVendorInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedCreateNestedManyWithoutVendorInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedCreateNestedManyWithoutVendorInput
+}
+
+export type VendorCreateOrConnectWithoutWhatsappMessageDeliveriesInput = {
+  where: Prisma.VendorWhereUniqueInput
+  create: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappMessageDeliveriesInput, Prisma.VendorUncheckedCreateWithoutWhatsappMessageDeliveriesInput>
+}
+
+export type VendorUpsertWithoutWhatsappMessageDeliveriesInput = {
+  update: Prisma.XOR<Prisma.VendorUpdateWithoutWhatsappMessageDeliveriesInput, Prisma.VendorUncheckedUpdateWithoutWhatsappMessageDeliveriesInput>
+  create: Prisma.XOR<Prisma.VendorCreateWithoutWhatsappMessageDeliveriesInput, Prisma.VendorUncheckedCreateWithoutWhatsappMessageDeliveriesInput>
+  where?: Prisma.VendorWhereInput
+}
+
+export type VendorUpdateToOneWithWhereWithoutWhatsappMessageDeliveriesInput = {
+  where?: Prisma.VendorWhereInput
+  data: Prisma.XOR<Prisma.VendorUpdateWithoutWhatsappMessageDeliveriesInput, Prisma.VendorUncheckedUpdateWithoutWhatsappMessageDeliveriesInput>
+}
+
+export type VendorUpdateWithoutWhatsappMessageDeliveriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  gstRegistrationType?: Prisma.NullableEnumGstRegistrationTypeFieldUpdateOperationsInput | $Enums.GstRegistrationType | null
+  gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
+  cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountType?: Prisma.NullableEnumBankAccountTypeFieldUpdateOperationsInput | $Enums.BankAccountType | null
+  bankAccountNoEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNoLast4?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankMicr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIban?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codeOfConductAccepted?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totalFleetSize?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressState?: Prisma.StateUpdateOneWithoutVendorsWithAddressNestedInput
+  approvedBy?: Prisma.UserUpdateOneWithoutApprovedVendorsNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  decisions?: Prisma.VendorDecisionUpdateManyWithoutVendorNestedInput
+  users?: Prisma.UserUpdateManyWithoutVendorNestedInput
+  invitations?: Prisma.VendorInvitationUpdateManyWithoutVendorNestedInput
+  cranes?: Prisma.CraneUpdateManyWithoutVendorNestedInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
+  inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorUncheckedUpdateWithoutWhatsappMessageDeliveriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  natureOfCompany?: Prisma.NullableEnumNatureOfCompanyFieldUpdateOperationsInput | $Enums.NatureOfCompany | null
+  street?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  houseNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stateCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  gstRegistrationType?: Prisma.NullableEnumGstRegistrationTypeFieldUpdateOperationsInput | $Enums.GstRegistrationType | null
+  gstn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstr1FilingFrequency?: Prisma.NullableEnumGstFilingFrequencyFieldUpdateOperationsInput | $Enums.GstFilingFrequency | null
+  cin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeRegistered?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  msmeRegNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeExemptionDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsLowerDeduction?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  tdsCertificateNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tdsRatePercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  tdsValidFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsValidTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tdsExemptionAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  bankAccountHolderName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountType?: Prisma.NullableEnumBankAccountTypeFieldUpdateOperationsInput | $Enums.BankAccountType | null
+  bankAccountNoEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNoLast4?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankMicr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIban?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwift?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  codeOfConductAccepted?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  declarationName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDesignation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  declarationDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  vendorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  craneCodeTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingStatus?: Prisma.EnumOnboardingStatusFieldUpdateOperationsInput | $Enums.OnboardingStatus
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totalFleetSize?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  decisions?: Prisma.VendorDecisionUncheckedUpdateManyWithoutVendorNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutVendorNestedInput
+  invitations?: Prisma.VendorInvitationUncheckedUpdateManyWithoutVendorNestedInput
+  cranes?: Prisma.CraneUncheckedUpdateManyWithoutVendorNestedInput
+  rfqRecipients?: Prisma.RfqVendorRecipientUncheckedUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
+  inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
+  threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorCreateManyAddressStateInput = {
@@ -4965,6 +6381,10 @@ export type VendorUpdateWithoutAddressStateInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutAddressStateInput = {
@@ -5029,6 +6449,10 @@ export type VendorUncheckedUpdateWithoutAddressStateInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateManyWithoutAddressStateInput = {
@@ -5201,6 +6625,10 @@ export type VendorUpdateWithoutApprovedByInput = {
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateWithoutApprovedByInput = {
@@ -5265,6 +6693,10 @@ export type VendorUncheckedUpdateWithoutApprovedByInput = {
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   inboundReplies?: Prisma.InboundReplyUncheckedUpdateManyWithoutVendorNestedInput
   threads?: Prisma.QuoteThreadUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappFlowTokens?: Prisma.WhatsAppFlowTokenUncheckedUpdateManyWithoutVendorNestedInput
+  rfqVendorResponses?: Prisma.RfqVendorResponseUncheckedUpdateManyWithoutVendorNestedInput
+  whatsappMessageDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutVendorNestedInput
 }
 
 export type VendorUncheckedUpdateManyWithoutApprovedByInput = {
@@ -5337,6 +6769,10 @@ export type VendorCountOutputType = {
   quotations: number
   inboundReplies: number
   threads: number
+  whatsappConversations: number
+  whatsappFlowTokens: number
+  rfqVendorResponses: number
+  whatsappMessageDeliveries: number
 }
 
 export type VendorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5350,6 +6786,10 @@ export type VendorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   quotations?: boolean | VendorCountOutputTypeCountQuotationsArgs
   inboundReplies?: boolean | VendorCountOutputTypeCountInboundRepliesArgs
   threads?: boolean | VendorCountOutputTypeCountThreadsArgs
+  whatsappConversations?: boolean | VendorCountOutputTypeCountWhatsappConversationsArgs
+  whatsappFlowTokens?: boolean | VendorCountOutputTypeCountWhatsappFlowTokensArgs
+  rfqVendorResponses?: boolean | VendorCountOutputTypeCountRfqVendorResponsesArgs
+  whatsappMessageDeliveries?: boolean | VendorCountOutputTypeCountWhatsappMessageDeliveriesArgs
 }
 
 /**
@@ -5432,6 +6872,34 @@ export type VendorCountOutputTypeCountThreadsArgs<ExtArgs extends runtime.Types.
   where?: Prisma.QuoteThreadWhereInput
 }
 
+/**
+ * VendorCountOutputType without action
+ */
+export type VendorCountOutputTypeCountWhatsappConversationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WhatsAppConversationWhereInput
+}
+
+/**
+ * VendorCountOutputType without action
+ */
+export type VendorCountOutputTypeCountWhatsappFlowTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WhatsAppFlowTokenWhereInput
+}
+
+/**
+ * VendorCountOutputType without action
+ */
+export type VendorCountOutputTypeCountRfqVendorResponsesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RfqVendorResponseWhereInput
+}
+
+/**
+ * VendorCountOutputType without action
+ */
+export type VendorCountOutputTypeCountWhatsappMessageDeliveriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WhatsAppMessageDeliveryWhereInput
+}
+
 
 export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -5498,6 +6966,10 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   quotations?: boolean | Prisma.Vendor$quotationsArgs<ExtArgs>
   inboundReplies?: boolean | Prisma.Vendor$inboundRepliesArgs<ExtArgs>
   threads?: boolean | Prisma.Vendor$threadsArgs<ExtArgs>
+  whatsappConversations?: boolean | Prisma.Vendor$whatsappConversationsArgs<ExtArgs>
+  whatsappFlowTokens?: boolean | Prisma.Vendor$whatsappFlowTokensArgs<ExtArgs>
+  rfqVendorResponses?: boolean | Prisma.Vendor$rfqVendorResponsesArgs<ExtArgs>
+  whatsappMessageDeliveries?: boolean | Prisma.Vendor$whatsappMessageDeliveriesArgs<ExtArgs>
   _count?: boolean | Prisma.VendorCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["vendor"]>
 
@@ -5684,6 +7156,10 @@ export type VendorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   quotations?: boolean | Prisma.Vendor$quotationsArgs<ExtArgs>
   inboundReplies?: boolean | Prisma.Vendor$inboundRepliesArgs<ExtArgs>
   threads?: boolean | Prisma.Vendor$threadsArgs<ExtArgs>
+  whatsappConversations?: boolean | Prisma.Vendor$whatsappConversationsArgs<ExtArgs>
+  whatsappFlowTokens?: boolean | Prisma.Vendor$whatsappFlowTokensArgs<ExtArgs>
+  rfqVendorResponses?: boolean | Prisma.Vendor$rfqVendorResponsesArgs<ExtArgs>
+  whatsappMessageDeliveries?: boolean | Prisma.Vendor$whatsappMessageDeliveriesArgs<ExtArgs>
   _count?: boolean | Prisma.VendorCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type VendorIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5710,6 +7186,10 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     quotations: Prisma.$QuotationPayload<ExtArgs>[]
     inboundReplies: Prisma.$InboundReplyPayload<ExtArgs>[]
     threads: Prisma.$QuoteThreadPayload<ExtArgs>[]
+    whatsappConversations: Prisma.$WhatsAppConversationPayload<ExtArgs>[]
+    whatsappFlowTokens: Prisma.$WhatsAppFlowTokenPayload<ExtArgs>[]
+    rfqVendorResponses: Prisma.$RfqVendorResponsePayload<ExtArgs>[]
+    whatsappMessageDeliveries: Prisma.$WhatsAppMessageDeliveryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -6180,6 +7660,10 @@ export interface Prisma__VendorClient<T, Null = never, ExtArgs extends runtime.T
   quotations<T extends Prisma.Vendor$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inboundReplies<T extends Prisma.Vendor$inboundRepliesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$inboundRepliesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InboundReplyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   threads<T extends Prisma.Vendor$threadsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$threadsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuoteThreadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  whatsappConversations<T extends Prisma.Vendor$whatsappConversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$whatsappConversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WhatsAppConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  whatsappFlowTokens<T extends Prisma.Vendor$whatsappFlowTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$whatsappFlowTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WhatsAppFlowTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  rfqVendorResponses<T extends Prisma.Vendor$rfqVendorResponsesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$rfqVendorResponsesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqVendorResponsePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  whatsappMessageDeliveries<T extends Prisma.Vendor$whatsappMessageDeliveriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$whatsappMessageDeliveriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WhatsAppMessageDeliveryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6937,6 +8421,102 @@ export type Vendor$threadsArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.QuoteThreadScalarFieldEnum | Prisma.QuoteThreadScalarFieldEnum[]
+}
+
+/**
+ * Vendor.whatsappConversations
+ */
+export type Vendor$whatsappConversationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WhatsAppConversation
+   */
+  select?: Prisma.WhatsAppConversationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WhatsAppConversation
+   */
+  omit?: Prisma.WhatsAppConversationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhatsAppConversationInclude<ExtArgs> | null
+  where?: Prisma.WhatsAppConversationWhereInput
+  orderBy?: Prisma.WhatsAppConversationOrderByWithRelationInput | Prisma.WhatsAppConversationOrderByWithRelationInput[]
+  cursor?: Prisma.WhatsAppConversationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WhatsAppConversationScalarFieldEnum | Prisma.WhatsAppConversationScalarFieldEnum[]
+}
+
+/**
+ * Vendor.whatsappFlowTokens
+ */
+export type Vendor$whatsappFlowTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WhatsAppFlowToken
+   */
+  select?: Prisma.WhatsAppFlowTokenSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WhatsAppFlowToken
+   */
+  omit?: Prisma.WhatsAppFlowTokenOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhatsAppFlowTokenInclude<ExtArgs> | null
+  where?: Prisma.WhatsAppFlowTokenWhereInput
+  orderBy?: Prisma.WhatsAppFlowTokenOrderByWithRelationInput | Prisma.WhatsAppFlowTokenOrderByWithRelationInput[]
+  cursor?: Prisma.WhatsAppFlowTokenWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WhatsAppFlowTokenScalarFieldEnum | Prisma.WhatsAppFlowTokenScalarFieldEnum[]
+}
+
+/**
+ * Vendor.rfqVendorResponses
+ */
+export type Vendor$rfqVendorResponsesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RfqVendorResponse
+   */
+  select?: Prisma.RfqVendorResponseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RfqVendorResponse
+   */
+  omit?: Prisma.RfqVendorResponseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RfqVendorResponseInclude<ExtArgs> | null
+  where?: Prisma.RfqVendorResponseWhereInput
+  orderBy?: Prisma.RfqVendorResponseOrderByWithRelationInput | Prisma.RfqVendorResponseOrderByWithRelationInput[]
+  cursor?: Prisma.RfqVendorResponseWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RfqVendorResponseScalarFieldEnum | Prisma.RfqVendorResponseScalarFieldEnum[]
+}
+
+/**
+ * Vendor.whatsappMessageDeliveries
+ */
+export type Vendor$whatsappMessageDeliveriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WhatsAppMessageDelivery
+   */
+  select?: Prisma.WhatsAppMessageDeliverySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WhatsAppMessageDelivery
+   */
+  omit?: Prisma.WhatsAppMessageDeliveryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhatsAppMessageDeliveryInclude<ExtArgs> | null
+  where?: Prisma.WhatsAppMessageDeliveryWhereInput
+  orderBy?: Prisma.WhatsAppMessageDeliveryOrderByWithRelationInput | Prisma.WhatsAppMessageDeliveryOrderByWithRelationInput[]
+  cursor?: Prisma.WhatsAppMessageDeliveryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WhatsAppMessageDeliveryScalarFieldEnum | Prisma.WhatsAppMessageDeliveryScalarFieldEnum[]
 }
 
 /**

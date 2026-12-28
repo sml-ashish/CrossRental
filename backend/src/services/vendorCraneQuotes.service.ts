@@ -180,7 +180,7 @@ export async function vendorCraneQuotes(actor: Actor): Promise<{ cranes: VendorC
   for (const { thread, window, latest } of rows) {
     const overlapping = window
       ? rows.filter(
-          (other) =>
+          (other: (typeof rows)[number]) =>
             other.thread.id !== thread.id &&
             other.thread.crane.id === thread.crane.id &&
             other.window !== null &&
@@ -188,9 +188,9 @@ export async function vendorCraneQuotes(actor: Actor): Promise<{ cranes: VendorC
             other.window.end >= window.start,
         )
       : [];
-    const overlapsWith = overlapping.map((other) => other.thread.rfq.rfqNumber);
+    const overlapsWith = overlapping.map((other: (typeof rows)[number]) => other.thread.rfq.rfqNumber);
     const acceptedOverlap =
-      overlapping.find((other) => other.thread.status === ThreadStatus.VENDOR_ACCEPTED)?.thread.rfq.rfqNumber ??
+      overlapping.find((other: (typeof rows)[number]) => other.thread.status === ThreadStatus.VENDOR_ACCEPTED)?.thread.rfq.rfqNumber ??
       null;
     const booking = window
       ? bookings.find(

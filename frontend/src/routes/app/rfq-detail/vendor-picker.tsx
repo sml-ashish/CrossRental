@@ -139,9 +139,9 @@ export function VendorPickerSection({
     return names;
   }, [located, unverified, approved.data]);
 
+  const [channels, setChannels] = useState<import('@/lib/rfqs').MessageChannel[]>(["EMAIL"]);
   const send = useMutation({
-    // Email is the only channel RFQs go out on.
-    mutationFn: () => sendRfq(rfq.id, selected, ["EMAIL"], selectedCranes),
+    mutationFn: () => sendRfq(rfq.id, selected, channels.length ? channels : ["EMAIL"], selectedCranes),
     onSuccess: (result) => {
       onSent({ sent: result.result.sent, skipped: result.result.skipped });
       setSelected([]);
@@ -473,10 +473,16 @@ export function VendorPickerSection({
         </div>
       )}
 
+      <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-slate-400">
+        <span className="text-slate-500">Send by</span>
+        <label className="inline-flex items-center gap-2"><input type="checkbox" checked={channels.includes('EMAIL')} onChange={(e)=>setChannels((prev)=>{ const next = new Set(prev); if(e.target.checked) next.add('EMAIL'); else next.delete('EMAIL'); return Array.from(next) as any; })} />Email</label>
+        <label className="inline-flex items-center gap-2"><input type="checkbox" checked={channels.includes('WHATSAPP')} onChange={(e)=>setChannels((prev)=>{ const next = new Set(prev); if(e.target.checked) next.add('WHATSAPP'); else next.delete('WHATSAPP'); return Array.from(next) as any; })} />WhatsApp</label>
+        {channels.length===0 ? <span className="text-amber-500">Choose at least one channel.</span> : null}
+      </div>
       <SendBar
         selected={selectedVendors}
-        canSend={canSend}
-        blockReason={blockReason}
+        canSend={canSend && channels.length>0}
+        blockReason={blockReason ?? (channels.length===0 ? 'Choose a channel.' : null)}
         pending={send.isPending}
         contacted={contactedSelected}
         onClear={clearSelection}

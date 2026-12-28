@@ -50,6 +50,12 @@ export function InvitedVendorsSection({
                       Not delivered
                     </Badge>
                   ) : null}
+                  {recipient.whatsappDelivery?.status === 'failed' ? (
+                    <Badge tone="red" className="ml-2 px-2 py-0 text-[12px] align-middle" title={recipient.whatsappDelivery.error ?? undefined}>WhatsApp failed</Badge>
+                  ) : null}
+                  {recipient.vendorResponse?.status === 'NOT_AVAILABLE' ? (
+                    <Badge tone="amber" className="ml-2 px-2 py-0 text-[12px] align-middle" title={recipient.vendorResponse.reason ?? undefined}>Not available</Badge>
+                  ) : null}
                 </p>
                 <p className="text-[13px] text-slate-500">
                   {recipient.inviteDelivery === "failed"
@@ -57,6 +63,8 @@ export function InvitedVendorsSection({
                     : recipient.firstViewedAt
                       ? `Opened ${formatDateTime(recipient.firstViewedAt)}`
                       : "Not opened yet"}
+                  {recipient.whatsappDelivery ? ` · WhatsApp ${recipient.whatsappDelivery.status}` : ''}
+                  {recipient.vendorResponse?.status === 'NOT_AVAILABLE' ? ` · Not available${recipient.vendorResponse.reason ? `: ${recipient.vendorResponse.reason}` : ''}` : ''}
                 </p>
               </div>
               {canRemind && awaiting ? (

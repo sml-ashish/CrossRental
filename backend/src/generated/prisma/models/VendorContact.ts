@@ -215,6 +215,7 @@ export type VendorContactWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"VendorContact"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"VendorContact"> | Date | string
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
+  whatsappConversations?: Prisma.WhatsAppConversationListRelationFilter
 }
 
 export type VendorContactOrderByWithRelationInput = {
@@ -228,6 +229,7 @@ export type VendorContactOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   vendor?: Prisma.VendorOrderByWithRelationInput
+  whatsappConversations?: Prisma.WhatsAppConversationOrderByRelationAggregateInput
 }
 
 export type VendorContactWhereUniqueInput = Prisma.AtLeast<{
@@ -244,6 +246,7 @@ export type VendorContactWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"VendorContact"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"VendorContact"> | Date | string
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
+  whatsappConversations?: Prisma.WhatsAppConversationListRelationFilter
 }, "id" | "email">
 
 export type VendorContactOrderByWithAggregationInput = {
@@ -286,6 +289,7 @@ export type VendorContactCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   vendor: Prisma.VendorCreateNestedOneWithoutContactsInput
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutContactInput
 }
 
 export type VendorContactUncheckedCreateInput = {
@@ -298,6 +302,7 @@ export type VendorContactUncheckedCreateInput = {
   isPrimary?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type VendorContactUpdateInput = {
@@ -310,6 +315,7 @@ export type VendorContactUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneRequiredWithoutContactsNestedInput
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutContactNestedInput
 }
 
 export type VendorContactUncheckedUpdateInput = {
@@ -322,6 +328,7 @@ export type VendorContactUncheckedUpdateInput = {
   isPrimary?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutContactNestedInput
 }
 
 export type VendorContactCreateManyInput = {
@@ -405,6 +412,11 @@ export type VendorContactMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
 }
 
+export type VendorContactNullableScalarRelationFilter = {
+  is?: Prisma.VendorContactWhereInput | null
+  isNot?: Prisma.VendorContactWhereInput | null
+}
+
 export type VendorContactCreateNestedManyWithoutVendorInput = {
   create?: Prisma.XOR<Prisma.VendorContactCreateWithoutVendorInput, Prisma.VendorContactUncheckedCreateWithoutVendorInput> | Prisma.VendorContactCreateWithoutVendorInput[] | Prisma.VendorContactUncheckedCreateWithoutVendorInput[]
   connectOrCreate?: Prisma.VendorContactCreateOrConnectWithoutVendorInput | Prisma.VendorContactCreateOrConnectWithoutVendorInput[]
@@ -447,6 +459,22 @@ export type VendorContactUncheckedUpdateManyWithoutVendorNestedInput = {
   deleteMany?: Prisma.VendorContactScalarWhereInput | Prisma.VendorContactScalarWhereInput[]
 }
 
+export type VendorContactCreateNestedOneWithoutWhatsappConversationsInput = {
+  create?: Prisma.XOR<Prisma.VendorContactCreateWithoutWhatsappConversationsInput, Prisma.VendorContactUncheckedCreateWithoutWhatsappConversationsInput>
+  connectOrCreate?: Prisma.VendorContactCreateOrConnectWithoutWhatsappConversationsInput
+  connect?: Prisma.VendorContactWhereUniqueInput
+}
+
+export type VendorContactUpdateOneWithoutWhatsappConversationsNestedInput = {
+  create?: Prisma.XOR<Prisma.VendorContactCreateWithoutWhatsappConversationsInput, Prisma.VendorContactUncheckedCreateWithoutWhatsappConversationsInput>
+  connectOrCreate?: Prisma.VendorContactCreateOrConnectWithoutWhatsappConversationsInput
+  upsert?: Prisma.VendorContactUpsertWithoutWhatsappConversationsInput
+  disconnect?: Prisma.VendorContactWhereInput | boolean
+  delete?: Prisma.VendorContactWhereInput | boolean
+  connect?: Prisma.VendorContactWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorContactUpdateToOneWithWhereWithoutWhatsappConversationsInput, Prisma.VendorContactUpdateWithoutWhatsappConversationsInput>, Prisma.VendorContactUncheckedUpdateWithoutWhatsappConversationsInput>
+}
+
 export type VendorContactCreateWithoutVendorInput = {
   id?: string
   name: string
@@ -456,6 +484,7 @@ export type VendorContactCreateWithoutVendorInput = {
   isPrimary?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappConversations?: Prisma.WhatsAppConversationCreateNestedManyWithoutContactInput
 }
 
 export type VendorContactUncheckedCreateWithoutVendorInput = {
@@ -467,6 +496,7 @@ export type VendorContactUncheckedCreateWithoutVendorInput = {
   isPrimary?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedCreateNestedManyWithoutContactInput
 }
 
 export type VendorContactCreateOrConnectWithoutVendorInput = {
@@ -510,6 +540,70 @@ export type VendorContactScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"VendorContact"> | Date | string
 }
 
+export type VendorContactCreateWithoutWhatsappConversationsInput = {
+  id?: string
+  name: string
+  mobile: string
+  telephone?: string | null
+  email?: string | null
+  isPrimary?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vendor: Prisma.VendorCreateNestedOneWithoutContactsInput
+}
+
+export type VendorContactUncheckedCreateWithoutWhatsappConversationsInput = {
+  id?: string
+  vendorId: string
+  name: string
+  mobile: string
+  telephone?: string | null
+  email?: string | null
+  isPrimary?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type VendorContactCreateOrConnectWithoutWhatsappConversationsInput = {
+  where: Prisma.VendorContactWhereUniqueInput
+  create: Prisma.XOR<Prisma.VendorContactCreateWithoutWhatsappConversationsInput, Prisma.VendorContactUncheckedCreateWithoutWhatsappConversationsInput>
+}
+
+export type VendorContactUpsertWithoutWhatsappConversationsInput = {
+  update: Prisma.XOR<Prisma.VendorContactUpdateWithoutWhatsappConversationsInput, Prisma.VendorContactUncheckedUpdateWithoutWhatsappConversationsInput>
+  create: Prisma.XOR<Prisma.VendorContactCreateWithoutWhatsappConversationsInput, Prisma.VendorContactUncheckedCreateWithoutWhatsappConversationsInput>
+  where?: Prisma.VendorContactWhereInput
+}
+
+export type VendorContactUpdateToOneWithWhereWithoutWhatsappConversationsInput = {
+  where?: Prisma.VendorContactWhereInput
+  data: Prisma.XOR<Prisma.VendorContactUpdateWithoutWhatsappConversationsInput, Prisma.VendorContactUncheckedUpdateWithoutWhatsappConversationsInput>
+}
+
+export type VendorContactUpdateWithoutWhatsappConversationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  mobile?: Prisma.StringFieldUpdateOperationsInput | string
+  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPrimary?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vendor?: Prisma.VendorUpdateOneRequiredWithoutContactsNestedInput
+}
+
+export type VendorContactUncheckedUpdateWithoutWhatsappConversationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  mobile?: Prisma.StringFieldUpdateOperationsInput | string
+  telephone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPrimary?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type VendorContactCreateManyVendorInput = {
   id?: string
   name: string
@@ -530,6 +624,7 @@ export type VendorContactUpdateWithoutVendorInput = {
   isPrimary?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappConversations?: Prisma.WhatsAppConversationUpdateManyWithoutContactNestedInput
 }
 
 export type VendorContactUncheckedUpdateWithoutVendorInput = {
@@ -541,6 +636,7 @@ export type VendorContactUncheckedUpdateWithoutVendorInput = {
   isPrimary?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappConversations?: Prisma.WhatsAppConversationUncheckedUpdateManyWithoutContactNestedInput
 }
 
 export type VendorContactUncheckedUpdateManyWithoutVendorInput = {
@@ -555,6 +651,35 @@ export type VendorContactUncheckedUpdateManyWithoutVendorInput = {
 }
 
 
+/**
+ * Count Type VendorContactCountOutputType
+ */
+
+export type VendorContactCountOutputType = {
+  whatsappConversations: number
+}
+
+export type VendorContactCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  whatsappConversations?: boolean | VendorContactCountOutputTypeCountWhatsappConversationsArgs
+}
+
+/**
+ * VendorContactCountOutputType without action
+ */
+export type VendorContactCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VendorContactCountOutputType
+   */
+  select?: Prisma.VendorContactCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * VendorContactCountOutputType without action
+ */
+export type VendorContactCountOutputTypeCountWhatsappConversationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WhatsAppConversationWhereInput
+}
+
 
 export type VendorContactSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -567,6 +692,8 @@ export type VendorContactSelect<ExtArgs extends runtime.Types.Extensions.Interna
   createdAt?: boolean
   updatedAt?: boolean
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
+  whatsappConversations?: boolean | Prisma.VendorContact$whatsappConversationsArgs<ExtArgs>
+  _count?: boolean | Prisma.VendorContactCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["vendorContact"]>
 
 export type VendorContactSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -610,6 +737,8 @@ export type VendorContactSelectScalar = {
 export type VendorContactOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "name" | "mobile" | "telephone" | "email" | "isPrimary" | "createdAt" | "updatedAt", ExtArgs["result"]["vendorContact"]>
 export type VendorContactInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
+  whatsappConversations?: boolean | Prisma.VendorContact$whatsappConversationsArgs<ExtArgs>
+  _count?: boolean | Prisma.VendorContactCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type VendorContactIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -622,6 +751,7 @@ export type $VendorContactPayload<ExtArgs extends runtime.Types.Extensions.Inter
   name: "VendorContact"
   objects: {
     vendor: Prisma.$VendorPayload<ExtArgs>
+    whatsappConversations: Prisma.$WhatsAppConversationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1028,6 +1158,7 @@ readonly fields: VendorContactFieldRefs;
 export interface Prisma__VendorContactClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   vendor<T extends Prisma.VendorDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VendorDefaultArgs<ExtArgs>>): Prisma.Prisma__VendorClient<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  whatsappConversations<T extends Prisma.VendorContact$whatsappConversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VendorContact$whatsappConversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WhatsAppConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1464,6 +1595,30 @@ export type VendorContactDeleteManyArgs<ExtArgs extends runtime.Types.Extensions
    * Limit how many VendorContacts to delete.
    */
   limit?: number
+}
+
+/**
+ * VendorContact.whatsappConversations
+ */
+export type VendorContact$whatsappConversationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WhatsAppConversation
+   */
+  select?: Prisma.WhatsAppConversationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WhatsAppConversation
+   */
+  omit?: Prisma.WhatsAppConversationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhatsAppConversationInclude<ExtArgs> | null
+  where?: Prisma.WhatsAppConversationWhereInput
+  orderBy?: Prisma.WhatsAppConversationOrderByWithRelationInput | Prisma.WhatsAppConversationOrderByWithRelationInput[]
+  cursor?: Prisma.WhatsAppConversationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WhatsAppConversationScalarFieldEnum | Prisma.WhatsAppConversationScalarFieldEnum[]
 }
 
 /**

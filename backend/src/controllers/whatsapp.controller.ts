@@ -6,8 +6,7 @@ import {
   parseMetaWebhook,
   verifyMetaSignature,
 } from "../services/whatsapp.service";
-import { ingestInboundMessage, type InboundAttachmentRef } from "../services/inbound.service";
-import { MessageChannel } from "../generated/prisma/client";
+import { handleInboundMessage, handleInboundStatus } from "../services/whatsappBot.service";
 
 /**
  * Meta WhatsApp Cloud API webhook.
@@ -54,35 +53,21 @@ export const receive = asyncHandler(async (req: Request, res: Response) => {
     return;
   }
 
-  for (const message of parseMetaWebhook(payload)) {
+  const parsed = parseMetaWebhook(payload);
+  for (const status of parsed.statuses) {
     try {
-      const attachments: InboundAttachmentRef[] = [];
-      for (const media of message.media) {
-        const stored = await downloadWhatsAppMedia(media.id);
-        if (stored) {
-          attachments.push({
-            fileRef: stored.fileRef,
-            fileName: media.fileName ?? stored.fileName,
-            mimeType: stored.mimeType,
-            sizeBytes: stored.sizeBytes,
-          });
-        }
-      }
-
-      await ingestInboundMessage({
-        channel: MessageChannel.WHATSAPP,
-        fromAddress: message.from,
-        subject: "WhatsApp reply",
-        bodyText: message.text || "[attachment]",
-        bodyHtml: null,
-        receivedAt: message.timestamp,
-        providerMessageId: message.providerMessageId,
-        attachments,
-      });
+      await handleInboundStatus(status);
     } catch (error) {
-      // Meta retries any non-2xx, which would replay the whole batch. Log the
-      // one bad message and acknowledge the batch; the database keeps whatever
-      // succeeded, and a failed row can be replayed by the admin if needed.
+      console.error("[whatsapp] status failed", status.id, error);
+    }
+  }
+
+  for (const message of parsed.messages) {
+    try {
+      // Bot owns WhatsApp messages (Phase 1). Media attachments can be downloaded
+      // in later phases when flows/quotes need them.
+      await handleInboundMessage(message);
+    } catch (error) {
       console.error("[whatsapp] inbound message failed", message.providerMessageId, error);
     }
   }
