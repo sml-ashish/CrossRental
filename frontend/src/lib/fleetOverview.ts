@@ -33,8 +33,6 @@ export interface CraneQuote {
     id: string;
     rfqNumber: string;
     status: "DRAFT" | "OPEN" | "AWARDED" | "CANCELLED";
-    quantity: number;
-    awardedCount: number;
     siteLocation: string;
     requiredStartDate: string;
     startDateTbc: boolean;

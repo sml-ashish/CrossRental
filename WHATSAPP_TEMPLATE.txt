@@ -32,7 +32,7 @@ Variable mapping (6 body parameters, exact order):
 {{1}} Vendor name
 {{2}} RFQ number
 {{3}} Enquiry item reference (e.g. CR-2026-0001 · Item 1)
-{{4}} Requirement details: site, crane type/capacity/quantity, lift weight & height,
+{{4}} Requirement details: site, crane type/capacity, lift weight & height,
      main boom, jib, configuration, application, load, tentative start date,
      hiring duration, working days per month, OT charges, breakdown charges,
      diesel scope, working hours/shift, crane age criteria, support crane,
@@ -45,7 +45,7 @@ Sample values for Meta's "Add sample data" step (enter in this exact order):
 {{1}} ABC Crane Services Pvt Ltd
 {{2}} RFQ-2026-0001
 {{3}} CR-2026-0001 · Item 1
-{{4}} Site: Pune, Maharashtra 411001; Crane: Crawler crane, 300 T, qty 1; Lift: 120 T · 40 m; Boom / jib / config: 48 m · 18 m · Luffing jib; Start: 15-Jan-2027; Duration: 2 months; Working days/month: 26; Payment: 30 days from invoice; Crane age: Up to 12 years old
+{{4}} Site: Pune, Maharashtra 411001; Crane: Crawler crane, 300 T; Lift: 120 T · 40 m; Boom / jib / config: 48 m · 18 m · Luffing jib; Start: 15-Jan-2027; Duration: 2 months; Working days/month: 26; Payment: 30 days from invoice; Crane age: Up to 12 years old
 {{5}} Rajesh Sharma — 9822012345 · rajesh@sanghvimovers.com
 {{6}} https://sandbox.sanghvimovers.com/app/rfqs/6f1a2b3c-4d5e-6f7a-8b9c-0d1e2f3a4b5c
 

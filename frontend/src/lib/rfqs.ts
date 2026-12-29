@@ -61,7 +61,6 @@ export interface Rfq {
   windJibM: number | null;
   startDateTbc: boolean;
   workingDaysPerMonth: number | null;
-  quantity: number;
   siteLocation: string;
   siteStateCode: string;
   siteState: RfqSiteState | null;
@@ -328,7 +327,6 @@ export interface RfqForm {
   jibLengthM: string;
   startDateTbc: boolean;
   workingDaysPerMonth: string;
-  quantity: string;
   siteLocation: string;
   siteStateCode: string;
   sitePincode: string;
@@ -368,7 +366,6 @@ export const EMPTY_RFQ_FORM: RfqForm = {
   jibLengthM: "",
   startDateTbc: false,
   workingDaysPerMonth: "",
-  quantity: "1",
   siteLocation: "",
   siteStateCode: "",
   sitePincode: "",
@@ -421,7 +418,6 @@ export function rfqToForm(rfq: Rfq): RfqForm {
     startDateTbc: rfq.startDateTbc,
     workingDaysPerMonth:
       rfq.workingDaysPerMonth === null ? "" : String(rfq.workingDaysPerMonth),
-    quantity: String(rfq.quantity),
     siteLocation: rfq.siteLocation,
     siteStateCode: rfq.siteStateCode,
     sitePincode: rfq.sitePincode ?? "",
@@ -493,7 +489,6 @@ function toRfqPayload(form: RfqForm) {
     startDateTbc: form.startDateTbc,
     workingDaysPerMonth:
       form.workingDaysPerMonth.trim() === "" ? null : Number(form.workingDaysPerMonth),
-    quantity: Number(form.quantity),
     siteLocation: form.siteLocation.trim(),
     siteStateCode: form.siteStateCode,
     sitePincode: blankToNull(form.sitePincode),
@@ -614,11 +609,10 @@ export function cancelRfq(rfqId: string, reason: string): Promise<{ result: { no
 
 /**
  * Award (brief 6.7 as revised, M7 + phase B2). Admin only on the backend
- * (`quotation:award`). The award creates the reservation for the crane; while
- * the RFQ's quantity is not reached it is **partial** and the other quotations
- * stay open. The optional reason is broad remarks for the email, not a channel
- * to negotiate. The reservation window always comes from the RFQ's start and
- * duration.
+ * (`quotation:award`). One enquiry line sources one crane, so the award books
+ * the reservation and rejects the RFQ's remaining live quotations. The optional
+ * reason is broad remarks for the email, not a channel to negotiate. The
+ * reservation window always comes from the RFQ's start and duration.
  */
 export function awardQuotation(
   rfqId: string,
@@ -633,10 +627,6 @@ export function awardQuotation(
     reservationStart: string;
     reservationEnd: string;
     rfqNumber: string;
-    partial: boolean;
-    quantity: number;
-    awardedCount: number;
-    rfqClosed: boolean;
     rejectedCount: number;
     notifiedAwarded: number;
     notifiedRejected: number;

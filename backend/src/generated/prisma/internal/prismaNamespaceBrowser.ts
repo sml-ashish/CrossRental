@@ -328,7 +328,6 @@ export const RfqScalarFieldEnum = {
   lineNo: 'lineNo',
   craneType: 'craneType',
   capacityT: 'capacityT',
-  quantity: 'quantity',
   capacityNote: 'capacityNote',
   applicationDescription: 'applicationDescription',
   loadDescription: 'loadDescription',

@@ -44,11 +44,9 @@ import {
  *   the database enforces with `reservations_active_no_overlap`, so a second
  *   contract for the same crane in the same window is refused ("crane now
  *   reserved") rather than silently colliding.
- * - **Awards are partial until the quantity is met.** The RFQ's `quantity` is
- *   how many cranes the requirement is for, so one award on a quantity-2 RFQ
- *   leaves the other quotations open; only the award that reaches the quantity
- *   sets the remaining latest quotations to Rejected and closes the
- *   RFQ.
+ * - **One award completes the RFQ.** Each enquiry line sources exactly one
+ *   crane, so awarding a quotation rejects the remaining live quotations,
+ *   closes the other quote threads, and marks the RFQ Awarded.
  *
  * Emails and audit entries follow the transaction. A failed email is logged and
  * swallowed: the award has happened, and the portal shows the result, so an SMTP
@@ -75,7 +73,7 @@ function assertCanAward(actor: { role: AuthedRequest["user"]["role"] }): void {
 
 /**
  * Loads the quotation to award, with everything the transaction needs. The RFQ
- * carries the dates and quantity the reservation is built from.
+ * carries the dates the reservation is built from.
  */
 async function loadAwardableQuotation(rfqId: string, quotationId: string) {
   const quotation = await prisma.quotation.findFirst({
@@ -96,7 +94,6 @@ async function loadAwardableQuotation(rfqId: string, quotationId: string) {
           rfqNumber: true,
           status: true,
           enquiryLineId: true,
-          quantity: true,
           requiredStartDate: true,
           durationValue: true,
           durationUnit: true,
@@ -129,11 +126,6 @@ export interface AwardResult {
   reservationStart: string;
   reservationEnd: string;
   rfqNumber: string;
-  /** False while the RFQ's quantity is not yet reached. */
-  partial: boolean;
-  quantity: number;
-  awardedCount: number;
-  rfqClosed: boolean;
   rejectedCount: number;
   notifiedAwarded: number;
   notifiedRejected: number;
@@ -168,13 +160,6 @@ export async function awardQuotation(
   // The check above refused a TBC start, so the window is real.
   const window = reservationWindowForRfq(quotation.rfq)!;
 
-  const alreadyAwarded = await prisma.quotation.count({
-    where: { rfqId, status: QuotationStatus.AWARDED },
-  });
-  const quantity = quotation.rfq.quantity;
-  const awardedCount = alreadyAwarded + 1;
-  const closing = awardedCount >= quantity;
-
   const auditActor = {
     id: actor.id,
     email: actor.email,
@@ -184,34 +169,31 @@ export async function awardQuotation(
 
   // Rejected covers every *live* quotation on the RFQ: superseded versions
   // and withdrawn ones stay as they are, because their vendor already knows
-  // their state and rewriting it would contradict what the history shows. Only
-  // read when closing, since a partial award leaves them open.
-  const liveOthers = closing
-    ? await prisma.quotation.findMany({
-        where: {
-          rfqId,
-          id: { not: quotation.id },
-          isLatest: true,
-          status: {
-            in: [
-              QuotationStatus.SUBMITTED,
-              // A quotation already marked Rejected is still a live offer;
-              // on close it keeps the same outcome rather than gaining a second
-              // label for the same result.
-              QuotationStatus.REJECTED,
-            ],
-          },
-        },
-        select: {
-          id: true,
-          threadId: true,
-          vendorId: true,
-          crane: { select: { typeOfCrane: { select: { name: true } }, capacityT: true, craneCode: true, serialRegistrationNo: true } },
-          vendor: { select: { name: true } },
-          totalQuotedValue: true,
-        },
-      })
-    : [];
+  // their state and rewriting it would contradict what the history shows.
+  const liveOthers = await prisma.quotation.findMany({
+    where: {
+      rfqId,
+      id: { not: quotation.id },
+      isLatest: true,
+      status: {
+        in: [
+          QuotationStatus.SUBMITTED,
+          // A quotation already marked Rejected is still a live offer;
+          // on close it keeps the same outcome rather than gaining a second
+          // label for the same result.
+          QuotationStatus.REJECTED,
+        ],
+      },
+    },
+    select: {
+      id: true,
+      threadId: true,
+      vendorId: true,
+      crane: { select: { typeOfCrane: { select: { name: true } }, capacityT: true, craneCode: true, serialRegistrationNo: true } },
+      vendor: { select: { name: true } },
+      totalQuotedValue: true,
+    },
+  });
 
   const recipients = await prisma.rfqVendorRecipient.findMany({
     where: { rfqId },
@@ -257,41 +239,36 @@ export async function awardQuotation(
       // currentStatus = RESERVED here marked the crane committed from award day
       // instead of from the hire start.
 
-      if (closing) {
-        if (liveOthers.length > 0) {
-          // A quotation already marked by SML keeps its own reason; only the
-          // unmarked ones gain the award outcome, split by whether the winning
-          // crane belongs to the same vendor.
-          const markedAt = new Date();
-          const markAwardLoss = async (ids: string[], code: string, text: string) => {
-            if (ids.length === 0) return;
-            await tx.quotation.updateMany({
-              where: { id: { in: ids }, status: QuotationStatus.SUBMITTED },
-              data: {
-                status: QuotationStatus.REJECTED,
-                statusReasonCode: code,
-                statusReasonText: text,
-                statusChangedAt: markedAt,
-                statusChangedById: actor.id,
-              },
-            });
-          };
-          await markAwardLoss(
-            liveOthers.filter((q) => q.vendorId === quotation.vendorId).map((q) => q.id),
-            "OTHER_CRANE_AWARDED",
-            "Another crane on this RFQ was awarded",
-          );
-          await markAwardLoss(
-            liveOthers.filter((q) => q.vendorId !== quotation.vendorId).map((q) => q.id),
-            "OTHER_VENDOR_AWARDED",
-            "Another vendor was awarded",
-          );
-        }
-
+      if (liveOthers.length > 0) {
+        // A quotation already marked by SML keeps its own reason; only the
+        // unmarked ones gain the award outcome, split by whether the winning
+        // crane belongs to the same vendor.
+        const markedAt = new Date();
+        const markAwardLoss = async (ids: string[], code: string, text: string) => {
+          if (ids.length === 0) return;
+          await tx.quotation.updateMany({
+            where: { id: { in: ids }, status: QuotationStatus.SUBMITTED },
+            data: {
+              status: QuotationStatus.REJECTED,
+              statusReasonCode: code,
+              statusReasonText: text,
+              statusChangedAt: markedAt,
+              statusChangedById: actor.id,
+            },
+          });
+        };
+        await markAwardLoss(
+          liveOthers.filter((q) => q.vendorId === quotation.vendorId).map((q) => q.id),
+          "OTHER_CRANE_AWARDED",
+          "Another crane on this RFQ was awarded",
+        );
+        await markAwardLoss(
+          liveOthers.filter((q) => q.vendorId !== quotation.vendorId).map((q) => q.id),
+          "OTHER_VENDOR_AWARDED",
+          "Another vendor was awarded",
+        );
       }
 
-      // The RFQ reads Awarded as soon as one crane is booked. Partial awards
-      // still leave the other threads open until their quantity is met.
       await tx.rfq.update({
         where: { id: rfqId },
         data: { status: RfqStatus.AWARDED },
@@ -306,11 +283,10 @@ export async function awardQuotation(
     throw error;
   }
 
-  // The winning thread is AWARDED. Other open threads only close when this
-  // award fills the RFQ; a partial award leaves them open for the balance.
-  // Bookkeeping must never fail the award itself.
+  // One crane per line: the winning thread is AWARDED and all other open
+  // threads close. Bookkeeping must never fail the award itself.
   try {
-    await closeThreadsForAward(rfqId, quotation.threadId, closing);
+    await closeThreadsForAward(rfqId, quotation.threadId, true);
   } catch (error) {
     console.error("[award] quote-thread bookkeeping failed", error);
   }
@@ -332,8 +308,7 @@ export async function awardQuotation(
   }
 
   // P1: an award creates the reservation, which is what "Booked" means for the
-  // enquiry line. A partial award books its own line too; the roll-up then
-  // reads Partially or Fully Finalised from the lines.
+  // enquiry line; the trail then reads Vendor Finalised before Booked.
   //
   // P3 (BPD 6.16) puts Vendor Finalised before Booked, even though the trail
   // would let the reservation jump straight to Booked: the sequence is the
@@ -357,9 +332,6 @@ export async function awardQuotation(
       reservationEnd: window.end.toISOString(),
       // The crane's status is derived from this reservation at read time; the
       // award writes no status of its own.
-      awardedCount,
-      quantity,
-      partial: !closing,
       rfqStatus: RfqStatus.AWARDED,
       notAwarded: liveOthers.map((q) => q.id),
       reason: input.reason ?? null,
@@ -403,7 +375,7 @@ export async function awardQuotation(
 
   // Whichever vendor the RFQ was dispatched to, whichever address received the
   // enquiry receives the outcome — the same fail-per-address tolerance the
-  // dispatch loop uses. Only a closing award has an outcome to tell the others.
+  // dispatch loop uses.
   let notifiedRejected = 0;
   for (const other of liveOthers) {
     for (const address of emailsByVendor.get(other.vendorId) ?? []) {
@@ -437,10 +409,6 @@ export async function awardQuotation(
     reservationStart: window.start.toISOString(),
     reservationEnd: window.end.toISOString(),
     rfqNumber: quotation.rfq.rfqNumber,
-    partial: !closing,
-    quantity,
-    awardedCount,
-    rfqClosed: closing,
     rejectedCount: liveOthers.length,
     notifiedAwarded,
     notifiedRejected,

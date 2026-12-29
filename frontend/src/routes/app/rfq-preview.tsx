@@ -175,16 +175,10 @@ export function RfqPreview({
               <p className="mt-1.5 text-[17px] leading-tight font-semibold text-white">
                 {craneTypeLabel(rfq.craneTypeRef?.name ?? rfq.craneType)} ·{" "}
                 <span className="tabular-nums">{formatCapacityT(rfq.capacityT)}</span>
-                {rfq.quantity > 1 ? (
-                  <span className="ml-2 text-[15px] font-normal text-slate-500 tabular-nums">
-                    × {rfq.quantity}
-                  </span>
-                ) : null}
               </p>
 
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
                 <Item label="Enquiry line" value={`${rfq.enquiryNo}/${rfq.lineNo}`} mono />
-                <Item label="Quantity" value={String(rfq.quantity)} />
                 {rfq.mainBoomM !== null ? (
                   <Item label="Boom" value={`${rfq.mainBoomM} m`} />
                 ) : null}

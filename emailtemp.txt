@@ -223,7 +223,6 @@ RFQ Number: {{rfqNumber}}
 Site Location: {{siteLocation}}, {{siteState}}
 Crane Type: {{craneType}}
 Crane Capacity: {{capacityT}} MT
-Required Quantity: {{quantity}}
 Tentative Deployment Date: {{requiredStartDate}}
 Hiring Duration: {{durationText}}
 

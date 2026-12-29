@@ -6,7 +6,6 @@ import { formatCalendarDate, formatCapacityT, formatMinCapacityT } from "@/lib/f
  */
 export interface RequirementSummaryRfq {
   capacityT: number;
-  quantity?: number;
   liftLoadT?: number | null;
   liftHeightM?: number | null;
   requiredStartDate: string;
@@ -36,7 +35,7 @@ export function RequirementSummary({ rfq }: { rfq: RequirementSummaryRfq }) {
       <div>
         <dt className="text-slate-500">Capacity</dt>
         <dd className="font-medium text-white tabular-nums">
-          {formatCapacityT(rfq.capacityT)} × {rfq.quantity ?? 1}
+          {formatCapacityT(rfq.capacityT)}
         </dd>
       </div>
       {rfq.liftLoadT != null ? (
