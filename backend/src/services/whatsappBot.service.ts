@@ -772,12 +772,17 @@ async function handleNumberedAction(input: {
     // Multiple revisable quotes: show a list to pick which one to revise.
     const rows = revisable.map((t: any) => {
       const q = t.quotations[0];
-      // Keep title under 24 chars (WhatsApp list row limit).
-      const craneLabel = (t.crane.craneCode || `${t.crane.make} ${t.crane.model}`.slice(0, 16)).slice(0, 24);
+      // Title ≤24 chars (WhatsApp limit), description ≤72 chars.
+      const title = (t.crane.craneCode || `${t.crane.make} ${t.crane.model}`.slice(0, 20)).slice(0, 24);
+      const desc = [
+        `${t.crane.make} ${t.crane.model}`.slice(0, 30),
+        `${Number(t.crane.capacityT)}T`,
+        `₹${Number(q.rentalRate).toLocaleString("en-IN")}/${q.rateBasis === "PER_DAY" ? "day" : "month"}`,
+      ].filter(Boolean).join(" · ").slice(0, 72);
       return {
         id: `revise_quote:${q.id}`,
-        title: craneLabel,
-        description: `₹${Number(q.rentalRate).toLocaleString("en-IN")} ${q.rateBasis === "PER_DAY" ? "per day" : "per month"} · v${q.version}`.slice(0, 72),
+        title,
+        description: desc,
       };
     });
     await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });

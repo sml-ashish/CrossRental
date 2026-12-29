@@ -663,19 +663,25 @@ export async function submitRevisionFromWhatsApp(input: {
   revisionQuoteId: string;
 }): Promise<void> {
   const { to, vendorId, user, context, revisionQuoteId } = input;
-  const { reviseQuotation } = await import("./quotation.service");
+  const { reviseThroughThread } = await import("./thread.service");
   await setSavingState(to, TASK_STATE.QUOTE_SAVING, context);
   try {
-    await reviseQuotation(
+    const v = context.values;
+    await reviseThroughThread(
       revisionQuoteId,
       {
-        ...quoteOfferPayload(context),
-        source: "WHATSAPP",
-        // Portal reviseQuotation saves an optional file; the load chart was
-        // already stored on the crane by storeLoadChartForCrane if uploaded here.
+        rentalRate: Number(v.rentalRate),
+        rateBasis: v.rateBasis,
+        mobilisationCharges: Number(v.mobilisationCharges || 0),
+        demobilisationCharges: Number(v.demobilisationCharges || 0),
+        taxBasis: v.taxBasis,
+        availabilityConfirmed: v.availabilityConfirmed === "true",
+        availableFrom: v.availableFrom || null,
+        deviationText: v.deviationText || null,
+        remarks: v.message || null,
+        acceptsCommercialTerms: v.acceptsCommercialTerms !== "false",
       },
       user as any,
-      null,
     );
     const label = context.craneLabel ?? "your crane";
     await setConversationAfterQuote(to, vendorId, {
