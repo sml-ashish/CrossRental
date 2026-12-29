@@ -1,4 +1,5 @@
 import { CRANE_STATUS_LABELS } from "../lib/craneStatus";
+import type { RfqLineFieldKey } from "../validation/enquiryFields";
 
 /** Portal wording for a crane status instead of the raw database enum. */
 export function craneStatusLabel(status: string | null | undefined): string {
@@ -82,4 +83,244 @@ export function formatQuoteCraneRow(
     title,
     description: description.slice(0, maxDescription),
   };
+}
+
+// ---------------------------------------------------------------------------
+// RFQ list rows and requirement details
+// ---------------------------------------------------------------------------
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MAX_RFQ_DETAILS_CHARS = 3600; // Meta's interactive body limit is 4096; leave room for the action hint.
+
+/** The vendor-visible RFQ fields shown in the list and the requirement step. */
+export const WHATSAPP_RFQ_SELECT = {
+  id: true,
+  rfqNumber: true,
+  craneType: true,
+  craneTypeRef: { select: { name: true } },
+  capacityT: true,
+  quantity: true,
+  siteLocation: true,
+  siteStateCode: true,
+  siteState: { select: { name: true } },
+  sitePincode: true,
+  requiredStartDate: true,
+  startDateTbc: true,
+  durationValue: true,
+  durationUnit: true,
+  includedLineFields: true,
+  applicationDescription: true,
+  loadDescription: true,
+  capacityNote: true,
+  configuration: true,
+  liftLoadT: true,
+  liftHeightM: true,
+  workingDaysPerMonth: true,
+  otCharges: true,
+  breakdownTerms: true,
+  dieselScope: true,
+  workingHoursShift: true,
+  craneAgeCriteriaYears: true,
+  supportCrane: true,
+  steelMatsGroundPrep: true,
+  ehsHrRequirements: true,
+  insuranceTerms: true,
+  paymentTerms: true,
+  mobilisationTerms: true,
+  notes: true,
+  commercialTermsExtra: true,
+  smlContactName: true,
+  smlContactMobile: true,
+} as const;
+
+export interface FormattableRfq {
+  rfqNumber: string;
+  craneType: string;
+  craneTypeRef?: { name: string } | null;
+  capacityT: unknown;
+  quantity?: number | null;
+  siteLocation?: string | null;
+  siteStateCode?: string | null;
+  siteState?: { name: string } | null;
+  sitePincode?: string | null;
+  requiredStartDate?: Date | string | null;
+  startDateTbc?: boolean | null;
+  durationValue: unknown;
+  durationUnit: string;
+  includedLineFields?: string[] | null;
+  applicationDescription?: string | null;
+  loadDescription?: string | null;
+  capacityNote?: string | null;
+  configuration?: string | null;
+  liftLoadT?: unknown;
+  liftHeightM?: unknown;
+  workingDaysPerMonth?: number | null;
+  otCharges?: string | null;
+  breakdownTerms?: string | null;
+  dieselScope?: string | null;
+  workingHoursShift?: string | null;
+  craneAgeCriteriaYears?: number | null;
+  supportCrane?: string | null;
+  steelMatsGroundPrep?: string | null;
+  ehsHrRequirements?: string | null;
+  insuranceTerms?: string | null;
+  paymentTerms?: string | null;
+  mobilisationTerms?: string | null;
+  notes?: string | null;
+  commercialTermsExtra?: unknown;
+  smlContactName?: string | null;
+  smlContactMobile?: string | null;
+}
+
+function cleanText(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  const text = String(value).replace(/\s+/g, " ").trim();
+  return text === "" ? null : text;
+}
+
+function decimalText(value: unknown, suffix = ""): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  if (!Number.isFinite(number)) return null;
+  return `${Number(number.toFixed(2))}${suffix}`;
+}
+
+function titleCase(value: string): string {
+  return value.replace(/[A-Za-z][A-Za-z'’-]*/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
+}
+
+function friendlyDate(value: unknown, withYear: boolean): string | null {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(date.getTime())) return null;
+  const day = date.getUTCDate();
+  const month = MONTHS[date.getUTCMonth()] ?? "";
+  return withYear ? `${day} ${month} ${date.getUTCFullYear()}` : `${day} ${month}`;
+}
+
+/** "Pune, Maharashtra": title-cased site and state name, without repeating either. */
+export function rfqSiteLabel(rfq: FormattableRfq): string {
+  const city = titleCase(String(rfq.siteLocation ?? "").split(",")[0]?.trim() ?? "");
+  const rawState = cleanText(rfq.siteState?.name ?? rfq.siteStateCode) ?? "";
+  const state = /^[A-Z]{2}$/.test(rawState) ? rawState : titleCase(rawState);
+  const key = (value: string) => value.toLowerCase().replace(/[^a-z]/g, "");
+  if (!city) return state;
+  if (!state || key(city).endsWith(key(state))) return city;
+  return `${city}, ${state}`;
+}
+
+function rfqDurationLabel(rfq: FormattableRfq): string | null {
+  const value = decimalText(rfq.durationValue);
+  if (!value) return null;
+  const unit = rfq.durationUnit === "MONTHS" ? "month" : "day";
+  return `${value} ${unit}${value === "1" ? "" : "s"}`;
+}
+
+function rfqCraneTypeLabel(rfq: FormattableRfq): string {
+  return cleanText(rfq.craneTypeRef?.name ?? rfq.craneType) ?? "Crane";
+}
+
+/**
+ * RFQ list row: crane type and capacity, site, start date and duration.
+ * Title fits WhatsApp's 24-char list-row limit; description fits 72 chars.
+ */
+export function formatRfqListRow(rfq: FormattableRfq, index: number): {
+  title: string;
+  description: string;
+  textLine: string;
+} {
+  const capacity = decimalText(rfq.capacityT, "T");
+  const crane = [rfqCraneTypeLabel(rfq), capacity].filter(Boolean).join(" · ");
+  const start = rfq.startDateTbc === true ? "Date TBC" : friendlyDate(rfq.requiredStartDate, true);
+  // Crane, date and duration never get clipped; only a very long site is shortened.
+  const head = [crane, start, rfqDurationLabel(rfq)].filter(Boolean).join(" · ");
+  const site = rfqSiteLabel(rfq);
+  const room = 72 - head.length - 3; // " · "
+  const sitePart = !site ? "" : room <= 3 ? "" : site.length <= room ? site : `${site.slice(0, room - 1).trimEnd()}…`;
+  const description = [head, sitePart].filter(Boolean).join(" · ").slice(0, 72);
+  return {
+    title: String(rfq.rfqNumber ?? "").slice(0, 24),
+    description,
+    textLine: `${index}. ${[rfq.rfqNumber, description].filter(Boolean).join(" · ")}`,
+  };
+}
+
+/**
+ * Requirement step shown when a vendor taps an RFQ. Only the optional line
+ * fields SML chose to share (`includedLineFields`) are included; core hiring
+ * facts and the vendor-safe RFQ terms/contact are always shown.
+ */
+export function formatRfqDetails(rfq: FormattableRfq): string {
+  const included = new Set(Array.isArray(rfq.includedLineFields) ? rfq.includedLineFields : []);
+  const extra =
+    rfq.commercialTermsExtra && typeof rfq.commercialTermsExtra === "object"
+      ? (rfq.commercialTermsExtra as Record<string, unknown>)
+      : {};
+  const clip = (value: string | null) => (value ? value.slice(0, 180) : null);
+
+  const crane = [
+    rfqCraneTypeLabel(rfq),
+    decimalText(rfq.capacityT, " T"),
+    rfq.quantity ? `Qty ${rfq.quantity}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const site = [rfqSiteLabel(rfq), cleanText(rfq.sitePincode)].filter(Boolean).join(" · ");
+  const start = rfq.startDateTbc === true ? "To be confirmed" : friendlyDate(rfq.requiredStartDate, true);
+
+  const core: Array<[string, string | null]> = [
+    ["RFQ", cleanText(rfq.rfqNumber)],
+    ["Crane", crane],
+    ["Site", site],
+    ["Start", start],
+    ["Duration", rfqDurationLabel(rfq)],
+  ];
+
+  // Same allow-list as `RFQ_LINE_FIELD_KEYS` / `FIELD_PAIRS` in rfq-line-fields.ts.
+  const optionalFields: Array<[RfqLineFieldKey, string, string | null]> = [
+    ["applicationDescription", "Application", cleanText(rfq.applicationDescription)],
+    ["liftLoadT", "Weight to lift", decimalText(rfq.liftLoadT, " T")],
+    ["liftHeightM", "Lift height", decimalText(rfq.liftHeightM, " m")],
+    ["craneConfiguration", "Configuration", cleanText(rfq.configuration)],
+    ["workingDaysPerMonth", "Working days / month", decimalText(rfq.workingDaysPerMonth)],
+    ["otCharges", "OT charges", cleanText(rfq.otCharges)],
+    ["breakdownTerms", "Breakdown charges", cleanText(rfq.breakdownTerms)],
+    ["dieselScope", "Diesel scope", cleanText(rfq.dieselScope)],
+    ["workingHoursShift", "Working hours / shift", cleanText(rfq.workingHoursShift)],
+    ["craneAgeCriteriaYears", "Max crane age", decimalText(rfq.craneAgeCriteriaYears, " years")],
+    ["supportCraneScope", "Support crane", cleanText(rfq.supportCrane)],
+    ["steelMatsGroundPrepScope", "Mats / ground prep", cleanText(rfq.steelMatsGroundPrep)],
+    ["ehsHrCompliance", "EHS / HR", cleanText(rfq.ehsHrRequirements)],
+    ["insuranceTerms", "Insurance", cleanText(rfq.insuranceTerms)],
+    ["additionalManpowerScope", "Additional manpower", cleanText(extra.additionalManpowerScope)],
+    ["rowScope", "ROW scope", cleanText(extra.rowScope)],
+    ["specialRemarks", "Special remarks", cleanText(extra.specialRemarks)],
+  ];
+  const optional: Array<[string, string | null]> = optionalFields.flatMap(([key, label, value]) =>
+    included.has(key) && value ? [[label, clip(value)] as [string, string | null]] : [],
+  );
+
+  // Vendor-visible RFQ fields, shown on the portal requirement without a picker key.
+  const terms: Array<[string, string | null]> = [
+    ["Payment terms", cleanText(rfq.paymentTerms)],
+    ["Mobilisation terms", cleanText(rfq.mobilisationTerms)],
+    ["Note from SML", cleanText(rfq.notes)],
+  ];
+  const contact = [cleanText(rfq.smlContactName), cleanText(rfq.smlContactMobile)].filter(Boolean).join(" · ");
+
+  const lines = [...core, ...optional, ...terms, ...(contact ? [["SML contact", contact] as [string, string]] : [])]
+    .flatMap(([label, value]) => (value ? [`${label}: ${value}`] : []));
+
+  // Stay under Meta's 4096-char interactive body cap.
+  const out: string[] = [];
+  let length = 0;
+  for (const line of lines) {
+    if (length + line.length + 1 > MAX_RFQ_DETAILS_CHARS) {
+      out.push("…");
+      break;
+    }
+    out.push(line);
+    length += line.length + 1;
+  }
+  return out.join("\n");
 }
