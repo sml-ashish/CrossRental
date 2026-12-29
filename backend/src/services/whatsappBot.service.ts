@@ -579,6 +579,45 @@ async function selectCraneRow(input: { to: string; vendorId: string; name: strin
     await sendExpiredMenu(to, name, vendorId, "That crane option is no longer available. Please start again from the main menu.");
     return;
   }
+
+  // If a location pin was shared just before picking this crane, update directly.
+  const convo = await getConversation(to);
+  const ctx = convo.context as { pendingLocation?: { latitude: number; longitude: number } } | null;
+  const pending = ctx?.pendingLocation;
+  if (pending && pending.latitude != null && pending.longitude != null) {
+    try {
+      const fullCrane = await prisma.crane.findFirst({ where: { id: craneId, vendorId } as any });
+      if (!fullCrane) throw new Error("Crane not found");
+      const actor: WhatsAppActor = { id: "whatsapp", email: "whatsapp@system", role: "vendor_user", vendorId };
+      // Reverse-geocode to fill city/state if possible.
+      const patch: { latitude: number; longitude: number; currentLocation?: string; stateCode?: string; pincode?: string | null } = {
+        latitude: pending.latitude,
+        longitude: pending.longitude,
+      };
+      try {
+        const { getGeoProvider } = await import("../lib/geo");
+        const provider = getGeoProvider();
+        if (provider.reverseGeocode) {
+          const rev = await provider.reverseGeocode({ lat: pending.latitude, lng: pending.longitude });
+          if (rev.ok) {
+            if (rev.address.currentLocation) patch.currentLocation = rev.address.currentLocation;
+            if (rev.address.stateCode) patch.stateCode = rev.address.stateCode;
+            if (rev.address.pincode) patch.pincode = rev.address.pincode;
+          }
+        }
+      } catch {}
+      await updateCraneFromWhatsApp(fullCrane, actor, patch);
+      await metaWhatsApp().sendText({
+        to,
+        body: `Location updated for ${crane.craneCode ?? "crane"}. Reply "menu" for options.`,
+      }).catch(() => null);
+    } catch (e: any) {
+      await metaWhatsApp().sendText({ to, body: `Could not update location: ${e?.message ?? "error"}. Reply "menu".` }).catch(() => null);
+    }
+    await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    return;
+  }
+
   const context = makeActionContext("crane_action", craneId, now);
   await setConversation(to, { state: ACTION_STATE.CRANE, context, vendorId, lastInboundAt: new Date() });
   await metaWhatsApp().sendButtons({
@@ -694,25 +733,20 @@ async function handleNumberedAction(input: {
         await metaWhatsApp().sendText({ to, body: `Reply with a status: ${lines}. Or "menu".` }).catch(() => null);
       });
     } else {
-      // Show a state picker with an option to paste a location link instead.
+      // Show a state picker. WhatsApp lists max at 10 rows.
+      // The "paste link" option is mentioned in the body text instead of taking a row.
       const states = await prisma.state.findMany({ where: { isUnionTerritory: false }, select: { code: true, name: true }, orderBy: { name: "asc" } });
-      const rows = [
-        ...states.slice(0, 9).map((s) => ({
-          id: `location_state:${id}:${s.code}`,
-          title: s.name.slice(0, 24),
-          description: "Select state, then city",
-        })),
-        {
-          id: `location_link:${id}`,
-          title: "Paste location link",
-          description: "Google Maps share link or place name",
-        },
-      ];
+      const rows = states.slice(0, 10).map((s) => ({
+        id: `location_state:${id}:${s.code}`,
+        title: s.name.slice(0, 24),
+        description: "Select state, then city",
+      }));
+      const moreNote = states.length > 10 ? `\n(Plus ${states.length - 10} more states in the portal.)` : "";
       await metaWhatsApp().sendList({
         to,
-        bodyText: `Select the state for this crane's location, or paste a location link:`,
-        buttonText: "Select",
-        sections: [{ title: "Location", rows }],
+        bodyText: `Select the state for this crane's location.${moreNote}\n(Or paste a Google Maps link / place name instead.)`,
+        buttonText: "Select state",
+        sections: [{ title: "States", rows }],
       }).catch(async () => {
         await metaWhatsApp().sendText({
           to,
@@ -1294,8 +1328,9 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
     return;
   }
-  // Location link text input (when user chose "Paste location link").
-  if (convo.state === TASK_STATE.CRANE_LOCATION && (convo.context as any)?.awaitingLink && message.kind === "text") {
+  // Location link text input (user pasted a Google Maps link or place name
+  // while in the location update state).
+  if (convo.state === TASK_STATE.CRANE_LOCATION && message.kind === "text" && text.length > 0) {
     const craneId = String((convo.context as any)?.craneId ?? "");
     try {
       const { previewCraneLocation } = await import("./locationPreview.service");
@@ -1303,7 +1338,7 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
       if (!suggestion.latitude || !suggestion.longitude) {
         await metaWhatsApp().sendText({
           to: from,
-          body: suggestion.note ?? "That link or place could not be resolved. Try a Google Maps share link, or reply \"menu\".",
+          body: suggestion.note ?? "That link or place could not be resolved. Send a WhatsApp location pin, paste a Google Maps share link, or reply \"menu\".",
         }).catch(() => null);
         return;
       }
@@ -1375,7 +1410,41 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
   }
 
   if (message.kind === "location") {
-    await metaWhatsApp().sendText({ to: from, body: "Location received. If you want to update a crane location, open My cranes or update it in the portal." }).catch(() => null);
+    // A location shared outside the update flow: store the pin and ask which
+    // crane to update with it.
+    const lat = Number(message.location?.latitude);
+    const lng = Number(message.location?.longitude);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      const cranes = await prisma.crane.findMany({
+        where: { vendorId: vendor.id, isActive: true },
+        select: { id: true, craneCode: true, make: true, model: true, capacityT: true, currentStatus: true },
+        orderBy: { craneCode: "asc" },
+        take: 100,
+      });
+      if (cranes.length === 0) {
+        await metaWhatsApp().sendText({ to: from, body: "Location received, but you have no cranes in your fleet. Add a crane first." }).catch(() => null);
+        await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
+      } else {
+        // Use a proper ListContext so row taps resolve, with the pending pin embedded.
+        const listCtx = makeListContext("crane", cranes.map((c) => c.id), 0, Date.now());
+        const context = { ...listCtx, pendingLocation: { latitude: lat, longitude: lng } };
+        await setConversation(from, { state: LIST_STATE.CRANES, context: context as any, vendorId: vendor.id, lastInboundAt: new Date() });
+        const rows = cranes.slice(0, 10).map((c) => ({
+          id: listRowId("crane", c.id),
+          title: (c.craneCode || `${c.make} ${c.model}`).slice(0, 24),
+          description: `${c.make} ${c.model} · ${Number(c.capacityT)}T`.slice(0, 72),
+        }));
+        await metaWhatsApp().sendList({
+          to: from,
+          bodyText: `Location received! Select which crane to update with this location:`,
+          buttonText: "Select crane",
+          sections: [{ title: "Your cranes", rows }],
+        }).catch(async () => {
+          const lines = cranes.slice(0, 10).map((c, i) => `${i + 1}. ${c.craneCode || `${c.make} ${c.model}`}`).join("\n");
+          await metaWhatsApp().sendText({ to: from, body: `Location received! Reply with a crane number:\n${lines}` }).catch(() => null);
+        });
+      }
+    }
     await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
     return;
   }
