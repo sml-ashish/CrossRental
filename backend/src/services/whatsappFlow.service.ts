@@ -5,6 +5,7 @@ import { VENDOR_SELECTABLE_STATUSES, CRANE_STATUS_LABELS } from "../lib/craneSta
 import { quoteBlockers } from "./quotation.service";
 import { findOverlappingReservation, reservationWindowForRfq } from "./reservations.service";
 import { mergeTaggedCraneIds } from "./rfq-snapshot";
+import { formatQuoteCraneRow } from "./whatsappFormat.service";
 
 export function createFlowToken(): string {
   return crypto.randomBytes(24).toString("base64url");
@@ -130,15 +131,10 @@ export async function buildQuoteFlowCraneList(input: {
     (a, b) => Number(taggedIds.has(b.id)) - Number(taggedIds.has(a.id)),
   );
   const craneList = [
-    ...sorted.slice(0, 29).map((crane) => {
-      const base = String(crane.craneCode ?? `${crane.make} ${crane.model}`);
-      const title = `${taggedIds.has(crane.id) ? "Suggested: " : ""}${base}`.slice(0, 30);
-      return {
-        id: crane.id,
-        title,
-        description: `${crane.make} ${crane.model} ${crane.capacityT}T · ${crane.currentStatus}${!crane.loadChartFileRef ? " · load chart missing" : ""}`.slice(0, 300),
-      };
-    }),
+    ...sorted.slice(0, 29).map((crane) => ({
+      id: crane.id,
+      ...formatQuoteCraneRow(crane as any, { tagged: taggedIds.has(crane.id), maxTitle: 30, maxDescription: 300 }),
+    })),
     { id: "not_available", title: "Not available", description: "I cannot quote this RFQ" },
   ];
 
