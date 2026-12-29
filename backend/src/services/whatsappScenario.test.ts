@@ -600,7 +600,7 @@ describe("WhatsApp conversation scenarios through the real webhook handler", () 
     const rateEdit = rowsOf(last()!).find((r) => r.title === "Rental rate")!;
     await tap(rateEdit.id, "Rental rate");
     const edited = await say("500000");
-    record("Quote / edit", "Edit → Rental rate → 500000", "summary with new rate", bodyOf(edited), bodyOf(edited).includes("500000"));
+    record("Quote / edit", "Edit → Rental rate → 500000", "summary with new rate", bodyOf(edited), /₹5,00,000/.test(bodyOf(edited)));
 
     const rfqId = rfqRow.id.slice("rfq:".length);
     const confirm = await tap(buttonsOf(edited).find((b) => b.title === "Confirm")!.id, "Confirm");

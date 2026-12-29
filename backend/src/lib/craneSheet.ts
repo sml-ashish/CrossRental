@@ -141,7 +141,7 @@ export const SHEET_COLUMNS: SheetColumn[] = [
     label: "Available from",
     aliases: ["availablefrom", "availablefromdate", "availabilitydate", "availableon"],
     required: false,
-    help: "Required when Status is Booked, On hire or Under maintenance; optional for Not available. Today or later.",
+    help: "Required for all statuses except Available (auto-set to today). The date this crane becomes free. Today or later.",
   },
   {
     key: "googleMapsLocation",

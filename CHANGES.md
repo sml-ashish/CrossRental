@@ -1114,10 +1114,104 @@ the router handles the basepath internally.
 
 Verified by frontend typecheck (only the 7 known pre-existing errors).
 
+## 68. Crane `availableFrom` now required for all statuses (Salesforce fix)
+
+Salesforce was rejecting crane events with `"Required: availableFrom"` because
+the payload sent `availableFrom: null` for cranes whose status didn't carry a
+date (e.g. `AVAILABLE`, `MOBILIZATION_IN_PROGRESS`).
+
+**Rule implemented:** every crane now has an `availableFrom` date.
+- `AVAILABLE` → auto-set to today (UTC midnight) by the server; the frontend
+  shows the field readonly with today's date.
+- All other statuses (`NOT_AVAILABLE`, `RESERVED`, `UNDER_MAINTENANCE`,
+  `ON_RENT`, `MOBILIZATION_IN_PROGRESS`, `DEMOBILIZATION_IN_PROGRESS`) →
+  vendor must enter the date the crane becomes available (today or later).
+
+**Backend changes:**
+- `prisma/schema.prisma` — `Crane.availableFrom` changed from `DateTime?`
+  to `DateTime` (required). Migration
+  `20261228_require_available_from` backfills NULL → CURRENT_DATE then sets
+  NOT NULL (deployed; all 65 existing cranes were AVAILABLE with null).
+- `lib/craneStatus.ts` — `AVAILABLE_FROM_REQUIRED_STATUSES` now contains all
+  statuses except `AVAILABLE`; `AVAILABLE_FROM_STATUSES` contains all 7.
+  `craneFreeFrom` no longer returns `"unknown"`; `isFreeBy` and
+  `statusReminder` take non-null `Date`.
+- `services/crane.service.ts` — `resolveAvailableFrom` returns `Date`
+  (non-null): auto-sets today for `AVAILABLE`, throws if missing for others.
+  `CraneView.availableFrom` changed from `string | null` to `string`.
+- `validation/craneFields.ts` — `statusDateRules` skips the required-check
+  for `AVAILABLE` (auto-set), enforces it for all other statuses.
+- `services/salesforce.service.ts` — `craneEventFields` and
+  `SalesforceCraneInput` now take non-null `Date`; payload always includes
+  `availableFrom` as `YYYY-MM-DD`.
+- `services/craneProfile.service.ts`, `services/quotation.service.ts` —
+  removed `"unknown"` free-from handling (no longer possible).
+- `lib/seed.ts`, `services/reservations.service.ts` — pass a date instead of
+  `null`.
+- `lib/craneSheet.ts` — bulk-upload column help text updated.
+
+**Frontend changes:**
+- `lib/craneStatus.ts` — same status list updates as backend.
+- `routes/app/crane-form.tsx` — "Available from" field always shown;
+  readonly + auto-filled with today for `AVAILABLE`; required date picker
+  for all other statuses. Form auto-fills today on create/duplicate when
+  the default status is `AVAILABLE`.
+
+**Verification:**
+- `cd backend && npx tsc --noEmit -p .` — clean.
+- `cd frontend && npx tsc --noEmit` — only the 7 known pre-existing errors.
+
 ## Verification
 
-- `cd backend && npx tsc --noEmit -p .` — clean (¶57 unified matching logic).
+- `cd backend && npx tsc --noEmit -p .` — clean (¶68 availableFrom required).
 - `cd frontend && npx tsc --noEmit` — clean apart from the known pre-existing errors in `reportView.ts`, `reports.tsx`, `access-section.tsx`, `retention-section.tsx`.
-- `cd frontend && npm run build` — succeeds (¶46–¶51).
-- Schema-level checks run with ts-node: rate/enquiry/crane field messages and city-list matching behave as specified; Prisma client verified against the dev DB after regeneration.
-- ¶17 (`toEnquiryView`) unit-verified with ts-node against a mock row: string `capacityT`/`liftLoadT`/`liftHeightM`/`durationValue` come out as numbers, existing numbers stay numbers, `null` stays `null` (8/8 checks pass). Live-API sign-in verification was not possible (seeded vendor test accounts return `INVALID_CREDENTIALS` — locked or password changed during earlier testing).
+
+## 69. Salesforce inbound: re-push adds new line items to existing enquiry
+
+Previously, a re-push of the same Salesforce Opportunity Id was treated as a
+pure idempotent retry — the existing enquiry was returned and any new line
+items in the payload were silently ignored.
+
+**New behaviour:** when the same Opportunity Id arrives again, line items are
+matched by their Salesforce line `Id` (`salesforceLineItemId`):
+- Lines whose Id is already on the enquiry are **skipped**.
+- Lines with a new Id are **created** on the existing enquiry with the next
+  sequential `lineNo`.
+- A pure retry (no new lines) returns `"existing"`; one with new lines
+  returns `"updated"` with `added` / `skipped` counts.
+
+**Files changed:**
+- `services/salesforceInbound.service.ts` — `ingestOne` restructured: fetch
+  existing enquiry with lines up front, validate + map lines once, then
+  branch — add-new-lines (update) vs create-enquiry. `IngestResult` gains
+  `"updated"` status and `added`/`skipped` fields. Audit action `"updated"`
+  records added/skipped counts and added line Ids. `recomputeRollup` runs
+  after lines are added.
+- `controllers/integration.controller.ts` — HTTP status logic updated:
+  201 = all created, 200 = all known (existing or updated), 207 = mixed,
+  400 = all failed. Summary now includes `updated` count.
+
+**Verification:** `cd backend && npx tsc --noEmit -p .` — clean.
+
+## 70. Salesforce inbound: `Crane_Action__c` line-level create/delete directive
+
+Salesforce can now send a `Crane_Action__c` field on each line item
+(`"Create"` / `"create"` / `"Delete"` / `"delete"`, case-insensitive):
+
+- **`delete` on an existing line** → the line is cancelled
+  (`trailStatus: CANCELLED`, `cancelledAt` set, reason: *"Salesforce requested
+  deletion (Crane_Action__c = delete)"*) via `advanceLine`.
+- **`delete` on a new line** (enquiry doesn't have it yet) → skipped, nothing
+  to delete.
+- **`delete` on a brand-new enquiry** → the line is not created; if every line
+  is marked delete, the opportunity returns an error.
+- **`create` / absent** → current behaviour: add if new, skip if already
+  present.
+
+**Files changed:**
+- `services/salesforceInbound.service.ts` — added `Crane_Action__c` to the
+  line interface, `craneActionOf()` parser, delete handling in both the
+  update path (cancels via `advanceLine`) and create path (filters out
+  delete-flagged lines). `IngestResult` gains a `cancelled` count.
+
+**Verification:** `cd backend && npx tsc --noEmit -p .` — clean.

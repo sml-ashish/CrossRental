@@ -80,16 +80,17 @@ enum DocumentType {
 
 enum CraneStatus {
   AVAILABLE
-  // Out of service for a reason other than maintenance. `availableFrom` is optional.
+  // Out of service. `availableFrom` is required (when it is back).
   NOT_AVAILABLE
-  // Held for SML work (set by an award, or by hand). Needs `availableFrom`; may be Deployed.
+  // Held for SML work (set by an award, or by hand). `availableFrom` is required; may be Deployed.
   RESERVED
-  // Needs `availableFrom` (the date it is back in service).
+  // `availableFrom` is required (the date it is back in service).
   UNDER_MAINTENANCE
-  // Moving to a site, or back from one. No date; counts as busy.
+  // Moving to a site, or back from one. `availableFrom` is required (expected free date).
   MOBILIZATION_IN_PROGRESS
-  // On rent for a project outside the portal. Needs `availableFrom`.
+  // On rent for a project outside the portal. `availableFrom` is required.
   ON_RENT
+  // Moving back from a site. `availableFrom` is required (expected free date).
   DEMOBILIZATION_IN_PROGRESS
 }
 
@@ -660,9 +661,9 @@ model Crane {
   geocodedBy       String?
   geocodedAt       DateTime?
 
-  // Required for RESERVED, ON_RENT and UNDER_MAINTENANCE, optional for NOT_AVAILABLE,
-  // cleared for every other status.
-  availableFrom DateTime?
+  // Every status carries a date: Available is auto-set to today; all other
+  // statuses require the vendor to enter when the crane becomes available.
+  availableFrom DateTime
 
   // Deployed is a flag, not a status: only a RESERVED crane can be deployed.
   // Turning it on moves the crane to the booked enquiry's city and state.

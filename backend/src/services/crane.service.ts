@@ -27,9 +27,8 @@ import {
   CRANE_STATUS_CHOICE_SENTENCE,
   CRANE_STATUS_LABELS,
   VENDOR_SELECTABLE_STATUSES,
+  isAvailableStatus,
   isReservedStatus,
-  keepsAvailableFrom,
-  needsAvailableFrom,
 } from "../lib/craneStatus";
 import {
   CraneStatus,
@@ -275,7 +274,7 @@ export interface CraneView {
    * "confirm still accurate", but not by a spec-sheet edit.
    */
   freshness: CraneFreshness;
-  availableFrom: string | null;
+  availableFrom: string;
   /** Brief D1: the last change was made by an SML user for the vendor. */
   loadChart: {
     fileName: string;
@@ -376,7 +375,7 @@ async function toView(
     geocodedAt: row.geocodedAt ? row.geocodedAt.toISOString() : null,
     locationUnverified: row.latitude === null || row.longitude === null,
     freshness: freshnessOf(row, settings),
-    availableFrom: row.availableFrom ? row.availableFrom.toISOString() : null,
+    availableFrom: row.availableFrom.toISOString(),
     loadChart: row.loadChartFileName
       ? {
           fileName: row.loadChartFileName,
@@ -514,22 +513,21 @@ function assertVendorStatus(status: CraneStatus) {
 /**
  * Works out `availableFrom` from a requested status and date.
  *
- * Booked, On hire and Under maintenance need a date of today or later; Not
- * Available may have one. Every other status clears it: Available,
- * Mobilization and Demobilization assert no date.
+ * Every status carries a date: Available is auto-set to today; every other
+ * status requires the vendor to enter the date the crane becomes available.
+ * The date must be today or later.
  */
 function resolveAvailableFrom(
   status: CraneStatus,
   requested: Date | null | undefined,
   existing: Date | null,
-): Date | null {
-  if (!keepsAvailableFrom(status)) return null;
+): Date {
+  // Available is auto-set to today — the crane is free now.
+  if (isAvailableStatus(status)) return todayUtcMidnight();
+
   const value = requested === undefined ? existing : requested;
   if (!value) {
-    if (needsAvailableFrom(status)) {
-      throw AppError.badRequest(`A crane that is ${CRANE_STATUS_LABELS[status]} needs the date it becomes available`);
-    }
-    return null;
+    throw AppError.badRequest(`A crane that is ${CRANE_STATUS_LABELS[status]} needs the date it becomes available`);
   }
   // UTC-anchored: the vendor picked a calendar day, and truncating that in the
   // server's local zone stored a different day west of UTC. See lib/dates.ts.
@@ -1220,8 +1218,8 @@ export async function updateCrane(
     input.stateCode !== before.stateCode ||
     (input.pincode ?? null) !== (before.pincode ?? null) ||
     (input.availableFrom !== undefined &&
-      (input.availableFrom?.getTime() ?? null) !==
-        (existing.availableFrom?.getTime() ?? null));
+      input.availableFrom !== null &&
+      input.availableFrom.getTime() !== existing.availableFrom.getTime());
 
   const now = new Date();
 

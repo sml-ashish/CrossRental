@@ -9,14 +9,12 @@ import { CraneStatus } from "../generated/prisma/client";
  *
  * Stored enum values are decided by Prisma; displayed words use sentence case
  * and UK spelling:
- * - Available: free now.
- * - Not available: out of service for a reason other than maintenance; may say
- *   when it is back (`availableFrom`, optional).
- * - Booked: held for SML work, set by an award or by hand; needs
- *   `availableFrom`. The only status that may be marked Deployed.
- * - Under maintenance: needs `availableFrom` (the date it is back in service).
- * - Mobilising / Demobilising: moving; no date, so their availability is unknown.
- * - On hire: on rent for a project outside the portal; needs `availableFrom`.
+ * - Available: free now. `availableFrom` is auto-set to today.
+ * - Not available: out of service; `availableFrom` is required (when it is back).
+ * - Booked: held for SML work; `availableFrom` is required.
+ * - Under maintenance: `availableFrom` is required (the date it is back in service).
+ * - Mobilising / Demobilising: moving; `availableFrom` is required (expected free date).
+ * - On hire: on rent for a project outside the portal; `availableFrom` is required.
  */
 export const CRANE_STATUS_VALUES = [
   CraneStatus.AVAILABLE,
@@ -52,15 +50,22 @@ const lastLabel = labels[labels.length - 1];
 export const CRANE_STATUS_CHOICE_SENTENCE = `${labels.slice(0, -1).join(", ")} or ${lastLabel}`;
 export const CRANE_STATUS_SHEET_HELP = `Available (default), ${labels.slice(1, -1).join(", ")} or ${lastLabel}.`;
 
-/** Statuses that must say when the crane is free again (`availableFrom`). */
+/** Every status except AVAILABLE must carry `availableFrom` (vendor-entered).
+ *  AVAILABLE is auto-set to today by the service. */
 export const AVAILABLE_FROM_REQUIRED_STATUSES = [
+  CraneStatus.NOT_AVAILABLE,
   CraneStatus.RESERVED,
-  CraneStatus.ON_RENT,
   CraneStatus.UNDER_MAINTENANCE,
+  CraneStatus.MOBILIZATION_IN_PROGRESS,
+  CraneStatus.ON_RENT,
+  CraneStatus.DEMOBILIZATION_IN_PROGRESS,
 ] as const;
-/** Statuses that may carry `availableFrom` (required or optional). */
-export const AVAILABLE_FROM_STATUSES = [...AVAILABLE_FROM_REQUIRED_STATUSES, CraneStatus.NOT_AVAILABLE] as const;
-/** Moving states: no date, availability unknown; reminded after 30 days. */
+/** All statuses carry `availableFrom` (AVAILABLE auto-set, others vendor-entered). */
+export const AVAILABLE_FROM_STATUSES = [
+  ...AVAILABLE_FROM_REQUIRED_STATUSES,
+  CraneStatus.AVAILABLE,
+] as const;
+/** Moving states: vendor enters the expected availability date. */
 export const MOVEMENT_STATUSES = [
   CraneStatus.MOBILIZATION_IN_PROGRESS,
   CraneStatus.DEMOBILIZATION_IN_PROGRESS,
@@ -120,40 +125,37 @@ export function isMovementStatus(status: string | null | undefined): boolean {
   return hasStatus(status, MOVEMENT_STATUSES);
 }
 
-/** Booked, On hire and Under maintenance must carry `availableFrom`. */
+/** All statuses except AVAILABLE must carry `availableFrom` (vendor-entered). */
 export function needsAvailableFrom(status: string | null | undefined): boolean {
   return hasStatus(status, AVAILABLE_FROM_REQUIRED_STATUSES);
 }
 
-/** Booked, On hire, Under maintenance and Not available keep `availableFrom`; every other status clears it. */
+/** All statuses carry `availableFrom` (AVAILABLE auto-set, others vendor-entered). */
 export function keepsAvailableFrom(status: string | null | undefined): boolean {
   return hasStatus(status, AVAILABLE_FROM_STATUSES);
 }
 
-/** When a crane is free again, as far as its own status says. */
-export type CraneFreeFrom = { kind: "now" } | { kind: "date"; date: Date } | { kind: "unknown" };
+/** When a crane is free again, as far as its own status says.
+ *  Every status carries `availableFrom`; AVAILABLE is auto-set to today. */
+export type CraneFreeFrom = { kind: "now" } | { kind: "date"; date: Date };
 
 export function craneFreeFrom(crane: {
   currentStatus: string;
-  availableFrom: Date | null;
+  availableFrom: Date;
 }): CraneFreeFrom {
   if (isAvailableStatus(crane.currentStatus)) return { kind: "now" };
-  if (keepsAvailableFrom(crane.currentStatus)) {
-    return crane.availableFrom ? { kind: "date", date: crane.availableFrom } : { kind: "unknown" };
-  }
-  return { kind: "unknown" };
+  return { kind: "date", date: crane.availableFrom };
 }
 
 const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 
 /** True when the crane's own status says it is free on or before `start` (compared by day). */
 export function isFreeBy(
-  crane: { currentStatus: string; availableFrom: Date | null },
+  crane: { currentStatus: string; availableFrom: Date },
   start: Date,
 ): boolean {
   const free = craneFreeFrom(crane);
   if (free.kind === "now") return true;
-  if (free.kind === "unknown") return false;
   return dayOf(free.date) <= dayOf(start);
 }
 
@@ -169,7 +171,7 @@ export type StatusReminder = "date_passed" | "moving_too_long";
 export function statusReminder(
   crane: {
     currentStatus: string;
-    availableFrom: Date | null;
+    availableFrom: Date;
     statusUpdatedAt: Date;
   },
   now: Date,
