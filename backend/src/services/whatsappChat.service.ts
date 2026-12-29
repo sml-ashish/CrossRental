@@ -24,6 +24,7 @@ import {
   type WhatsAppActor,
   type WhatsAppFileRef,
 } from "./whatsappSave.service";
+import { MENU_ID } from "./whatsappNav.service";
 
 /**
  * Exclusive chat mode for add-crane and quote tasks: every field is asked one at
@@ -36,15 +37,7 @@ import {
 
 export const CHAT_STATE = "CHAT_FLOW";
 
-export const MENU_ID = {
-  RFQS: "menu_my_rfqs",
-  CRANES: "menu_my_cranes",
-  ADD_CRANE: "menu_add_crane",
-  ADD_ANOTHER: "add_another_crane",
-  MAIN_MENU: "main_menu",
-  CANCEL: "chat_cancel",
-  EDIT_MORE: "chat_edit_more",
-} as const;
+export { MENU_ID } from "./whatsappNav.service";
 
 export const ADD_CRANE_STEPS = [
   "typeOfCraneCode",
