@@ -86,6 +86,9 @@ function parseBoolean(raw: string): boolean {
 }
 
 function parseNumber(raw: string, fallback: number): number {
+  // A missing or blank row means "not configured yet": use the env default
+  // rather than Number("") === 0, which would collapse rate limits to zero.
+  if (!raw || !raw.trim()) return fallback;
   const parsed = Number(raw);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }

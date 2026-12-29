@@ -3,6 +3,7 @@
  * typed numbers. Kept free of DB/env imports so the exact inbound sequence can
  * be unit-tested without Postgres or Meta.
  */
+import crypto from "crypto";
 
 export const MENU_ID = {
   RFQS: "menu_my_rfqs",
@@ -18,6 +19,7 @@ export const MENU_ID = {
 export const LIST_PAGE_SIZE = 9;
 /** A numbered prompt only applies for this long after it was shown. */
 export const LIST_CONTEXT_TTL_MS = 30 * 60 * 1000;
+export const CONTEXT_TTL_MS = LIST_CONTEXT_TTL_MS;
 
 export const LIST_STATE = {
   CRANES: "MY_CRANES_LIST",
@@ -27,12 +29,24 @@ export const ACTION_STATE = {
   CRANE: "MY_CRANE_ACTION",
   RFQ: "MY_RFQ_ACTION",
 } as const;
+export const TASK_STATE = {
+  CHAT: "CHAT_FLOW",
+  CHAT_SAVING: "CHAT_SAVING",
+  QUOTE_SAVING: "QUOTE_SAVING",
+  CRANE_SAVED: "CRANE_SAVED",
+  QUOTE_SUBMITTED: "QUOTE_SUBMITTED",
+  CRANE_STATUS: "MY_CRANE_STATUS",
+  CRANE_STATUS_DATE: "MY_CRANE_STATUS_DATE",
+  CRANE_LOCATION: "MY_CRANE_LOCATION",
+} as const;
 
 export type ListKind = "crane" | "rfq";
 export type ActionKind = "crane_action" | "rfq_action";
+export type NumberedAction = "crane_status" | "crane_location" | "rfq_quote" | "rfq_revise" | "rfq_view";
 
 export interface ListContext {
   kind: ListKind;
+  listId: string;
   ids: string[];
   page: number;
   expiresAt: number;
@@ -41,7 +55,15 @@ export interface ListContext {
 export interface ActionContext {
   kind: ActionKind;
   id: string;
+  menuId: string;
   expiresAt: number;
+}
+
+/** Common shape of every state context that expires 30 minutes after it was shown. */
+export interface StateContext {
+  contextKind: string;
+  expiresAt: number;
+  [key: string]: unknown;
 }
 
 export interface PageInfo<T> {
@@ -55,15 +77,42 @@ export interface PageInfo<T> {
   navRow: { id: string; title: string; description: string } | null;
 }
 
+function nonce(): string {
+  return crypto.randomBytes(4).toString("hex");
+}
+
 export function listRowId(kind: ListKind, id: string): string {
   return `${kind}:${id}`;
+}
+
+/** Every action button carries the exact row it belongs to. */
+export function actionButtonId(kind: ActionKind, id: string, action: string): string {
+  return `${kind}:${id}:${action}`;
+}
+
+export type MenuShortcut = "rfqs" | "cranes" | "add_crane" | "add_another" | "main";
+const MENU_SHORT_TO_ID: Record<MenuShortcut, string> = {
+  rfqs: MENU_ID.RFQS,
+  cranes: MENU_ID.CRANES,
+  add_crane: MENU_ID.ADD_CRANE,
+  add_another: MENU_ID.ADD_ANOTHER,
+  main: MENU_ID.MAIN_MENU,
+};
+
+/** Unique per menu presentation, so an old menu tap does not act on a new menu. */
+export function menuButtonId(menuId: string, shortcut: MenuShortcut): string {
+  return `menu:${menuId}:${shortcut}`;
+}
+
+export function makeMenuContext(menuId = nonce(), now = Date.now()) {
+  return makeStateContext("menu", { menuId }, now);
 }
 
 export function maxPage(total: number): number {
   return Math.max(0, Math.ceil(total / LIST_PAGE_SIZE) - 1);
 }
 
-export function pageOf<T>(items: T[], page: number): PageInfo<T> {
+export function pageOf<T>(items: T[], page: number, listId?: string): PageInfo<T> {
   const total = items.length;
   const p = Math.min(Math.max(0, Math.trunc(page) || 0), maxPage(total));
   const start = p * LIST_PAGE_SIZE;
@@ -71,10 +120,11 @@ export function pageOf<T>(items: T[], page: number): PageInfo<T> {
   const end = start + visible.length;
   const hasNext = end < total;
   const hasPrev = p > 0;
+  const prefix = listId ? `list_page:${listId}:` : "list_page:";
   const navRow = hasNext
-    ? { id: "list_page:next", title: "More options", description: `Showing ${start + 1}-${end} of ${total}` }
+    ? { id: `${prefix}next`, title: "More options", description: `Showing ${start + 1}-${end} of ${total}` }
     : hasPrev
-      ? { id: "list_page:prev", title: "Previous page", description: `Showing ${start + 1}-${end} of ${total}` }
+      ? { id: `${prefix}prev`, title: "Previous page", description: `Showing ${start + 1}-${end} of ${total}` }
       : null;
   return { page: p, start, end, total, visible, hasNext, hasPrev, navRow };
 }
@@ -90,16 +140,34 @@ export function listBodyText(kind: ListKind, info: PageInfo<unknown>): string {
   return `${label} (${info.start + 1}-${info.end} of ${info.total}):\n${action}${nav ? `, reply ${nav}` : ""}, or reply "menu".`;
 }
 
-export function makeListContext(kind: ListKind, ids: string[], page = 0, now = Date.now()): ListContext {
-  return { kind, ids, page: Math.min(Math.max(0, page), maxPage(ids.length)), expiresAt: now + LIST_CONTEXT_TTL_MS };
+export function makeStateContext<T extends object>(
+  contextKind: string,
+  data: T,
+  now = Date.now(),
+): T & { contextKind: string; expiresAt: number } {
+  return { ...data, contextKind, expiresAt: now + CONTEXT_TTL_MS };
 }
 
-export function makeActionContext(kind: ActionKind, id: string, now = Date.now()): ActionContext {
-  return { kind, id, expiresAt: now + LIST_CONTEXT_TTL_MS };
+export function makeListContext(kind: ListKind, ids: string[], page = 0, now = Date.now(), listId = nonce()): ListContext {
+  return { kind, listId, ids, page: Math.min(Math.max(0, page), maxPage(ids.length)), expiresAt: now + CONTEXT_TTL_MS };
+}
+
+export function makeActionContext(kind: ActionKind, id: string, now = Date.now(), menuId = nonce()): ActionContext {
+  return { kind, id, menuId, expiresAt: now + CONTEXT_TTL_MS };
 }
 
 export function isExpired(expiresAt: unknown, now: number): boolean {
   return typeof expiresAt !== "number" || !Number.isFinite(expiresAt) || now > expiresAt;
+}
+
+export function activeStateContext<T extends StateContext>(
+  context: unknown,
+  now: number,
+  expectedKind: string,
+): T | null {
+  const ctx = context as Partial<T> | null | undefined;
+  if (!ctx || ctx.contextKind !== expectedKind || isExpired(ctx.expiresAt, now)) return null;
+  return ctx as T;
 }
 
 export type InboundDecision =
@@ -107,8 +175,11 @@ export type InboundDecision =
   | { kind: "list_page"; list: ListKind; page: number }
   | { kind: "list_invalid"; list: ListKind; total: number; visibleCount: number }
   | { kind: "expired" }
-  | { kind: "numbered_action"; action: "crane_status" | "crane_location" | "rfq_quote" | "rfq_revise" | "rfq_view" }
+  | { kind: "stale_button"; reason: string }
+  | { kind: "numbered_action"; action: NumberedAction }
   | { kind: "menu_action"; action: string }
+  | { kind: "chat_reply" }
+  | { kind: "step_invalid"; state: string }
   | { kind: "other" };
 
 export interface DecisionInput {
@@ -124,6 +195,15 @@ function activeList(input: DecisionInput, now: number, expected: ListKind) {
   if (!ctx || ctx.kind !== expected || !Array.isArray(ctx.ids) || isExpired(ctx.expiresAt, now)) return null;
   const info = pageOf(ctx.ids, Number(ctx.page) || 0);
   return { ctx: ctx as ListContext, info };
+}
+
+const STALE_PREFIXES = ["chat_", "quote:", "crane_action:", "rfq_action:", "chat:", "menu:", "menu_", "list_page:"];
+
+export function staleButtonReason(interactiveId: string): string | null {
+  if (!interactiveId) return null;
+  if (!STALE_PREFIXES.some((p) => interactiveId.startsWith(p))) return null;
+  if (interactiveId.startsWith("chat_cancel")) return null; // cancel always works
+  return "That button is from an earlier step or task and is no longer active.";
 }
 
 /**
@@ -146,9 +226,33 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   const row = /^(crane|rfq):(.+)$/.exec(interactiveId);
   if (row?.[2]) return { kind: "list_select", list: row[1] as ListKind, id: row[2] };
 
-  // Explicit menu buttons also work regardless of state; typed numbers never do.
+  // Unique menu buttons (`menu:<nonce>:<shortcut>`) and legacy bare menu IDs.
+  const uniqueMenu = /^menu:([^:]+):(rfqs|cranes|add_crane|add_another|main)$/.exec(interactiveId);
+  if (uniqueMenu) {
+    const storedMenuId = (input.context as { menuId?: string } | null | undefined)?.menuId;
+    if (storedMenuId && storedMenuId !== uniqueMenu[1]) {
+      return { kind: "stale_button", reason: "That menu is from an earlier step and is no longer active." };
+    }
+    return { kind: "menu_action", action: MENU_SHORT_TO_ID[uniqueMenu[2] as MenuShortcut]! };
+  }
   const menuIds: string[] = [MENU_ID.RFQS, MENU_ID.CRANES, MENU_ID.ADD_CRANE, MENU_ID.MAIN_MENU, MENU_ID.ADD_ANOTHER];
   if (menuIds.includes(interactiveId)) return { kind: "menu_action", action: interactiveId };
+
+  // Cancel / menu buttons work at every step.
+  if (interactiveId.startsWith(MENU_ID.CANCEL)) return { kind: "menu_action", action: MENU_ID.CANCEL };
+
+  if (input.state === TASK_STATE.CHAT || input.state === TASK_STATE.CHAT_SAVING || input.state === TASK_STATE.QUOTE_SAVING) {
+    const ctx = input.context as Partial<StateContext> | null | undefined;
+    if (!ctx || ctx.contextKind !== "chat" || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
+    return { kind: "chat_reply" };
+  }
+
+  if (input.state === TASK_STATE.CRANE_SAVED || input.state === TASK_STATE.QUOTE_SUBMITTED) {
+    const ctx = input.context as Partial<StateContext> | null | undefined;
+    const stale = staleButtonReason(interactiveId);
+    if (stale) return { kind: "stale_button", reason: stale };
+    return { kind: "other" };
+  }
 
   const listKind = input.state === LIST_STATE.CRANES ? "crane" : input.state === LIST_STATE.RFQS ? "rfq" : null;
   if (listKind) {
@@ -157,16 +261,23 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
     const { ctx, info } = active;
     const visibleCount = info.visible.length;
 
-    if (interactiveId === "list_page:next" || /^more$/i.test(text)) {
+    const pageButton = /^list_page:(?:([^:]+):)?(next|prev)$/.exec(interactiveId);
+    const validPageButton = pageButton && (!pageButton[1] || pageButton[1] === ctx.listId) ? pageButton[2] : null;
+    if (validPageButton === "next" || /^more$/i.test(text)) {
       return info.hasNext
         ? { kind: "list_page", list: listKind, page: info.page + 1 }
         : { kind: "list_invalid", list: listKind, total: info.total, visibleCount };
     }
-    if (interactiveId === "list_page:prev" || /^(back|previous)$/i.test(text)) {
+    if (validPageButton === "prev" || /^(back|previous)$/i.test(text)) {
       return info.hasPrev
         ? { kind: "list_page", list: listKind, page: info.page - 1 }
         : { kind: "list_invalid", list: listKind, total: info.total, visibleCount };
     }
+    if (pageButton && !validPageButton) {
+      return { kind: "stale_button", reason: "That page button is from an earlier list. Please use the current list." };
+    }
+    const stale = staleButtonReason(interactiveId);
+    if (stale) return { kind: "stale_button", reason: stale };
     const n = Number(text);
     if (/^\d+$/.test(text) && Number.isInteger(n) && n >= 1 && n <= visibleCount) {
       return { kind: "list_select", list: listKind, id: info.visible[n - 1]! };
@@ -174,23 +285,74 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
     return { kind: "list_invalid", list: listKind, total: info.total, visibleCount };
   }
 
-  if (input.state === ACTION_STATE.CRANE || input.state === ACTION_STATE.RFQ) {
-    const expected: ActionKind = input.state === ACTION_STATE.CRANE ? "crane_action" : "rfq_action";
+  if (input.state === ACTION_STATE.CRANE) {
     const ctx = input.context as Partial<ActionContext> | null | undefined;
-    if (!ctx || ctx.kind !== expected || !ctx.id || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
-    const choice = interactiveId || text;
-    if (expected === "crane_action") {
-      if (choice === "crane_status" || choice === "1") return { kind: "numbered_action", action: "crane_status" };
-      if (choice === "crane_location" || choice === "2") return { kind: "numbered_action", action: "crane_location" };
-    } else {
-      if (choice === "rfq_quote" || choice === "1") return { kind: "numbered_action", action: "rfq_quote" };
-      if (choice === "rfq_revise" || choice === "2") return { kind: "numbered_action", action: "rfq_revise" };
-      if (choice === "rfq_view" || choice === "3") return { kind: "numbered_action", action: "rfq_view" };
+    if (!ctx || ctx.kind !== "crane_action" || !ctx.id || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
+    const action = matchAction("crane_action", ctx.id, interactiveId, text, ["status", "location"]);
+    if (action) return { kind: "numbered_action", action: `crane_${action}` as NumberedAction };
+    if (interactiveId.startsWith("crane_action:")) {
+      return { kind: "stale_button", reason: "That button is for a different crane. Please start again from the main menu." };
     }
+    const stale = staleButtonReason(interactiveId);
+    if (stale) return { kind: "stale_button", reason: stale };
+    return { kind: "step_invalid", state: ACTION_STATE.CRANE };
+  }
+
+  if (input.state === ACTION_STATE.RFQ) {
+    const ctx = input.context as Partial<ActionContext> | null | undefined;
+    if (!ctx || ctx.kind !== "rfq_action" || !ctx.id || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
+    const action = matchAction("rfq_action", ctx.id, interactiveId, text, ["quote", "revise", "view"]);
+    if (action) return { kind: "numbered_action", action: `rfq_${action}` as NumberedAction };
+    if (interactiveId.startsWith("rfq_action:")) {
+      return { kind: "stale_button", reason: "That button is for a different RFQ. Please start again from the main menu." };
+    }
+    const stale = staleButtonReason(interactiveId);
+    if (stale) return { kind: "stale_button", reason: stale };
+    return { kind: "step_invalid", state: ACTION_STATE.RFQ };
+  }
+
+  if (
+    input.state === TASK_STATE.CRANE_STATUS
+    || input.state === TASK_STATE.CRANE_STATUS_DATE
+    || input.state === TASK_STATE.CRANE_LOCATION
+  ) {
+    const ctx = input.context as Partial<StateContext> | null | undefined;
+    if (!ctx || ctx.contextKind !== "crane_edit" || !ctx.craneId || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
+    const stale = staleButtonReason(interactiveId);
+    if (stale) return { kind: "stale_button", reason: stale };
     return { kind: "other" };
   }
+
+  const stale = staleButtonReason(interactiveId);
+  if (stale) return { kind: "stale_button", reason: stale };
 
   // Numeric main-menu shortcuts are only valid with no active list/numbered prompt.
   if (input.state === "IDLE" && ["1", "2", "3"].includes(text)) return { kind: "menu_action", action: text };
   return { kind: "other" };
+}
+
+/**
+ * Matches context-carrying action buttons (`<kind>:<id>:<action>`), legacy bare
+ * buttons (`crane_status`, `rfq_quote`, …) and typed 1-based numbers, but never
+ * lets a button for another row act on the current one.
+ */
+function matchAction(
+  kind: ActionKind,
+  id: string,
+  interactiveId: string,
+  text: string,
+  actions: string[],
+): string | null {
+  const prefixed = new RegExp(`^${kind}:([^:]+):([a-z_]+)$`).exec(interactiveId);
+  if (prefixed) return prefixed[1] === id && actions.includes(prefixed[2]!) ? prefixed[2]! : null;
+  const legacy: Record<string, string> = {
+    crane_status: "status",
+    crane_location: "location",
+    rfq_quote: "quote",
+    rfq_revise: "revise",
+    rfq_view: "view",
+  };
+  if (legacy[interactiveId] && actions.includes(legacy[interactiveId]!)) return legacy[interactiveId]!;
+  const index = /^\d+$/.test(text) ? Number(text) - 1 : -1;
+  return index >= 0 && index < actions.length ? actions[index]! : null;
 }
