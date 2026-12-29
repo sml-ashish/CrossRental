@@ -28,6 +28,16 @@ import {
   type WhatsAppFileRef,
 } from "./whatsappSave.service";
 import { formatMyCraneRow } from "./whatsappFormat.service";
+import {
+  ACTION_STATE,
+  LIST_STATE,
+  decideInboundAction,
+  listBodyText,
+  listRowId,
+  makeActionContext,
+  makeListContext,
+  pageOf,
+} from "./whatsappNav.service";
 
 type BotResult = { handled: boolean; reply?: string };
 
@@ -101,8 +111,8 @@ function isMenu(text: string) {
   return /^(hi|hello|hey|menu|start|cancel)$/i.test(text.trim());
 }
 
-async function sendMenu(to: string, name: string, openCount: number) {
-  const body = `Hi ${name}. You have ${openCount} open RFQ${openCount === 1 ? "" : "s"}.\n\nChoose an option:`;
+async function sendMenu(to: string, name: string, openCount: number, note?: string) {
+  const body = `${note ? `${note}\n\n` : ""}Hi ${name}. You have ${openCount} open RFQ${openCount === 1 ? "" : "s"}.\n\nChoose an option:`;
   try {
     await metaWhatsApp().sendButtons({
       to,
@@ -116,6 +126,64 @@ async function sendMenu(to: string, name: string, openCount: number) {
   } catch {
     await metaWhatsApp().sendText({ to, body: `${body}\n1. My RFQs\n2. My cranes\n3. Add crane\nReply with 1, 2, 3 or "menu".` });
   }
+}
+
+async function sendExpiredMenu(to: string, name: string, vendorId: string, note = "That list has expired. Please start again from the main menu.") {
+  await setConversation(to, { state: "IDLE", context: null, vendorId, lastInboundAt: new Date() });
+  await sendMenu(to, name, await countOpenRfqs(vendorId), note);
+}
+
+async function sendCraneList(to: string, vendorId: string, page: number, now = Date.now()) {
+  const cranes = await prisma.crane.findMany({ where: { vendorId }, select: { id: true, make: true, model: true, capacityT: true, currentStatus: true, currentLocation: true, stateCode: true }, orderBy: { createdAt: "desc" }, take: 100 });
+  if (cranes.length === 0) {
+    await setConversation(to, { state: "IDLE", context: null, vendorId, lastInboundAt: new Date() });
+    await metaWhatsApp().sendText({ to, body: "No cranes found. Reply \"menu\" then Add crane to add one." });
+    return;
+  }
+  const info = pageOf(cranes, page);
+  const rows = info.visible.map((c: any, i: number) => {
+    const formatted = formatMyCraneRow(c, info.start + i + 1);
+    return { id: listRowId("crane", c.id), title: formatted.title, description: formatted.description };
+  });
+  if (info.navRow) rows.push(info.navRow);
+  await setConversation(to, { state: LIST_STATE.CRANES, context: makeListContext("crane", cranes.map((c) => c.id), info.page, now), vendorId, lastInboundAt: new Date() });
+  await metaWhatsApp().sendList({
+    to,
+    bodyText: listBodyText("crane", info),
+    buttonText: "Select crane",
+    sections: [{ title: "Your cranes", rows }],
+  }).catch(async () => {
+    const lines = info.visible.map((c: any, i: number) => formatMyCraneRow(c, info.start + i + 1).textLine);
+    const nav = info.navRow ? `\nReply "${info.hasNext ? "more" : "back"}" to change page.` : "";
+    await metaWhatsApp().sendText({ to, body: `Your cranes (${info.start + 1}-${info.end} of ${info.total}):\n${lines.join("\n")}\n\nReply with crane number (1-${info.visible.length}) to update, or "menu".${nav}` }).catch(() => null);
+  });
+}
+
+async function sendRfqList(to: string, vendorId: string, page: number, now = Date.now()) {
+  const rfqs = await prisma.rfq.findMany({ where: { recipients: { some: { vendorId } }, status: "OPEN" } as any, select: { id: true, rfqNumber: true, siteLocation: true, requiredStartDate: true, craneTypeRef: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 100 });
+  if (rfqs.length === 0) {
+    await setConversation(to, { state: "IDLE", context: null, vendorId, lastInboundAt: new Date() });
+    await metaWhatsApp().sendText({ to, body: "You have no open RFQs right now. Reply \"menu\" for options." });
+    return;
+  }
+  const info = pageOf(rfqs, page);
+  const rows = info.visible.map((r: any, i: number) => ({
+    id: listRowId("rfq", r.id),
+    title: String(r.rfqNumber ?? `RFQ ${info.start + i + 1}`).slice(0, 24),
+    description: `${r.siteLocation ?? ""} · ${r.craneTypeRef?.name ?? ""} · ${r.requiredStartDate ? new Date(r.requiredStartDate).toISOString().slice(0, 10) : ""}`.slice(0, 72),
+  }));
+  if (info.navRow) rows.push(info.navRow);
+  await setConversation(to, { state: LIST_STATE.RFQS, context: makeListContext("rfq", rfqs.map((r) => r.id), info.page, now), vendorId, lastInboundAt: new Date() });
+  await metaWhatsApp().sendList({
+    to,
+    bodyText: listBodyText("rfq", info),
+    buttonText: "Select RFQ",
+    sections: [{ title: "Open RFQs", rows }],
+  }).catch(async () => {
+    const lines = info.visible.map((r: any, i: number) => `${info.start + i + 1}. ${r.rfqNumber} · ${r.siteLocation} · ${r.craneTypeRef?.name ?? ""}`);
+    const nav = info.navRow ? `\nReply "${info.hasNext ? "more" : "back"}" to change page.` : "";
+    await metaWhatsApp().sendText({ to, body: `Open RFQs (${info.start + 1}-${info.end} of ${info.total}):\n${lines.join("\n")}\n\nReply with the RFQ number (1-${info.visible.length}) to view options, or "menu".${nav}` }).catch(() => null);
+  });
 }
 
 async function countOpenRfqs(vendorId: string): Promise<number> {
@@ -304,32 +372,11 @@ async function updateCraneFromWhatsApp(
 
 async function handleMenuAction(to: string, action: string, vendorId: string, name: string): Promise<void> {
   if (action === MENU_ID.RFQS || action === "1") {
-    const rfqs = await prisma.rfq.findMany({ where: { recipients: { some: { vendorId } }, status: "OPEN" } as any, select: { id: true, rfqNumber: true, siteLocation: true, requiredStartDate: true, durationValue: true, durationUnit: true, craneType: true, craneTypeRef: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 10 });
-    if (rfqs.length === 0) { await metaWhatsApp().sendText({ to, body: "You have no open RFQs right now. Reply \"menu\" for options." }); return; }
-    const lines = rfqs.map((r: any, i: number) => `${i + 1}. ${r.rfqNumber} · ${r.siteLocation} · ${r.craneTypeRef.name} · start ${r.requiredStartDate.toISOString().slice(0, 10)}`);
-    await setConversation(to, { state: "MY_RFQS_LIST", context: { rfqIds: rfqs.map((r:any)=>r.id) }, lastInboundAt: new Date() });
-    await metaWhatsApp().sendText({ to, body: `Open RFQs:\n${lines.join("\n")}\n\nReply with the RFQ number (1-${rfqs.length}) to view options, or "menu".` });
+    await sendRfqList(to, vendorId, 0);
     return;
   }
   if (action === MENU_ID.CRANES || action === "2") {
-    const cranes = await prisma.crane.findMany({ where: { vendorId }, select: { id: true, make: true, model: true, capacityT: true, currentStatus: true, currentLocation: true, stateCode: true }, orderBy: { createdAt: "desc" }, take: 10 });
-    if (cranes.length === 0) { await metaWhatsApp().sendText({ to, body: "No cranes found. Reply \"menu\" then Add crane to add one." }); return; }
-    const rows = cranes.map((c: any, i: number) => ({ crane: c, ...formatMyCraneRow(c, i + 1) }));
-    await setConversation(to, { state: "MY_CRANES_LIST", context: { craneIds: cranes.map((c:any)=>c.id) }, lastInboundAt: new Date() });
-    await metaWhatsApp().sendList({
-      to,
-      bodyText: "Your cranes:\nSelect a crane to update, or reply \"menu\".",
-      buttonText: "Select crane",
-      sections: [{
-        title: "Your cranes",
-        rows: rows.map((r) => ({ id: `my_crane:${r.crane.id}`, title: r.title, description: r.description })),
-      }],
-    }).catch(async () => {
-      await metaWhatsApp().sendText({
-        to,
-        body: `Your cranes:\n${rows.map((r) => r.textLine).join("\n")}\n\nReply with crane number (1-${cranes.length}) to update, or "menu".`,
-      }).catch(() => null);
-    });
+    await sendCraneList(to, vendorId, 0);
     return;
   }
   if (action === MENU_ID.ADD_CRANE || action === "3" || action === MENU_ID.ADD_ANOTHER) {
@@ -449,6 +496,90 @@ async function handleFlowReply(input: {
   await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
 }
 
+async function selectCraneRow(input: { to: string; vendorId: string; name: string; craneId: string; now: number }) {
+  const { to, vendorId, name, craneId, now } = input;
+  const crane = await prisma.crane.findFirst({ where: { id: craneId, vendorId } as any, select: { id: true } });
+  if (!crane) {
+    await sendExpiredMenu(to, name, vendorId, "That crane option is no longer available. Please start again from the main menu.");
+    return;
+  }
+  await setConversation(to, { state: ACTION_STATE.CRANE, context: makeActionContext("crane_action", craneId, now), vendorId, lastInboundAt: new Date() });
+  await metaWhatsApp().sendButtons({
+    to,
+    bodyText: "What do you want to update?",
+    buttons: [{ id: "crane_status", title: "Update status" }, { id: "crane_location", title: "Update location" }, { id: MENU_ID.MAIN_MENU, title: "Main menu" }],
+  }).catch(async () => {
+    await metaWhatsApp().sendText({ to, body: "Reply 1 to Update status, 2 to Update location, or menu." }).catch(() => null);
+  });
+}
+
+async function selectRfqRow(input: { to: string; vendorId: string; name: string; rfqId: string; now: number }) {
+  const { to, vendorId, name, rfqId, now } = input;
+  const rfq = await prisma.rfq.findFirst({ where: { id: rfqId, status: "OPEN", recipients: { some: { vendorId } } } as any, select: { id: true } });
+  if (!rfq) {
+    await sendExpiredMenu(to, name, vendorId, "That RFQ option is no longer available. Please start again from the main menu.");
+    return;
+  }
+  await setConversation(to, { state: ACTION_STATE.RFQ, context: makeActionContext("rfq_action", rfqId, now), vendorId, lastInboundAt: new Date() });
+  await metaWhatsApp().sendButtons({
+    to,
+    bodyText: "Choose an action for this RFQ:",
+    buttons: [{ id: "rfq_quote", title: "Submit quotation" }, { id: "rfq_revise", title: "Revise quote" }, { id: "rfq_view", title: "View my quote" }],
+  }).catch(async () => {
+    await metaWhatsApp().sendText({ to, body: "Reply 1 Submit quotation, 2 Revise quote, 3 View my quote, or menu." }).catch(() => null);
+  });
+}
+
+async function handleNumberedAction(input: {
+  to: string;
+  vendorId: string;
+  name: string;
+  action: "crane_status" | "crane_location" | "rfq_quote" | "rfq_revise" | "rfq_view";
+  id: string;
+}) {
+  const { to, vendorId, name, action, id } = input;
+  if (action === "crane_status" || action === "crane_location") {
+    await setConversation(to, {
+      state: action === "crane_status" ? "MY_CRANE_STATUS" : "MY_CRANE_LOCATION",
+      context: { craneId: id },
+      vendorId,
+      lastInboundAt: new Date(),
+    });
+    if (action === "crane_status") {
+      await metaWhatsApp().sendText({ to, body: "Reply with status: AVAILABLE, ON_HIRE, IN_TRANSIT, BREAKDOWN, MAINTENANCE, or UNAVAILABLE (with optional note after space)." }).catch(() => null);
+    } else {
+      await metaWhatsApp().sendText({ to, body: "Send the new location pin now (WhatsApp location). Or reply \"cancel\" for menu." }).catch(() => null);
+    }
+    return;
+  }
+  if (action === "rfq_view") {
+    const threads = await prisma.quoteThread.findMany({ where: { rfqId: id, vendorId }, include: { quotations: { orderBy: { version: 'desc' }, take: 1 }, crane: { select: { craneCode: true, make: true, model: true } } } });
+    if (threads.length === 0) await metaWhatsApp().sendText({ to, body: "No quote submitted yet for this RFQ. Reply \"menu\"." }).catch(() => null);
+    else {
+      const lines = threads.map((t: any) => `${t.crane.craneCode ?? t.crane.make} ${t.crane.model}: ${t.quotations[0] ? `${t.quotations[0].rentalRate} ${t.quotations[0].rateBasis} total ${t.quotations[0].totalQuotedValue}` : 'no quote'}`);
+      await metaWhatsApp().sendText({ to, body: `Your quotes:\n${lines.join('\n')}\n\nReply "menu".` }).catch(() => null);
+    }
+    await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    return;
+  }
+  const built = await buildQuoteFlowCraneList({ vendorId, phone: to, rfqId: id });
+  if (!built) {
+    await metaWhatsApp().sendText({ to, body: 'That RFQ was not found. Reply "menu" for options.' }).catch(() => null);
+    await setConversation(to, { state: 'IDLE', context: null, lastInboundAt: new Date() });
+    return;
+  }
+  const { token, craneList, rfq } = built;
+  await startQuoteTask({
+    to,
+    vendorId,
+    name,
+    rfqId: id,
+    rfqNumber: rfq.rfqNumber ?? undefined,
+    token,
+    craneList,
+  });
+}
+
 export async function handleInboundMessage(message: ParsedWhatsAppMessage): Promise<void> {
   const from = normaliseWhatsAppNumber(message.from) ?? digits(message.from);
   const text = (message.text || message.interactiveTitle || "").trim();
@@ -519,8 +650,13 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     return;
   }
 
+  const now = Date.now();
+  const decision = decideInboundAction({ state: convo.state, context: convo.context, interactiveId, text, now });
+  const isUniqueRowTap = /^(crane|rfq):/.test(interactiveId.trim());
+
   // Exclusive chat wizard: every field in chat, no Flow during this task.
-  if (convo.state === CHAT_STATE) {
+  // Unique list row taps still win regardless of state (the id is unambiguous).
+  if (convo.state === CHAT_STATE && !isUniqueRowTap) {
     await handleChatFlowReply({
       to: from,
       message,
@@ -533,49 +669,34 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     return;
   }
 
-  // menu actions
-  if ([MENU_ID.RFQS, MENU_ID.CRANES, MENU_ID.ADD_CRANE, "1", "2", "3"].includes(interactiveId || text)) {
-    await handleMenuAction(from, interactiveId || text, vendor.id, contact.name);
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-
-  // My cranes list selection (Phase 4)
-  if (convo.state === "MY_CRANES_LIST") {
-    const ids = ((convo.context as any)?.craneIds ?? []) as string[];
-    const selectedId = interactiveId.startsWith("my_crane:")
-      ? interactiveId.slice("my_crane:".length)
-      : "";
-    const craneId = selectedId && ids.includes(selectedId)
-      ? selectedId
-      : ids[Number(text.trim()) - 1];
-    if (!craneId) {
-      await metaWhatsApp().sendText({ to: from, body: `Reply with a crane number (1-${ids.length}) or "menu".` }).catch(() => null);
+  if (decision.kind === "expired") {
+    await sendExpiredMenu(from, contact.name, vendor.id);
+  } else if (decision.kind === "list_select") {
+    if (decision.list === "crane") {
+      await selectCraneRow({ to: from, vendorId: vendor.id, name: contact.name, craneId: decision.id, now });
     } else {
-      await setConversation(from, { state: "MY_CRANE_ACTION", context: { craneId }, vendorId: vendor.id, lastInboundAt: new Date() });
-      await metaWhatsApp().sendButtons({ to: from, bodyText: "What do you want to update?", buttons: [{ id: "crane_status", title: "Update status" }, { id: "crane_location", title: "Update location" }, { id: MENU_ID.MAIN_MENU, title: "Main menu" }] }).catch(async () => {
-        await metaWhatsApp().sendText({ to: from, body: "Reply 1 to Update status, 2 to Update location, or menu." }).catch(() => null);
-      });
+      await selectRfqRow({ to: from, vendorId: vendor.id, name: contact.name, rfqId: decision.id, now });
     }
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-  if (convo.state === "MY_CRANE_ACTION") {
-    const craneId = String((convo.context as any)?.craneId ?? "");
-    const choice = interactiveId || text.trim();
-    if (choice === "crane_status" || choice === "1") {
-      await setConversation(from, { state: "MY_CRANE_STATUS", context: { craneId }, vendorId: vendor.id, lastInboundAt: new Date() });
-      await metaWhatsApp().sendText({ to: from, body: "Reply with status: AVAILABLE, ON_HIRE, IN_TRANSIT, BREAKDOWN, MAINTENANCE, or UNAVAILABLE (with optional note after space)." }).catch(() => null);
-    } else if (choice === "crane_location" || choice === "2") {
-      await setConversation(from, { state: "MY_CRANE_LOCATION", context: { craneId }, vendorId: vendor.id, lastInboundAt: new Date() });
-      await metaWhatsApp().sendText({ to: from, body: "Send the new location pin now (WhatsApp location). Or reply \"cancel\" for menu." }).catch(() => null);
-    } else {
-      await sendMenu(from, contact.name, await countOpenRfqs(vendor.id));
-    }
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-  if (convo.state === "MY_CRANE_STATUS") {
+  } else if (decision.kind === "list_page") {
+    if (decision.list === "crane") await sendCraneList(from, vendor.id, decision.page, now);
+    else await sendRfqList(from, vendor.id, decision.page, now);
+  } else if (decision.kind === "list_invalid") {
+    const prompt = decision.list === "crane"
+      ? `Reply with a crane number (1-${decision.visibleCount}) or "menu".`
+      : `Reply with an RFQ number (1-${decision.visibleCount}) or "menu".`;
+    await metaWhatsApp().sendText({ to: from, body: prompt }).catch(() => null);
+  } else if (decision.kind === "numbered_action") {
+    const ctx = (convo.context ?? {}) as { craneId?: string; rfqId?: string; id?: string };
+    await handleNumberedAction({
+      to: from,
+      vendorId: vendor.id,
+      name: contact.name,
+      action: decision.action,
+      id: String(decision.action.startsWith("crane") ? ctx.craneId : ctx.rfqId ?? ctx.id ?? ""),
+    });
+  } else if (decision.kind === "menu_action") {
+    await handleMenuAction(from, decision.action, vendor.id, contact.name);
+  } else if (convo.state === "MY_CRANE_STATUS") {
     const craneId = String((convo.context as any)?.craneId ?? "");
     const [statusRaw, dateRaw] = text.trim().split(/\s+/);
     const status = STATUS_ALIASES[(statusRaw ?? "").toUpperCase()];
@@ -648,69 +769,6 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
       await metaWhatsApp().sendText({ to: from, body: `Could not update location: ${e?.message ?? "error"}` }).catch(() => null);
     }
     await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-
-  // My RFQs selection (Phase 4)
-  if (convo.state === "MY_RFQS_LIST") {
-    const idx = Number(text.trim()) - 1;
-    const ids = ((convo.context as any)?.rfqIds ?? []) as string[];
-    const rfqId = ids[idx];
-    if (!rfqId) {
-      await metaWhatsApp().sendText({ to: from, body: `Reply with an RFQ number (1-${ids.length}) or "menu".` }).catch(() => null);
-    } else {
-      await setConversation(from, { state: "MY_RFQ_ACTION", context: { rfqId }, vendorId: vendor.id, lastInboundAt: new Date() });
-      await metaWhatsApp().sendButtons({ to: from, bodyText: "Choose an action for this RFQ:", buttons: [{ id: "rfq_quote", title: "Submit quotation" }, { id: "rfq_revise", title: "Revise quote" }, { id: "rfq_view", title: "View my quote" }] }).catch(async () => {
-        await metaWhatsApp().sendText({ to: from, body: "Reply 1 Submit quotation, 2 Revise quote, 3 View my quote, or menu." }).catch(() => null);
-      });
-    }
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-  if (convo.state === "MY_RFQ_ACTION") {
-    const rfqId = String((convo.context as any)?.rfqId ?? "");
-    const choice = interactiveId || text.trim();
-    if (choice === "rfq_view" || choice === "3") {
-      const threads = await prisma.quoteThread.findMany({ where: { rfqId, vendorId: vendor.id }, include: { quotations: { orderBy: { version: 'desc' }, take: 1 }, crane: { select: { craneCode: true, make: true, model: true } } } });
-      if (threads.length === 0) await metaWhatsApp().sendText({ to: from, body: "No quote submitted yet for this RFQ. Reply \"menu\"." }).catch(()=>null);
-      else {
-        const lines = threads.map((t:any)=>`${t.crane.craneCode ?? t.crane.make} ${t.crane.model}: ${t.quotations[0] ? `${t.quotations[0].rentalRate} ${t.quotations[0].rateBasis} total ${t.quotations[0].totalQuotedValue}` : 'no quote'}`);
-        await metaWhatsApp().sendText({ to: from, body: `Your quotes:\n${lines.join('\n')}\n\nReply "menu".` }).catch(()=>null);
-      }
-      await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
-    } else if (choice === "rfq_quote" || choice === "1" || choice === "rfq_revise" || choice === "2") {
-      const built = await buildQuoteFlowCraneList({ vendorId: vendor.id, phone: from, rfqId });
-      if (!built) {
-        await metaWhatsApp().sendText({ to: from, body: 'That RFQ was not found. Reply "menu" for options.' }).catch(()=>null);
-        await setConversation(from, { state: 'IDLE', context: null, lastInboundAt: new Date() });
-        await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-        return;
-      }
-      const { token, craneList, rfq } = built;
-      await startQuoteTask({
-        to: from,
-        vendorId: vendor.id,
-        name: contact.name,
-        rfqId,
-        rfqNumber: rfq.rfqNumber ?? undefined,
-        token,
-        craneList,
-      });
-    } else {
-      await sendMenu(from, contact.name, await countOpenRfqs(vendor.id));
-    }
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-
-  if (interactiveId === MENU_ID.ADD_ANOTHER) {
-    await handleMenuAction(from, MENU_ID.ADD_ANOTHER, vendor.id, contact.name);
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-  if (interactiveId === MENU_ID.MAIN_MENU) {
-    await handleMenuAction(from, MENU_ID.MAIN_MENU, vendor.id, contact.name);
     await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
     return;
   }
