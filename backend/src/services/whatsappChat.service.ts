@@ -1,3 +1,4 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/database";
 import { metaWhatsApp } from "../lib/metaWhatsApp";
 import {
@@ -13,7 +14,7 @@ import {
   pincodeField,
   createCraneSchema,
 } from "../validation/craneFields";
-import { previewOfferSchema } from "../validation/threadFields";
+import { previewOfferSchema, startThreadSchema } from "../validation/threadFields";
 import { previewOffer } from "./thread.service";
 import type { ParsedWhatsAppMessage } from "./whatsapp.service";
 import {
@@ -24,7 +25,7 @@ import {
   type WhatsAppActor,
   type WhatsAppFileRef,
 } from "./whatsappSave.service";
-import { MENU_ID } from "./whatsappNav.service";
+import { LIST_PAGE_SIZE, MENU_ID } from "./whatsappNav.service";
 
 /**
  * Exclusive chat mode for add-crane and quote tasks: every field is asked one at
@@ -78,7 +79,12 @@ export interface ChatContext {
   returnToSummary?: boolean;
   rfqId?: string;
   rfqNumber?: string;
+  /** Full portal-eligible crane list for this RFQ (not Flow's 29-row cap). */
   craneOptions?: Array<{ id: string; title: string; description?: string }>;
+  /** Suggested/tagged crane shown as the first of the three quote choices. */
+  suggestedOption?: { id: string; title: string; description?: string } | null;
+  /** "main" = suggested / choose another / not available; "all" = eligible crane list. */
+  cranePicker?: "main" | "all";
   craneLabel?: string;
   craneStatus?: string;
   loadChartRequired?: boolean;
@@ -102,7 +108,8 @@ type Choice = { id: string; title: string; description?: string };
 type ValidationResult = { ok: true; value: string } | { ok: false; error: string };
 
 const CANCEL_HINT = 'Reply "cancel" or "menu" at any time.';
-const LIST_PAGE_SIZE = 9; // Meta allows 10 list rows; reserve one for "More".
+const CHOOSE_ANOTHER = "choose_another";
+const CHAT_BACK = "chat_back";
 const EDIT_PAGE_SIZE = 9;
 
 export async function saveChatState(
@@ -121,7 +128,7 @@ export async function saveChatState(
 export async function resetChatState(phone: string): Promise<void> {
   await prisma.whatsAppConversation.update({
     where: { phone },
-    data: { state: "IDLE", context: undefined, lastInboundAt: new Date() },
+    data: { state: "IDLE", context: Prisma.DbNull, lastInboundAt: new Date() },
   }).catch(() => null);
 }
 
@@ -143,14 +150,20 @@ export function nextChatStep(ctx: ChatContext, after: string): string | null {
   return null;
 }
 
+export function chatChoicePageCount(choices: number): number {
+  return Math.max(0, Math.ceil(choices / LIST_PAGE_SIZE) - 1);
+}
+
 async function sendChoice(
   to: string,
   prompt: string,
   choices: Choice[],
   page: number,
   buttonText: string,
+  opts: { allowBack?: boolean } = {},
 ): Promise<number> {
-  const start = page * LIST_PAGE_SIZE;
+  const p = Math.min(Math.max(0, Math.trunc(page) || 0), chatChoicePageCount(choices.length));
+  const start = p * LIST_PAGE_SIZE;
   const visible = choices.slice(start, start + LIST_PAGE_SIZE);
   const hasMore = start + LIST_PAGE_SIZE < choices.length;
   const rows = visible.map((c) => ({
@@ -158,16 +171,21 @@ async function sendChoice(
     title: c.title.slice(0, 24),
     ...(c.description ? { description: c.description.slice(0, 72) } : {}),
   }));
+  const pageNote = choices.length > LIST_PAGE_SIZE
+    ? `\n(Showing ${start + 1}-${start + visible.length} of ${choices.length}${hasMore ? ' — reply "more" for the next page' : ""}${opts.allowBack ? ', "back" for suggestions' : ""})`
+    : "";
   if (hasMore) rows.push({ id: "chat_more", title: "More options", description: `Showing ${start + 1}-${start + visible.length} of ${choices.length}` });
+  else if (opts.allowBack && rows.length < 10) rows.push({ id: CHAT_BACK, title: "Back to suggestions" });
 
-  const body = `${prompt}\n\n${CANCEL_HINT}`;
-  if (choices.length <= 3 && !hasMore) {
+  const body = `${prompt}${pageNote}\n\n${CANCEL_HINT}`;
+  // WhatsApp button titles cap at 20 chars; list rows allow 24.
+  if (choices.length <= 3 && !hasMore && choices.every((c) => c.title.length <= 20)) {
     await metaWhatsApp().sendButtons({
       to,
       bodyText: body,
       buttons: choices.map((c) => ({ id: `chat_choice:${c.id}`, title: c.title.slice(0, 20) })),
     }).catch(async () => {
-      await metaWhatsApp().sendText({ to, body: `${body}\n${choices.map((c, i) => `${i + 1}. ${c.title}`).join("\n")}` }).catch(() => null);
+      await metaWhatsApp().sendText({ to, body: `${body}\n${choices.map((c, i) => `${start + i + 1}. ${c.title}`).join("\n")}` }).catch(() => null);
     });
   } else {
     await metaWhatsApp().sendList({
@@ -176,49 +194,96 @@ async function sendChoice(
       buttonText: buttonText.slice(0, 20),
       sections: [{ title: "Choose", rows }],
     }).catch(async () => {
-      await metaWhatsApp().sendText({ to, body: `${body}\n${visible.map((c, i) => `${start + i + 1}. ${c.title}`).join("\n")}${hasMore ? "\nReply \"more\" for more options" : ""}` }).catch(() => null);
+      await metaWhatsApp().sendText({ to, body: `${body}\n${visible.map((c, i) => `${start + i + 1}. ${c.title}`).join("\n")}${hasMore ? '\nReply "more" for more options' : ""}${opts.allowBack ? '\nReply "back" for suggestions' : ""}` }).catch(() => null);
     });
   }
-  return page;
+  return p;
 }
 
-async function choicesForStep(ctx: ChatContext): Promise<{ choices: Choice[]; prompt: string; buttonText: string }> {
+/** Pure quote crane picker: three choices first, then the full eligible list with paging. */
+export function quoteCraneChoices(ctx: ChatContext): {
+  choices: Choice[];
+  prompt: string;
+  buttonText: string;
+  allowBack: boolean;
+} {
+  const eligible = ctx.craneOptions ?? [];
+  if (eligible.length === 0) {
+    return {
+      choices: [{ id: "not_available", title: "Not available", description: "I cannot quote this RFQ" }],
+      prompt: "No eligible cranes are available for this RFQ. Are you not available to quote?",
+      buttonText: "Select crane",
+      allowBack: false,
+    };
+  }
+  if (ctx.cranePicker === "all") {
+    return {
+      choices: eligible.map((c) => ({ id: c.id, title: c.title, description: c.description })),
+      prompt: `Choose another crane to quote for ${ctx.rfqNumber ?? "this RFQ"}:`,
+      buttonText: "Select crane",
+      allowBack: true,
+    };
+  }
+  const suggested = ctx.suggestedOption ?? eligible[0];
+  return {
+    choices: [
+      {
+        id: suggested.id,
+        title: `Suggested: ${suggested.title.replace(/^★\s*/, "")}`.slice(0, 24),
+        description: suggested.description,
+      },
+      { id: CHOOSE_ANOTHER, title: "Choose another crane" },
+      { id: "not_available", title: "Not available", description: "I cannot quote this RFQ" },
+    ],
+    prompt: `Select a crane to quote for ${ctx.rfqNumber ?? "this RFQ"}:`,
+    buttonText: "Select crane",
+    allowBack: false,
+  };
+}
+
+/** Every step that sends button/list choices in chat mode. */
+export function isChatChoiceStep(ctx: ChatContext): boolean {
+  if (ctx.kind === "add_crane") return ["typeOfCraneCode", "currentStatus", "stateCode"].includes(ctx.step);
+  return ["craneId", "rateBasis", "taxBasis", "availabilityConfirmed"].includes(ctx.step);
+}
+
+async function choicesForStep(ctx: ChatContext): Promise<{
+  choices: Choice[];
+  prompt: string;
+  buttonText: string;
+  allowBack: boolean;
+}> {
   const step = ctx.step;
   if (ctx.kind === "add_crane") {
     if (step === "typeOfCraneCode") {
       const types = await prisma.craneType.findMany({ select: { code: true, name: true }, orderBy: { name: "asc" } });
-      return { choices: types.map((t) => ({ id: t.code, title: t.name })), prompt: "Which crane type?", buttonText: "Crane type" };
+      return { choices: types.map((t) => ({ id: t.code, title: t.name })), prompt: "Which crane type?", buttonText: "Crane type", allowBack: false };
     }
     if (step === "currentStatus") {
       return {
         choices: VENDOR_SELECTABLE_STATUSES.map((s) => ({ id: s, title: CRANE_STATUS_LABELS[s] ?? s })),
         prompt: "What is the crane's current status?",
         buttonText: "Status",
+        allowBack: false,
       };
     }
     if (step === "stateCode") {
       const states = await prisma.state.findMany({ select: { code: true, name: true }, orderBy: { name: "asc" } });
-      return { choices: states.map((s) => ({ id: s.code, title: s.name })), prompt: "Which state is the crane in?", buttonText: "State" };
+      return { choices: states.map((s) => ({ id: s.code, title: s.name })), prompt: "Which state is the crane in?", buttonText: "State", allowBack: false };
     }
   } else {
-    if (step === "craneId") {
-      return {
-        choices: (ctx.craneOptions ?? []).map((c) => ({ id: c.id, title: c.title, description: c.description })),
-        prompt: `Select a crane to quote for ${ctx.rfqNumber ?? "this RFQ"}:`,
-        buttonText: "Select crane",
-      };
-    }
+    if (step === "craneId") return quoteCraneChoices(ctx);
     if (step === "rateBasis") {
-      return { choices: [{ id: "PER_MONTH", title: "Per month" }, { id: "PER_DAY", title: "Per day" }], prompt: "Is the rental rate per month or per day?", buttonText: "Rate basis" };
+      return { choices: [{ id: "PER_MONTH", title: "Per month" }, { id: "PER_DAY", title: "Per day" }], prompt: "Is the rental rate per month or per day?", buttonText: "Rate basis", allowBack: false };
     }
     if (step === "taxBasis") {
-      return { choices: [{ id: "EXCLUSIVE_OF_GST", title: "GST extra" }, { id: "INCLUSIVE_OF_GST", title: "GST included" }], prompt: "Is GST included in your rate?", buttonText: "Tax basis" };
+      return { choices: [{ id: "EXCLUSIVE_OF_GST", title: "GST extra" }, { id: "INCLUSIVE_OF_GST", title: "GST included" }], prompt: "Is GST included in your rate?", buttonText: "Tax basis", allowBack: false };
     }
     if (step === "availabilityConfirmed") {
-      return { choices: [{ id: "true", title: "Yes, available" }, { id: "false", title: "No / tentative" }], prompt: "Is this crane available for the full requirement?", buttonText: "Availability" };
+      return { choices: [{ id: "true", title: "Yes, available" }, { id: "false", title: "No / tentative" }], prompt: "Is this crane available for the full requirement?", buttonText: "Availability", allowBack: false };
     }
   }
-  return { choices: [], prompt: "", buttonText: "Choose" };
+  return { choices: [], prompt: "", buttonText: "Choose", allowBack: false };
 }
 
 function textPrompt(ctx: ChatContext): string {
@@ -295,9 +360,14 @@ export function validateChatValue(ctx: ChatContext, step: string, raw: string): 
     return { ok: true, value };
   }
 
-  const offerSchema = (previewOfferSchema.shape as Record<string, any>)[step];
-  if (!offerSchema) return { ok: false, error: `Unknown field: ${step}` };
-  const parsed = offerSchema.safeParse(value);
+  // `craneId` is the start-thread schema, not an offer field. Looking it up in
+  // previewOfferSchema used to fail with "Unknown field: craneId" and re-show
+  // "Select a crane to quote for" on every suggested-crane button tap.
+  const quoteSchema = step === "craneId"
+    ? startThreadSchema.shape.craneId
+    : (previewOfferSchema.shape as Record<string, any>)[step];
+  if (!quoteSchema) return { ok: false, error: `Unknown field: ${step}` };
+  const parsed = quoteSchema.safeParse(value);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid value" };
   if (step === "availableFrom" && value) {
     const date = parseDateInput(value);
@@ -309,13 +379,13 @@ export function validateChatValue(ctx: ChatContext, step: string, raw: string): 
 
 /** Sends the prompt for `ctx.step` and returns the updated context (page, error). */
 export async function promptChatStep(to: string, ctx: ChatContext): Promise<ChatContext> {
-  const { choices, prompt, buttonText } = await choicesForStep(ctx);
+  const { choices, prompt, buttonText, allowBack } = await choicesForStep(ctx);
   const next: ChatContext = { ...ctx, error: undefined };
+  const errorLine = ctx.error ? `${ctx.error}\n\n` : "";
   if (choices.length > 0) {
-    next.page = await sendChoice(to, prompt, choices, ctx.page ?? 0, buttonText);
+    next.page = await sendChoice(to, `${errorLine}${prompt}`, choices, ctx.page ?? 0, buttonText, { allowBack });
   } else {
-    const errorLine = ctx.error ? `\n${ctx.error}` : "";
-    await metaWhatsApp().sendText({ to, body: `${textPrompt(ctx)}${errorLine}\n\n${CANCEL_HINT}` }).catch(() => null);
+    await metaWhatsApp().sendText({ to, body: `${textPrompt(ctx)}\n${errorLine}${CANCEL_HINT}` }).catch(() => null);
   }
   return next;
 }
@@ -348,6 +418,7 @@ export async function startQuoteChat(input: {
   rfqId: string;
   rfqNumber?: string;
   craneOptions: Array<{ id: string; title: string; description?: string }>;
+  suggestedOption?: { id: string; title: string; description?: string } | null;
 }): Promise<void> {
   const ctx: ChatContext = {
     kind: "quote",
@@ -356,6 +427,8 @@ export async function startQuoteChat(input: {
     rfqId: input.rfqId,
     rfqNumber: input.rfqNumber,
     craneOptions: input.craneOptions,
+    suggestedOption: input.suggestedOption,
+    cranePicker: "main",
   };
   await saveChatState(input.to, CHAT_STATE, ctx, input.vendorId);
   await metaWhatsApp().sendText({
@@ -608,38 +681,62 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
     await cancelChat(to);
     return;
   }
-  if (interactiveId === "chat_more" || text.toLowerCase() === "more") {
-    if (ctx.step === "summary" && (interactiveId === "chat_more" || text.toLowerCase() === "more")) {
-      // "More" at summary is not a field; ignore and re-prompt.
-      await metaWhatsApp().sendText({ to, body: 'Reply "CONFIRM", "EDIT", or "CANCEL".' }).catch(() => null);
+  const moreRequested = interactiveId === "chat_more" || text.toLowerCase() === "more";
+  if (moreRequested) {
+    if (isChatChoiceStep(ctx)) {
+      const { choices } = await choicesForStep(ctx);
+      const maxPage = chatChoicePageCount(choices.length);
+      const nextPage = Math.min((ctx.page ?? 0) + 1, maxPage);
+      if (nextPage === (ctx.page ?? 0)) {
+        await metaWhatsApp().sendText({ to, body: "That is the last page." }).catch(() => null);
+      }
+      const updated = await promptChatStep(to, { ...ctx, page: nextPage, error: undefined });
+      await saveChatState(to, CHAT_STATE, updated, vendorId);
       return;
     }
-    ctx = { ...ctx, page: (ctx.page ?? 0) + 1, error: undefined };
-    const updated = await promptChatStep(to, ctx);
-    await saveChatState(to, CHAT_STATE, updated, vendorId);
-    return;
+    if (interactiveId === MENU_ID.EDIT_MORE || ctx.step === "summary") {
+      ctx = { ...ctx, editPage: (ctx.editPage ?? 0) + 1 };
+      await sendEditChoices(to, vendorId, ctx);
+      return;
+    }
   }
-  if (interactiveId === MENU_ID.EDIT_MORE || (ctx.step === "summary" && text.toLowerCase() === "more")) {
+  if (interactiveId === MENU_ID.EDIT_MORE) {
     ctx = { ...ctx, editPage: (ctx.editPage ?? 0) + 1 };
     await sendEditChoices(to, vendorId, ctx);
     return;
   }
-  if (interactiveId === "chat_edit" || interactiveId === "chat_quote_edit" || (ctx.step === "summary" && /^(edit|no)$/i.test(text))) {
+  if (interactiveId === CHAT_BACK || (ctx.step === "craneId" && ctx.cranePicker === "all" && /^(back|previous)$/i.test(text))) {
+    if (ctx.step === "craneId") {
+      const updated = await promptChatStep(to, { ...ctx, cranePicker: "main", page: 0, error: undefined });
+      await saveChatState(to, CHAT_STATE, updated, vendorId);
+      return;
+    }
+  }
+  if (
+    (ctx.step === "summary" && (interactiveId === "chat_edit" || interactiveId === "chat_quote_edit" || /^(edit|no)$/i.test(text)))
+    || (ctx.kind === "add_crane" && interactiveId === "chat_edit")
+    || (ctx.kind === "quote" && interactiveId === "chat_quote_edit")
+  ) {
     await sendEditChoices(to, vendorId, { ...ctx, editPage: 0 });
     return;
   }
   if (interactiveId.startsWith("chat_edit:")) {
     const field = interactiveId.slice("chat_edit:".length);
+    const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : QUOTE_STEPS;
+    if (!(steps as readonly string[]).includes(field)) {
+      await sendEditChoices(to, vendorId, ctx);
+      return;
+    }
     ctx = { ...ctx, step: field, page: 0, error: undefined, returnToSummary: true };
     const updated = await promptChatStep(to, ctx);
     await saveChatState(to, CHAT_STATE, updated, vendorId);
     return;
   }
-  if (interactiveId === "chat_crane_save" || (ctx.step === "summary" && /^(confirm|save|yes)$/i.test(text))) {
+  if ((ctx.kind === "add_crane" && interactiveId === "chat_crane_save") || (ctx.step === "summary" && ctx.kind === "add_crane" && /^(confirm|save|yes)$/i.test(text))) {
     await saveCraneFromChat(input);
     return;
   }
-  if (interactiveId === "chat_quote_send" || (ctx.step === "summary" && /^(confirm|send|yes)$/i.test(text))) {
+  if ((ctx.kind === "quote" && interactiveId === "chat_quote_send") || (ctx.step === "summary" && ctx.kind === "quote" && /^(confirm|send|yes)$/i.test(text))) {
     await submitQuoteFromChat(input);
     return;
   }
@@ -676,8 +773,21 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
   // Resolve a choice (button/list id, exact title, or 1-based number in fallback text).
   let raw = text;
   if (interactiveId.startsWith("chat_choice:")) {
+    if (!isChatChoiceStep(ctx)) {
+      // A stale choice tap from an earlier step must not be validated as field input.
+      if (ctx.step === "summary") {
+        await metaWhatsApp().sendText({
+          to,
+          body: `Reply "${ctx.kind === "add_crane" ? "CONFIRM" : "SEND"}" to confirm, "EDIT" to change a field, or "CANCEL" to exit.`,
+        }).catch(() => null);
+      } else {
+        const updated = await promptChatStep(to, { ...ctx, error: "That option does not apply to this step." });
+        await saveChatState(to, CHAT_STATE, updated, vendorId);
+      }
+      return;
+    }
     raw = interactiveId.slice("chat_choice:".length);
-  } else if (ctx.step === "craneId" || (ctx.kind === "add_crane" && ["typeOfCraneCode", "currentStatus", "stateCode"].includes(ctx.step)) || (ctx.kind === "quote" && ["rateBasis", "taxBasis", "availabilityConfirmed"].includes(ctx.step))) {
+  } else if (isChatChoiceStep(ctx)) {
     const { choices } = await choicesForStep(ctx);
     const start = (ctx.page ?? 0) * LIST_PAGE_SIZE;
     const visible = choices.slice(start, start + LIST_PAGE_SIZE);
@@ -688,17 +798,24 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
     if (matched) raw = matched.id;
   }
 
-  if (ctx.step === "craneId" && raw === "not_available") {
-    const reason = await recordRfqNotAvailable({
-      rfqId: ctx.rfqId ?? "",
-      vendorId,
-      reason: "Not available via WhatsApp chat",
-      actor: user,
-      source: "whatsapp_chat",
-    });
-    await resetChatState(to);
-    await metaWhatsApp().sendText({ to, body: `Thanks. We recorded that you are not available for this RFQ.${reason ? ` Reason: ${reason}` : ""} Reply "menu" for options.` }).catch(() => null);
-    return;
+  if (ctx.step === "craneId") {
+    if (raw === CHOOSE_ANOTHER && ctx.cranePicker !== "all") {
+      const updated = await promptChatStep(to, { ...ctx, cranePicker: "all", page: 0, error: undefined });
+      await saveChatState(to, CHAT_STATE, updated, vendorId);
+      return;
+    }
+    if (raw === "not_available") {
+      const reason = await recordRfqNotAvailable({
+        rfqId: ctx.rfqId ?? "",
+        vendorId,
+        reason: "Not available via WhatsApp chat",
+        actor: user,
+        source: "whatsapp_chat",
+      });
+      await resetChatState(to);
+      await metaWhatsApp().sendText({ to, body: `Thanks. We recorded that you are not available for this RFQ.${reason ? ` Reason: ${reason}` : ""} Reply "menu" for options.` }).catch(() => null);
+      return;
+    }
   }
 
   const check = validateChatValue(ctx, ctx.step, raw);
@@ -713,15 +830,23 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
   const next: ChatContext = { ...ctx, values, page: 0, error: undefined };
   if (ctx.step === "craneId") {
     const option = (ctx.craneOptions ?? []).find((c) => c.id === raw);
-    next.craneLabel = option?.title ?? raw;
-    const crane = await prisma.crane.findFirst({ where: { id: raw, vendorId }, select: { currentStatus: true, loadChartFileRef: true, loadChartFileName: true } });
-    if (!crane) {
-      const updated = await promptChatStep(to, { ...next, error: "Crane not found in your fleet." });
+    const crane = option
+      ? await prisma.crane.findFirst({ where: { id: raw, vendorId }, select: { currentStatus: true, loadChartFileRef: true, loadChartFileName: true } })
+      : null;
+    if (!crane || !option) {
+      const updated = await promptChatStep(to, {
+        ...next,
+        cranePicker: "main",
+        page: 0,
+        error: "That crane is not eligible for this RFQ. Choose another crane or reply \"not available\".",
+      });
       await saveChatState(to, CHAT_STATE, updated, vendorId);
       return;
     }
+    next.craneLabel = option.title.replace(/^★\s*/, "");
     next.craneStatus = crane.currentStatus;
     next.loadChartRequired = !crane.loadChartFileRef && !crane.loadChartFileName;
+    next.cranePicker = "main";
   }
   if (ctx.step === "availabilityConfirmed" && check.value === "false") {
     const rfq = await prisma.rfq.findUnique({ where: { id: ctx.rfqId }, select: { startDateTbc: true } });

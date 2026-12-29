@@ -244,6 +244,8 @@ async function startAddCraneTask(to: string, vendorId: string, name: string, con
 /**
  * Start a quote task in exactly one mode. Same rules as startAddCraneTask.
  */
+type CraneOption = { id: string; title: string; description?: string };
+
 async function startQuoteTask(input: {
   to: string;
   vendorId: string;
@@ -251,24 +253,28 @@ async function startQuoteTask(input: {
   rfqId: string;
   rfqNumber?: string;
   token: string;
-  craneList: Array<{ id: string; title: string; description?: string }>;
+  craneList: CraneOption[];
+  eligibleOptions: CraneOption[];
+  suggestedOption: CraneOption | null;
 }) {
-  const { to, vendorId, name, rfqId, rfqNumber, token, craneList } = input;
+  const { to, vendorId, name, rfqId, rfqNumber, token, craneList, eligibleOptions, suggestedOption } = input;
+  const chatInput = {
+    to,
+    vendorId,
+    contactName: name,
+    rfqId,
+    rfqNumber,
+    craneOptions: eligibleOptions,
+    suggestedOption,
+  };
   if (!flowAllowed()) {
-    await startQuoteChat({
-      to,
-      vendorId,
-      contactName: name,
-      rfqId,
-      rfqNumber,
-      craneOptions: craneList,
-    });
+    await startQuoteChat(chatInput);
     return;
   }
   const flowId = env.whatsapp.quoteFlowId;
   if (!flowConfigured("quote") || !flowId) {
     if (chatAllowed()) {
-      await startQuoteChat({ to, vendorId, contactName: name, rfqId, rfqNumber, craneOptions: craneList });
+      await startQuoteChat(chatInput);
     } else {
       await sendFlowUnavailableNotice(to, "quote");
     }
@@ -297,7 +303,7 @@ async function startQuoteTask(input: {
   if (!result.sent) {
     console.warn("[whatsapp] quote Flow failed:", result.error);
     if (chatAllowed()) {
-      await startQuoteChat({ to, vendorId, contactName: name, rfqId, rfqNumber, craneOptions: craneList });
+      await startQuoteChat(chatInput);
     } else {
       await sendFlowUnavailableNotice(to, "quote");
     }
@@ -568,7 +574,7 @@ async function handleNumberedAction(input: {
     await setConversation(to, { state: 'IDLE', context: null, lastInboundAt: new Date() });
     return;
   }
-  const { token, craneList, rfq } = built;
+  const { token, craneList, eligibleOptions, suggestedOption, rfq } = built;
   await startQuoteTask({
     to,
     vendorId,
@@ -577,6 +583,8 @@ async function handleNumberedAction(input: {
     rfqNumber: rfq.rfqNumber ?? undefined,
     token,
     craneList,
+    eligibleOptions,
+    suggestedOption,
   });
 }
 
