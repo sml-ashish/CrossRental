@@ -1,15 +1,11 @@
 import { prisma } from "../lib/database";
-import { recordAudit } from "./audit.service";
 import { metaWhatsApp } from "../lib/metaWhatsApp";
 import {
   VENDOR_SELECTABLE_STATUSES,
   CRANE_STATUS_LABELS,
   needsAvailableFrom,
-  keepsAvailableFrom,
 } from "../lib/craneStatus";
 import { parseDateInput, startOfUtcDay, todayUtcMidnight } from "../lib/dates";
-import { createCrane } from "./crane.service";
-import { ensureThreadForCrane, previewOffer, appendOffer } from "./thread.service";
 import {
   capacityField,
   yomField,
@@ -18,17 +14,24 @@ import {
   createCraneSchema,
 } from "../validation/craneFields";
 import { previewOfferSchema } from "../validation/threadFields";
+import { previewOffer } from "./thread.service";
 import type { ParsedWhatsAppMessage } from "./whatsapp.service";
+import {
+  friendlyError,
+  recordRfqNotAvailable,
+  saveCraneFromWhatsApp,
+  submitQuoteFromWhatsApp,
+  type WhatsAppActor,
+  type WhatsAppFileRef,
+} from "./whatsappSave.service";
 
 /**
- * Chat fallback when Meta refuses a Flow message (e.g. error 139000 before
- * business verification or for a number that is not a Flow tester).
+ * Exclusive chat mode for add-crane and quote tasks: every field is asked one at
+ * a time in chat, followed by a summary with Confirm / Edit / Cancel. No Flow
+ * message is ever sent during a chat task.
  *
- * The Flow remains the first choice: callers only start this wizard after
- * `sendWhatsAppFlow` returns `sent: false`. Every field matches the Flow JSON,
- * every fixed choice is sent as buttons or a list, and saving goes through the
- * exact same portal services (`createCrane`, `previewOffer`, `appendOffer`) and
- * validations as a Flow submission.
+ * The required fields, order, validation and save services match Flow mode:
+ * `createCrane` and `previewOffer` / `appendOffer` via whatsappSave.service.ts.
  */
 
 export const CHAT_STATE = "CHAT_FLOW";
@@ -39,11 +42,9 @@ export const MENU_ID = {
   ADD_CRANE: "menu_add_crane",
   ADD_ANOTHER: "add_another_crane",
   MAIN_MENU: "main_menu",
-  SKIP_PIN: "skip_pin",
-  SKIP_CHART: "skip_chart",
+  CANCEL: "chat_cancel",
+  EDIT_MORE: "chat_edit_more",
 } as const;
-
-export type ChatKind = "add_crane" | "quote";
 
 export const ADD_CRANE_STEPS = [
   "typeOfCraneCode",
@@ -55,9 +56,10 @@ export const ADD_CRANE_STEPS = [
   "serialRegistrationNo",
   "currentStatus",
   "availableFrom",
-  "currentLocation",
   "stateCode",
+  "currentLocation",
   "pincode",
+  "loadChart",
 ] as const;
 
 export const QUOTE_STEPS = [
@@ -71,29 +73,28 @@ export const QUOTE_STEPS = [
   "availableFrom",
   "deviationText",
   "message",
+  "loadChart",
 ] as const;
 
 export interface ChatContext {
-  kind: ChatKind;
+  kind: "add_crane" | "quote";
   step: string;
   values: Record<string, string>;
   page?: number;
+  editPage?: number;
   returnToSummary?: boolean;
   rfqId?: string;
   rfqNumber?: string;
-  startDateTbc?: boolean;
   craneOptions?: Array<{ id: string; title: string; description?: string }>;
   craneLabel?: string;
   craneStatus?: string;
+  loadChartRequired?: boolean;
+  loadChartMediaId?: string;
+  loadChartFileName?: string;
   error?: string;
 }
 
-export interface ChatActor {
-  id: string;
-  email?: string | null;
-  role: string;
-  vendorId?: string | null;
-}
+export type ChatActor = WhatsAppActor;
 
 export interface ChatReplyInput {
   to: string;
@@ -109,6 +110,7 @@ type ValidationResult = { ok: true; value: string } | { ok: false; error: string
 
 const CANCEL_HINT = 'Reply "cancel" or "menu" at any time.';
 const LIST_PAGE_SIZE = 9; // Meta allows 10 list rows; reserve one for "More".
+const EDIT_PAGE_SIZE = 9;
 
 export async function saveChatState(
   phone: string,
@@ -130,37 +132,6 @@ export async function resetChatState(phone: string): Promise<void> {
   }).catch(() => null);
 }
 
-export async function promptAfterCraneSaved(to: string, vendorId: string, crane: any, context: any) {
-  await saveChatState(to, "ADD_CRANE_PIN", { ...context, craneId: crane.id, craneCode: crane.craneCode } as any, vendorId);
-  const msg = `Crane saved: ${crane.craneCode ?? crane.id} (${crane.make} ${crane.model}, ${crane.capacityT}T).`;
-  await metaWhatsApp().sendButtons({
-    to,
-    bodyText: `${msg}\n\nSend your crane location pin now (optional), or skip.`,
-    buttons: [
-      { id: MENU_ID.SKIP_PIN, title: "Skip location" },
-      { id: MENU_ID.ADD_ANOTHER, title: "Add another" },
-      { id: MENU_ID.MAIN_MENU, title: "Main menu" },
-    ],
-  }).catch(async () => {
-    await metaWhatsApp().sendText({ to, body: `${msg}\n\nSend location pin now (optional) or reply "skip". Reply "menu" for options.` }).catch(() => null);
-  });
-}
-
-export async function promptForLoadChart(to: string, vendorId: string, context: any) {
-  await saveChatState(to, "ADD_CRANE_CHART", context as any, vendorId);
-  await metaWhatsApp().sendButtons({
-    to,
-    bodyText: "Upload load chart as PDF/JPG/PNG now (optional). You can skip and upload later in portal.",
-    buttons: [
-      { id: MENU_ID.SKIP_CHART, title: "Skip chart" },
-      { id: MENU_ID.ADD_ANOTHER, title: "Add another" },
-      { id: MENU_ID.MAIN_MENU, title: "Main menu" },
-    ],
-  }).catch(async () => {
-    await metaWhatsApp().sendText({ to, body: "Upload load chart as PDF/JPG/PNG now (optional), or reply \"skip\". Reply \"menu\" for options." }).catch(() => null);
-  });
-}
-
 /** Returns the next step, skipping conditional fields that do not apply. */
 export function nextChatStep(ctx: ChatContext, after: string): string | null {
   const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : QUOTE_STEPS;
@@ -168,7 +139,7 @@ export function nextChatStep(ctx: ChatContext, after: string): string | null {
   for (let i = index + 1; i < steps.length; i++) {
     const step = steps[i];
     if (step === "availableFrom" && ctx.kind === "add_crane") {
-      if (!keepsAvailableFrom(ctx.values.currentStatus)) continue;
+      if (!needsAvailableFrom(ctx.values.currentStatus)) continue;
     }
     if (step === "availableFrom" && ctx.kind === "quote") {
       const optional = ctx.values.availabilityConfirmed === "false" || ctx.craneStatus === "RESERVED";
@@ -273,8 +244,11 @@ function textPrompt(ctx: ChatContext): string {
       case "availableFrom": return needsAvailableFrom(ctx.values.currentStatus)
         ? `${prefix}Enter the date (YYYY-MM-DD) this crane becomes available.`
         : `${prefix}Enter the date (YYYY-MM-DD) this crane becomes available, or reply "skip".`;
-      case "currentLocation": return `${prefix}Enter the crane's current location (city/area).`;
+      case "currentLocation": return `${prefix}Enter the crane's city / area.`;
       case "pincode": return `${prefix}Enter the 6-digit pincode, or reply "skip".`;
+      case "loadChart": return ctx.loadChartRequired
+        ? `${prefix}Upload the load chart as PDF/JPG/PNG.`
+        : `${prefix}Upload the load chart as PDF/JPG/PNG, or reply "skip".`;
     }
   } else {
     switch (step) {
@@ -284,6 +258,9 @@ function textPrompt(ctx: ChatContext): string {
       case "availableFrom": return `${prefix}Enter the date (YYYY-MM-DD) this crane becomes available, or reply "skip".`;
       case "deviationText": return `${prefix}Enter any deviation from the commercial/technical terms, or reply "skip".`;
       case "message": return `${prefix}Enter any message for SML, or reply "skip".`;
+      case "loadChart": return ctx.loadChartRequired
+        ? `${prefix}Upload the load chart as PDF/JPG/PNG (required before quoting).`
+        : `${prefix}Upload a load chart as PDF/JPG/PNG, or reply "skip".`;
     }
   }
   return `${prefix}Enter a value.`;
@@ -293,13 +270,17 @@ function textPrompt(ctx: ChatContext): string {
 export function validateChatValue(ctx: ChatContext, step: string, raw: string): ValidationResult {
   const value = raw.trim();
   const optionalSkip = ["pincode", "deviationText", "message"].includes(step)
+    || step === "loadChart"
     || (step === "availableFrom" && (ctx.kind === "quote" || !needsAvailableFrom(ctx.values.currentStatus)))
     || ((step === "mobilisationCharges" || step === "demobilisationCharges") && value.toLowerCase() === "skip");
   const isSkip = value.toLowerCase() === "skip" || value.toLowerCase() === "none";
   if (isSkip) {
-    if (!optionalSkip) return { ok: false, error: "This field is required. Enter a value." };
+    if (!optionalSkip || (step === "loadChart" && ctx.loadChartRequired)) {
+      return { ok: false, error: "This field is required. Enter a value." };
+    }
     return { ok: true, value: "" };
   }
+  if (step === "loadChart") return { ok: false, error: "Upload a PDF/JPG/PNG load chart, or reply \"skip\"." };
 
   if (ctx.kind === "add_crane") {
     const fieldSchema = (createCraneSchema.shape as Record<string, any>)[step];
@@ -351,7 +332,6 @@ export async function startAddCraneChat(input: {
   vendorId: string;
   contactName: string;
   context?: Record<string, any>;
-  flowError?: string;
 }): Promise<void> {
   const ctx: ChatContext = {
     kind: "add_crane",
@@ -362,7 +342,7 @@ export async function startAddCraneChat(input: {
   await saveChatState(input.to, CHAT_STATE, ctx, input.vendorId);
   await metaWhatsApp().sendText({
     to: input.to,
-    body: `Hi ${input.contactName}, the crane form could not open${input.flowError ? ` (${input.flowError})` : ""}, so let's add the crane step by step in chat.`,
+    body: `Hi ${input.contactName}, let's add the crane step by step in chat.`,
   }).catch(() => null);
   const updated = await promptChatStep(input.to, ctx);
   await saveChatState(input.to, CHAT_STATE, updated, input.vendorId);
@@ -375,30 +355,20 @@ export async function startQuoteChat(input: {
   rfqId: string;
   rfqNumber?: string;
   craneOptions: Array<{ id: string; title: string; description?: string }>;
-  flowError?: string;
-  startStep?: string;
-  values?: Record<string, string>;
-  craneId?: string;
-  craneLabel?: string;
-  craneStatus?: string;
 }): Promise<void> {
   const ctx: ChatContext = {
     kind: "quote",
-    step: input.startStep ?? QUOTE_STEPS[0],
-    values: input.values ?? {},
+    step: QUOTE_STEPS[0],
+    values: {},
     rfqId: input.rfqId,
     rfqNumber: input.rfqNumber,
     craneOptions: input.craneOptions,
-    craneLabel: input.craneLabel,
-    craneStatus: input.craneStatus,
   };
   await saveChatState(input.to, CHAT_STATE, ctx, input.vendorId);
-  if (input.flowError) {
-    await metaWhatsApp().sendText({
-      to: input.to,
-      body: `Hi ${input.contactName}, the quote form could not open (${input.flowError}), so let's submit the quote step by step in chat.`,
-    }).catch(() => null);
-  }
+  await metaWhatsApp().sendText({
+    to: input.to,
+    body: `Hi ${input.contactName}, let's submit the quote step by step in chat.`,
+  }).catch(() => null);
   const updated = await promptChatStep(input.to, ctx);
   await saveChatState(input.to, CHAT_STATE, updated, input.vendorId);
 }
@@ -413,13 +383,36 @@ function addCranePayload(ctx: ChatContext, vendorId: string) {
     mainBoomM: v.mainBoomM,
     yom: v.yom,
     serialRegistrationNo: v.serialRegistrationNo ?? "",
-    currentStatus: v.currentStatus ?? "",
+    currentStatus: v.currentStatus || undefined,
     availableFrom: v.availableFrom || null,
-    currentLocation: v.currentLocation ?? "",
+    // Same order as the Flow: state, city, pincode.
     stateCode: (v.stateCode ?? "").toUpperCase(),
+    currentLocation: v.currentLocation ?? "",
     pincode: v.pincode || null,
     vendorId,
   };
+}
+
+function quoteOfferPayload(ctx: ChatContext) {
+  const v = ctx.values;
+  return {
+    rentalRate: v.rentalRate,
+    rateBasis: v.rateBasis,
+    mobilisationCharges: Number(v.mobilisationCharges || 0),
+    demobilisationCharges: Number(v.demobilisationCharges || 0),
+    taxBasis: v.taxBasis,
+    availabilityConfirmed: v.availabilityConfirmed === "true",
+    availableFrom: v.availableFrom || null,
+    deviationText: v.deviationText || null,
+    message: v.message || null,
+    onBehalfOfVendor: false,
+  };
+}
+
+function loadChartFile(ctx: ChatContext): WhatsAppFileRef | null {
+  return ctx.loadChartMediaId
+    ? { id: ctx.loadChartMediaId, fileName: ctx.loadChartFileName }
+    : null;
 }
 
 async function sendSummary(to: string, vendorId: string, ctx: ChatContext, user: ChatActor): Promise<void> {
@@ -429,52 +422,40 @@ async function sendSummary(to: string, vendorId: string, ctx: ChatContext, user:
     const v = ctx.values;
     body = [
       "Add crane summary — please confirm:",
+      `State: ${v.stateCode}`,
+      `City / location: ${v.currentLocation}${v.pincode ? ` · ${v.pincode}` : ""}`,
       `Type: ${v.typeOfCraneCode}`,
       `Make / Model: ${v.make} ${v.model}`,
       `Capacity: ${v.capacityT}T · Main boom: ${v.mainBoomM}m`,
       `YOM: ${v.yom} · Serial: ${v.serialRegistrationNo}`,
       `Status: ${CRANE_STATUS_LABELS[v.currentStatus as keyof typeof CRANE_STATUS_LABELS] ?? v.currentStatus}${v.availableFrom ? ` (from ${v.availableFrom})` : ""}`,
-      `Location: ${v.currentLocation}, ${v.stateCode}${v.pincode ? ` · ${v.pincode}` : ""}`,
+      `Load chart: ${ctx.loadChartMediaId ? (ctx.loadChartFileName ?? "attached") : "not attached"}`,
       `\n${CANCEL_HINT}`,
     ].join("\n");
     buttons = [
-      { id: "chat_crane_save", title: "Save crane" },
-      { id: "chat_edit", title: "Edit details" },
-      { id: MENU_ID.MAIN_MENU, title: "Main menu" },
+      { id: "chat_crane_save", title: "Confirm" },
+      { id: "chat_edit", title: "Edit" },
+      { id: MENU_ID.CANCEL, title: "Cancel" },
     ];
   } else {
     const v = ctx.values;
-    let totalLine = "Total: see portal";
+    let totalLine = "";
     let warnings = "";
+    // Read-only total preview using the portal's own previewOffer (same rules).
     try {
-      const rfq = await prisma.rfq.findUnique({ where: { id: ctx.rfqId }, select: { id: true } });
-      if (rfq) {
-        await ensureThreadForCrane(ctx.rfqId!, vendorId, v.craneId);
-        const thread = await prisma.quoteThread.findUnique({
-          where: { rfqId_vendorId_craneId: { rfqId: ctx.rfqId!, vendorId, craneId: v.craneId } },
-          select: { id: true, version: true, status: true, quotations: { orderBy: { version: "desc" }, take: 1, select: { offeredBy: true } } },
-        });
-        if (thread) {
-          const offer = {
-            rentalRate: Number(v.rentalRate),
-            rateBasis: v.rateBasis,
-            mobilisationCharges: Number(v.mobilisationCharges || 0),
-            demobilisationCharges: Number(v.demobilisationCharges || 0),
-            taxBasis: v.taxBasis,
-            availabilityConfirmed: v.availabilityConfirmed === "true",
-            availableFrom: v.availableFrom || null,
-            deviationText: v.deviationText || null,
-            message: v.message || null,
-            onBehalfOfVendor: false,
-          };
-          const preview = await previewOffer(thread.id, user as any, offer);
-          const total = (preview as any)?.result?.totalQuotedValue ?? (preview as any)?.totalQuotedValue;
-          if (total !== undefined) totalLine = `Total: ${total}`;
-          warnings = ((preview as any)?.result?.warnings ?? (preview as any)?.warnings ?? []).map((w: any) => `- ${w.message}`).join("\n");
-        }
+      const thread = await prisma.quoteThread.findUnique({
+        where: { rfqId_vendorId_craneId: { rfqId: ctx.rfqId!, vendorId, craneId: v.craneId } },
+        select: { id: true },
+      });
+      if (thread) {
+        const preview: any = await previewOffer(thread.id, user as any, quoteOfferPayload(ctx) as any);
+        const total = preview?.result?.totalQuotedValue ?? preview?.totalQuotedValue;
+        if (total !== undefined) totalLine = `Total: ${total}`;
+        const list = (preview?.result?.warnings ?? preview?.warnings ?? []) as Array<{ message: string }>;
+        if (list.length) warnings = list.map((w) => `• ${w.message}`).join("\n");
       }
-    } catch (err: any) {
-      totalLine = `Total: could not preview (${err?.message ?? "error"})`;
+    } catch {
+      // Summary preview errors are shown on confirm, not before.
     }
     body = [
       `Quote summary for ${ctx.rfqNumber ?? "this RFQ"} — please confirm:`,
@@ -485,19 +466,20 @@ async function sendSummary(to: string, vendorId: string, ctx: ChatContext, user:
       `Available: ${v.availabilityConfirmed === "true" ? "yes" : "no / tentative"}${v.availableFrom ? ` (from ${v.availableFrom})` : ""}`,
       v.deviationText ? `Deviations: ${v.deviationText}` : "",
       v.message ? `Message: ${v.message}` : "",
+      `Load chart: ${ctx.loadChartMediaId ? (ctx.loadChartFileName ?? "attached") : "on file"}`,
       totalLine,
       warnings ? `\nWarnings:\n${warnings}` : "",
       `\nSend this quote? ${CANCEL_HINT}`,
     ].filter(Boolean).join("\n");
     buttons = [
-      { id: "chat_quote_send", title: "Send quote" },
+      { id: "chat_quote_send", title: "Confirm" },
       { id: "chat_quote_edit", title: "Edit" },
-      { id: MENU_ID.MAIN_MENU, title: "Main menu" },
+      { id: MENU_ID.CANCEL, title: "Cancel" },
     ];
   }
   await saveChatState(to, CHAT_STATE, { ...ctx, step: "summary", error: undefined }, vendorId);
   await metaWhatsApp().sendButtons({ to, bodyText: body.slice(0, 4000), buttons }).catch(async () => {
-    await metaWhatsApp().sendText({ to, body: `${body.slice(0, 4000)}\nReply SEND to confirm, EDIT to change a field, or "menu".` }).catch(() => null);
+    await metaWhatsApp().sendText({ to, body: `${body.slice(0, 4000)}\nReply CONFIRM, EDIT, or CANCEL.` }).catch(() => null);
   });
 }
 
@@ -512,9 +494,10 @@ async function sendEditChoices(to: string, vendorId: string, ctx: ChatContext): 
     serialRegistrationNo: "Serial / registration",
     currentStatus: "Status",
     availableFrom: "Available from",
-    currentLocation: "Location",
     stateCode: "State",
+    currentLocation: "City / location",
     pincode: "Pincode",
+    loadChart: "Load chart",
     craneId: "Crane",
     rentalRate: "Rental rate",
     rateBasis: "Rate basis",
@@ -526,17 +509,21 @@ async function sendEditChoices(to: string, vendorId: string, ctx: ChatContext): 
     message: "Message",
   };
   const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : QUOTE_STEPS;
-  const fields = steps.filter((s) => s !== "craneId" || ctx.kind === "quote");
+  const page = ctx.editPage ?? 0;
+  const start = page * EDIT_PAGE_SIZE;
+  const fields = steps.slice(start, start + EDIT_PAGE_SIZE);
+  const hasMore = start + EDIT_PAGE_SIZE < steps.length;
   const rows = fields.map((s) => ({ id: `chat_edit:${s}`, title: labels[s] ?? s }));
+  if (hasMore) rows.push({ id: MENU_ID.EDIT_MORE, title: "More fields" });
   await metaWhatsApp().sendList({
     to,
     bodyText: `Which field do you want to change?\n\n${CANCEL_HINT}`,
     buttonText: "Choose field",
-    sections: [{ title: "Edit", rows: rows.slice(0, 10) }],
+    sections: [{ title: "Edit", rows }],
   }).catch(async () => {
     await metaWhatsApp().sendText({
       to,
-      body: `Reply with the field name to edit: ${fields.join(", ")}. Or "menu".`,
+      body: `Reply with the field name to edit: ${fields.join(", ")}.${hasMore ? ' Reply "more" for more fields.' : ""} Or "menu".`,
     }).catch(() => null);
   });
   await saveChatState(to, CHAT_STATE, ctx, vendorId);
@@ -545,25 +532,32 @@ async function sendEditChoices(to: string, vendorId: string, ctx: ChatContext): 
 async function saveCraneFromChat(input: ChatReplyInput): Promise<void> {
   const { to, vendorId, user, context } = input;
   try {
-    const crane = await createCrane(addCranePayload(context, vendorId), user as any);
-    await recordAudit({
-      action: "whatsapp.crane_created",
-      entity: "crane",
-      entityId: crane.id,
-      actor: user as any,
-      newValue: { source: "whatsapp_chat", phone: to },
+    const { crane, loadChartStored } = await saveCraneFromWhatsApp({
+      payload: addCranePayload(context, vendorId),
+      loadChart: loadChartFile(context),
+      actor: user,
+      vendorId,
+      phone: to,
+      source: "whatsapp_chat",
+    });
+    await resetChatState(to);
+    const chartNote = context.loadChartMediaId
+      ? loadChartStored ? " Load chart saved." : " Load chart could not be saved; upload it in the portal."
+      : "";
+    await metaWhatsApp().sendText({
+      to,
+      body: `Crane saved: ${crane.craneCode ?? crane.id} (${crane.make} ${crane.model}, ${crane.capacityT}T).${chartNote} Reply "menu" for options.`,
     }).catch(() => null);
-    await promptAfterCraneSaved(to, vendorId, crane, { rfqId: context.rfqId ?? null });
   } catch (err: any) {
     const fieldPath = String(err?.details?.[0]?.path ?? "");
     const field = fieldPath.split(".")[0];
-    const message = err?.details?.[0]?.message || err?.message || "Could not save crane.";
+    const message = friendlyError(err, "Could not save crane.");
     if (field && (ADD_CRANE_STEPS as readonly string[]).includes(field)) {
       const next: ChatContext = { ...context, step: field, values: { ...context.values }, error: message, returnToSummary: true };
       const updated = await promptChatStep(to, next);
       await saveChatState(to, CHAT_STATE, updated, vendorId);
     } else {
-      await metaWhatsApp().sendText({ to, body: `Could not add crane: ${message}. Tap Edit details to change a value, or reply "menu".` }).catch(() => null);
+      await metaWhatsApp().sendText({ to, body: `Could not add crane: ${message}. Tap Edit to change a value, or reply "cancel".` }).catch(() => null);
       await saveChatState(to, CHAT_STATE, context, vendorId);
     }
   }
@@ -572,32 +566,15 @@ async function saveCraneFromChat(input: ChatReplyInput): Promise<void> {
 async function submitQuoteFromChat(input: ChatReplyInput): Promise<void> {
   const { to, vendorId, user, context } = input;
   const v = context.values;
-  const rfqId = context.rfqId ?? "";
   try {
-    await ensureThreadForCrane(rfqId, vendorId, v.craneId);
-    const thread = await prisma.quoteThread.findUnique({
-      where: { rfqId_vendorId_craneId: { rfqId, vendorId, craneId: v.craneId } },
-      select: { id: true, status: true, version: true, quotations: { orderBy: { version: "desc" }, take: 1, select: { offeredBy: true } } },
-    });
-    if (!thread) throw new Error("Quote thread not found");
-    const action = thread.quotations[0]?.offeredBy === "VENDOR" ? "update_offer" : "send_quote";
-    const offer = {
-      rentalRate: Number(v.rentalRate),
-      rateBasis: v.rateBasis,
-      mobilisationCharges: Number(v.mobilisationCharges || 0),
-      demobilisationCharges: Number(v.demobilisationCharges || 0),
-      taxBasis: v.taxBasis,
-      availabilityConfirmed: v.availabilityConfirmed === "true",
-      availableFrom: v.availableFrom || null,
-      deviationText: v.deviationText || null,
-      message: v.message || null,
-      onBehalfOfVendor: false,
-    };
-    await appendOffer(thread.id, user as any, action as any, {
-      ...offer,
-      source: "WHATSAPP",
-      expectedVersion: thread.version,
-      acknowledgeWarnings: true,
+    await submitQuoteFromWhatsApp({
+      rfqId: context.rfqId ?? "",
+      craneId: v.craneId,
+      offer: quoteOfferPayload(context),
+      loadChart: loadChartFile(context),
+      actor: user,
+      vendorId,
+      source: "whatsapp_chat",
     });
     await resetChatState(to);
     await metaWhatsApp().sendText({
@@ -607,44 +584,26 @@ async function submitQuoteFromChat(input: ChatReplyInput): Promise<void> {
   } catch (err: any) {
     const fieldPath = String(err?.details?.[0]?.path ?? "");
     const field = fieldPath.split(".")[0];
-    const message = err?.details?.[0]?.message || err?.message || "Could not submit quote.";
+    const message = friendlyError(err, "Could not submit quote.");
     if (field && (QUOTE_STEPS as readonly string[]).includes(field)) {
       const next: ChatContext = { ...context, step: field, error: message, returnToSummary: true };
       const updated = await promptChatStep(to, next);
       await saveChatState(to, CHAT_STATE, updated, vendorId);
     } else {
-      await metaWhatsApp().sendText({ to, body: `Could not submit quote: ${message}. Tap Edit to change a value, or reply "menu".` }).catch(() => null);
+      await metaWhatsApp().sendText({ to, body: `Could not submit quote: ${message}. Tap Edit to change a value, or reply "cancel".` }).catch(() => null);
       await saveChatState(to, CHAT_STATE, context, vendorId);
     }
   }
 }
 
-async function recordNotAvailableFromChat(input: ChatReplyInput): Promise<void> {
-  const { to, vendorId, user, context } = input;
-  const rfqId = context.rfqId ?? "";
-  await prisma.rfqVendorResponse.upsert({
-    where: { rfqId_vendorId_status: { rfqId, vendorId, status: "NOT_AVAILABLE" } },
-    create: { rfqId, vendorId, status: "NOT_AVAILABLE", reason: "Not available via WhatsApp chat", channel: "WHATSAPP", createdById: user.id },
-    update: { createdById: user.id },
-  } as any).catch(async () => {
-    await prisma.rfqVendorResponse.create({
-      data: { rfqId, vendorId, status: "NOT_AVAILABLE", reason: "Not available via WhatsApp chat", channel: "WHATSAPP", createdById: user.id },
-    } as any).catch(() => null);
-  });
-  await recordAudit({
-    action: "whatsapp.rfq_not_available",
-    entity: "rfq",
-    entityId: rfqId,
-    actor: user as any,
-    newValue: { vendorId, reason: "Not available via WhatsApp chat", channel: "WHATSAPP_CHAT" },
-  }).catch(() => null);
+async function cancelChat(to: string): Promise<void> {
   await resetChatState(to);
-  await metaWhatsApp().sendText({ to, body: 'Thanks. We recorded that you are not available for this RFQ. Reply "menu" for options.' }).catch(() => null);
+  await metaWhatsApp().sendText({ to, body: 'Cancelled. Reply "menu" for options.' }).catch(() => null);
 }
 
 /**
- * Handles one inbound reply while the vendor is in the chat fallback wizard.
- * `cancel` / `menu` are handled before this by the bot's global guard.
+ * Handles one inbound reply while the vendor is in the exclusive chat wizard.
+ * `menu` and `cancel` are intercepted by the bot before this function.
  */
 export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> {
   const { to, message, vendorId, user } = input;
@@ -652,18 +611,28 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
   const interactiveId = message.interactiveId ?? "";
   const text = (message.text || message.interactiveTitle || "").trim();
 
+  if (interactiveId === MENU_ID.CANCEL || interactiveId === MENU_ID.MAIN_MENU) {
+    await cancelChat(to);
+    return;
+  }
   if (interactiveId === "chat_more" || text.toLowerCase() === "more") {
+    if (ctx.step === "summary" && (interactiveId === "chat_more" || text.toLowerCase() === "more")) {
+      // "More" at summary is not a field; ignore and re-prompt.
+      await metaWhatsApp().sendText({ to, body: 'Reply "CONFIRM", "EDIT", or "CANCEL".' }).catch(() => null);
+      return;
+    }
     ctx = { ...ctx, page: (ctx.page ?? 0) + 1, error: undefined };
     const updated = await promptChatStep(to, ctx);
     await saveChatState(to, CHAT_STATE, updated, vendorId);
     return;
   }
-  if (interactiveId === MENU_ID.MAIN_MENU) {
-    await resetChatState(to);
+  if (interactiveId === MENU_ID.EDIT_MORE || (ctx.step === "summary" && text.toLowerCase() === "more")) {
+    ctx = { ...ctx, editPage: (ctx.editPage ?? 0) + 1 };
+    await sendEditChoices(to, vendorId, ctx);
     return;
   }
-  if (interactiveId === "chat_edit" || interactiveId === "chat_quote_edit") {
-    await sendEditChoices(to, vendorId, ctx);
+  if (interactiveId === "chat_edit" || interactiveId === "chat_quote_edit" || (ctx.step === "summary" && /^(edit|no)$/i.test(text))) {
+    await sendEditChoices(to, vendorId, { ...ctx, editPage: 0 });
     return;
   }
   if (interactiveId.startsWith("chat_edit:")) {
@@ -673,23 +642,41 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
     await saveChatState(to, CHAT_STATE, updated, vendorId);
     return;
   }
-  if (interactiveId === "chat_crane_save") {
+  if (interactiveId === "chat_crane_save" || (ctx.step === "summary" && /^(confirm|save|yes)$/i.test(text))) {
     await saveCraneFromChat(input);
     return;
   }
-  if (interactiveId === "chat_quote_send" || (ctx.step === "summary" && /^(send|yes)$/i.test(text))) {
+  if (interactiveId === "chat_quote_send" || (ctx.step === "summary" && /^(confirm|send|yes)$/i.test(text))) {
     await submitQuoteFromChat(input);
-    return;
-  }
-  if (ctx.step === "summary" && /^(edit|no)$/i.test(text)) {
-    await sendEditChoices(to, vendorId, ctx);
     return;
   }
   if (ctx.step === "summary") {
     await metaWhatsApp().sendText({
       to,
-      body: `Reply "${ctx.kind === "add_crane" ? "SAVE" : "SEND"}" to confirm, "EDIT" to change a field, or "cancel"/"menu" to exit.`,
+      body: `Reply "${ctx.kind === "add_crane" ? "CONFIRM" : "SEND"}" to confirm, "EDIT" to change a field, or "CANCEL" to exit.`,
     }).catch(() => null);
+    return;
+  }
+
+  // Load chart upload: same stored file as Flow's DocumentPicker.
+  if (ctx.step === "loadChart" && (message.kind === "document" || message.kind === "image")) {
+    const media = message.media?.[0];
+    if (!media) {
+      const updated = await promptChatStep(to, { ...ctx, error: "Upload a PDF/JPG/PNG load chart." });
+      await saveChatState(to, CHAT_STATE, updated, vendorId);
+      return;
+    }
+    ctx = { ...ctx, loadChartMediaId: media.id, loadChartFileName: media.fileName ?? undefined, error: undefined };
+    if (ctx.returnToSummary) {
+      await sendSummary(to, vendorId, ctx, user);
+    } else {
+      const after = nextChatStep(ctx, "loadChart");
+      if (!after) await sendSummary(to, vendorId, ctx, user);
+      else {
+        const updated = await promptChatStep(to, { ...ctx, step: after });
+        await saveChatState(to, CHAT_STATE, updated, vendorId);
+      }
+    }
     return;
   }
 
@@ -709,7 +696,15 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
   }
 
   if (ctx.step === "craneId" && raw === "not_available") {
-    await recordNotAvailableFromChat(input);
+    const reason = await recordRfqNotAvailable({
+      rfqId: ctx.rfqId ?? "",
+      vendorId,
+      reason: "Not available via WhatsApp chat",
+      actor: user,
+      source: "whatsapp_chat",
+    });
+    await resetChatState(to);
+    await metaWhatsApp().sendText({ to, body: `Thanks. We recorded that you are not available for this RFQ.${reason ? ` Reason: ${reason}` : ""} Reply "menu" for options.` }).catch(() => null);
     return;
   }
 
@@ -733,21 +728,9 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
       return;
     }
     next.craneStatus = crane.currentStatus;
-    if (!crane.loadChartFileRef && !crane.loadChartFileName) {
-      await saveChatState(to, "QUOTE_WAIT_CHART", {
-        rfqId: ctx.rfqId,
-        craneId: raw,
-        craneLabel: next.craneLabel,
-        chatResume: { kind: "quote", rfqId: ctx.rfqId, rfqNumber: ctx.rfqNumber, craneOptions: ctx.craneOptions, step: "rentalRate", values, craneId: raw, craneLabel: next.craneLabel, craneStatus: crane.currentStatus },
-      } as any, vendorId);
-      await metaWhatsApp().sendText({
-        to,
-        body: `Load chart is required before quoting for ${next.craneLabel ?? "this crane"}. Please upload PDF/JPG/PNG now. Reply "cancel" or "menu" at any time.`,
-      }).catch(() => null);
-      return;
-    }
+    next.loadChartRequired = !crane.loadChartFileRef && !crane.loadChartFileName;
   }
-  if (ctx.step === "availabilityConfirmed" && check.value === "false" && !ctx.startDateTbc) {
+  if (ctx.step === "availabilityConfirmed" && check.value === "false") {
     const rfq = await prisma.rfq.findUnique({ where: { id: ctx.rfqId }, select: { startDateTbc: true } });
     if (!rfq?.startDateTbc) {
       const updated = await promptChatStep(to, { ...next, error: "This RFQ has a fixed start date. Please confirm the crane is available, or choose Not available." });

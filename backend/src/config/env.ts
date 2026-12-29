@@ -51,6 +51,7 @@ export type GeoProvider = "stub" | "disabled" | "google";
 export type StorageDriver = "local" | "s3";
 export type SsoProviderName = "disabled" | "entra";
 export type WhatsAppProviderName = "disabled" | "meta";
+export type WhatsAppInputMode = "auto" | "flow" | "chat";
 
 // The mapping provider decision is no longer open: Google Maps is wired up for
 // geocoding and road distance. "stub" stays the development/test default and
@@ -82,6 +83,17 @@ const whatsappProviderRaw = str("WHATSAPP_PROVIDER", "disabled");
 if (whatsappProviderRaw !== "disabled" && whatsappProviderRaw !== "meta") {
   throw new Error(
     `WHATSAPP_PROVIDER must be "disabled" or "meta", got "${whatsappProviderRaw}"`,
+  );
+}
+
+const whatsappInputModeRaw = str("WHATSAPP_INPUT_MODE", "auto");
+if (
+  whatsappInputModeRaw !== "auto" &&
+  whatsappInputModeRaw !== "flow" &&
+  whatsappInputModeRaw !== "chat"
+) {
+  throw new Error(
+    `WHATSAPP_INPUT_MODE must be "auto", "flow" or "chat", got "${whatsappInputModeRaw}"`,
   );
 }
 
@@ -179,6 +191,9 @@ export const env = Object.freeze({
     // "draft" sends interactive Flow messages in draft mode (for testing before
     // Meta business verification). "published" (default) for live Flows.
     flowMessageMode: (str("WHATSAPP_FLOW_MESSAGE_MODE", "published") === "draft" ? "draft" : "published") as "draft" | "published",
+    // "auto" tries the Flow first and uses chat only if Meta refuses to send it.
+    // "flow" / "chat" force a single mode for the whole task (no cross-mode steps).
+    inputMode: whatsappInputModeRaw as WhatsAppInputMode,
   }),
 
   // Outbound-only Meta WhatsApp Cloud API client (lib/metaWhatsApp.ts). The

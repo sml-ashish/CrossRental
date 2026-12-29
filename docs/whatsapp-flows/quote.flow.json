@@ -4,8 +4,7 @@
     {
       "id": "QUOTE_DETAILS",
       "title": "Quote RFQ",
-      "terminal": true,
-      "success": true,
+      "terminal": false,
       "data": {
         "rfq_id": {
           "type": "string",
@@ -135,7 +134,7 @@
           },
           {
             "type": "TextBody",
-            "text": "Select a crane and enter your quote. If you cannot quote, choose Not available and give a reason."
+            "text": "Step 1 of 2: select a crane and enter your quote. If you cannot quote, choose Not available and give a reason."
           },
           {
             "type": "TextBody",
@@ -222,25 +221,71 @@
           },
           {
             "type": "Footer",
+            "label": "Continue",
+            "on-click-action": {
+              "name": "navigate",
+              "next": {
+                "type": "screen",
+                "name": "QUOTE_CHART"
+              },
+              "payload": {}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "QUOTE_CHART",
+      "title": "Load chart",
+      "terminal": true,
+      "success": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "Load chart"
+          },
+          {
+            "type": "TextBody",
+            "text": "Step 2 of 2: attach the crane load chart if it is not already on file."
+          },
+          {
+            "type": "DocumentPicker",
+            "name": "load_chart",
+            "label": "Load chart",
+            "description": "PDF, JPG or PNG up to 10 MB",
+            "allowed-mime-types": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "min-uploaded-documents": 0,
+            "max-uploaded-documents": 1,
+            "max-file-size-kb": 10240
+          },
+          {
+            "type": "Footer",
             "label": "Submit",
             "on-click-action": {
               "name": "complete",
               "payload": {
                 "purpose": "quote",
-                "rfqId": "${data.rfq_id}",
-                "flow_token": "${data.flow_token}",
-                "craneId": "${form.crane_id}",
-                "rentalRate": "${form.rental_rate}",
-                "rateBasis": "${form.rate_basis}",
-                "mobilisationCharges": "${form.mobilisation_charges}",
-                "demobilisationCharges": "${form.demobilisation_charges}",
-                "taxBasis": "${form.tax_basis}",
-                "availabilityConfirmed": "${form.availability_confirmed}",
-                "availableFrom": "${form.available_from}",
-                "selectedOption": "${form.crane_id}",
-                "reason": "${form.not_available_reason}",
-                "deviationText": "${form.deviation_text}",
-                "message": "${form.message}"
+                "rfqId": "${screen.QUOTE_DETAILS.data.rfq_id}",
+                "flow_token": "${screen.QUOTE_DETAILS.data.flow_token}",
+                "craneId": "${screen.QUOTE_DETAILS.form.crane_id}",
+                "rentalRate": "${screen.QUOTE_DETAILS.form.rental_rate}",
+                "rateBasis": "${screen.QUOTE_DETAILS.form.rate_basis}",
+                "mobilisationCharges": "${screen.QUOTE_DETAILS.form.mobilisation_charges}",
+                "demobilisationCharges": "${screen.QUOTE_DETAILS.form.demobilisation_charges}",
+                "taxBasis": "${screen.QUOTE_DETAILS.form.tax_basis}",
+                "availabilityConfirmed": "${screen.QUOTE_DETAILS.form.availability_confirmed}",
+                "availableFrom": "${screen.QUOTE_DETAILS.form.available_from}",
+                "selectedOption": "${screen.QUOTE_DETAILS.form.crane_id}",
+                "reason": "${screen.QUOTE_DETAILS.form.not_available_reason}",
+                "deviationText": "${screen.QUOTE_DETAILS.form.deviation_text}",
+                "message": "${screen.QUOTE_DETAILS.form.message}",
+                "load_chart": "${form.load_chart}"
               }
             }
           }

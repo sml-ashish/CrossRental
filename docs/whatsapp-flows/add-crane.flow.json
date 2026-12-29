@@ -2,10 +2,9 @@
   "version": "7.3",
   "screens": [
     {
-      "id": "ADD_CRANE",
+      "id": "ADD_CRANE_DETAILS",
       "title": "Add crane",
-      "terminal": true,
-      "success": true,
+      "terminal": false,
       "data": {
         "crane_types": {
           "type": "array",
@@ -109,7 +108,7 @@
           },
           {
             "type": "TextBody",
-            "text": "Enter crane details. After submit, we will ask for a location pin and load chart in chat (optional)."
+            "text": "Step 1 of 2: enter crane details and location."
           },
           {
             "type": "Dropdown",
@@ -175,18 +174,18 @@
             "helper-text": "Only if not available immediately"
           },
           {
-            "type": "TextInput",
-            "name": "current_location",
-            "label": "City / location",
-            "required": true,
-            "input-type": "text"
-          },
-          {
             "type": "Dropdown",
             "name": "state_code",
             "label": "State",
             "required": true,
             "data-source": "${data.states}"
+          },
+          {
+            "type": "TextInput",
+            "name": "current_location",
+            "label": "City / location",
+            "required": true,
+            "input-type": "text"
           },
           {
             "type": "TextInput",
@@ -198,23 +197,69 @@
           },
           {
             "type": "Footer",
+            "label": "Continue",
+            "on-click-action": {
+              "name": "navigate",
+              "next": {
+                "type": "screen",
+                "name": "ADD_CRANE_CHART"
+              },
+              "payload": {}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ADD_CRANE_CHART",
+      "title": "Load chart",
+      "terminal": true,
+      "success": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "Load chart"
+          },
+          {
+            "type": "TextBody",
+            "text": "Step 2 of 2: attach the crane load chart. You can skip and upload it in the portal later."
+          },
+          {
+            "type": "DocumentPicker",
+            "name": "load_chart",
+            "label": "Load chart",
+            "description": "PDF, JPG or PNG up to 10 MB",
+            "allowed-mime-types": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "min-uploaded-documents": 0,
+            "max-uploaded-documents": 1,
+            "max-file-size-kb": 10240
+          },
+          {
+            "type": "Footer",
             "label": "Submit",
             "on-click-action": {
               "name": "complete",
               "payload": {
                 "purpose": "add_crane",
-                "typeOfCraneCode": "${form.type_of_crane_code}",
-                "make": "${form.make}",
-                "model": "${form.model}",
-                "capacityT": "${form.capacity_t}",
-                "mainBoomM": "${form.main_boom_m}",
-                "yom": "${form.yom}",
-                "serialRegistrationNo": "${form.serial_registration_no}",
-                "currentStatus": "${form.current_status}",
-                "availableFrom": "${form.available_from}",
-                "currentLocation": "${form.current_location}",
-                "stateCode": "${form.state_code}",
-                "pincode": "${form.pincode}"
+                "typeOfCraneCode": "${screen.ADD_CRANE_DETAILS.form.type_of_crane_code}",
+                "make": "${screen.ADD_CRANE_DETAILS.form.make}",
+                "model": "${screen.ADD_CRANE_DETAILS.form.model}",
+                "capacityT": "${screen.ADD_CRANE_DETAILS.form.capacity_t}",
+                "mainBoomM": "${screen.ADD_CRANE_DETAILS.form.main_boom_m}",
+                "yom": "${screen.ADD_CRANE_DETAILS.form.yom}",
+                "serialRegistrationNo": "${screen.ADD_CRANE_DETAILS.form.serial_registration_no}",
+                "currentStatus": "${screen.ADD_CRANE_DETAILS.form.current_status}",
+                "availableFrom": "${screen.ADD_CRANE_DETAILS.form.available_from}",
+                "stateCode": "${screen.ADD_CRANE_DETAILS.form.state_code}",
+                "currentLocation": "${screen.ADD_CRANE_DETAILS.form.current_location}",
+                "pincode": "${screen.ADD_CRANE_DETAILS.form.pincode}",
+                "load_chart": "${form.load_chart}"
               }
             }
           }
