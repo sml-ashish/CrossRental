@@ -86,7 +86,7 @@ export function listBodyText(kind: ListKind, info: PageInfo<unknown>): string {
     info.hasPrev ? '"back" for previous page' : "",
   ].filter(Boolean).join(", ");
   const label = kind === "crane" ? "Your cranes" : "Open RFQs";
-  const action = kind === "crane" ? "Select a crane to update" : "Select an RFQ to view options";
+  const action = kind === "crane" ? "Select a crane to update" : "Select an RFQ to view details and options";
   return `${label} (${info.start + 1}-${info.end} of ${info.total}):\n${action}${nav ? `, reply ${nav}` : ""}, or reply "menu".`;
 }
 
