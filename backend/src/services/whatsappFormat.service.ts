@@ -268,6 +268,7 @@ export function formatRfqDetails(rfq: FormattableRfq): string {
       ? (rfq.commercialTermsExtra as Record<string, unknown>)
       : {};
   const clip = (value: string | null) => (value ? value.slice(0, 180) : null);
+  const div = "──────────";
 
   const crane = [rfqCraneTypeLabel(rfq), decimalText(rfq.capacityT, " T")]
     .filter(Boolean)
@@ -275,12 +276,12 @@ export function formatRfqDetails(rfq: FormattableRfq): string {
   const site = [rfqSiteLabel(rfq), cleanText(rfq.sitePincode)].filter(Boolean).join(" · ");
   const start = rfq.startDateTbc === true ? "To be confirmed" : friendlyDate(rfq.requiredStartDate, true);
 
-  const core: Array<[string, string | null]> = [
-    ["RFQ", cleanText(rfq.rfqNumber)],
-    ["Crane", crane],
-    ["Site", site],
-    ["Start", start],
-    ["Duration", rfqDurationLabel(rfq)],
+  // --- Requirement ---
+  const requirement: string[] = [
+    `Crane: ${crane}`,
+    `Site: ${site}`,
+    `Start: ${start}`,
+    `Duration: ${rfqDurationLabel(rfq)}`,
   ];
 
   // Same allow-list as `RFQ_LINE_FIELD_KEYS` / `FIELD_PAIRS` in rfq-line-fields.ts.
@@ -303,20 +304,27 @@ export function formatRfqDetails(rfq: FormattableRfq): string {
     ["rowScope", "ROW scope", cleanText(extra.rowScope)],
     ["specialRemarks", "Special remarks", cleanText(extra.specialRemarks)],
   ];
-  const optional: Array<[string, string | null]> = optionalFields.flatMap(([key, label, value]) =>
-    included.has(key) && value ? [[label, clip(value)] as [string, string | null]] : [],
+  const optional = optionalFields.flatMap(([key, label, value]) =>
+    included.has(key) && value ? [`${label}: ${clip(value)}`] : [],
   );
 
-  // Vendor-visible RFQ fields, shown on the portal requirement without a picker key.
-  const terms: Array<[string, string | null]> = [
-    ["Payment terms", cleanText(rfq.paymentTerms)],
-    ["Mobilisation terms", cleanText(rfq.mobilisationTerms)],
-    ["Note from SML", cleanText(rfq.notes)],
-  ];
+  // --- Terms ---
+  const terms: string[] = [
+    cleanText(rfq.paymentTerms) ? `Payment: ${cleanText(rfq.paymentTerms)}` : "",
+    cleanText(rfq.mobilisationTerms) ? `Mobilisation: ${cleanText(rfq.mobilisationTerms)}` : "",
+    cleanText(rfq.notes) ? `Note: ${cleanText(rfq.notes)}` : "",
+  ].filter(Boolean);
+
   const contact = [cleanText(rfq.smlContactName), cleanText(rfq.smlContactMobile)].filter(Boolean).join(" · ");
 
-  const lines = [...core, ...optional, ...terms, ...(contact ? [["SML contact", contact] as [string, string]] : [])]
-    .flatMap(([label, value]) => (value ? [`${label}: ${value}`] : []));
+  const lines = [
+    `📋 ${cleanText(rfq.rfqNumber) ?? "RFQ"}`,
+    div,
+    ...requirement,
+    ...(optional.length ? [div, ...optional] : []),
+    ...(terms.length ? [div, ...terms] : []),
+    ...(contact ? [div, `SML contact: ${contact}`] : []),
+  ];
 
   // Stay under Meta's 4096-char interactive body cap.
   const out: string[] = [];

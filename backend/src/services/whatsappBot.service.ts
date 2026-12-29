@@ -772,11 +772,12 @@ async function handleNumberedAction(input: {
     // Multiple revisable quotes: show a list to pick which one to revise.
     const rows = revisable.map((t: any) => {
       const q = t.quotations[0];
-      const craneLabel = [t.crane.craneCode, `${t.crane.make} ${t.crane.model}`, `${Number(t.crane.capacityT)}T`].filter(Boolean).join(" · ");
+      // Keep title under 24 chars (WhatsApp list row limit).
+      const craneLabel = (t.crane.craneCode || `${t.crane.make} ${t.crane.model}`.slice(0, 16)).slice(0, 24);
       return {
         id: `revise_quote:${q.id}`,
         title: craneLabel,
-        description: `₹${Number(q.rentalRate).toLocaleString("en-IN")} ${q.rateBasis === "PER_DAY" ? "per day" : "per month"} · v${q.version}`,
+        description: `₹${Number(q.rentalRate).toLocaleString("en-IN")} ${q.rateBasis === "PER_DAY" ? "per day" : "per month"} · v${q.version}`.slice(0, 72),
       };
     });
     await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
@@ -786,9 +787,14 @@ async function handleNumberedAction(input: {
       buttonText: "Select quote",
       sections: [{ title: "Revise quote", rows: rows.slice(0, 10) }],
     }).catch(async () => {
+      const lines = revisable.slice(0, 10).map((t: any, i: number) => {
+        const q = t.quotations[0];
+        const craneLabel = [t.crane.craneCode, `${t.crane.make} ${t.crane.model}`].filter(Boolean).join(" ");
+        return `${i + 1}. ${craneLabel} — ₹${Number(q.rentalRate).toLocaleString("en-IN")} ${q.rateBasis === "PER_DAY" ? "per day" : "per month"}`;
+      }).join("\n");
       await metaWhatsApp().sendText({
         to,
-        body: `You have ${revisable.length} quotes to revise. Please use the portal to select one: ${env.appUrl}`,
+        body: `Your quotes to revise:\n${lines}\n\nReply with a number (1-${Math.min(10, revisable.length)}) to revise that quote, or "menu".`,
       }).catch(() => null);
     });
     return;
