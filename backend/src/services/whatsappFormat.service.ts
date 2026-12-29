@@ -107,6 +107,7 @@ const MAX_RFQ_DETAILS_CHARS = 3600; // Meta's interactive body limit is 4096; le
 export const WHATSAPP_RFQ_SELECT = {
   id: true,
   rfqNumber: true,
+  status: true,
   craneType: true,
   craneTypeRef: { select: { name: true } },
   capacityT: true,
@@ -145,6 +146,7 @@ export const WHATSAPP_RFQ_SELECT = {
 
 export interface FormattableRfq {
   rfqNumber: string;
+  status?: string;
   craneType: string;
   craneTypeRef?: { name: string } | null;
   capacityT: unknown;

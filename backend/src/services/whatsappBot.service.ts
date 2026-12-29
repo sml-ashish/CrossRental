@@ -608,7 +608,7 @@ async function selectRfqRow(input: { to: string; vendorId: string; name: string;
     select: {
       id: true,
       status: true,
-      quotations: { orderBy: { version: "desc" }, take: 1, select: { id: true, status: true } },
+      quotations: { orderBy: { version: "desc" }, take: 1, select: { id: true, status: true, version: true } },
     },
   });
   const hasQuotation = threads.some((t) => t.quotations.length > 0);
@@ -766,7 +766,7 @@ async function handleNumberedAction(input: {
     const menu = makeMenuContext();
     await setConversation(to, {
       state: ACTION_STATE.RFQ,
-      context: makeActionContext("rfq_action", id, now),
+      context: makeActionContext("rfq_action", id, Date.now()),
       vendorId,
       lastInboundAt: new Date(),
     });
