@@ -1,4 +1,5 @@
 import { CRANE_STATUS_LABELS } from "../lib/craneStatus";
+import { formatDate, formatDateTime, formatInr } from "../lib/emailFormat";
 import type { RfqLineFieldKey } from "../validation/enquiryFields";
 
 /** Portal wording for a crane status instead of the raw database enum. */
@@ -320,6 +321,138 @@ export function formatRfqDetails(rfq: FormattableRfq): string {
   let length = 0;
   for (const line of lines) {
     if (length + line.length + 1 > MAX_RFQ_DETAILS_CHARS) {
+      out.push("…");
+      break;
+    }
+    out.push(line);
+    length += line.length + 1;
+  }
+  return out.join("\n");
+}
+
+// ---------------------------------------------------------------------------
+// Quotation view (same fields and calculation as the portal's offer card)
+// ---------------------------------------------------------------------------
+
+const THREAD_STATUS_LABELS: Record<string, string> = {
+  WAITING_FOR_VENDOR: "Awaiting quote",
+  WAITING_FOR_SML: "Quoted",
+  VENDOR_ACCEPTED: "Accepted",
+  AWARDED: "Awarded",
+  CLOSED: "Not awarded",
+};
+
+const CLOSED_REASON_LABELS: Record<string, string> = {
+  DECLINED_BY_VENDOR: "Declined",
+  WITHDRAWN_BY_VENDOR: "Withdrawn",
+  REJECTED_BY_SML: "Not awarded",
+  OTHER_VENDOR_AWARDED: "Not awarded",
+  OTHER_CRANE_AWARDED: "Not awarded",
+  RFQ_CANCELLED: "RFQ cancelled",
+  RFQ_EXPIRED: "RFQ expired",
+};
+
+const TAX_LABELS: Record<string, string> = {
+  EXCLUSIVE_OF_GST: "GST extra",
+  INCLUSIVE_OF_GST: "GST included",
+};
+
+export function threadStatusLabel(
+  status: string,
+  offeredBy?: string | null,
+  closedReason?: string | null,
+): string {
+  if (status === "WAITING_FOR_VENDOR" && offeredBy === "SML") return "Countered";
+  if (status === "CLOSED" && closedReason) {
+    return CLOSED_REASON_LABELS[closedReason] ?? "Not awarded";
+  }
+  return THREAD_STATUS_LABELS[status] ?? status;
+}
+
+export interface FormattableQuotation {
+  rfqNumber?: string | null;
+  crane?: {
+    craneCode?: string | null;
+    make: string;
+    model: string;
+    capacityT: unknown;
+    typeOfCrane?: { name: string } | null;
+  } | null;
+  rentalRate: unknown;
+  rateBasis: string;
+  mobilisationCharges: unknown;
+  demobilisationCharges: unknown;
+  taxBasis: string;
+  totalQuotedValue: unknown;
+  calculationNote?: string | null;
+  availabilityConfirmed: boolean;
+  availableFrom?: Date | string | null;
+  acceptsCommercialTerms?: boolean;
+  deviationText?: string | null;
+  remarks?: string | null;
+  message?: string | null;
+  offeredBy?: string | null;
+  status?: string | null;
+  submittedAt?: Date | string | null;
+  threadStatus?: string | null;
+  threadClosedReason?: string | null;
+  loadChartAttached?: boolean;
+}
+
+function inr(value: unknown): string {
+  const n = Number(value);
+  return Number.isFinite(n) ? formatInr(n, 2) : "—";
+}
+
+/**
+ * Everything the portal's current-offer card shows, in readable words:
+ * RFQ, crane (ref, make, model, capacity), rate + basis, GST basis, mob/demob,
+ * total with the portal's stored calculation note, availability, deviation,
+ * message, load chart, status and submitted date.
+ */
+export function formatQuotationView(quote: FormattableQuotation): string {
+  const crane = quote.crane;
+  const craneText = crane
+    ? [
+        cleanText(crane.craneCode),
+        craneTypeLabel(crane.typeOfCrane?.name),
+        `${cleanText(crane.make)} ${cleanText(crane.model)}`.trim(),
+        decimalText(crane.capacityT, " T"),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "Crane: —";
+  const basis = quote.rateBasis === "PER_DAY" ? "per day" : "per month";
+  const date = quote.availableFrom
+    ? formatDate(quote.availableFrom as Date | string)
+    : null;
+  const submitted = quote.submittedAt ? formatDateTime(quote.submittedAt as Date | string) : null;
+  const status = threadStatusLabel(
+    quote.threadStatus ?? quote.status ?? "WAITING_FOR_SML",
+    quote.offeredBy,
+    quote.threadClosedReason,
+  );
+  const lines = [
+    `Your quote for ${cleanText(quote.rfqNumber) ?? "this RFQ"}:`,
+    `Crane: ${craneText}`,
+    `Rental rate: ${inr(quote.rentalRate)} ${basis}`,
+    `GST basis: ${TAX_LABELS[quote.taxBasis] ?? quote.taxBasis}`,
+    `Mobilisation: ${inr(quote.mobilisationCharges)}`,
+    `Demobilisation: ${inr(quote.demobilisationCharges)}`,
+    `Total: ${inr(quote.totalQuotedValue)}`,
+    ...(quote.calculationNote ? [`How the total is worked out: ${quote.calculationNote}`] : []),
+    `Availability: ${quote.availabilityConfirmed ? "Confirmed" : "Not confirmed"}${date ? ` (from ${date})` : ""}`,
+    `Commercial terms: ${quote.acceptsCommercialTerms === false ? "Not accepted" : "Accepted"}`,
+    ...(cleanText(quote.deviationText) ? [`Deviation: ${cleanText(quote.deviationText)}`] : ["Deviation: None"]),
+    ...(cleanText(quote.message) ? [`Message: ${cleanText(quote.message)}`] : []),
+    `Load chart: ${quote.loadChartAttached ? "Attached" : "Not attached"}`,
+    `Status: ${status}`,
+    ...(submitted ? [`Submitted: ${submitted}`] : []),
+  ];
+  let out: string[] = [];
+  let length = 0;
+  for (const line of lines) {
+    if (length + line.length + 1 > 3600) {
       out.push("…");
       break;
     }

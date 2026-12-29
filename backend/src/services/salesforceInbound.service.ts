@@ -5,7 +5,8 @@ import { AppError } from "../middleware/errorHandler";
 import { findListedCity, toStateCode } from "../lib/cityList";
 import { nextEnquiryNumber } from "./enquiryNumber.service";
 import { recordAudit } from "./audit.service";
-import { recomputeRollup } from "./enquiryTrail.service";
+import { advanceLine, recomputeRollup } from "./enquiryTrail.service";
+import { EnquiryLineTrailStatus } from "../generated/prisma/client";
 import { authenticateApiKey, type ApiCaller } from "./apiKey.service";
 
 /**
@@ -15,8 +16,13 @@ import { authenticateApiKey, type ApiCaller } from "./apiKey.service";
  * Authentication uses the portal's API-key system (apiKey.service): an admin
  * creates a key in Settings and gives it to Salesforce, which sends it in the
  * X-API-Key header. Each Opportunity's Id is stored as
- * salesforceOpportunityId (unique), so a retried push returns the existing
- * enquiry instead of creating a duplicate.
+ * salesforceOpportunityId (unique).
+ *
+ * **Re-push behaviour:** when the same Opportunity Id arrives again, new line
+ * items (by Salesforce line Id) are added to the existing enquiry; lines whose
+ * Id is already present are skipped. A pure retry with no new lines returns
+ * `"existing"`; one with new lines returns `"updated"` with `added`/`skipped`
+ * counts.
  *
  * Field mapping (Salesforce API name → column):
  *   Header: Id→salesforceOpportunityId, SM_Crane_Overtime_Charges__c→otCharges,
@@ -29,7 +35,8 @@ import { authenticateApiKey, type ApiCaller } from "./apiKey.service";
  *     ROW__c→rowScope, SM_SP_Remarks__c→specialRemarks,
  *     SM_ShippingCity__c→shipToCity, SM_ShippingState__c→siteStateCode
  *     (state name resolved to its code). SM_HLS_Remarks__c is ignored.
- *   Line: Id→salesforceLineItemId, SM_Crane_Model__c→craneModel,
+ *   Line: Id→salesforceLineItemId, Crane_Action__c→(create/delete directive),
+ *     SM_Crane_Model__c→craneModel,
  *     SM_Material_Description__c→applicationDescription,
  *     SM_Configuration__c→craneConfiguration, SM_Crane_Type__c→craneTypeCode,
  *     SM_Capacity_MT__c→capacityT, SLPL_Height_m__c→liftHeightM,
@@ -44,6 +51,7 @@ import { authenticateApiKey, type ApiCaller } from "./apiKey.service";
 
 interface SalesforceLineItem {
   Id?: string;
+  Crane_Action__c?: string | null;
   SM_Crane_Model__c?: string | null;
   SM_Material_Description__c?: string | null;
   SM_Configuration__c?: string | null;
@@ -78,9 +86,15 @@ interface SalesforceOpportunity {
 
 export interface IngestResult {
   opportunityId: string;
-  status: "created" | "existing" | "error";
+  status: "created" | "existing" | "updated" | "error";
   enquiryId?: string;
   enquiryNo?: string;
+  /** Lines added to an existing enquiry (status "updated"). */
+  added?: number;
+  /** Lines cancelled on an existing enquiry (status "updated"). */
+  cancelled?: number;
+  /** Lines skipped because they already exist (status "updated"). */
+  skipped?: number;
   /** Structured field-level errors for Salesforce to act on. */
   errors?: Array<{ field: string; message: string }>;
   /** Human-readable summary of all errors. */
@@ -114,6 +128,18 @@ function durationUnitOf(uom: string | null): "DAYS" | "MONTHS" | null {
   const key = uom.trim().toUpperCase();
   if (key === "MONTH" || key === "MONTHS") return "MONTHS";
   if (key === "DAY" || key === "DAYS") return "DAYS";
+  return null;
+}
+
+/** Line-level action directive from Salesforce. Case-insensitive. */
+type CraneAction = "create" | "delete" | null;
+
+function craneActionOf(value: string | null | undefined): CraneAction {
+  const text = str(value);
+  if (!text) return null;
+  const key = text.toLowerCase();
+  if (key === "delete") return "delete";
+  if (key === "create") return "create";
   return null;
 }
 
@@ -167,33 +193,18 @@ export async function ingestSalesforceEnquiries(req: Request): Promise<{ results
 async function ingestOne(opportunity: SalesforceOpportunity, caller: ApiCaller): Promise<IngestResult> {
   const opportunityId = str(opportunity.Id) ?? "(missing Id)";
   try {
-    // --- idempotency ----------------------------------------------------------
-    if (opportunityId !== "(missing Id)") {
-      const existing = await prisma.enquiry.findUnique({
-        where: { salesforceOpportunityId: opportunityId },
-        select: { id: true, enquiryNo: true },
-      });
-      if (existing) {
-        await recordAudit({
-          entity: "salesforce_ingestion",
-          entityId: opportunityId,
-          action: "existing",
-          newValue: {
-            enquiryNo: existing.enquiryNo,
-            salesforceOpportunityId: opportunityId,
-            apiKey: caller.keyName,
-            note: "Idempotent retry — enquiry already ingested",
-          },
-          actor: caller.actor,
-        });
-        return {
-          opportunityId,
-          status: "existing",
-          enquiryId: existing.id,
-          enquiryNo: existing.enquiryNo,
-        };
-      }
-    }
+    // --- find existing enquiry (with its lines) --------------------------------
+    const existing =
+      opportunityId !== "(missing Id)"
+        ? await prisma.enquiry.findUnique({
+            where: { salesforceOpportunityId: opportunityId },
+            include: {
+              lines: {
+                select: { id: true, lineNo: true, salesforceLineItemId: true, trailStatus: true },
+              },
+            },
+          })
+        : null;
 
     // --- header resolution ----------------------------------------------------
     const fieldErrors: Array<{ field: string; message: string }> = [];
@@ -296,6 +307,7 @@ async function ingestOne(opportunity: SalesforceOpportunity, caller: ApiCaller):
       return {
         lineNo: index + 1,
         salesforceLineItemId: str(line.Id),
+        action: craneActionOf(line.Crane_Action__c),
         craneTypeCode: str(line.SM_Crane_Type__c),
         craneModel: str(line.SM_Crane_Model__c),
         applicationDescription: str(line.SM_Material_Description__c),
@@ -314,7 +326,144 @@ async function ingestOne(opportunity: SalesforceOpportunity, caller: ApiCaller):
       };
     });
 
-    // --- header mapping ---------------------------------------------------------
+    // --- existing enquiry: add new lines, cancel deleted ones -------------------
+    if (existing) {
+      const existingBySfId = new Map(
+        existing.lines
+          .filter((l) => l.salesforceLineItemId)
+          .map((l) => [l.salesforceLineItemId as string, l]),
+      );
+
+      const toCreate: Array<(typeof mappedLines)[number]> = [];
+      const toCancel: Array<{ lineId: string; sfId: string }> = [];
+      let skipped = 0;
+
+      for (const line of mappedLines) {
+        const sfId = line.salesforceLineItemId;
+        const existingLine = sfId ? existingBySfId.get(sfId) : undefined;
+
+        if (line.action === "delete") {
+          // Delete directive: cancel the existing line; skip if not found.
+          if (existingLine && existingLine.trailStatus !== EnquiryLineTrailStatus.CANCELLED) {
+            toCancel.push({ lineId: existingLine.id, sfId: sfId as string });
+          } else {
+            skipped += 1;
+          }
+          continue;
+        }
+
+        // Create (or no action): add if new, skip if already present.
+        if (existingLine) {
+          skipped += 1;
+        } else {
+          toCreate.push(line);
+        }
+      }
+
+      if (toCreate.length === 0 && toCancel.length === 0) {
+        // Pure retry — nothing to add or cancel.
+        await recordAudit({
+          entity: "salesforce_ingestion",
+          entityId: opportunityId,
+          action: "existing",
+          newValue: {
+            enquiryNo: existing.enquiryNo,
+            salesforceOpportunityId: opportunityId,
+            apiKey: caller.keyName,
+            note: "Idempotent retry — all line items already ingested",
+          },
+          actor: caller.actor,
+        });
+        return {
+          opportunityId,
+          status: "existing",
+          enquiryId: existing.id,
+          enquiryNo: existing.enquiryNo,
+        };
+      }
+
+      // Assign the next sequential line numbers for new lines.
+      const maxLineNo = existing.lines.reduce((max, l) => Math.max(max, l.lineNo), 0);
+      const linesToCreate = toCreate.map((l, i) => ({
+        lineNo: maxLineNo + i + 1,
+        salesforceLineItemId: l.salesforceLineItemId,
+        craneTypeCode: l.craneTypeCode,
+        craneModel: l.craneModel,
+        applicationDescription: l.applicationDescription,
+        craneConfiguration: l.craneConfiguration,
+        capacityT: l.capacityT,
+        liftHeightM: l.liftHeightM,
+        liftLoadT: l.liftLoadT,
+        uom: l.uom,
+        requiredStartDate: l.requiredStartDate,
+        requiredEndDate: l.requiredEndDate,
+        durationValue: l.durationValue,
+        durationUnit: l.durationUnit,
+        shift: l.shift,
+        workingHoursPerDay: l.workingHoursPerDay,
+        dieselScope: l.dieselScope,
+        enquiryId: existing.id,
+      }));
+
+      if (linesToCreate.length > 0) {
+        await prisma.enquiryLineItem.createMany({ data: linesToCreate });
+      }
+
+      // Cancel lines flagged for deletion.
+      const cancelledSfIds: string[] = [];
+      for (const { lineId, sfId } of toCancel) {
+        await advanceLine(lineId, EnquiryLineTrailStatus.CANCELLED, null, {
+          reason: "Salesforce requested deletion (Crane_Action__c = delete)",
+          source: "salesforce",
+        });
+        cancelledSfIds.push(sfId);
+      }
+
+      await recordAudit({
+        entity: "salesforce_ingestion",
+        entityId: opportunityId,
+        action: "updated",
+        newValue: {
+          enquiryId: existing.id,
+          enquiryNo: existing.enquiryNo,
+          salesforceOpportunityId: opportunityId,
+          apiKey: caller.keyName,
+          added: linesToCreate.length,
+          cancelled: toCancel.length,
+          skipped,
+          addedLineIds: linesToCreate.map((l) => l.salesforceLineItemId).filter(Boolean),
+          cancelledLineIds: cancelledSfIds,
+        },
+        actor: caller.actor,
+      });
+      await recomputeRollup(existing.id, null);
+
+      return {
+        opportunityId,
+        status: "updated",
+        enquiryId: existing.id,
+        enquiryNo: existing.enquiryNo,
+        added: linesToCreate.length,
+        cancelled: toCancel.length,
+        skipped,
+      };
+    }
+
+    // --- new enquiry: create with all lines (excluding delete directives) -------
+    // A line flagged "delete" on a brand-new enquiry is skipped — there is
+    // nothing to delete yet.
+    const createLines = mappedLines
+      .filter((l) => l.action !== "delete")
+      .map(({ action: _action, ...rest }) => rest);
+    if (createLines.length === 0) {
+      return {
+        opportunityId,
+        status: "error",
+        errors: [{ field: "OpportunityLineItems", message: "All line items are marked for deletion" }],
+        error: "All line items are marked for deletion",
+      };
+    }
+
     const workingDays = num(opportunity.SM_Working_Days__c);
     const enquiryNo = await nextEnquiryNumber();
     const row = await prisma.enquiry.create({
@@ -334,7 +483,7 @@ async function ingestOne(opportunity: SalesforceOpportunity, caller: ApiCaller):
         insuranceTerms: str(opportunity.Insurance__c),
         rowScope: str(opportunity.ROW__c),
         specialRemarks: str(opportunity.SM_SP_Remarks__c),
-        lines: { create: mappedLines },
+        lines: { create: createLines },
       },
       select: { id: true, enquiryNo: true },
     });
@@ -349,7 +498,8 @@ async function ingestOne(opportunity: SalesforceOpportunity, caller: ApiCaller):
         source: "salesforce",
         salesforceOpportunityId: opportunityId,
         apiKey: caller.keyName,
-        lines: mappedLines.length,
+        lines: createLines.length,
+        skippedDelete: mappedLines.length - createLines.length,
       },
       actor: caller.actor,
     });

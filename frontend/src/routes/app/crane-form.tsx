@@ -23,7 +23,7 @@ import {
   DEFAULT_CRANE_STATUS,
   craneStatusLabel,
   isReservedStatus,
-  keepsAvailableFrom,
+  isAvailableStatus,
   needsAvailableFrom as statusNeedsAvailableFrom,
 } from "@/lib/craneStatus";
 import { Alert } from "@/components/ui/alert";
@@ -58,20 +58,27 @@ import { CitySelect } from "@/components/city-select";
 
 const LENGTH_HINT = "Metres. Leave blank or enter NA if this crane has none.";
 
-/** Booked, On hire and Under maintenance must give "Available from". */
+/**
+ * All statuses except AVAILABLE must give "Available from".
+ * AVAILABLE is auto-set to today by the server.
+ */
 function needsAvailableFrom(form: CraneForm): boolean {
-  return statusNeedsAvailableFrom(form.currentStatus);
+  return !isAvailableStatus(form.currentStatus) && statusNeedsAvailableFrom(form.currentStatus);
 }
 
-/** Booked, On hire, Under maintenance and Not available show "Available from" (Not available: optional). */
-function showsAvailableFrom(form: CraneForm): boolean {
-  return keepsAvailableFrom(form.currentStatus);
+/** All statuses show "Available from" (AVAILABLE is auto-set, readonly). */
+function showsAvailableFrom(_form: CraneForm): boolean {
+  return true;
 }
 
 function defaultAvailableFrom(): string {
   const date = new Date();
   date.setDate(date.getDate() + 1);
   return date.toISOString().slice(0, 10);
+}
+
+function todayString(): string {
+  return new Date().toISOString().slice(0, 10);
 }
 
 /**
@@ -212,7 +219,13 @@ export function CraneFormPage() {
     if (isEdit && existing.data) {
       setForm(craneToForm(existing.data.crane));
       // The stored date, so an edit keeps it rather than resetting it.
-      setAvailableFrom(existing.data.crane.availableFrom?.slice(0, 10) ?? "");
+      // For AVAILABLE, auto-set to today (server will also auto-set).
+      const status = existing.data.crane.currentStatus;
+      if (isAvailableStatus(status)) {
+        setAvailableFrom(todayString());
+      } else {
+        setAvailableFrom(existing.data.crane.availableFrom?.slice(0, 10) ?? "");
+      }
     } else if (duplicateOf && duplicate.data) {
       const prefill = duplicate.data.prefill;
       setForm({
@@ -245,17 +258,20 @@ export function CraneFormPage() {
         serialRegistrationNo: "",
         pincode: prefill.pincode ?? "",
       });
+      // DEFAULT_CRANE_STATUS is AVAILABLE — auto-set to today.
+      setAvailableFrom(todayString());
     } else if (!isEdit && !duplicateOf) {
       setForm(EMPTY_CRANE_FORM);
+      // Default status is AVAILABLE — auto-set to today.
+      setAvailableFrom(todayString());
     }
   }, [isEdit, existing.data, duplicateOf, duplicate.data]);
 
   const save = useMutation({
     mutationFn: () => {
       const payload = withAvailableFrom(form, availableFrom);
-      // Booked, On hire and Not available carry the date (blank clears it for
-      // Not available); every other status clears it.
-      const editAvailableFrom = showsAvailableFrom(form) ? availableFrom || null : null;
+      // All statuses carry the date. AVAILABLE is auto-set to today by the server.
+      const editAvailableFrom = availableFrom || null;
       if (isEdit) {
         return updateCrane(craneId as string, form, { availableFrom: editAvailableFrom }).then(
           (result) => ({ ...result, chartCopyFailed: false }),
@@ -683,8 +699,12 @@ export function CraneFormPage() {
               value={form.currentStatus}
               onChange={(v) => {
                 set("currentStatus", v);
-                // A status that needs the date starts with tomorrow, as before.
-                if (statusNeedsAvailableFrom(v) && !availableFrom) setAvailableFrom(defaultAvailableFrom());
+                // AVAILABLE is auto-set to today (readonly); other statuses start with tomorrow.
+                if (isAvailableStatus(v)) {
+                  setAvailableFrom(todayString());
+                } else if (statusNeedsAvailableFrom(v) && !availableFrom) {
+                  setAvailableFrom(defaultAvailableFrom());
+                }
               }}
               options={statusOptions}
               invalid={Boolean(fieldErrors.currentStatus)}
@@ -715,15 +735,16 @@ export function CraneFormPage() {
               required={needsAvailableFrom(form)}
               error={fieldErrors.availableFrom}
               hint={
-                needsAvailableFrom(form)
-                  ? "The date this crane becomes free. Today or later."
-                  : "Optional. The date this crane is back in service, if known. Today or later."
+                isAvailableStatus(form.currentStatus)
+                  ? "Auto-set to today for an available crane."
+                  : "The date this crane becomes free. Today or later."
               }
             >
               <DateInput
                 id="availableFrom"
                 value={availableFrom}
                 onChange={setAvailableFrom}
+                disabled={isAvailableStatus(form.currentStatus)}
                 invalid={Boolean(fieldErrors.availableFrom)}
               />
             </Field>
@@ -741,11 +762,9 @@ export function CraneFormPage() {
   );
 }
 
-/** Builds the payload the backend expects, carrying availableFrom only for the statuses that keep it. */
+/** Builds the payload the backend expects, always carrying availableFrom. */
 function withAvailableFrom(form: CraneForm, availableFrom: string) {
-  return showsAvailableFrom(form)
-    ? { ...form, availableFrom: availableFrom || null }
-    : { ...form, availableFrom: null };
+  return { ...form, availableFrom: availableFrom || null };
 }
 
 /**

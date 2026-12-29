@@ -688,7 +688,7 @@ export async function releaseReservation(
       where: { id: row.craneId, currentStatus: CraneStatus.RESERVED },
       data: {
         currentStatus: CraneStatus.AVAILABLE,
-        availableFrom: null,
+        availableFrom: releasedAt,
         isDeployed: false,
         statusUpdatedAt: releasedAt,
         updatedBy: actor.id,

@@ -79,13 +79,11 @@ function nextAvailable(
   const dayMs = 24 * 60 * 60 * 1000;
   const candidates: number[] = [];
 
-  // The crane's own status says when it is free: now, on its date, or unknown
-  // (Mobilization, Demobilization, or Not Available without a date).
+  // The crane's own status says when it is free: now (Available) or on its date.
   const free = craneFreeFrom({
     currentStatus: crane.currentStatus,
-    availableFrom: crane.availableFrom ? new Date(crane.availableFrom) : null,
+    availableFrom: new Date(crane.availableFrom),
   });
-  if (free.kind === "unknown") return null;
   // A free-from date that has already passed means the crane is free now (its
   // status simply has not been confirmed yet) — never show a next free date
   // in the past.

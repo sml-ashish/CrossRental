@@ -6,6 +6,7 @@ import {
   CRANE_STATUS_VALUES,
   DEFAULT_CRANE_STATUS,
   VENDOR_SELECTABLE_STATUSES,
+  isAvailableStatus,
   isReservedStatus,
   keepsAvailableFrom,
   needsAvailableFrom,
@@ -50,7 +51,9 @@ function statusDateRules(
   if (!status) return;
   const label = CRANE_STATUS_LABELS[status as keyof typeof CRANE_STATUS_LABELS] ?? status;
 
-  if (keepsAvailableFrom(status)) {
+  // Available is auto-set to today by the service; every other status requires
+  // the vendor to enter the date the crane becomes available.
+  if (!isAvailableStatus(status) && keepsAvailableFrom(status)) {
     const from = value.availableFrom;
     if (from === undefined && partial) {
       // Edit without a date: the service checks the stored one.

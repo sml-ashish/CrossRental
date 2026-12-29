@@ -21,31 +21,36 @@ export const pushVendorInvitation = asyncHandler(async (req: Request, res: Respo
  * Salesforce pushes enquiries (Opportunities with their line items). Same
  * API-key auth as the vendor-invitations endpoint. Body:
  * { "Opportunities": [ { Id, SM_...__c, OpportunityLineItems: [ ... ] } ] }.
- * Each opportunity is mapped onto an enquiry; a retried push for an Id that
- * was already ingested returns the existing enquiry instead of duplicating.
+ * Each opportunity is mapped onto an enquiry. A re-push for an Id that was
+ * already ingested adds any new line items to the existing enquiry
+ * (`"updated"`); a pure retry with no new lines returns `"existing"`.
  *
- * HTTP status: 201 = all created, 200 = all already existed, 207 = mixed
- * (some created/existing, some failed), 400 = all failed. Each result carries
- * structured field-level errors in `errors[]` for Salesforce to act on.
+ * HTTP status: 201 = all created, 200 = all already existed (existing or
+ * updated — no retry needed), 207 = mixed (some created/updated/existing,
+ * some failed), 400 = all failed. Each result carries structured field-level
+ * errors in `errors[]` for Salesforce to act on.
  */
 export const pushSalesforceEnquiries = asyncHandler(async (req: Request, res: Response) => {
   const result = await ingestSalesforceEnquiries(req);
   const created = result.results.filter((r) => r.status === "created").length;
   const existing = result.results.filter((r) => r.status === "existing").length;
+  const updated = result.results.filter((r) => r.status === "updated").length;
   const errors = result.results.filter((r) => r.status === "error").length;
   const total = result.results.length;
+  const known = existing + updated; // already-ingested opportunities
 
   // HTTP status reflects the overall outcome so Salesforce knows whether to
-  // retry: 201 = all created, 200 = all already existed (idempotent), 207 =
-  // mixed results, 400 = all failed validation.
+  // retry: 201 = all created, 200 = all known (existing or updated),
+  // 207 = mixed results, 400 = all failed validation.
   let status: number;
-  if (errors === 0 && created > 0) status = 201;
-  else if (errors === 0 && existing > 0) status = 200;
-  else if (errors > 0 && (created > 0 || existing > 0)) status = 207;
+  if (errors === 0 && created > 0 && known === 0) status = 201;
+  else if (errors === 0 && created === 0 && known > 0) status = 200;
+  else if (errors > 0 && (created > 0 || known > 0)) status = 207;
+  else if (errors === 0 && created > 0 && known > 0) status = 207;
   else status = 400;
 
   res.status(status).json({
     ...result,
-    summary: { total, created, existing, errors },
+    summary: { total, created, existing, updated, errors },
   });
 });

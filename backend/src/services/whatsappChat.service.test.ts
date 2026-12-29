@@ -26,7 +26,7 @@ const QUOTE_CTX: ChatContext = {
 };
 
 describe("chat mode button and list steps", () => {
-  it("accepts the suggested crane button ID (was rejected as Unknown field: craneId)", () => {
+  it("accepts the suggested crane button ID (was rejected as Unknown field: craneId)", async () => {
     const { choices } = quoteCraneChoices(QUOTE_CTX);
     expect(choices).toHaveLength(3);
     expect(choices[0]).toMatchObject({ id: "crane_1", title: "Suggested: VA-100000" });
@@ -36,10 +36,10 @@ describe("chat mode button and list steps", () => {
     // The exact button-reply ID sent by Meta for "Suggested: VA-100000".
     const buttonId = `chat_choice:${choices[0].id}`;
     const raw = buttonId.slice("chat_choice:".length);
-    expect(validateChatValue(QUOTE_CTX, "craneId", raw)).toEqual({ ok: true, value: "crane_1" });
+    expect(await validateChatValue(QUOTE_CTX, "craneId", raw)).toEqual({ ok: true, value: "crane_1" });
   });
 
-  it("validates every button/list step against the portal schemas", () => {
+  it("validates every button/list step against the portal schemas", async () => {
     const buttonSteps: Array<{ ctx: ChatContext; raw: string; expected: string }> = [
       { ctx: { kind: "add_crane", step: "typeOfCraneCode", values: {} }, raw: "CC", expected: "CC" },
       { ctx: { kind: "add_crane", step: "currentStatus", values: {} }, raw: "AVAILABLE", expected: "AVAILABLE" },
@@ -51,14 +51,14 @@ describe("chat mode button and list steps", () => {
     ];
     for (const { ctx, raw, expected } of buttonSteps) {
       expect(isChatChoiceStep(ctx)).toBe(true);
-      expect(validateChatValue(ctx, ctx.step, raw)).toEqual({ ok: true, value: expected });
+      expect(await validateChatValue(ctx, ctx.step, raw)).toEqual({ ok: true, value: expected });
     }
-    expect(validateChatValue(QUOTE_CTX, "craneId", "")).toMatchObject({ ok: false });
+    expect(await validateChatValue(QUOTE_CTX, "craneId", "")).toMatchObject({ ok: false });
     expect(isChatChoiceStep({ ...QUOTE_CTX, step: "summary" })).toBe(false);
     expect(isChatChoiceStep({ ...QUOTE_CTX, step: "rentalRate" })).toBe(false);
   });
 
-  it("shows the full eligible crane list with paging beyond 10 rows", () => {
+  it("shows the full eligible crane list with paging beyond 10 rows", async () => {
     const all = quoteCraneChoices({ ...QUOTE_CTX, cranePicker: "all" });
     expect(all.choices).toHaveLength(23);
     expect(all.choices.every((c) => c.id.startsWith("crane_"))).toBe(true);
@@ -67,7 +67,7 @@ describe("chat mode button and list steps", () => {
     expect(all.choices.slice(0, LIST_PAGE_SIZE)).toHaveLength(9);
     expect(all.choices.slice(LIST_PAGE_SIZE, 2 * LIST_PAGE_SIZE)).toHaveLength(9);
     expect(all.choices.slice(2 * LIST_PAGE_SIZE)).toHaveLength(5);
-    expect(validateChatValue({ ...QUOTE_CTX, cranePicker: "all" }, "craneId", all.choices[22].id))
+    expect(await validateChatValue({ ...QUOTE_CTX, cranePicker: "all" }, "craneId", all.choices[22].id))
       .toEqual({ ok: true, value: "crane_23" });
   });
 });

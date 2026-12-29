@@ -437,13 +437,8 @@ export function quoteBlockers(
   }
   if (rfq.startDateTbc === true) return blockers;
   const label = CRANE_STATUS_LABELS[crane.currentStatus as keyof typeof CRANE_STATUS_LABELS] ?? crane.currentStatus;
-  const free = craneFreeFrom(crane);
-  if (free.kind === "unknown") {
-    blockers.push({
-      code: "CRANE_AVAILABILITY_UNKNOWN",
-      message: `This crane is ${label} with no date it becomes available. Update its status and date before quoting.`,
-    });
-  } else if (!isFreeBy(crane, rfq.requiredStartDate)) {
+  if (!isFreeBy(crane, rfq.requiredStartDate)) {
+    const free = craneFreeFrom(crane);
     blockers.push({
       code: "CRANE_FREE_AFTER_START",
       message: `This crane is ${label} until ${isoDay(free.kind === "date" ? free.date : rfq.requiredStartDate)}, after the required start date of ${isoDay(rfq.requiredStartDate)}. Pick another crane or update its date.`,

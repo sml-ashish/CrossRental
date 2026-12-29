@@ -134,16 +134,22 @@ export function craneFill(status: string | null | undefined): string {
   return isKnownCraneStatus(status) ? CRANE_STATUS_FILLS[status] : UNKNOWN_CRANE_STATUS_FILL;
 }
 
-/** Booked, On hire and Under maintenance must say when the crane is free again. */
+/**
+ * Every status except AVAILABLE must say when the crane is free again.
+ * AVAILABLE is auto-set to today by the server.
+ */
 export const AVAILABLE_FROM_REQUIRED_STATUSES = [
+  "NOT_AVAILABLE",
   "RESERVED",
-  "ON_RENT",
   "UNDER_MAINTENANCE",
+  "MOBILIZATION_IN_PROGRESS",
+  "ON_RENT",
+  "DEMOBILIZATION_IN_PROGRESS",
 ] as const satisfies readonly CraneStatus[];
-/** Statuses that carry "Available from" (required or optional). */
+/** All statuses carry "Available from" (required or auto-set for AVAILABLE). */
 export const AVAILABLE_FROM_STATUSES = [
   ...AVAILABLE_FROM_REQUIRED_STATUSES,
-  "NOT_AVAILABLE",
+  "AVAILABLE",
 ] as const satisfies readonly CraneStatus[];
 export const MOVEMENT_STATUSES = [
   "MOBILIZATION_IN_PROGRESS",

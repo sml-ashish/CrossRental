@@ -114,7 +114,7 @@ export function craneEventFields(
     mainBoomM: Prisma.Decimal | number | null;
     fixedJibM: Prisma.Decimal | number | null;
     luffingJibM: Prisma.Decimal | number | null;
-    availableFrom: Date | null;
+    availableFrom: Date;
     currentStatus: string;
   },
   vendorCode: string,
@@ -138,7 +138,7 @@ export function craneEventFields(
     mainBoomM: crane.mainBoomM === null ? null : Number(crane.mainBoomM),
     fixedJibM: crane.fixedJibM === null ? null : Number(crane.fixedJibM),
     luffingJibM: crane.luffingJibM === null ? null : Number(crane.luffingJibM),
-    availableFrom: crane.availableFrom ? crane.availableFrom.toISOString().slice(0, 10) : null,
+    availableFrom: crane.availableFrom.toISOString().slice(0, 10),
     status: crane.currentStatus,
     // Stable key for Salesforce external-ID upserts: {vendorCode}_{craneCode}.
     // A retried event updates the same Salesforce record instead of duplicating.
@@ -163,7 +163,7 @@ export interface SalesforceCraneInput {
   mainBoomM: Prisma.Decimal | number | null;
   fixedJibM: Prisma.Decimal | number | null;
   luffingJibM: Prisma.Decimal | number | null;
-  availableFrom: Date | null;
+  availableFrom: Date;
   currentStatus: string;
 }
 

@@ -550,7 +550,7 @@ async function seedDemoCranes() {
         luffingJibM: row.luffingJibM ?? null,
         windJibM: row.windJibM ?? null,
         ...coordinates,
-        availableFrom: row.availableFrom ?? null,
+        availableFrom: row.availableFrom ?? new Date(),
         ...(row.staleDays ? { statusUpdatedAt: daysAgo(row.staleDays) } : {}),
       },
     });

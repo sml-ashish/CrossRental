@@ -6,13 +6,14 @@ import { env } from "../config/env";
 import { VENDOR_SELECTABLE_STATUSES, CRANE_STATUS_LABELS, needsAvailableFrom } from "../lib/craneStatus";
 import { OnboardingStatus } from "../generated/prisma/client";
 import type { ParsedWhatsAppMessage, ParsedWhatsAppStatus } from "./whatsapp.service";
-import { issueFlowToken, consumeFlowToken, flowConfigured, buildQuoteFlowCraneList } from "./whatsappFlow.service";
+import { issueFlowToken, consumeFlowToken, flowConfigured, buildQuoteFlowCraneList, buildQuoteCraneOptions } from "./whatsappFlow.service";
 import { updateCrane } from "./crane.service";
 import {
   CHAT_STATE,
   type ChatContext,
   startAddCraneChat,
   startQuoteChat,
+  startReviseQuoteChat,
   handleChatFlowReply,
   sendCraneSavedOptions,
 } from "./whatsappChat.service";
@@ -27,7 +28,14 @@ import {
   type WhatsAppActor,
   type WhatsAppFileRef,
 } from "./whatsappSave.service";
-import { formatMyCraneRow, formatRfqDetails, formatRfqListRow, WHATSAPP_RFQ_SELECT } from "./whatsappFormat.service";
+import {
+  formatMyCraneRow,
+  formatQuotationView,
+  formatRfqDetails,
+  formatRfqListRow,
+  WHATSAPP_RFQ_SELECT,
+  type FormattableQuotation,
+} from "./whatsappFormat.service";
 import {
   ACTION_STATE,
   LIST_STATE,

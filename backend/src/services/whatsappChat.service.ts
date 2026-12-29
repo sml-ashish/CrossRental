@@ -16,7 +16,9 @@ import {
   createCraneSchema,
 } from "../validation/craneFields";
 import { previewOfferSchema, startThreadSchema } from "../validation/threadFields";
-import { previewOffer } from "./thread.service";
+import { assertRateLimits, getSettings } from "../utils/settings";
+import { ensureThreadForCrane, previewOffer } from "./thread.service";
+import { formatInr } from "../lib/emailFormat";
 import type { ParsedWhatsAppMessage } from "./whatsapp.service";
 import {
   friendlyError,
@@ -85,13 +87,20 @@ export const QUOTE_STEPS = [
   "loadChart",
 ] as const;
 
+/** A revision keeps the same fields except the crane, which is fixed by the series. */
+export const REVISE_STEPS = QUOTE_STEPS.filter((step) => step !== "craneId");
+
 export interface ChatContext {
   contextKind: "chat";
   /** Unique per task instance: all interactive IDs carry this token. */
   taskId: string;
   /** Refreshed on every prompt; typed replies expire 30 minutes after the prompt. */
   expiresAt: number;
-  kind: "add_crane" | "quote";
+  kind: "add_crane" | "quote" | "revise";
+  /** Revision mode fixes the crane series being revised; no crane picker. */
+  revisionQuoteId?: string;
+  /** Values before the revision, for the old → new summary. */
+  previousValues?: Record<string, string>;
   step: string;
   values: Record<string, string>;
   page?: number;
@@ -215,14 +224,14 @@ export async function resetChatState(phone: string): Promise<void> {
 
 /** Returns the next step, skipping conditional fields that do not apply. */
 export function nextChatStep(ctx: ChatContext, after: string): string | null {
-  const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : QUOTE_STEPS;
+  const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : REVISE_STEPS;
   const index = steps.indexOf(after as any);
   for (let i = index + 1; i < steps.length; i++) {
     const step = steps[i];
     if (step === "availableFrom" && ctx.kind === "add_crane") {
       if (!needsAvailableFrom(ctx.values.currentStatus)) continue;
     }
-    if (step === "availableFrom" && ctx.kind === "quote") {
+    if (step === "availableFrom" && (ctx.kind === "quote" || ctx.kind === "revise")) {
       const optional = ctx.values.availabilityConfirmed === "false" || ctx.craneStatus === "RESERVED";
       if (!optional) continue;
     }
@@ -328,7 +337,7 @@ export function quoteCraneChoices(ctx: ChatContext): {
 export function isChatChoiceStep(ctx: ChatContext): boolean {
   if (ctx.kind === "add_crane") return ["typeOfCraneCode", "currentStatus", "stateCode"].includes(ctx.step);
   if (ctx.step === "notAvailableReason") return false;
-  return ["craneId", "rateBasis", "taxBasis", "availabilityConfirmed"].includes(ctx.step);
+  return ["craneId", "rateBasis", "taxBasis", "availabilityConfirmed", "acceptsCommercialTerms"].includes(ctx.step);
 }
 
 async function choicesForStep(ctx: ChatContext): Promise<{
@@ -366,51 +375,58 @@ async function choicesForStep(ctx: ChatContext): Promise<{
     if (step === "availabilityConfirmed") {
       return { choices: [{ id: "true", title: "Yes, available" }, { id: "false", title: "No / tentative" }], prompt: "Is this crane available for the full requirement?", buttonText: "Availability", allowBack: false };
     }
+    if (step === "acceptsCommercialTerms") {
+      return { choices: [{ id: "true", title: "Accept terms" }, { id: "false", title: "Have deviations" }], prompt: "Do you accept SML's commercial and technical terms?", buttonText: "Terms", allowBack: false };
+    }
   }
   return { choices: [], prompt: "", buttonText: "Choose", allowBack: false };
 }
 
 function textPrompt(ctx: ChatContext): string {
   const step = ctx.step;
-  const position = ctx.kind === "add_crane" ? ADD_CRANE_STEPS.indexOf(step as any) + 1 : QUOTE_STEPS.indexOf(step as any) + 1;
-  const total = ctx.kind === "add_crane" ? ADD_CRANE_STEPS.length : QUOTE_STEPS.length;
-  const prefix = position > 0 ? `Step ${position}/${total}: ` : "";
+  const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : REVISE_STEPS;
+  const position = steps.indexOf(step as any) + 1;
+  const prefix = position > 0 ? `Step ${position}/${steps.length}: ` : "";
+  const hint = ctx.returnToSummary ? ' Reply "back to summary" to return without changing this field.' : "";
   if (ctx.kind === "add_crane") {
     switch (step) {
-      case "make": return `${prefix}Enter the crane make (e.g. Tata, Liebherr).`;
-      case "model": return `${prefix}Enter the crane model (e.g. 350, Liebherr LTM 1050).`;
-      case "capacityT": return `${prefix}Enter the capacity in tonnes (e.g. 80).`;
-      case "mainBoomM": return `${prefix}Enter the main boom length in metres (e.g. 60).`;
-      case "yom": return `${prefix}Enter the year of manufacture (e.g. 2019).`;
-      case "serialRegistrationNo": return `${prefix}Enter the serial or registration number (at least 4 characters, e.g. MH04AB1234).`;
+      case "make": return `${prefix}Enter the crane make (e.g. Tata, Liebherr).${hint}`;
+      case "model": return `${prefix}Enter the crane model (e.g. 350, Liebherr LTM 1050).${hint}`;
+      case "capacityT": return `${prefix}Enter the capacity in tonnes (e.g. 80).${hint}`;
+      case "mainBoomM": return `${prefix}Enter the main boom length in metres (e.g. 60).${hint}`;
+      case "yom": return `${prefix}Enter the year of manufacture (e.g. 2019).${hint}`;
+      case "serialRegistrationNo": return `${prefix}Enter the serial or registration number (at least 4 characters, e.g. MH04AB1234).${hint}`;
       case "availableFrom": return needsAvailableFrom(ctx.values.currentStatus)
-        ? `${prefix}Enter the date (YYYY-MM-DD, e.g. 2026-12-31) this crane becomes available.`
-        : `${prefix}Enter the date (YYYY-MM-DD, e.g. 2026-12-31) this crane becomes available, or reply "skip".`;
-      case "currentLocation": return `${prefix}Enter the crane's city / area (e.g. Pune).`;
-      case "pincode": return `${prefix}Enter the 6-digit pincode (e.g. 411001), or reply "skip".`;
-      case "loadChart": return `${prefix}Upload the load chart as PDF/JPG/PNG (e.g. crane_chart.pdf).`;
+        ? `${prefix}Enter the date (YYYY-MM-DD, e.g. 2026-12-31) this crane becomes available.${hint}`
+        : `${prefix}Enter the date (YYYY-MM-DD, e.g. 2026-12-31) this crane becomes available, or reply "skip".${hint}`;
+      case "currentLocation": return `${prefix}Enter the crane's city / area (e.g. Pune).${hint}`;
+      case "pincode": return `${prefix}Enter the 6-digit pincode (e.g. 411001), or reply "skip".${hint}`;
+      case "loadChart": return `${prefix}Upload the load chart as PDF/JPG/PNG (e.g. crane_chart.pdf).${hint}`;
     }
   } else {
     switch (step) {
       case "notAvailableReason": return `Why are you not available to quote for ${ctx.rfqNumber ?? "this RFQ"}? (e.g. crane committed to another site)`;
-      case "rentalRate": return `${prefix}Enter the rental rate in rupees (e.g. 450000).`;
-      case "mobilisationCharges": return `${prefix}Enter mobilisation charges in rupees (e.g. 0), or "skip".`;
-      case "demobilisationCharges": return `${prefix}Enter demobilisation charges in rupees (e.g. 0), or "skip".`;
-      case "availableFrom": return `${prefix}Enter the date (YYYY-MM-DD, e.g. 2026-12-31) this crane becomes available, or reply "skip".`;
-      case "deviationText": return `${prefix}Enter any deviation from the commercial/technical terms, or reply "skip".`;
-      case "message": return `${prefix}Enter any message for SML, or reply "skip".`;
-      case "loadChart": return `${prefix}Upload the load chart as PDF/JPG/PNG (e.g. crane_chart.pdf).`;
+      case "rentalRate": {
+        const basis = ctx.values.rateBasis === "PER_DAY" ? "PER_DAY" : "PER_MONTH";
+        return `${prefix}Enter the rental rate in rupees per ${basis === "PER_DAY" ? "day" : "month"} (e.g. ${basis === "PER_DAY" ? "45000" : "450000"}).${hint}`;
+      }
+      case "mobilisationCharges": return `${prefix}Enter mobilisation charges in rupees (e.g. 0), or "skip".${hint}`;
+      case "demobilisationCharges": return `${prefix}Enter demobilisation charges in rupees (e.g. 0), or "skip".${hint}`;
+      case "availableFrom": return `${prefix}Enter the date (YYYY-MM-DD, e.g. 2026-12-31) this crane becomes available, or reply "skip".${hint}`;
+      case "deviationText": return `${prefix}Enter any deviation from the commercial/technical terms, or reply "skip".${hint}`;
+      case "message": return `${prefix}Enter any message for SML, or reply "skip".${hint}`;
+      case "loadChart": return `${prefix}Upload the load chart as PDF/JPG/PNG (e.g. crane_chart.pdf).${hint}`;
     }
   }
-  return `${prefix}Enter a value.`;
+  return `${prefix}Enter a value.${hint}`;
 }
 
 /** Pure portal-rule validation for one chat field (reuses the portal's zod schemas). */
-export function validateChatValue(ctx: ChatContext, step: string, raw: string): ValidationResult {
+export async function validateChatValue(ctx: ChatContext, step: string, raw: string): Promise<ValidationResult> {
   const value = raw.trim();
   const optionalSkip = ["pincode", "deviationText", "message"].includes(step)
     || step === "loadChart"
-    || (step === "availableFrom" && (ctx.kind === "quote" || !needsAvailableFrom(ctx.values.currentStatus)))
+    || (step === "availableFrom" && (ctx.kind === "quote" || ctx.kind === "revise" || !needsAvailableFrom(ctx.values.currentStatus)))
     || ((step === "mobilisationCharges" || step === "demobilisationCharges") && value.toLowerCase() === "skip");
   const isSkip = value.toLowerCase() === "skip" || value.toLowerCase() === "none";
   if (isSkip) {
@@ -454,10 +470,32 @@ export function validateChatValue(ctx: ChatContext, step: string, raw: string): 
   if (!quoteSchema) return { ok: false, error: `Unknown field: ${step}` };
   const parsed = quoteSchema.safeParse(value);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid value" };
+  if (step === "rentalRate") {
+    // Every offer write calls assertRateLimits (thread.service.ts); run the same
+    // check on entry so a bad rate never reaches the summary or Confirm.
+    try {
+      const settings = await getSettings();
+      assertRateLimits(Number(parsed.data), (ctx.values.rateBasis === "PER_DAY" ? "PER_DAY" : "PER_MONTH") as any, settings);
+    } catch (e: any) {
+      return { ok: false, error: String(e?.message ?? "Enter a valid rental rate") };
+    }
+  }
+  if (step === "rateBasis" && ctx.values.rentalRate) {
+    // Changing per day ↔ per month must re-check the new basis's limits.
+    try {
+      const settings = await getSettings();
+      assertRateLimits(Number(ctx.values.rentalRate), (parsed.data === "PER_DAY" ? "PER_DAY" : "PER_MONTH") as any, settings);
+    } catch (e: any) {
+      return { ok: false, error: `${String(e?.message ?? "Rate is outside the limits")}. Enter a new rental rate first.` };
+    }
+  }
   if (step === "availableFrom" && value) {
     const date = parseDateInput(value);
     if (!date || Number.isNaN(date.getTime())) return { ok: false, error: "Enter a valid date (e.g. 2026-12-31)" };
     if (startOfUtcDay(date) < todayUtcMidnight()) return { ok: false, error: "The available-from date must be today or later" };
+  }
+  if (step === "acceptsCommercialTerms" && parsed.data === false && !ctx.values.deviationText) {
+    return { ok: false, error: "Enter the deviation from SML's terms first." };
   }
   return { ok: true, value };
 }
@@ -474,6 +512,40 @@ export async function promptChatStep(to: string, ctx: ChatContext, prefix = ""):
     await metaWhatsApp().sendText({ to, body: `${head}${textPrompt(ctx)}\n\n${CANCEL_HINT}` }).catch(() => null);
   }
   return next;
+}
+
+/**
+ * Re-checks the complete offer with the portal's own rules before showing a
+ * summary. Returns null when valid, or the field to fix with its portal error.
+ */
+export async function validateCompleteQuoteOffer(
+  ctx: ChatContext,
+  vendorId: string,
+  user: ChatActor,
+): Promise<{ field: string; error: string } | null> {
+  const v = ctx.values;
+  const steps = REVISE_STEPS;
+  for (const step of steps) {
+    // Load chart is a file, not a text field; it is checked on upload and stored
+    // on the crane before the offer is written.
+    if (step === "loadChart") continue;
+    if (step === "availableFrom" && !v.availableFrom && (v.availabilityConfirmed === "true" && ctx.craneStatus !== "RESERVED")) continue;
+    const check = await validateChatValue(ctx, step, v[step] ?? "");
+    if (!check.ok) return { field: step, error: check.error };
+  }
+  await ensureThreadForCrane(ctx.rfqId!, vendorId, v.craneId);
+  const thread = await prisma.quoteThread.findUnique({
+    where: { rfqId_vendorId_craneId: { rfqId: ctx.rfqId!, vendorId, craneId: v.craneId } },
+    select: { id: true },
+  });
+  if (!thread) return { field: "craneId", error: "That crane is not on this RFQ anymore. Choose another crane." };
+  try {
+    await previewOffer(thread.id, user as any, quoteOfferPayload(ctx) as any);
+  } catch (err: any) {
+    const field = String(err?.details?.[0]?.path ?? "").split(".")[0] || "rentalRate";
+    return { field, error: friendlyError(err, "Check your quote details.") };
+  }
+  return null;
 }
 
 export async function startAddCraneChat(input: {
@@ -515,6 +587,173 @@ export async function startQuoteChat(input: {
   await saveChatState(input.to, CHAT_STATE, updated, input.vendorId);
 }
 
+function isoToInputDate(value: Date | string | null | undefined): string {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString().slice(0, 10);
+}
+
+/** Starts a revision from the latest quotation's current values. */
+export async function startReviseQuoteChat(input: {
+  to: string;
+  vendorId: string;
+  contactName: string;
+  quotationId: string;
+}): Promise<void> {
+  const quote = await prisma.quotation.findFirst({
+    where: { id: input.quotationId, vendorId: input.vendorId },
+    include: {
+      rfq: { select: { rfqNumber: true, status: true } },
+      crane: { select: { craneCode: true, make: true, model: true, capacityT: true, currentStatus: true, loadChartFileRef: true, loadChartFileName: true } },
+      thread: { select: { status: true } },
+    },
+  });
+  if (!quote || quote.rfq.status !== "OPEN") {
+    await metaWhatsApp().sendText({
+      to: input.to,
+      body: "That RFQ is no longer open for quotations. Reply \"menu\" for options.",
+    }).catch(() => null);
+    return;
+  }
+  if (!quote.isLatest || quote.status === "WITHDRAWN" || quote.thread?.status !== "WAITING_FOR_SML") {
+    await metaWhatsApp().sendText({
+      to: input.to,
+      body: "This quote cannot be revised right now. Reply \"menu\" for options.",
+    }).catch(() => null);
+    return;
+  }
+  const values: Record<string, string> = {
+    craneId: quote.craneId,
+    rentalRate: String(Number(quote.rentalRate)),
+    rateBasis: quote.rateBasis,
+    mobilisationCharges: String(Number(quote.mobilisationCharges)),
+    demobilisationCharges: String(Number(quote.demobilisationCharges)),
+    taxBasis: quote.taxBasis,
+    availabilityConfirmed: quote.availabilityConfirmed ? "true" : "false",
+    availableFrom: isoToInputDate(quote.availableFrom),
+    acceptsCommercialTerms: quote.acceptsCommercialTerms ? "true" : "false",
+    deviationText: quote.deviationText ?? "",
+    message: quote.message ?? quote.remarks ?? "",
+  };
+  const craneLabel = `${quote.crane.craneCode ?? "Crane"} · ${quote.crane.make} ${quote.crane.model} ${Number(quote.crane.capacityT)}T`;
+  const ctx = makeChatContext({
+    kind: "revise",
+    step: "summary",
+    values,
+    previousValues: { ...values },
+    revisionQuoteId: quote.id,
+    rfqId: quote.rfqId,
+    rfqNumber: quote.rfq.rfqNumber,
+    craneLabel,
+    craneStatus: quote.crane.currentStatus,
+    loadChartRequired: !quote.crane.loadChartFileRef && !quote.crane.loadChartFileName,
+  });
+  await sendSummary(input.to, input.vendorId, ctx, {
+    id: "", email: "", role: "vendor_user", vendorId: input.vendorId,
+  } as ChatActor);
+}
+
+/** Sends a revision to the portal's own revision service, same as the portal form. */
+export async function submitRevisionFromWhatsApp(input: {
+  to: string;
+  vendorId: string;
+  user: ChatActor;
+  context: ChatContext;
+  revisionQuoteId: string;
+}): Promise<void> {
+  const { to, vendorId, user, context, revisionQuoteId } = input;
+  const { reviseQuotation } = await import("./quotation.service");
+  await setSavingState(to, TASK_STATE.QUOTE_SAVING, context);
+  try {
+    await reviseQuotation(
+      revisionQuoteId,
+      {
+        ...quoteOfferPayload(context),
+        source: "WHATSAPP",
+        // Portal reviseQuotation saves an optional file; the load chart was
+        // already stored on the crane by storeLoadChartForCrane if uploaded here.
+      },
+      user as any,
+      null,
+    );
+    const label = context.craneLabel ?? "your crane";
+    await setConversationAfterQuote(to, vendorId, {
+      rfqId: context.rfqId,
+      rfqNumber: context.rfqNumber,
+      craneLabel: label,
+      taskId: context.taskId,
+      saved: true,
+      body: `Quote revised for ${context.rfqNumber ?? "this RFQ"} (${label}).`,
+    });
+  } catch (err: any) {
+    await handleQuoteSaveFailure(to, vendorId, user, context, err, "Quote not sent");
+  }
+}
+
+async function setConversationAfterQuote(
+  to: string,
+  vendorId: string,
+  data: { rfqId?: string; rfqNumber?: string; craneLabel: string; taskId: string; saved?: boolean; body: string },
+): Promise<void> {
+  const menu = makeMenuContext();
+  const savedContext = makeStateContext("quote_submitted", {
+    rfqId: data.rfqId,
+    rfqNumber: data.rfqNumber,
+    craneLabel: data.craneLabel,
+    taskId: data.taskId,
+    menuId: menu.menuId,
+  });
+  await prisma.whatsAppConversation.upsert({
+    where: { phone: to },
+    create: { phone: to, state: TASK_STATE.QUOTE_SUBMITTED, vendorId, context: savedContext as any, lastInboundAt: new Date() },
+    update: { state: TASK_STATE.QUOTE_SUBMITTED, context: savedContext as any, lastInboundAt: new Date() },
+  }).catch(() => null);
+  await metaWhatsApp().sendButtons({
+    to,
+    bodyText: `${data.body} Choose what to do next:`,
+    buttons: [
+      { id: menuButtonId(menu.menuId, "rfqs"), title: "My RFQs" },
+      { id: menuButtonId(menu.menuId, "main"), title: "Main menu" },
+    ],
+  }).catch(async () => {
+    await metaWhatsApp().sendText({ to, body: `${data.body} Reply "menu" for options.` }).catch(() => null);
+  });
+}
+
+/**
+ * A save failure says "Quote not sent", names the reason, asks only for the
+ * wrong field (keeping every other answer) and returns to the summary.
+ */
+async function handleQuoteSaveFailure(
+  to: string,
+  vendorId: string,
+  user: ChatActor,
+  context: ChatContext,
+  err: any,
+  heading: string,
+): Promise<void> {
+  const fieldPath = String(err?.details?.[0]?.path ?? "");
+  const field = fieldPath.split(".")[0];
+  const message = friendlyError(err, "Could not submit quote.");
+  if (field && (REVISE_STEPS as readonly string[]).includes(field)) {
+    const next: ChatContext = {
+      ...context,
+      step: field,
+      error: `${heading}: ${message}. Only this field needs to be corrected.`,
+      returnToSummary: true,
+    };
+    const updated = await promptChatStep(to, next);
+    await saveChatState(to, CHAT_STATE, updated, vendorId);
+  } else {
+    await metaWhatsApp().sendText({
+      to,
+      body: `${heading}: ${message}. Tap Edit to change a value, or reply "cancel".`,
+    }).catch(() => null);
+    await sendSummary(to, vendorId, { ...context, step: "summary" }, user);
+  }
+}
+
 function addCranePayload(ctx: ChatContext, vendorId: string) {
   const v = ctx.values;
   return {
@@ -547,6 +786,7 @@ function quoteOfferPayload(ctx: ChatContext) {
     availableFrom: v.availableFrom || null,
     deviationText: v.deviationText || null,
     message: v.message || null,
+    acceptsCommercialTerms: v.acceptsCommercialTerms !== "false",
     onBehalfOfVendor: false,
   };
 }
@@ -615,38 +855,68 @@ async function sendSummary(to: string, vendorId: string, ctx: ChatContext, user:
     ];
   } else {
     const v = ctx.values;
+    const invalid = await validateCompleteQuoteOffer(ctx, vendorId, user);
     let totalLine = "";
+    let workingLine = "";
     let warnings = "";
-    // Read-only total preview using the portal's own previewOffer (same rules).
-    try {
-      const thread = await prisma.quoteThread.findUnique({
-        where: { rfqId_vendorId_craneId: { rfqId: ctx.rfqId!, vendorId, craneId: v.craneId } },
-        select: { id: true },
-      });
-      if (thread) {
-        const preview: any = await previewOffer(thread.id, user as any, quoteOfferPayload(ctx) as any);
-        const total = preview?.result?.totalQuotedValue ?? preview?.totalQuotedValue;
-        if (total !== undefined) totalLine = `Total: ${total}`;
-        const list = (preview?.result?.warnings ?? preview?.warnings ?? []) as Array<{ message: string }>;
-        if (list.length) warnings = list.map((w) => `• ${w.message}`).join("\n");
-      }
-    } catch {
-      // Summary preview errors are shown on confirm, not before.
+    // Only a fully valid offer gets a summary with Confirm.
+    if (invalid) {
+      const next: ChatContext = { ...ctx, step: invalid.field, error: invalid.error, returnToSummary: true };
+      const updated = await promptChatStep(to, next);
+      await saveChatState(to, CHAT_STATE, updated, vendorId);
+      return;
     }
-    body = [
-      `Quote summary for ${ctx.rfqNumber ?? "this RFQ"} — please confirm:`,
+    const thread = await prisma.quoteThread.findUnique({
+      where: { rfqId_vendorId_craneId: { rfqId: ctx.rfqId!, vendorId, craneId: v.craneId } },
+      select: { id: true },
+    });
+    if (thread) {
+      const preview: any = await previewOffer(thread.id, user as any, quoteOfferPayload(ctx) as any);
+      const total = preview?.result?.totalQuotedValue ?? preview?.totalQuotedValue;
+      if (total !== undefined) totalLine = `Total: ${formatInr(Number(total), 2)}`;
+      const note = preview?.result?.calculationNote;
+      if (note) workingLine = `How the total is worked out: ${note}`;
+      const list = (preview?.result?.warnings ?? preview?.warnings ?? []) as Array<{ message: string }>;
+      if (list.length) warnings = list.map((w) => `• ${w.message}`).join("\n");
+    }
+    const prev = ctx.previousValues;
+    const quoteLines = [
+      `${ctx.kind === "revise" ? "Revise quote" : "Quote"} summary for ${ctx.rfqNumber ?? "this RFQ"} — please confirm:`,
       `Crane: ${ctx.craneLabel ?? v.craneId}`,
-      `Rate: ${v.rentalRate} ${v.rateBasis === "PER_DAY" ? "per day" : "per month"}`,
-      `Mob: ${v.mobilisationCharges || 0} · Demob: ${v.demobilisationCharges || 0}`,
+      `Rate: ${formatInr(Number(v.rentalRate), 2)} ${v.rateBasis === "PER_DAY" ? "per day" : "per month"}`,
+      `Mob: ${formatInr(Number(v.mobilisationCharges || 0), 2)} · Demob: ${formatInr(Number(v.demobilisationCharges || 0), 2)}`,
       `Tax: ${v.taxBasis === "INCLUSIVE_OF_GST" ? "GST included" : "GST extra"}`,
       `Available: ${v.availabilityConfirmed === "true" ? "yes" : "no / tentative"}${v.availableFrom ? ` (from ${v.availableFrom})` : ""}`,
+      `Terms: ${v.acceptsCommercialTerms === "false" ? "Deviations" : "Accepted"}`,
       v.deviationText ? `Deviations: ${v.deviationText}` : "",
       v.message ? `Message: ${v.message}` : "",
       `Load chart: ${ctx.loadChartMediaId ? (ctx.loadChartFileName ?? "attached") : "on file"}`,
       totalLine,
+      workingLine,
       warnings ? `\nWarnings:\n${warnings}` : "",
-      `\nSend this quote? ${CANCEL_HINT}`,
-    ].filter(Boolean).join("\n");
+    ].filter(Boolean);
+    if (prev) {
+      const diffLines: string[] = [];
+      const labels: Record<string, string> = {
+        rentalRate: "Rate", rateBasis: "Rate basis", mobilisationCharges: "Mobilisation",
+        demobilisationCharges: "Demobilisation", taxBasis: "Tax basis",
+        availabilityConfirmed: "Available", availableFrom: "Available from",
+        acceptsCommercialTerms: "Terms", deviationText: "Deviations", message: "Message",
+      };
+      for (const [field, label] of Object.entries(labels)) {
+        const before = prev[field] ?? "—";
+        const after = v[field] ?? "—";
+        if (before !== after) diffLines.push(`${label}: ${before} → ${after}`);
+      }
+      if (ctx.loadChartMediaId) diffLines.push("Load chart: new upload");
+      if (diffLines.length) {
+        quoteLines.push("\nChanges from your current quote:", ...diffLines);
+      } else {
+        quoteLines.push("\nNo fields changed.");
+      }
+    }
+    quoteLines.push(`\n${ctx.kind === "revise" ? "Send this revision?" : "Send this quote?"} ${CANCEL_HINT}`);
+    body = quoteLines.join("\n");
     buttons = [
       { id: chatNavId(ctx, "send"), title: "Confirm" },
       { id: chatNavId(ctx, "edit"), title: "Edit" },
@@ -681,10 +951,11 @@ async function sendEditChoices(to: string, vendorId: string, ctx: ChatContext): 
     demobilisationCharges: "Demobilisation",
     taxBasis: "Tax basis",
     availabilityConfirmed: "Availability",
+    acceptsCommercialTerms: "Commercial terms",
     deviationText: "Deviations",
     message: "Message",
   };
-  const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : QUOTE_STEPS;
+  const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : REVISE_STEPS;
   const page = ctx.editPage ?? 0;
   const start = page * EDIT_PAGE_SIZE;
   const fields = steps.slice(start, start + EDIT_PAGE_SIZE);
@@ -753,7 +1024,7 @@ async function submitQuoteFromChat(input: ChatReplyInput): Promise<void> {
   const { to, vendorId, user, context } = input;
   await setSavingState(to, TASK_STATE.QUOTE_SAVING, context);
   try {
-    const result = await submitQuoteFromWhatsApp({
+    await submitQuoteFromWhatsApp({
       rfqId: context.rfqId ?? "",
       craneId: context.values.craneId,
       offer: quoteOfferPayload(context),
@@ -762,7 +1033,7 @@ async function submitQuoteFromChat(input: ChatReplyInput): Promise<void> {
       vendorId,
       source: "whatsapp_chat",
     });
-    const label = context.craneLabel ?? result.craneLabel;
+    const label = context.craneLabel ?? String(context.values.craneId ?? "your crane");
     const menu = makeMenuContext();
     const savedContext = makeStateContext("quote_submitted", {
       rfqId: context.rfqId,
@@ -787,17 +1058,7 @@ async function submitQuoteFromChat(input: ChatReplyInput): Promise<void> {
       await metaWhatsApp().sendText({ to, body: `Quote submitted for ${context.rfqNumber ?? "this RFQ"} (${label}). Reply "menu" for options.` }).catch(() => null);
     });
   } catch (err: any) {
-    const fieldPath = String(err?.details?.[0]?.path ?? "");
-    const field = fieldPath.split(".")[0];
-    const message = friendlyError(err, "Could not submit quote.");
-    if (field && (QUOTE_STEPS as readonly string[]).includes(field)) {
-      const next: ChatContext = { ...context, step: field, error: message, returnToSummary: true };
-      const updated = await promptChatStep(to, next);
-      await saveChatState(to, CHAT_STATE, updated, vendorId);
-    } else {
-      await metaWhatsApp().sendText({ to, body: `Could not submit quote: ${message}. Tap Edit to change a value, or reply "cancel".` }).catch(() => null);
-      await saveChatState(to, CHAT_STATE, { ...context, step: "summary" }, vendorId);
-    }
+    await handleQuoteSaveFailure(to, vendorId, user, context, err, "Quote not sent");
   }
 }
 
@@ -876,7 +1137,7 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
     if (ctx.step !== "summary") { await wrongStep(); return; }
     if (parsed.action === "edit_field") {
       const field = parsed.field ?? "";
-      const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : QUOTE_STEPS;
+      const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : REVISE_STEPS;
       if (!(steps as readonly string[]).includes(field)) {
         await sendEditChoices(to, vendorId, ctx);
         return;
@@ -897,6 +1158,10 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
     return;
   }
   if (ctx.step === "summary") {
+    if (text.toLowerCase() === "back to summary") {
+      await sendSummary(to, vendorId, { ...ctx, error: undefined }, user);
+      return;
+    }
     if (parsed?.kind === "nav" && parsed.action === "edit") {
       await sendEditChoices(to, vendorId, { ...ctx, editPage: 0 });
       return;
@@ -907,6 +1172,12 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
     }
     if (parsed?.kind === "nav" && parsed.action === "send" && ctx.kind === "quote") {
       await submitQuoteFromChat(input);
+      return;
+    }
+    if (parsed?.kind === "nav" && parsed.action === "send" && ctx.kind === "revise" && ctx.revisionQuoteId) {
+      await submitRevisionFromWhatsApp({
+        to, vendorId, user, context: ctx, revisionQuoteId: ctx.revisionQuoteId,
+      });
       return;
     }
     if (/^(edit|no)$/i.test(text)) {
@@ -921,6 +1192,12 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
       await submitQuoteFromChat(input);
       return;
     }
+    if (ctx.kind === "revise" && /^(confirm|send|yes)$/i.test(text) && ctx.revisionQuoteId) {
+      await submitRevisionFromWhatsApp({
+        to, vendorId, user, context: ctx, revisionQuoteId: ctx.revisionQuoteId,
+      });
+      return;
+    }
     const updated = await promptChatStep(to, { ...ctx, error: undefined });
     await saveChatState(to, CHAT_STATE, updated, vendorId);
     return;
@@ -933,7 +1210,7 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
   }
   if (parsed?.kind === "nav" && parsed.action === "edit_field") {
     const field = parsed.field ?? "";
-    const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : QUOTE_STEPS;
+    const steps = ctx.kind === "add_crane" ? ADD_CRANE_STEPS : REVISE_STEPS;
     if (!(steps as readonly string[]).includes(field)) {
       await sendEditChoices(to, vendorId, ctx);
       return;
@@ -1022,7 +1299,7 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
     }
   }
   if (ctx.step === "notAvailableReason") {
-    const check = validateChatValue(ctx, ctx.step, raw);
+    const check = await validateChatValue(ctx, ctx.step, raw);
     if (!check.ok) {
       const updated = await promptChatStep(to, { ...ctx, error: check.error });
       await saveChatState(to, CHAT_STATE, updated, vendorId);
@@ -1047,7 +1324,7 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
     return;
   }
 
-  const check = validateChatValue(ctx, ctx.step, raw);
+  const check = await validateChatValue(ctx, ctx.step, raw);
   if (!check.ok) {
     const updated = await promptChatStep(to, { ...ctx, error: check.error });
     await saveChatState(to, CHAT_STATE, updated, vendorId);

@@ -409,7 +409,7 @@ export type CraneGroupByOutputType = {
   coordinateSource: $Enums.CoordinateSource | null
   geocodedBy: string | null
   geocodedAt: Date | null
-  availableFrom: Date | null
+  availableFrom: Date
   isDeployed: boolean
   loadChartFileRef: string | null
   loadChartFileName: string | null
@@ -469,7 +469,7 @@ export type CraneWhereInput = {
   coordinateSource?: Prisma.EnumCoordinateSourceNullableFilter<"Crane"> | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.StringNullableFilter<"Crane"> | string | null
   geocodedAt?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
-  availableFrom?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
+  availableFrom?: Prisma.DateTimeFilter<"Crane"> | Date | string
   isDeployed?: Prisma.BoolFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartFileName?: Prisma.StringNullableFilter<"Crane"> | string | null
@@ -514,7 +514,7 @@ export type CraneOrderByWithRelationInput = {
   coordinateSource?: Prisma.SortOrderInput | Prisma.SortOrder
   geocodedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   geocodedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  availableFrom?: Prisma.SortOrderInput | Prisma.SortOrder
+  availableFrom?: Prisma.SortOrder
   isDeployed?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrderInput | Prisma.SortOrder
   loadChartFileName?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -562,7 +562,7 @@ export type CraneWhereUniqueInput = Prisma.AtLeast<{
   coordinateSource?: Prisma.EnumCoordinateSourceNullableFilter<"Crane"> | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.StringNullableFilter<"Crane"> | string | null
   geocodedAt?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
-  availableFrom?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
+  availableFrom?: Prisma.DateTimeFilter<"Crane"> | Date | string
   isDeployed?: Prisma.BoolFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartFileName?: Prisma.StringNullableFilter<"Crane"> | string | null
@@ -607,7 +607,7 @@ export type CraneOrderByWithAggregationInput = {
   coordinateSource?: Prisma.SortOrderInput | Prisma.SortOrder
   geocodedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   geocodedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  availableFrom?: Prisma.SortOrderInput | Prisma.SortOrder
+  availableFrom?: Prisma.SortOrder
   isDeployed?: Prisma.SortOrder
   loadChartFileRef?: Prisma.SortOrderInput | Prisma.SortOrder
   loadChartFileName?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -652,7 +652,7 @@ export type CraneScalarWhereWithAggregatesInput = {
   coordinateSource?: Prisma.EnumCoordinateSourceNullableWithAggregatesFilter<"Crane"> | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.StringNullableWithAggregatesFilter<"Crane"> | string | null
   geocodedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Crane"> | Date | string | null
-  availableFrom?: Prisma.DateTimeNullableWithAggregatesFilter<"Crane"> | Date | string | null
+  availableFrom?: Prisma.DateTimeWithAggregatesFilter<"Crane"> | Date | string
   isDeployed?: Prisma.BoolWithAggregatesFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableWithAggregatesFilter<"Crane"> | string | null
   loadChartFileName?: Prisma.StringNullableWithAggregatesFilter<"Crane"> | string | null
@@ -686,7 +686,7 @@ export type CraneCreateInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -731,7 +731,7 @@ export type CraneUncheckedCreateInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -770,7 +770,7 @@ export type CraneUpdateInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -815,7 +815,7 @@ export type CraneUncheckedUpdateInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -857,7 +857,7 @@ export type CraneCreateManyInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -891,7 +891,7 @@ export type CraneUpdateManyMutationInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -928,7 +928,7 @@ export type CraneUncheckedUpdateManyInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1333,7 +1333,7 @@ export type CraneCreateWithoutStateInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -1376,7 +1376,7 @@ export type CraneUncheckedCreateWithoutStateInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -1447,7 +1447,7 @@ export type CraneScalarWhereInput = {
   coordinateSource?: Prisma.EnumCoordinateSourceNullableFilter<"Crane"> | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.StringNullableFilter<"Crane"> | string | null
   geocodedAt?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
-  availableFrom?: Prisma.DateTimeNullableFilter<"Crane"> | Date | string | null
+  availableFrom?: Prisma.DateTimeFilter<"Crane"> | Date | string
   isDeployed?: Prisma.BoolFilter<"Crane"> | boolean
   loadChartFileRef?: Prisma.StringNullableFilter<"Crane"> | string | null
   loadChartFileName?: Prisma.StringNullableFilter<"Crane"> | string | null
@@ -1481,7 +1481,7 @@ export type CraneCreateWithoutTypeOfCraneInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -1524,7 +1524,7 @@ export type CraneUncheckedCreateWithoutTypeOfCraneInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -1589,7 +1589,7 @@ export type CraneCreateWithoutVendorInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -1632,7 +1632,7 @@ export type CraneUncheckedCreateWithoutVendorInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -1697,7 +1697,7 @@ export type CraneCreateWithoutReservationsInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -1741,7 +1741,7 @@ export type CraneUncheckedCreateWithoutReservationsInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -1795,7 +1795,7 @@ export type CraneUpdateWithoutReservationsInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1839,7 +1839,7 @@ export type CraneUncheckedUpdateWithoutReservationsInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1877,7 +1877,7 @@ export type CraneCreateWithoutQuotationsInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -1921,7 +1921,7 @@ export type CraneUncheckedCreateWithoutQuotationsInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -1975,7 +1975,7 @@ export type CraneUpdateWithoutQuotationsInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2019,7 +2019,7 @@ export type CraneUncheckedUpdateWithoutQuotationsInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2057,7 +2057,7 @@ export type CraneCreateWithoutThreadsInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -2101,7 +2101,7 @@ export type CraneUncheckedCreateWithoutThreadsInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -2155,7 +2155,7 @@ export type CraneUpdateWithoutThreadsInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2199,7 +2199,7 @@ export type CraneUncheckedUpdateWithoutThreadsInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2237,7 +2237,7 @@ export type CraneCreateWithoutAuditLogsInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -2281,7 +2281,7 @@ export type CraneUncheckedCreateWithoutAuditLogsInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -2335,7 +2335,7 @@ export type CraneUpdateWithoutAuditLogsInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2379,7 +2379,7 @@ export type CraneUncheckedUpdateWithoutAuditLogsInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2417,7 +2417,7 @@ export type CraneCreateWithoutInboundRepliesInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -2461,7 +2461,7 @@ export type CraneUncheckedCreateWithoutInboundRepliesInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -2515,7 +2515,7 @@ export type CraneUpdateWithoutInboundRepliesInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2559,7 +2559,7 @@ export type CraneUncheckedUpdateWithoutInboundRepliesInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2599,7 +2599,7 @@ export type CraneCreateManyStateInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -2633,7 +2633,7 @@ export type CraneUpdateWithoutStateInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2676,7 +2676,7 @@ export type CraneUncheckedUpdateWithoutStateInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2717,7 +2717,7 @@ export type CraneUncheckedUpdateManyWithoutStateInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2753,7 +2753,7 @@ export type CraneCreateManyTypeOfCraneInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -2787,7 +2787,7 @@ export type CraneUpdateWithoutTypeOfCraneInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2830,7 +2830,7 @@ export type CraneUncheckedUpdateWithoutTypeOfCraneInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2871,7 +2871,7 @@ export type CraneUncheckedUpdateManyWithoutTypeOfCraneInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2907,7 +2907,7 @@ export type CraneCreateManyVendorInput = {
   coordinateSource?: $Enums.CoordinateSource | null
   geocodedBy?: string | null
   geocodedAt?: Date | string | null
-  availableFrom?: Date | string | null
+  availableFrom: Date | string
   isDeployed?: boolean
   loadChartFileRef?: string | null
   loadChartFileName?: string | null
@@ -2941,7 +2941,7 @@ export type CraneUpdateWithoutVendorInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2984,7 +2984,7 @@ export type CraneUncheckedUpdateWithoutVendorInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3025,7 +3025,7 @@ export type CraneUncheckedUpdateManyWithoutVendorInput = {
   coordinateSource?: Prisma.NullableEnumCoordinateSourceFieldUpdateOperationsInput | $Enums.CoordinateSource | null
   geocodedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   geocodedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  availableFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeployed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   loadChartFileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadChartFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3337,7 +3337,7 @@ export type $CranePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     coordinateSource: $Enums.CoordinateSource | null
     geocodedBy: string | null
     geocodedAt: Date | null
-    availableFrom: Date | null
+    availableFrom: Date
     isDeployed: boolean
     loadChartFileRef: string | null
     loadChartFileName: string | null
