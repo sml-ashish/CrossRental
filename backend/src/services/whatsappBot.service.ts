@@ -27,6 +27,7 @@ import {
   type WhatsAppActor,
   type WhatsAppFileRef,
 } from "./whatsappSave.service";
+import { formatMyCraneRow } from "./whatsappFormat.service";
 
 type BotResult = { handled: boolean; reply?: string };
 
@@ -311,11 +312,24 @@ async function handleMenuAction(to: string, action: string, vendorId: string, na
     return;
   }
   if (action === MENU_ID.CRANES || action === "2") {
-    const cranes = await prisma.crane.findMany({ where: { vendorId }, select: { id: true, craneCode: true, make: true, model: true, capacityT: true, currentStatus: true }, orderBy: { createdAt: "desc" }, take: 10 });
+    const cranes = await prisma.crane.findMany({ where: { vendorId }, select: { id: true, make: true, model: true, capacityT: true, currentStatus: true, currentLocation: true, stateCode: true }, orderBy: { createdAt: "desc" }, take: 10 });
     if (cranes.length === 0) { await metaWhatsApp().sendText({ to, body: "No cranes found. Reply \"menu\" then Add crane to add one." }); return; }
-    const lines = cranes.map((c: any, i: number) => `${i + 1}. ${c.craneCode ?? "Crane"} · ${c.make} ${c.model} · ${c.capacityT}T · ${c.currentStatus}`);
+    const rows = cranes.map((c: any, i: number) => ({ crane: c, ...formatMyCraneRow(c, i + 1) }));
     await setConversation(to, { state: "MY_CRANES_LIST", context: { craneIds: cranes.map((c:any)=>c.id) }, lastInboundAt: new Date() });
-    await metaWhatsApp().sendText({ to, body: `Your cranes:\n${lines.join("\n")}\n\nReply with crane number (1-${cranes.length}) to update, or "menu".` });
+    await metaWhatsApp().sendList({
+      to,
+      bodyText: "Your cranes:\nSelect a crane to update, or reply \"menu\".",
+      buttonText: "Select crane",
+      sections: [{
+        title: "Your cranes",
+        rows: rows.map((r) => ({ id: `my_crane:${r.crane.id}`, title: r.title, description: r.description })),
+      }],
+    }).catch(async () => {
+      await metaWhatsApp().sendText({
+        to,
+        body: `Your cranes:\n${rows.map((r) => r.textLine).join("\n")}\n\nReply with crane number (1-${cranes.length}) to update, or "menu".`,
+      }).catch(() => null);
+    });
     return;
   }
   if (action === MENU_ID.ADD_CRANE || action === "3" || action === MENU_ID.ADD_ANOTHER) {
@@ -528,9 +542,13 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
 
   // My cranes list selection (Phase 4)
   if (convo.state === "MY_CRANES_LIST") {
-    const idx = Number(text.trim()) - 1;
     const ids = ((convo.context as any)?.craneIds ?? []) as string[];
-    const craneId = ids[idx];
+    const selectedId = interactiveId.startsWith("my_crane:")
+      ? interactiveId.slice("my_crane:".length)
+      : "";
+    const craneId = selectedId && ids.includes(selectedId)
+      ? selectedId
+      : ids[Number(text.trim()) - 1];
     if (!craneId) {
       await metaWhatsApp().sendText({ to: from, body: `Reply with a crane number (1-${ids.length}) or "menu".` }).catch(() => null);
     } else {
