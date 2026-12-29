@@ -596,24 +596,65 @@ async function selectCraneRow(input: { to: string; vendorId: string; name: strin
 
 async function selectRfqRow(input: { to: string; vendorId: string; name: string; rfqId: string; now: number }) {
   const { to, vendorId, name, rfqId, now } = input;
-  const rfq = await prisma.rfq.findFirst({ where: { id: rfqId, status: "OPEN", recipients: { some: { vendorId } } } as any, select: WHATSAPP_RFQ_SELECT });
+  const rfq = await prisma.rfq.findFirst({ where: { id: rfqId, recipients: { some: { vendorId } } } as any, select: WHATSAPP_RFQ_SELECT });
   if (!rfq) {
     await sendExpiredMenu(to, name, vendorId, "That RFQ option is no longer available. Please start again from the main menu.");
     return;
   }
+
+  // Check the vendor's quote state on this RFQ to offer only valid actions.
+  const threads = await prisma.quoteThread.findMany({
+    where: { rfqId, vendorId },
+    select: {
+      id: true,
+      status: true,
+      quotations: { orderBy: { version: "desc" }, take: 1, select: { id: true, status: true } },
+    },
+  });
+  const hasQuotation = threads.some((t) => t.quotations.length > 0);
+  const latestThread = threads
+    .filter((t) => t.quotations.length > 0)
+    .sort((a, b) => b.quotations[0]!.version - a.quotations[0]!.version)[0];
+  const latestQuote = latestThread?.quotations[0];
+  const canRevise = Boolean(
+    latestQuote &&
+    rfq.status === "OPEN" &&
+    latestQuote.status !== "WITHDRAWN" &&
+    latestThread?.status === "WAITING_FOR_SML",
+  );
+  const rfqClosed = rfq.status !== "OPEN";
+
   const details = formatRfqDetails(rfq);
   const context = makeActionContext("rfq_action", rfqId, now);
   await setConversation(to, { state: ACTION_STATE.RFQ, context, vendorId, lastInboundAt: new Date() });
+
+  // Build only the valid action buttons.
+  const buttons: Array<{ id: string; title: string }> = [];
+  if (!rfqClosed) {
+    if (!hasQuotation) {
+      buttons.push({ id: actionButtonId("rfq_action", rfqId, "quote"), title: "Submit quotation" });
+    } else {
+      buttons.push({ id: actionButtonId("rfq_action", rfqId, "view"), title: "View my quote" });
+      if (canRevise) {
+        buttons.push({ id: actionButtonId("rfq_action", rfqId, "revise"), title: "Revise quote" });
+      }
+    }
+  } else if (hasQuotation) {
+    // RFQ closed: view only.
+    buttons.push({ id: actionButtonId("rfq_action", rfqId, "view"), title: "View my quote" });
+  }
+  buttons.push({ id: menuButtonId(context.menuId, "main"), title: "Main menu" });
+
+  const actionHint = buttons
+    .filter((b) => !b.id.includes("menu"))
+    .map((b, i) => `${i + 1} ${b.title}`)
+    .join(", ");
   await metaWhatsApp().sendButtons({
     to,
     bodyText: `${details}\n\nChoose an action:`,
-    buttons: [
-      { id: actionButtonId("rfq_action", rfqId, "quote"), title: "Submit quotation" },
-      { id: actionButtonId("rfq_action", rfqId, "revise"), title: "Revise quote" },
-      { id: actionButtonId("rfq_action", rfqId, "view"), title: "View my quote" },
-    ],
+    buttons,
   }).catch(async () => {
-    await metaWhatsApp().sendText({ to, body: `${details}\n\nReply 1 Submit quotation, 2 Revise quote, 3 View my quote, or "menu".` }).catch(() => null);
+    await metaWhatsApp().sendText({ to, body: `${details}\n\nReply ${actionHint || "menu"}, or "menu".` }).catch(() => null);
   });
 }
 
@@ -640,15 +681,112 @@ async function handleNumberedAction(input: {
     return;
   }
   if (action === "rfq_view") {
-    const threads = await prisma.quoteThread.findMany({ where: { rfqId: id, vendorId }, include: { quotations: { orderBy: { version: 'desc' }, take: 1 }, crane: { select: { craneCode: true, make: true, model: true } } } });
-    if (threads.length === 0) await metaWhatsApp().sendText({ to, body: "No quote submitted yet for this RFQ. Reply \"menu\"." }).catch(() => null);
-    else {
-      const lines = threads.map((t: any) => `${t.crane.craneCode ?? t.crane.make} ${t.crane.model}: ${t.quotations[0] ? `${t.quotations[0].rentalRate} ${t.quotations[0].rateBasis} total ${t.quotations[0].totalQuotedValue}` : 'no quote'}`);
-      await metaWhatsApp().sendText({ to, body: `Your quotes:\n${lines.join('\n')}\n\nReply "menu".` }).catch(() => null);
+    const threads = await prisma.quoteThread.findMany({
+      where: { rfqId: id, vendorId },
+      include: {
+        quotations: { orderBy: { version: "desc" }, take: 1 },
+        crane: {
+          select: {
+            craneCode: true, make: true, model: true, capacityT: true,
+            typeOfCrane: { select: { name: true } },
+            loadChartFileRef: true, loadChartFileName: true,
+          },
+        },
+        rfq: { select: { rfqNumber: true } },
+      },
+    });
+    const withQuotes = threads.filter((t: any) => t.quotations.length > 0);
+    if (withQuotes.length === 0) {
+      await metaWhatsApp().sendText({ to, body: "No quote submitted yet for this RFQ. Reply \"menu\"." }).catch(() => null);
+    } else {
+      const views = withQuotes.map((t: any) => {
+        const q = t.quotations[0];
+        return formatQuotationView({
+          rfqNumber: t.rfq.rfqNumber,
+          crane: {
+            craneCode: t.crane.craneCode,
+            make: t.crane.make,
+            model: t.crane.model,
+            capacityT: t.crane.capacityT,
+            typeOfCrane: t.crane.typeOfCrane,
+          },
+          rentalRate: q.rentalRate,
+          rateBasis: q.rateBasis,
+          mobilisationCharges: q.mobilisationCharges,
+          demobilisationCharges: q.demobilisationCharges,
+          taxBasis: q.taxBasis,
+          totalQuotedValue: q.totalQuotedValue,
+          calculationNote: q.calculationNote,
+          availabilityConfirmed: q.availabilityConfirmed,
+          availableFrom: q.availableFrom,
+          acceptsCommercialTerms: q.acceptsCommercialTerms,
+          deviationText: q.deviationText,
+          message: q.message ?? q.remarks,
+          offeredBy: q.offeredBy,
+          status: q.status,
+          submittedAt: q.submittedAt,
+          threadStatus: t.status,
+          threadClosedReason: t.closedReason,
+          loadChartAttached: Boolean(t.crane.loadChartFileRef || t.crane.loadChartFileName),
+        } as FormattableQuotation);
+      });
+      await metaWhatsApp().sendText({ to, body: `${views.join("\n\n---\n\n")}\n\nReply "menu" for options.` }).catch(() => null);
     }
     await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
     return;
   }
+
+  if (action === "rfq_revise") {
+    const threads = await prisma.quoteThread.findMany({
+      where: { rfqId: id, vendorId, status: "WAITING_FOR_SML" },
+      include: { quotations: { orderBy: { version: "desc" }, take: 1 } },
+      orderBy: { updatedAt: "desc" },
+      take: 1,
+    });
+    const quote = threads[0]?.quotations[0];
+    if (!quote) {
+      await metaWhatsApp().sendText({
+        to,
+        body: "No quote found to revise for this RFQ. Reply \"menu\" for options.",
+      }).catch(() => null);
+      await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+      return;
+    }
+    await startReviseQuoteChat({ to, vendorId, contactName: name, quotationId: quote.id });
+    return;
+  }
+
+  // action === "rfq_quote": check if a quote already exists.
+  const existingThreads = await prisma.quoteThread.findMany({
+    where: { rfqId: id, vendorId },
+    include: { quotations: { orderBy: { version: "desc" }, take: 1 } },
+  });
+  const hasQuote = existingThreads.some((t: any) => t.quotations.length > 0);
+  if (hasQuote) {
+    const menu = makeMenuContext();
+    await setConversation(to, {
+      state: ACTION_STATE.RFQ,
+      context: makeActionContext("rfq_action", id, now),
+      vendorId,
+      lastInboundAt: new Date(),
+    });
+    await metaWhatsApp().sendButtons({
+      to,
+      bodyText: "You have already submitted a quote for this RFQ. What would you like to do?",
+      buttons: [
+        { id: actionButtonId("rfq_action", id, "view"), title: "View my quote" },
+        { id: actionButtonId("rfq_action", id, "revise"), title: "Revise quote" },
+        { id: menuButtonId(menu.menuId, "main"), title: "Main menu" },
+      ],
+    }).catch(async () => {
+      await metaWhatsApp().sendText({
+        to,
+        body: "You have already submitted a quote for this RFQ. Reply 1 to View my quote, 2 to Revise quote, or \"menu\".",
+      }).catch(() => null);
+    });
+    return;
+  }
+
   const built = await buildQuoteFlowCraneList({ vendorId, phone: to, rfqId: id });
   if (!built) {
     await metaWhatsApp().sendText({ to, body: 'That RFQ is no longer open for quotations. Reply "menu" for options.' }).catch(() => null);
@@ -816,8 +954,8 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     });
   } else if (decision.kind === "step_invalid") {
     const isCrane = decision.state === ACTION_STATE.CRANE;
-    const choices = isCrane ? "1 Update status, 2 Update location" : "1 Submit quotation, 2 Revise quote, 3 View my quote";
-    await metaWhatsApp().sendText({ to: from, body: `Please choose one of: ${choices}, or reply "menu".` }).catch(() => null);
+    const choices = isCrane ? "1 Update status, 2 Update location" : "Tap a button above, or reply \"menu\".";
+    await metaWhatsApp().sendText({ to: from, body: `Please choose one of: ${choices}` }).catch(() => null);
   } else if (decision.kind === "menu_action") {
     await handleMenuAction(from, decision.action, vendor.id, contact.name);
   }
