@@ -702,7 +702,7 @@ async function handleNumberedAction(input: {
       return;
     }
 
-    // Build a formatter for one quote.
+    // Show ALL quotes directly, each in a neat formatted block.
     const formatOne = (t: any) => {
       const q = t.quotations[0];
       return formatQuotationView({
@@ -735,36 +735,13 @@ async function handleNumberedAction(input: {
       } as FormattableQuotation);
     };
 
-    if (withQuotes.length === 1) {
-      // Single quote: show it directly.
-      await metaWhatsApp().sendText({ to, body: `${formatOne(withQuotes[0])}\n\nReply "menu" for options.` }).catch(() => null);
-      await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
-      return;
+    const views = withQuotes.map(formatOne);
+    // Send each quote as a separate message for readability.
+    for (const view of views) {
+      await metaWhatsApp().sendText({ to, body: view }).catch(() => null);
     }
-
-    // Multiple quotes: show a list to pick which one to view.
-    const rows = withQuotes.map((t: any) => {
-      const q = t.quotations[0];
-      const craneLabel = [t.crane.craneCode, `${t.crane.make} ${t.crane.model}`, `${Number(t.crane.capacityT)}T`].filter(Boolean).join(" · ");
-      return {
-        id: `view_quote:${q.id}`,
-        title: craneLabel,
-        description: `₹${Number(q.rentalRate).toLocaleString("en-IN")} ${q.rateBasis === "PER_DAY" ? "per day" : "per month"} · v${q.version}`,
-      };
-    });
+    await metaWhatsApp().sendText({ to, body: "Reply \"menu\" for options." }).catch(() => null);
     await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
-    await metaWhatsApp().sendList({
-      to,
-      bodyText: `You have ${withQuotes.length} quotes for this RFQ. Select one to view:`,
-      buttonText: "Select quote",
-      sections: [{ title: "Your quotes", rows: rows.slice(0, 10) }],
-    }).catch(async () => {
-      const lines = withQuotes.slice(0, 10).map((t: any, i: number) => {
-        const q = t.quotations[0];
-        return `${i + 1}. ${t.crane.craneCode ?? t.crane.make} ${t.crane.model} — ₹${Number(q.rentalRate).toLocaleString("en-IN")} ${q.rateBasis === "PER_DAY" ? "per day" : "per month"}`;
-      }).join("\n");
-      await metaWhatsApp().sendText({ to, body: `Your quotes:\n${lines}\n\nPlease use the portal to view a specific quote: ${env.appUrl}` }).catch(() => null);
-    });
     return;
   }
 
