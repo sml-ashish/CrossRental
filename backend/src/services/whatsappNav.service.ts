@@ -174,6 +174,10 @@ export type InboundDecision =
   | { kind: "list_select"; list: ListKind; id: string }
   | { kind: "list_page"; list: ListKind; page: number }
   | { kind: "list_invalid"; list: ListKind; total: number; visibleCount: number }
+  | { kind: "status_pick"; craneId: string; status: string }
+  | { kind: "location_state_pick"; craneId: string; stateCode: string }
+  | { kind: "location_city_pick"; craneId: string; stateCode: string; city: string }
+  | { kind: "location_link"; craneId: string }
   | { kind: "view_quote_pick"; quotationId: string }
   | { kind: "revise_quote_pick"; quotationId: string }
   | { kind: "expired" }
@@ -227,6 +231,26 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   // Unique row IDs are unambiguous: honour them regardless of conversation state.
   const row = /^(crane|rfq):(.+)$/.exec(interactiveId);
   if (row?.[2]) return { kind: "list_select", list: row[1] as ListKind, id: row[2] };
+
+  // Status picker row: unambiguous, honour regardless of state.
+  const statusPick = /^status_pick:([^:]+):([A-Z_]+)$/.exec(interactiveId);
+  if (statusPick?.[1] && statusPick?.[2]) {
+    return { kind: "status_pick", craneId: statusPick[1], status: statusPick[2] };
+  }
+
+  // Location picker rows: unambiguous, honour regardless of state.
+  const locState = /^location_state:([^:]+):([A-Z]{2})$/.exec(interactiveId);
+  if (locState?.[1] && locState?.[2]) {
+    return { kind: "location_state_pick", craneId: locState[1], stateCode: locState[2] };
+  }
+  const locCity = /^location_city:([^:]+):([A-Z]{2}):(.+)$/.exec(interactiveId);
+  if (locCity?.[1] && locCity?.[2] && locCity?.[3]) {
+    return { kind: "location_city_pick", craneId: locCity[1], stateCode: locCity[2], city: decodeURIComponent(locCity[3]) };
+  }
+  const locLink = /^location_link:([^:]+)$/.exec(interactiveId);
+  if (locLink?.[1]) {
+    return { kind: "location_link", craneId: locLink[1] };
+  }
 
   // Quote picker rows: unambiguous, honour regardless of state.
   const viewQuote = /^view_quote:([a-f0-9-]+)$/i.exec(interactiveId);

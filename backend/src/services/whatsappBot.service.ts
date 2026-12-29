@@ -674,9 +674,51 @@ async function handleNumberedAction(input: {
       lastInboundAt: new Date(),
     });
     if (action === "crane_status") {
-      await metaWhatsApp().sendText({ to, body: statusPromptText() }).catch(() => null);
+      // Show a selection list of statuses instead of free-text input.
+      const rows = VENDOR_SELECTABLE_STATUSES.map((s) => ({
+        id: `status_pick:${id}:${s}`,
+        title: CRANE_STATUS_LABELS[s as keyof typeof CRANE_STATUS_LABELS].slice(0, 24),
+        description: s === "AVAILABLE"
+          ? "Free now (date auto-set to today)"
+          : "Asked for available-from date",
+      }));
+      await metaWhatsApp().sendList({
+        to,
+        bodyText: `Select the new status for this crane:`,
+        buttonText: "Select status",
+        sections: [{ title: "Status", rows }],
+      }).catch(async () => {
+        const lines = VENDOR_SELECTABLE_STATUSES
+          .map((s) => CRANE_STATUS_LABELS[s as keyof typeof CRANE_STATUS_LABELS])
+          .join(", ");
+        await metaWhatsApp().sendText({ to, body: `Reply with a status: ${lines}. Or "menu".` }).catch(() => null);
+      });
     } else {
-      await metaWhatsApp().sendText({ to, body: "Send the new location pin now (WhatsApp location). Or reply \"cancel\" for menu." }).catch(() => null);
+      // Show a state picker with an option to paste a location link instead.
+      const states = await prisma.state.findMany({ where: { isUnionTerritory: false }, select: { code: true, name: true }, orderBy: { name: "asc" } });
+      const rows = [
+        ...states.slice(0, 9).map((s) => ({
+          id: `location_state:${id}:${s.code}`,
+          title: s.name.slice(0, 24),
+          description: "Select state, then city",
+        })),
+        {
+          id: `location_link:${id}`,
+          title: "Paste location link",
+          description: "Google Maps share link or place name",
+        },
+      ];
+      await metaWhatsApp().sendList({
+        to,
+        bodyText: `Select the state for this crane's location, or paste a location link:`,
+        buttonText: "Select",
+        sections: [{ title: "Location", rows }],
+      }).catch(async () => {
+        await metaWhatsApp().sendText({
+          to,
+          body: `Send a WhatsApp location pin, paste a Google Maps link, or update in the portal: ${env.appUrl}`,
+        }).catch(() => null);
+      });
     }
     return;
   }
@@ -854,6 +896,119 @@ async function handleNumberedAction(input: {
     eligibleOptions,
     suggestedOption,
   });
+}
+
+/** Handles a status picked from the selection list. Asks for the date if needed. */
+async function handleStatusPick(to: string, vendorId: string, craneId: string, status: string): Promise<void> {
+  if (!VENDOR_SELECTABLE_STATUSES.includes(status as any)) {
+    await metaWhatsApp().sendText({ to, body: "That status is not valid. Please start again from the main menu." }).catch(() => null);
+    await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    return;
+  }
+  try {
+    const crane = await prisma.crane.findFirst({ where: { id: craneId, vendorId } as any });
+    if (!crane) throw new Error("Crane not found in your fleet");
+    if (needsAvailableFrom(status as any)) {
+      // Ask for the available-from date (mandatory for all statuses except AVAILABLE).
+      await setConversation(to, {
+        state: TASK_STATE.CRANE_STATUS_DATE,
+        context: makeStateContext("crane_edit", { craneId, status }),
+        vendorId,
+        lastInboundAt: new Date(),
+      });
+      await metaWhatsApp().sendText({
+        to,
+        body: `Reply with the date (YYYY-MM-DD) this crane becomes available as ${CRANE_STATUS_LABELS[status as keyof typeof CRANE_STATUS_LABELS]}. Or "menu".`,
+      }).catch(() => null);
+      return;
+    }
+    // AVAILABLE: date is auto-set to today by the server.
+    const actor: WhatsAppActor = { id: "whatsapp", email: "whatsapp@system", role: "vendor_user", vendorId };
+    await updateCraneFromWhatsApp(crane, actor, { currentStatus: status });
+    await metaWhatsApp().sendText({
+      to,
+      body: `Crane status updated to ${CRANE_STATUS_LABELS[status as keyof typeof CRANE_STATUS_LABELS]}. Reply "menu" for options.`,
+    }).catch(() => null);
+  } catch (e: any) {
+    await metaWhatsApp().sendText({ to, body: `Could not update status: ${e?.message ?? "error"}. Reply "menu" for options.` }).catch(() => null);
+  }
+  await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+}
+
+/** Handles a state picked from the location state list; shows cities for that state. */
+async function handleLocationStatePick(to: string, vendorId: string, craneId: string, stateCode: string): Promise<void> {
+  try {
+    const state = await prisma.state.findUnique({ where: { code: stateCode } });
+    if (!state) throw new Error("State not found");
+    const { INDIAN_CITIES } = await import("../lib/indianCities");
+    const cities = INDIAN_CITIES.filter((c) => c[0] === stateCode).map((c) => c[1]);
+    if (cities.length === 0) {
+      await metaWhatsApp().sendText({ to, body: `No listed cities for ${state.name}. Please use the portal to update the location.` }).catch(() => null);
+      await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+      return;
+    }
+    await setConversation(to, {
+      state: TASK_STATE.CRANE_LOCATION,
+      context: makeStateContext("crane_edit", { craneId, stateCode }),
+      vendorId,
+      lastInboundAt: new Date(),
+    });
+    const rows = cities.slice(0, 10).map((city) => ({
+      id: `location_city:${craneId}:${stateCode}:${encodeURIComponent(city)}`,
+      title: city.slice(0, 24),
+      description: "",
+    }));
+    await metaWhatsApp().sendList({
+      to,
+      bodyText: `Select the city in ${state.name}:`,
+      buttonText: "Select city",
+      sections: [{ title: state.name.slice(0, 24), rows }],
+    }).catch(async () => {
+      await metaWhatsApp().sendText({
+        to,
+        body: `The list could not be shown. Please update the crane location in the SML portal: ${env.appUrl}`,
+      }).catch(() => null);
+    });
+  } catch (e: any) {
+    await metaWhatsApp().sendText({ to, body: `Could not load cities: ${e?.message ?? "error"}. Reply "menu".` }).catch(() => null);
+    await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+  }
+}
+
+/** Handles a city picked from the location city list; updates the crane location. */
+async function handleLocationCityPick(to: string, vendorId: string, craneId: string, stateCode: string, city: string): Promise<void> {
+  try {
+    const crane = await prisma.crane.findFirst({ where: { id: craneId, vendorId } as any });
+    if (!crane) throw new Error("Crane not found in your fleet");
+    const state = await prisma.state.findUnique({ where: { code: stateCode } });
+    if (!state) throw new Error("State not found");
+    const actor: WhatsAppActor = { id: "whatsapp", email: "whatsapp@system", role: "vendor_user", vendorId };
+    await updateCraneFromWhatsApp(crane, actor, {
+      currentLocation: city,
+      stateCode,
+    });
+    await metaWhatsApp().sendText({
+      to,
+      body: `Location updated to ${city}, ${state.name}. Reply "menu" for options.`,
+    }).catch(() => null);
+  } catch (e: any) {
+    await metaWhatsApp().sendText({ to, body: `Could not update location: ${e?.message ?? "error"}. Reply "menu" for options.` }).catch(() => null);
+  }
+  await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+}
+
+/** Asks the user to paste a Google Maps link or place name for the location. */
+async function handleLocationLink(to: string, vendorId: string, craneId: string): Promise<void> {
+  await setConversation(to, {
+    state: TASK_STATE.CRANE_LOCATION,
+    context: makeStateContext("crane_edit", { craneId, awaitingLink: true }),
+    vendorId,
+    lastInboundAt: new Date(),
+  });
+  await metaWhatsApp().sendText({
+    to,
+    body: `Paste a Google Maps share link or a place name for this crane's location. Or reply "menu".`,
+  }).catch(() => null);
 }
 
 /** Shows a single quote's full details (called from the quote picker list). */
@@ -1040,6 +1195,14 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     } else {
       await selectRfqRow({ to: from, vendorId: vendor.id, name: contact.name, rfqId: decision.id, now });
     }
+  } else if (decision.kind === "status_pick") {
+    await handleStatusPick(from, vendor.id, decision.craneId, decision.status);
+  } else if (decision.kind === "location_state_pick") {
+    await handleLocationStatePick(from, vendor.id, decision.craneId, decision.stateCode);
+  } else if (decision.kind === "location_city_pick") {
+    await handleLocationCityPick(from, vendor.id, decision.craneId, decision.stateCode, decision.city);
+  } else if (decision.kind === "location_link") {
+    await handleLocationLink(from, vendor.id, decision.craneId);
   } else if (decision.kind === "view_quote_pick") {
     await handleViewQuotePick(from, vendor.id, decision.quotationId);
   } else if (decision.kind === "revise_quote_pick") {
@@ -1131,6 +1294,42 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
     return;
   }
+  // Location link text input (when user chose "Paste location link").
+  if (convo.state === TASK_STATE.CRANE_LOCATION && (convo.context as any)?.awaitingLink && message.kind === "text") {
+    const craneId = String((convo.context as any)?.craneId ?? "");
+    try {
+      const { previewCraneLocation } = await import("./locationPreview.service");
+      const suggestion = await previewCraneLocation(text);
+      if (!suggestion.latitude || !suggestion.longitude) {
+        await metaWhatsApp().sendText({
+          to: from,
+          body: suggestion.note ?? "That link or place could not be resolved. Try a Google Maps share link, or reply \"menu\".",
+        }).catch(() => null);
+        return;
+      }
+      const crane = await prisma.crane.findFirst({ where: { id: craneId, vendorId: vendor.id } as any });
+      if (!crane) throw new Error("Crane not found in your fleet");
+      const patch: { latitude: number; longitude: number; currentLocation?: string; stateCode?: string; pincode?: string | null } = {
+        latitude: suggestion.latitude,
+        longitude: suggestion.longitude,
+      };
+      if (suggestion.currentLocation) patch.currentLocation = suggestion.currentLocation;
+      if (suggestion.stateCode) patch.stateCode = suggestion.stateCode;
+      if (suggestion.pincode) patch.pincode = suggestion.pincode;
+      await updateCraneFromWhatsApp(crane, actor, patch);
+      const placeParts = [suggestion.currentLocation, suggestion.stateName].filter(Boolean).join(", ");
+      await metaWhatsApp().sendText({
+        to: from,
+        body: `Location updated${placeParts ? ` to ${placeParts}` : ""}. Reply "menu" for options.`,
+      }).catch(() => null);
+    } catch (e: any) {
+      await metaWhatsApp().sendText({ to: from, body: `Could not update location: ${e?.message ?? "error"}. Reply "menu".` }).catch(() => null);
+    }
+    await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
+    return;
+  }
+
   if (convo.state === TASK_STATE.CRANE_LOCATION && message.kind === "location") {
     const craneId = String((convo.context as any)?.craneId ?? "");
     try {
