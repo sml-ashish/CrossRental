@@ -224,6 +224,7 @@ export function verifyMetaSignature(rawBody: Buffer, signature: string | undefin
 
 export async function downloadWhatsAppMedia(
   mediaId: string,
+  fileName?: string | null,
 ): Promise<{ fileRef: string; fileName: string; mimeType: string; sizeBytes: number } | null> {
   if (!isWhatsAppConfigured()) return null;
   try {
@@ -243,8 +244,10 @@ export async function downloadWhatsAppMedia(
     const mimeType = info.mime_type ?? file.headers.get("content-type") ?? "application/octet-stream";
 
     if (!["application/pdf", "image/jpeg", "image/png"].includes(mimeType)) return null;
+    if (buffer.length > env.storage.uploadMaxBytes) return null;
+    const safeName = fileName?.replace(/[^\w.\- ]/g, "").trim().slice(0, 120) || `whatsapp-${mediaId}`;
     const stored = await storage().save(buffer, {
-      fileName: `whatsapp-${mediaId}`,
+      fileName: safeName,
       mimeType,
       scope: "inbound",
     });

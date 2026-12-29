@@ -7,12 +7,7 @@ import { VENDOR_SELECTABLE_STATUSES, CRANE_STATUS_LABELS, needsAvailableFrom } f
 import { OnboardingStatus } from "../generated/prisma/client";
 import type { ParsedWhatsAppMessage, ParsedWhatsAppStatus } from "./whatsapp.service";
 import { issueFlowToken, consumeFlowToken, flowConfigured, buildQuoteFlowCraneList } from "./whatsappFlow.service";
-import { createCrane, updateCrane } from "./crane.service";
-import { storage } from "../lib/storage";
-import { validateUpload } from "../middleware/upload";
-import { ensureThreadForCrane, previewOffer, appendOffer } from "./thread.service";
-import { calculateTotal } from "../validation/quotationFields";
-import { getSettings } from "../utils/settings";
+import { updateCrane } from "./crane.service";
 import {
   CHAT_STATE,
   MENU_ID,
@@ -20,9 +15,18 @@ import {
   startAddCraneChat,
   startQuoteChat,
   handleChatFlowReply,
-  promptAfterCraneSaved,
-  promptForLoadChart,
 } from "./whatsappChat.service";
+import {
+  friendlyError,
+  normalizeAddCraneFlowPayload,
+  normalizeQuoteFlowPayload,
+  parseFlowFiles,
+  recordRfqNotAvailable,
+  saveCraneFromWhatsApp,
+  submitQuoteFromWhatsApp,
+  type WhatsAppActor,
+  type WhatsAppFileRef,
+} from "./whatsappSave.service";
 
 type BotResult = { handled: boolean; reply?: string };
 
@@ -31,6 +35,17 @@ function digits(value: string): string {
 }
 function lastTen(value: string): string {
   return digits(value).slice(-10);
+}
+
+/** Mode is chosen once per task. No chat questions after a Flow task starts, and no Flow during a chat task. */
+function inputMode() {
+  return env.whatsapp.inputMode;
+}
+function flowAllowed(): boolean {
+  return inputMode() === "auto" || inputMode() === "flow";
+}
+function chatAllowed(): boolean {
+  return inputMode() === "auto" || inputMode() === "chat";
 }
 
 async function findIdentity(from: string) {
@@ -106,30 +121,120 @@ async function countOpenRfqs(vendorId: string): Promise<number> {
   return prisma.rfq.count({ where: { recipients: { some: { vendorId } }, status: { in: ["OPEN"] } } as any });
 }
 
-async function sendAddCraneFlow(to: string, vendorId: string, name: string, context: any = {}) {
-  const flowId = env.whatsapp.addCraneFlowId;
-  if (!flowConfigured("add_crane") || !flowId) {
-    await startAddCraneChat({ to, vendorId, contactName: name, context, flowError: "Add crane Flow is not configured" });
+/** Sent when WHATSAPP_INPUT_MODE=flow and Meta refuses the Flow: no chat questions. */
+async function sendFlowUnavailableNotice(to: string, task: string) {
+  await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+  await metaWhatsApp().sendText({
+    to,
+    body: `The ${task} form could not open on WhatsApp right now. Please complete it on the SML portal: ${env.appUrl}`,
+  }).catch(() => null);
+}
+
+/**
+ * Start an add-crane task in exactly one mode:
+ * - chat: send no Flow at all, run the chat wizard.
+ * - flow: send the Flow, or stop with a plain-text notice on failure.
+ * - auto: try the Flow; start the chat wizard only if Meta refuses the send.
+ */
+async function startAddCraneTask(to: string, vendorId: string, name: string, context: any = {}) {
+  if (!flowAllowed()) {
+    await startAddCraneChat({ to, vendorId, contactName: name, context });
     return;
   }
-  const { token } = await issueFlowToken({ vendorId, phone: to, purpose: "add_crane", rfqId: context.rfqId ?? null });
+  const flowId = env.whatsapp.addCraneFlowId;
+  if (!flowConfigured("add_crane") || !flowId) {
+    if (chatAllowed()) {
+      await startAddCraneChat({ to, vendorId, contactName: name, context });
+    } else {
+      await sendFlowUnavailableNotice(to, "add crane");
+    }
+    return;
+  }
+  const { token } = await issueFlowToken({ vendorId, phone: to, purpose: "add_crane", rfqId: context?.rfqId ?? null });
   const { sendWhatsAppFlow } = await import("./whatsapp.service");
   const result = await sendWhatsAppFlow({
     to,
     flowId,
     ctaText: "Add crane",
-    bodyText: `Hi ${name}, please fill the crane details form. After submit, I will ask for location pin and load chart in chat (optional).`,
+    bodyText: `Hi ${name}, please fill the crane details form. Enter state, city and pincode in order, and attach the load chart in the form.`,
     flowToken: token,
     flowActionPayload: { screen: "ADD_CRANE" },
   });
   if (!result.sent) {
-    // Meta can refuse a Flow send (e.g. 139000 before business verification or
-    // for a non-tester number). Keep the Flow first, but finish in chat.
-    console.warn("[whatsapp] add crane Flow failed, falling back to chat:", result.error);
-    await startAddCraneChat({ to, vendorId, contactName: name, context, flowError: result.error });
+    console.warn("[whatsapp] add crane Flow failed:", result.error);
+    if (chatAllowed()) {
+      await startAddCraneChat({ to, vendorId, contactName: name, context });
+    } else {
+      await sendFlowUnavailableNotice(to, "add crane");
+    }
     return;
   }
   await setConversation(to, { state: "ADD_CRANE_FLOW", context, vendorId, lastInboundAt: new Date() });
+}
+
+/**
+ * Start a quote task in exactly one mode. Same rules as startAddCraneTask.
+ */
+async function startQuoteTask(input: {
+  to: string;
+  vendorId: string;
+  name: string;
+  rfqId: string;
+  rfqNumber?: string;
+  token: string;
+  craneList: Array<{ id: string; title: string; description?: string }>;
+}) {
+  const { to, vendorId, name, rfqId, rfqNumber, token, craneList } = input;
+  if (!flowAllowed()) {
+    await startQuoteChat({
+      to,
+      vendorId,
+      contactName: name,
+      rfqId,
+      rfqNumber,
+      craneOptions: craneList,
+    });
+    return;
+  }
+  const flowId = env.whatsapp.quoteFlowId;
+  if (!flowConfigured("quote") || !flowId) {
+    if (chatAllowed()) {
+      await startQuoteChat({ to, vendorId, contactName: name, rfqId, rfqNumber, craneOptions: craneList });
+    } else {
+      await sendFlowUnavailableNotice(to, "quote");
+    }
+    return;
+  }
+  const { sendWhatsAppFlow } = await import("./whatsapp.service");
+  const result = await sendWhatsAppFlow({
+    to,
+    flowId,
+    ctaText: "Submit quote",
+    bodyText: `Submit quotation for ${rfqNumber ?? "this RFQ"}. Select a crane, enter your rates and attach the load chart in the form.`,
+    flowToken: token,
+    flowActionPayload: {
+      screen: "QUOTE_DETAILS",
+      data: {
+        rfq_id: rfqId,
+        flow_token: token,
+        rfq_number: rfqNumber ?? "",
+        crane_list: craneList,
+        rate_basis_options: [{ id: "PER_MONTH", title: "Per month" }, { id: "PER_DAY", title: "Per day" }],
+        tax_basis_options: [{ id: "EXCLUSIVE_OF_GST", title: "GST extra" }, { id: "INCLUSIVE_OF_GST", title: "GST included" }],
+        availability_options: [{ id: "true", title: "Yes, available" }, { id: "false", title: "No / tentative" }],
+      },
+    },
+  });
+  if (!result.sent) {
+    console.warn("[whatsapp] quote Flow failed:", result.error);
+    if (chatAllowed()) {
+      await startQuoteChat({ to, vendorId, contactName: name, rfqId, rfqNumber, craneOptions: craneList });
+    } else {
+      await sendFlowUnavailableNotice(to, "quote");
+    }
+    return;
+  }
+  await setConversation(to, { state: "IDLE", context: { rfqId }, lastInboundAt: new Date() });
 }
 
 const STATUS_ALIASES: Record<string, string> = {
@@ -214,8 +319,7 @@ async function handleMenuAction(to: string, action: string, vendorId: string, na
     return;
   }
   if (action === MENU_ID.ADD_CRANE || action === "3" || action === MENU_ID.ADD_ANOTHER) {
-    await setConversation(to, { state: "ADD_CRANE_FLOW", context: {}, vendorId, lastInboundAt: new Date() });
-    await sendAddCraneFlow(to, vendorId, name, {});
+    await startAddCraneTask(to, vendorId, name, {});
     return;
   }
   if (action === MENU_ID.MAIN_MENU) {
@@ -226,11 +330,115 @@ async function handleMenuAction(to: string, action: string, vendorId: string, na
   await sendMenu(to, name, await countOpenRfqs(vendorId));
 }
 
+/** Handles a Flow submission with the same save services and rules as chat mode. */
+async function handleFlowReply(input: {
+  from: string;
+  flow: Record<string, any>;
+  convoContext: any;
+  vendorId: string;
+  user: WhatsAppActor;
+  eventKey: { providerMessageId: string; kind: string };
+}): Promise<void> {
+  const { from, flow, convoContext, vendorId, user, eventKey } = input;
+  const flowToken = String(flow.flow_token ?? flow.token ?? "");
+  const purpose = String(flow.purpose ?? flow.form ?? (flow.rfqId ? "quote" : "add_crane"));
+  const actualPurpose = purpose === "quote" ? "quote" : "add_crane";
+  if (flowToken) {
+    const tok = await consumeFlowToken(flowToken, { vendorId, phone: from, purpose: actualPurpose });
+    if (!tok) {
+      await metaWhatsApp().sendText({ to: from, body: "This form session is invalid or expired. Reply \"menu\" and try again." }).catch(() => null);
+      await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
+      return;
+    }
+  }
+  const loadChart: WhatsAppFileRef | null = parseFlowFiles(flow.load_chart ?? flow.loadChart)[0] ?? null;
+
+  if (actualPurpose === "quote" || flow.rfqId || flow.action === "submit_quote" || flow.notAvailable) {
+    const rfqId = String(flow.rfqId ?? flow.rfq_id ?? convoContext?.rfqId ?? "");
+    if (!rfqId) {
+      await metaWhatsApp().sendText({ to: from, body: "Missing RFQ reference. Please open the RFQ message and try again." }).catch(() => null);
+    } else if (String(flow.notAvailable) === "true" || flow.availability === "not_available" || String(flow.craneId) === "not_available" || String(flow.crane_id) === "not_available" || String(flow.selectedOption) === "not_available") {
+      const reason = await recordRfqNotAvailable({
+        rfqId,
+        vendorId,
+        reason: String(flow.reason ?? flow.notAvailableReason ?? "").trim() || "Not available",
+        actor: user,
+        source: "whatsapp_flow",
+      });
+      await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
+      await metaWhatsApp().sendText({ to: from, body: `Thanks. We recorded that you are not available for this RFQ.${reason ? ` Reason: ${reason}` : ""} Reply "menu" for options.` }).catch(() => null);
+    } else {
+      const craneId = String(flow.craneId ?? flow.crane_id ?? "");
+      if (!craneId) {
+        await metaWhatsApp().sendText({ to: from, body: "Please select a crane in the form." }).catch(() => null);
+      } else {
+        try {
+          const result = await submitQuoteFromWhatsApp({
+            rfqId,
+            craneId,
+            offer: normalizeQuoteFlowPayload(flow),
+            loadChart,
+            actor: user,
+            vendorId,
+            source: "whatsapp_flow",
+          });
+          await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
+          const warnings = result.warnings.length ? `\nWarnings:\n${result.warnings.map((w) => `• ${w.message}`).join("\n")}` : "";
+          await metaWhatsApp().sendText({
+            to: from,
+            body: `Quote submitted for this RFQ (${result.craneLabel}).${warnings} Reply "menu" for options.`,
+          }).catch(() => null);
+        } catch (err: any) {
+          // Flow mode never switches to chat: tell the vendor what to fix or use the portal.
+          const message = friendlyError(err, "Could not submit quote.");
+          const needsChart = String(err?.code ?? "") === "LOAD_CHART_REQUIRED" || /load chart/i.test(message);
+          await metaWhatsApp().sendText({
+            to: from,
+            body: needsChart
+              ? `Please attach the load chart in the quote form and submit again, or upload it on the portal: ${env.appUrl}`
+              : `Could not submit quote: ${message}. Please try again on the portal: ${env.appUrl}`,
+          }).catch(() => null);
+          await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
+        }
+      }
+    }
+    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
+    return;
+  }
+
+  // Add-crane Flow: save all fields (including location and load chart) in one shot.
+  try {
+    const { crane, loadChartStored } = await saveCraneFromWhatsApp({
+      payload: normalizeAddCraneFlowPayload(flow, vendorId),
+      loadChart,
+      actor: user,
+      vendorId,
+      phone: from,
+      source: "whatsapp_flow",
+    });
+    await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    const chartNote = loadChart
+      ? loadChartStored ? " Load chart saved." : " Load chart could not be saved; upload it in the portal."
+      : "";
+    await metaWhatsApp().sendText({
+      to: from,
+      body: `Crane saved: ${crane.craneCode ?? crane.id} (${crane.make} ${crane.model}, ${crane.capacityT}T).${chartNote} Reply "menu" for options.`,
+    }).catch(() => null);
+  } catch (err: any) {
+    const message = friendlyError(err, "Could not save crane.");
+    await metaWhatsApp().sendText({
+      to: from,
+      body: `Could not add crane: ${message}. Please try again on the portal: ${env.appUrl}`,
+    }).catch(() => null);
+    await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
+  }
+  await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
+}
+
 export async function handleInboundMessage(message: ParsedWhatsAppMessage): Promise<void> {
   const from = normaliseWhatsAppNumber(message.from) ?? digits(message.from);
   const text = (message.text || message.interactiveTitle || "").trim();
   const interactiveId = message.interactiveId ?? "";
-  let effectiveId = interactiveId;
 
   // dedupe
   const eventKey = { providerMessageId: message.providerMessageId, kind: message.kind };
@@ -275,21 +483,20 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     await metaWhatsApp().sendText({ to: from, body: "No active portal user was found for this vendor account. Please contact SML." }).catch(() => null);
     return;
   }
+  const actor: WhatsAppActor = { id: user.id, email: user.email, role: user.role, vendorId: vendor.id };
 
   // menu/cancel/reset
-  if (isMenu(text) || interactiveId === "" && /^(1|2|3)$/.test(text) === false && convo.state !== "IDLE" && isMenu(text)) {
-    // handled below
-  }
   if (isMenu(text)) {
     await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
     if (convo.state === "IDLE" && env.whatsapp.flowMessageMode === "draft") {
-      // Draft Flow testing: greeting ("hi"/"hello"/"menu") sends the draft
-      // Add crane Flow as an interactive message (no RFQ template required).
-      if (env.whatsapp.addCraneFlowId) {
-        await sendAddCraneFlow(from, vendor.id, contact.name);
+      // Draft Flow testing: greeting ("hi"/"hello"/"menu") starts the Add crane
+      // task in the configured input mode (no RFQ template required).
+      if (flowAllowed() && env.whatsapp.addCraneFlowId) {
+        await startAddCraneTask(from, vendor.id, contact.name);
+      } else if (chatAllowed()) {
+        await startAddCraneTask(from, vendor.id, contact.name);
       } else {
-        await metaWhatsApp().sendText({ to: from, body: "Draft Flow mode is on, but WHATSAPP_ADD_CRANE_FLOW_ID is not set. Set it to your draft Flow ID and restart the backend." }).catch(() => null);
-        await sendMenu(from, contact.name, await countOpenRfqs(vendor.id));
+        await sendFlowUnavailableNotice(from, "add crane");
       }
     } else {
       await sendMenu(from, contact.name, await countOpenRfqs(vendor.id));
@@ -298,8 +505,7 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     return;
   }
 
-  // Chat fallback wizard (started when a Flow send fails). "cancel"/"menu"
-  // are already handled by isMenu above, so this branch owns all other replies.
+  // Exclusive chat wizard: every field in chat, no Flow during this task.
   if (convo.state === CHAT_STATE) {
     await handleChatFlowReply({
       to: from,
@@ -307,7 +513,7 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
       context: (convo.context ?? {}) as unknown as ChatContext,
       vendorId: vendor.id,
       contactName: contact.name,
-      user,
+      user: actor,
     });
     await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
     return;
@@ -368,9 +574,9 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
             await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
             return;
           }
-          await updateCraneFromWhatsApp(crane, user, { currentStatus: status, availableFrom: dateRaw });
+          await updateCraneFromWhatsApp(crane, actor, { currentStatus: status, availableFrom: dateRaw });
         } else {
-          await updateCraneFromWhatsApp(crane, user, { currentStatus: status });
+          await updateCraneFromWhatsApp(crane, actor, { currentStatus: status });
         }
         await metaWhatsApp().sendText({ to: from, body: `Crane status updated to ${CRANE_STATUS_LABELS[status as keyof typeof CRANE_STATUS_LABELS]}. Reply "menu" for options.` }).catch(() => null);
       } catch (e: any) {
@@ -386,7 +592,7 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     try {
       const crane = await prisma.crane.findFirst({ where: { id: craneId, vendorId: vendor.id } as any });
       if (!crane) throw new Error("Crane not found in your fleet");
-      await updateCraneFromWhatsApp(crane, user, { currentStatus: status, availableFrom: text.trim() });
+      await updateCraneFromWhatsApp(crane, actor, { currentStatus: status, availableFrom: text.trim() });
       await metaWhatsApp().sendText({ to: from, body: `Crane status updated to ${status ? CRANE_STATUS_LABELS[status as keyof typeof CRANE_STATUS_LABELS] ?? status : "the new status"}. Reply "menu" for options.` }).catch(() => null);
     } catch (e: any) {
       await metaWhatsApp().sendText({ to: from, body: `Could not update status: ${e?.message ?? "error"}. Reply with a valid date (YYYY-MM-DD) or "menu".` }).catch(() => null);
@@ -418,7 +624,7 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
       } catch {}
       const crane = await prisma.crane.findFirst({ where: { id: craneId, vendorId: vendor.id } as any });
       if (!crane) throw new Error("Crane not found in your fleet");
-      await updateCraneFromWhatsApp(crane, user, patch);
+      await updateCraneFromWhatsApp(crane, actor, patch);
       await metaWhatsApp().sendText({ to: from, body: "Crane location updated. Reply \"menu\" for options." }).catch(() => null);
     } catch (e: any) {
       await metaWhatsApp().sendText({ to: from, body: `Could not update location: ${e?.message ?? "error"}` }).catch(() => null);
@@ -452,7 +658,7 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
       if (threads.length === 0) await metaWhatsApp().sendText({ to: from, body: "No quote submitted yet for this RFQ. Reply \"menu\"." }).catch(()=>null);
       else {
         const lines = threads.map((t:any)=>`${t.crane.craneCode ?? t.crane.make} ${t.crane.model}: ${t.quotations[0] ? `${t.quotations[0].rentalRate} ${t.quotations[0].rateBasis} total ${t.quotations[0].totalQuotedValue}` : 'no quote'}`);
-        await metaWhatsApp().sendText({ to: from, body: `Your quotes:\n${lines.join('\n')}\n\nReply \"menu\".` }).catch(()=>null);
+        await metaWhatsApp().sendText({ to: from, body: `Your quotes:\n${lines.join('\n')}\n\nReply "menu".` }).catch(()=>null);
       }
       await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
     } else if (choice === "rfq_quote" || choice === "1" || choice === "rfq_revise" || choice === "2") {
@@ -464,30 +670,14 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
         return;
       }
       const { token, craneList, rfq } = built;
-      const flowId = env.whatsapp.quoteFlowId;
-      let flowError: string | undefined;
-      if (flowConfigured("quote") && flowId) {
-        const { sendWhatsAppFlow } = await import('./whatsapp.service');
-        const result = await sendWhatsAppFlow({ to: from, flowId, ctaText: 'Submit quote', bodyText: `Submit quotation for ${rfq.rfqNumber ?? 'this RFQ'}. Select a crane and enter details.`, flowToken: token, flowActionPayload: { screen: 'QUOTE_DETAILS', data: { rfq_id: rfqId, flow_token: token, rfq_number: rfq.rfqNumber ?? '', crane_list: craneList, rate_basis_options: [{id:'PER_MONTH',title:'Per month'},{id:'PER_DAY',title:'Per day'}], tax_basis_options: [{id:'EXCLUSIVE_OF_GST',title:'GST extra'},{id:'INCLUSIVE_OF_GST',title:'GST included'}], availability_options: [{id:'true',title:'Yes, available'},{id:'false',title:'No / tentative'}] } } });
-        if (result.sent) {
-          await setConversation(from, { state: 'IDLE', context: { rfqId }, lastInboundAt: new Date() });
-          await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-          return;
-        }
-        flowError = result.error;
-      } else {
-        flowError = "Quote Flow is not configured";
-      }
-      // Flow refused (e.g. 139000): collect the same quote fields in chat.
-      console.warn("[whatsapp] quote Flow failed, falling back to chat:", flowError);
-      await startQuoteChat({
+      await startQuoteTask({
         to: from,
         vendorId: vendor.id,
-        contactName: contact.name,
+        name: contact.name,
         rfqId,
         rfqNumber: rfq.rfqNumber ?? undefined,
-        craneOptions: craneList,
-        flowError,
+        token,
+        craneList,
       });
     } else {
       await sendMenu(from, contact.name, await countOpenRfqs(vendor.id));
@@ -496,53 +686,6 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     return;
   }
 
-  // Quote send confirmation (Phase 3)
-  if (effectiveId === "quote_send" && (convo.context as any)?.pendingQuote) {
-    const pending = (convo.context as any).pendingQuote;
-    try {
-      await ensureThreadForCrane(pending.rfqId, vendor.id, pending.craneId);
-      const thread = await prisma.quoteThread.findUnique({ where: { rfqId_vendorId_craneId: { rfqId: pending.rfqId, vendorId: vendor.id, craneId: pending.craneId } }, select: { id: true, status: true, version: true, quotations: { orderBy: { version: 'desc' }, take: 1, select: { offeredBy: true } } } });
-      if (!thread) throw new Error('Thread not found');
-      const action = thread.quotations[0]?.offeredBy === 'VENDOR' ? 'update_offer' : 'send_quote';
-      await appendOffer(thread.id, { id: user.id, email: user.email, role: user.role as any, vendorId: vendor.id } as any, action as any, {
-        ...pending.offer,
-        source: 'WHATSAPP',
-        expectedVersion: thread.version,
-        acknowledgeWarnings: true,
-      });
-      await setConversation(from, { state: 'IDLE', context: null, lastInboundAt: new Date() });
-      await metaWhatsApp().sendText({ to: from, body: `Quote submitted for RFQ ${pending.rfqNumber ?? ''} (${pending.craneLabel ?? 'crane'}). Reply \"menu\" for options.` }).catch(() => null);
-    } catch (err: any) {
-      await metaWhatsApp().sendText({ to: from, body: `Could not submit quote: ${err?.message ?? 'error'}. Reply \"menu\" and try again.` }).catch(() => null);
-    }
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-  if (effectiveId === "quote_edit") {
-    await setConversation(from, { state: 'IDLE', context: null, lastInboundAt: new Date() });
-    await metaWhatsApp().sendText({ to: from, body: 'To edit, reopen the quote form from the RFQ message/button. Reply "menu" for options.' }).catch(() => null);
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-
-  // quote confirm by text
-  if ((convo.state === "QUOTE_CONFIRM") && /^(send|yes)$/i.test(text.trim())) effectiveId = "quote_send";
-  if ((convo.state === "QUOTE_CONFIRM") && /^(edit|no)$/i.test(text.trim())) effectiveId = "quote_edit";
-
-  // skip / continue buttons during add-crane follow-ups
-  if (interactiveId === MENU_ID.SKIP_PIN || text.toLowerCase() === "skip location") {
-    if (convo.state === "ADD_CRANE_PIN") {
-      await promptForLoadChart(from, vendor.id, (convo.context as any) ?? {});
-      await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-      return;
-    }
-  }
-  if (interactiveId === MENU_ID.SKIP_CHART || (convo.state === "ADD_CRANE_CHART" && text.toLowerCase() === "skip")) {
-    await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
-    await metaWhatsApp().sendText({ to: from, body: "Load chart skipped. You can upload it later in the portal. Reply \"menu\" for options." }).catch(() => null);
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
   if (interactiveId === MENU_ID.ADD_ANOTHER) {
     await handleMenuAction(from, MENU_ID.ADD_ANOTHER, vendor.id, contact.name);
     await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
@@ -554,201 +697,21 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     return;
   }
 
-  // Flow replies (Add crane / Quote - Phase 2/3)
+  // Flow replies (Add crane / Quote): the whole task completes here, final confirmation only.
   if (message.kind === "interactive_flow") {
-    const flow = (message.flowResponse ?? {}) as Record<string, any>;
-    const flowToken = String(flow.flow_token ?? flow.token ?? "");
-    const purpose = String(flow.purpose ?? flow.form ?? (flow.rfqId ? "quote" : "add_crane"));
-    if (flowToken) {
-      const tok = await consumeFlowToken(flowToken, { vendorId: vendor.id, phone: from, purpose: purpose === "quote" ? "quote" : "add_crane" });
-      if (!tok) {
-        await metaWhatsApp().sendText({ to: from, body: "This form session is invalid or expired. Reply \"menu\" and try again." }).catch(() => null);
-        await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-        return;
-      }
-    }
-
-    // Quote flow (Phase 3)
-    if (purpose === "quote" || flow.rfqId || flow.action === "submit_quote" || flow.notAvailable) {
-      const rfqId = String(flow.rfqId ?? (convo.context as any)?.rfqId ?? "");
-      if (!rfqId) {
-        await metaWhatsApp().sendText({ to: from, body: "Missing RFQ reference. Please open the RFQ message and try again." }).catch(() => null);
-      } else if (String(flow.notAvailable) === "true" || flow.availability === "not_available" || String(flow.craneId) === "not_available" || String(flow.selectedOption) === "not_available") {
-        const reason = String(flow.reason ?? flow.notAvailableReason ?? "").trim() || "Not available";
-        await prisma.rfqVendorResponse.upsert({
-          where: { rfqId_vendorId_status: { rfqId, vendorId: vendor.id, status: "NOT_AVAILABLE" } },
-          create: { rfqId, vendorId: vendor.id, status: "NOT_AVAILABLE", reason, channel: "WHATSAPP", createdById: user.id },
-          update: { reason, createdById: user.id },
-        } as any).catch(async () => {
-          await prisma.rfqVendorResponse.create({ data: { rfqId, vendorId: vendor.id, status: "NOT_AVAILABLE", reason, channel: "WHATSAPP", createdById: user.id } as any }).catch(() => null);
-        });
-        await recordAudit({ action: "whatsapp.rfq_not_available", entity: "rfq", entityId: rfqId, actor: { id: user.id, email: user.email, role: user.role, vendorId: vendor.id } as any, newValue: { vendorId: vendor.id, reason } }).catch(() => null);
-        await metaWhatsApp().sendText({ to: from, body: `Thanks. We recorded that you are not available for this RFQ.${reason ? ` Reason: ${reason}` : ""} Reply "menu" for options.` }).catch(() => null);
-      } else {
-        const craneId = String(flow.craneId ?? "");
-        if (!craneId) {
-          await metaWhatsApp().sendText({ to: from, body: "Please select a crane in the form." }).catch(() => null);
-        } else {
-          try {
-            const crane = await prisma.crane.findFirst({ where: { id: craneId, vendorId: vendor.id }, select: { id: true, craneCode: true, make: true, model: true, loadChartFileRef: true, loadChartFileName: true } });
-            if (!crane) throw new Error("Crane not found in your fleet.");
-            if (!crane.loadChartFileRef && !crane.loadChartFileName) {
-              await setConversation(from, { state: "QUOTE_WAIT_CHART", context: { rfqId, craneId, flow, craneLabel: crane.craneCode ?? `${crane.make} ${crane.model}` }, vendorId: vendor.id, lastInboundAt: new Date() });
-              await metaWhatsApp().sendText({ to: from, body: `Load chart is required before quoting for ${crane.craneCode ?? "this crane"}. Please upload PDF/JPG/PNG now.` }).catch(() => null);
-              await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-              return;
-            }
-            await ensureThreadForCrane(rfqId, vendor.id, craneId);
-            const thread = await prisma.quoteThread.findUnique({ where: { rfqId_vendorId_craneId: { rfqId, vendorId: vendor.id, craneId } }, select: { id: true, version: true, status: true, quotations: { orderBy: { version: 'desc' }, take: 1, select: { offeredBy: true } } } });
-            if (!thread) throw new Error("Quote thread not found.");
-            const action = thread.quotations[0]?.offeredBy === 'VENDOR' ? 'update_offer' : 'send_quote';
-            const offer = {
-              rentalRate: Number(flow.rentalRate),
-              rateBasis: String(flow.rateBasis ?? "PER_MONTH"),
-              mobilisationCharges: Number(flow.mobilisationCharges ?? 0),
-              demobilisationCharges: Number(flow.demobilisationCharges ?? 0),
-              taxBasis: String(flow.taxBasis ?? "EXCLUSIVE_OF_GST"),
-              availabilityConfirmed: String(flow.availabilityConfirmed ?? "true") === "true",
-              availableFrom: flow.availableFrom ? String(flow.availableFrom) : null,
-              deviationText: flow.deviationText ? String(flow.deviationText) : null,
-              message: flow.message ? String(flow.message) : null,
-              onBehalfOfVendor: false,
-            };
-            const preview = await previewOffer(thread.id, { id: user.id, email: user.email, role: user.role as any, vendorId: vendor.id } as any, offer);
-            const total = (preview as any)?.result?.totalQuotedValue ?? (preview as any)?.totalQuotedValue;
-            const warnings = ((preview as any)?.result?.warnings ?? (preview as any)?.warnings ?? []).map((w: any) => `- ${w.message}`).join("\n");
-            await setConversation(from, { state: "QUOTE_CONFIRM", context: { pendingQuote: { rfqId, craneId, offer, action, rfqNumber: rfqId, craneLabel: crane.craneCode ?? `${crane.make} ${crane.model}` } }, vendorId: vendor.id, lastInboundAt: new Date() });
-            await metaWhatsApp().sendButtons({ to: from, bodyText: `Quote summary\nCrane: ${crane.craneCode ?? craneId}\nRate: ${offer.rentalRate} ${offer.rateBasis}\nMob: ${offer.mobilisationCharges}  Demob: ${offer.demobilisationCharges}\nTax: ${offer.taxBasis}\nTotal: ${total ?? "see portal"}\n${warnings ? `\nWarnings:\n${warnings}` : ""}\n\nSend this quote?`, buttons: [{ id: "quote_send", title: "Send quote" }, { id: "quote_edit", title: "Edit" }, { id: MENU_ID.MAIN_MENU, title: "Main menu" }] }).catch(async () => {
-              await metaWhatsApp().sendText({ to: from, body: `Quote summary total: ${total ?? "n/a"}. Reply SEND to submit or EDIT to change.` }).catch(() => null);
-            });
-          } catch (err: any) {
-            await metaWhatsApp().sendText({ to: from, body: `Could not prepare quote: ${err?.message ?? "error"}. Reply \"menu\" and try again.` }).catch(() => null);
-          }
-        }
-      }
-      await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-      return;
-    }
-
-    // Add crane flow (Phase 2)
-    try {
-      const payload = {
-        typeOfCraneCode: String(flow.typeOfCraneCode ?? "").trim(),
-        make: String(flow.make ?? "").trim(),
-        model: String(flow.model ?? "").trim(),
-        capacityT: flow.capacityT,
-        mainBoomM: flow.mainBoomM,
-        yom: flow.yom,
-        serialRegistrationNo: String(flow.serialRegistrationNo ?? "").trim(),
-        currentStatus: String(flow.currentStatus ?? "").trim(),
-        availableFrom: flow.availableFrom ? String(flow.availableFrom) : null,
-        currentLocation: String(flow.currentLocation ?? "").trim(),
-        stateCode: String(flow.stateCode ?? "").trim().toUpperCase(),
-        pincode: flow.pincode ? String(flow.pincode) : null,
-        vendorId: vendor.id,
-      };
-      const crane = await createCrane(payload as any, { id: user.id, email: user.email, role: user.role as any, vendorId: vendor.id } as any);
-      await recordAudit({ action: "whatsapp.crane_created", entity: "crane", entityId: crane.id, actor: { id: user.id, email: user.email, role: user.role, vendorId: vendor.id } as any, newValue: { source: "whatsapp", phone: from } }).catch(() => null);
-      await promptAfterCraneSaved(from, vendor.id, crane, { rfqId: (convo.context as any)?.rfqId ?? null });
-    } catch (err: any) {
-      const msg = err?.details?.[0]?.message || err?.message || "Could not save crane.";
-      await metaWhatsApp().sendText({ to: from, body: `Could not add crane: ${msg}. Reply \"menu\" then Add crane to try again.` }).catch(() => null);
-      await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
-    }
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-
-  // Location pin follow-up
-  if (message.kind === "location" && convo.state === "ADD_CRANE_PIN") {
-    const ctx = (convo.context as any) ?? {};
-    if (ctx.craneId) {
-      try {
-        const lat = Number(message.location?.latitude);
-        const lng = Number(message.location?.longitude);
-        const data: any = { latitude: lat, longitude: lng, coordinateSource: "manual_pin", geocodedAt: new Date(), geocodedBy: "whatsapp_pin" };
-        try {
-          const { getGeoProvider } = await import("../lib/geo");
-          const provider = getGeoProvider();
-          if (provider.reverseGeocode) {
-            const rev = await provider.reverseGeocode({ lat, lng });
-            if (rev.ok) {
-              if (rev.address.currentLocation) data.currentLocation = rev.address.currentLocation;
-              if (rev.address.stateCode) data.stateCode = rev.address.stateCode;
-              if (rev.address.pincode) data.pincode = rev.address.pincode;
-              data.coordinateSource = "geocoded";
-              data.geocodedBy = rev.provider;
-            }
-          }
-        } catch {}
-        await prisma.crane.update({ where: { id: ctx.craneId, vendorId: vendor.id }, data });
-        await metaWhatsApp().sendText({ to: from, body: "Location saved." }).catch(() => null);
-      } catch {
-        await metaWhatsApp().sendText({ to: from, body: "Could not save that location. You can skip or send another pin." }).catch(() => null);
-      }
-    }
-    await promptForLoadChart(from, vendor.id, ctx);
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
-    return;
-  }
-
-  // Load chart upload follow-up (also used for quote flow)
-  if ((convo.state === "ADD_CRANE_CHART" || convo.state === "QUOTE_WAIT_CHART") && (message.kind === "document" || message.kind === "image")) {
-    const ctx = (convo.context as any) ?? {};
-    const media = message.media?.[0];
-    if (!media || !ctx.craneId) {
-      await metaWhatsApp().sendText({ to: from, body: "Please send the load chart as a PDF/JPG/PNG, or tap Skip." }).catch(() => null);
-      return;
-    }
-    try {
-      // download and store
-      const meta = await fetch(`https://graph.facebook.com/${env.whatsapp.apiVersion}/${media.id}`, { headers: { Authorization: `Bearer ${env.whatsapp.accessToken}` } });
-      const info = await meta.json() as any;
-      const fileRes = await fetch(info.url, { headers: { Authorization: `Bearer ${env.whatsapp.accessToken}` } });
-      const buffer = Buffer.from(await fileRes.arrayBuffer());
-      const mimeType = info.mime_type ?? (message.kind === "image" ? "image/jpeg" : "application/pdf");
-      const fileName = media.fileName ?? `load-chart-${ctx.craneCode ?? ctx.craneId}`;
-      const upload = { buffer, originalname: fileName, mimetype: mimeType, size: buffer.length } as any;
-      const validated = validateUpload(upload);
-      const stored = await storage().save(validated!.buffer, { fileName: validated!.fileName, mimeType: validated!.mimeType, scope: "load-charts" });
-      await prisma.crane.update({ where: { id: ctx.craneId }, data: { loadChartFileRef: stored.fileRef, loadChartFileName: stored.fileName, loadChartMimeType: stored.mimeType, loadChartSizeBytes: stored.sizeBytes, loadChartUploadedAt: new Date() } as any });
-      if (convo.state === "QUOTE_WAIT_CHART") {
-        const resume = ctx.chatResume as any;
-        if (resume?.kind === "quote") {
-          await metaWhatsApp().sendText({ to: from, body: "Load chart saved. Continuing your quote in chat." }).catch(() => null);
-          await startQuoteChat({
-            to: from,
-            vendorId: vendor.id,
-            contactName: contact.name,
-            rfqId: resume.rfqId,
-            rfqNumber: resume.rfqNumber,
-            craneOptions: resume.craneOptions ?? [],
-            startStep: resume.step,
-            values: resume.values ?? {},
-            craneId: resume.craneId,
-            craneLabel: resume.craneLabel,
-            craneStatus: resume.craneStatus,
-          });
-        } else {
-          // resume quote: ask vendor to reopen/submit form again after chart saved (simple safe resume)
-          await setConversation(from, { state: "IDLE", context: { ...(ctx || {}), chartSavedForQuote: true }, lastInboundAt: new Date() });
-          await metaWhatsApp().sendText({ to: from, body: "Load chart saved. Please reopen the quote form from the RFQ message and submit the quote now." }).catch(() => null);
-        }
-      } else {
-        await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
-        await metaWhatsApp().sendButtons({ to: from, bodyText: "Load chart saved. What next?", buttons: [{ id: MENU_ID.ADD_ANOTHER, title: "Add another" }, { id: MENU_ID.MAIN_MENU, title: "Main menu" }, { id: MENU_ID.RFQS, title: "My RFQs" }] }).catch(async () => {
-          await metaWhatsApp().sendText({ to: from, body: "Load chart saved. Reply \"menu\" for options." }).catch(() => null);
-        });
-      }
-    } catch (err: any) {
-      await metaWhatsApp().sendText({ to: from, body: `Could not save that file: ${err?.message ?? "invalid file"}. Send PDF/JPG/PNG or tap Skip.` }).catch(() => null);
-    }
-    await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
+    await handleFlowReply({
+      from,
+      flow: (message.flowResponse ?? {}) as Record<string, any>,
+      convoContext: convo.context,
+      vendorId: vendor.id,
+      user: actor,
+      eventKey,
+    });
     return;
   }
 
   if (message.kind === "location") {
-    await metaWhatsApp().sendText({ to: from, body: "Location received. If you want to update a crane location, open My cranes (next phase) or update it in the portal." }).catch(() => null);
+    await metaWhatsApp().sendText({ to: from, body: "Location received. If you want to update a crane location, open My cranes or update it in the portal." }).catch(() => null);
     await prisma.whatsAppWebhookEvent.update({ where: { providerMessageId_kind: eventKey }, data: { processedAt: new Date() } }).catch(() => null);
     return;
   }
