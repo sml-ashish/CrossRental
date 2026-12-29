@@ -61,9 +61,12 @@ export function flowConfigured(kind: "add_crane" | "quote") {
  * followed by the vendor's other eligible cranes, capped at Meta's 29-row list
  * limit with `not_available` appended.
  */
-export async function buildQuoteFlowCraneList(input: {
+/**
+ * Portal-eligible cranes for one RFQ × vendor, formatted for quote pickers.
+ * Shared by Flow and chat so both use the exact same eligibility and ordering.
+ */
+export async function buildQuoteCraneOptions(input: {
   vendorId: string;
-  phone: string;
   rfqId: string;
 }) {
   const rfq = await prisma.rfq.findUnique({
@@ -80,13 +83,6 @@ export async function buildQuoteFlowCraneList(input: {
     },
   });
   if (!rfq) return null;
-
-  const { token } = await issueFlowToken({
-    vendorId: input.vendorId,
-    phone: input.phone,
-    rfqId: input.rfqId,
-    purpose: "quote",
-  });
 
   const recipient = await prisma.rfqVendorRecipient.findUnique({
     where: { rfqId_vendorId: { rfqId: input.rfqId, vendorId: input.vendorId } },
@@ -130,13 +126,32 @@ export async function buildQuoteFlowCraneList(input: {
   const sorted = eligible.sort(
     (a, b) => Number(taggedIds.has(b.id)) - Number(taggedIds.has(a.id)),
   );
+  const eligibleOptions = sorted.map((crane) => ({
+    id: crane.id,
+    ...formatQuoteCraneRow(crane as any, { tagged: taggedIds.has(crane.id), maxTitle: 30, maxDescription: 300 }),
+  }));
+  const suggestedOption = eligibleOptions.find((option) => sorted.find((c) => c.id === option.id) && taggedIds.has(option.id)) ?? null;
+  return { eligibleOptions, suggestedOption, rfq };
+}
+
+export async function buildQuoteFlowCraneList(input: {
+  vendorId: string;
+  phone: string;
+  rfqId: string;
+}) {
+  const built = await buildQuoteCraneOptions({ vendorId: input.vendorId, rfqId: input.rfqId });
+  if (!built) return null;
+  const { token } = await issueFlowToken({
+    vendorId: input.vendorId,
+    phone: input.phone,
+    rfqId: input.rfqId,
+    purpose: "quote",
+  });
+  // Flow dropdowns are capped at 30 rows (29 cranes + "Not available"); chat
+  // uses the full eligibleOptions list with paging.
   const craneList = [
-    ...sorted.slice(0, 29).map((crane) => ({
-      id: crane.id,
-      ...formatQuoteCraneRow(crane as any, { tagged: taggedIds.has(crane.id), maxTitle: 30, maxDescription: 300 }),
-    })),
+    ...built.eligibleOptions.slice(0, 29),
     { id: "not_available", title: "Not available", description: "I cannot quote this RFQ" },
   ];
-
-  return { token, craneList, rfq };
+  return { token, craneList, ...built };
 }
