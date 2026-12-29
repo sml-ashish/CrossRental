@@ -23,13 +23,14 @@ export async function issueFlowToken(input: { vendorId: string; phone: string; r
   return { token, expiresAt };
 }
 
-export async function consumeFlowToken(token: string, expected: { vendorId?: string; phone?: string; purpose?: string }) {
+export async function consumeFlowToken(token: string, expected: { vendorId?: string; phone?: string; purpose?: string; rfqId?: string | null }) {
   const row = await prisma.whatsAppFlowToken.findUnique({ where: { tokenHash: hashToken(token) } });
   if (!row) return null;
   if (row.usedAt || row.expiresAt < new Date()) return null;
   if (expected.vendorId && row.vendorId !== expected.vendorId) return null;
   if (expected.phone && row.phone !== expected.phone) return null;
   if (expected.purpose && row.purpose !== expected.purpose) return null;
+  if (expected.rfqId !== undefined && row.rfqId !== expected.rfqId) return null;
   await prisma.whatsAppFlowToken.update({ where: { id: row.id }, data: { usedAt: new Date() } });
   return row;
 }
@@ -69,8 +70,8 @@ export async function buildQuoteCraneOptions(input: {
   vendorId: string;
   rfqId: string;
 }) {
-  const rfq = await prisma.rfq.findUnique({
-    where: { id: input.rfqId },
+  const rfq = await prisma.rfq.findFirst({
+    where: { id: input.rfqId, status: "OPEN", recipients: { some: { vendorId: input.vendorId } } },
     select: {
       id: true,
       rfqNumber: true,

@@ -1,4 +1,5 @@
 import { prisma } from "../lib/database";
+import { AppError } from "../middleware/errorHandler";
 import { recordAudit } from "./audit.service";
 import { createCrane } from "./crane.service";
 import { ensureThreadForCrane, previewOffer, appendOffer } from "./thread.service";
@@ -217,6 +218,12 @@ export async function recordRfqNotAvailable(input: {
   actor: WhatsAppActor;
   source: WhatsAppSource;
 }) {
+  // Permission gate: only an open RFQ addressed to this vendor can be declined.
+  const rfq = await prisma.rfq.findFirst({
+    where: { id: input.rfqId, status: "OPEN", recipients: { some: { vendorId: input.vendorId } } },
+    select: { id: true },
+  });
+  if (!rfq) throw new AppError("That RFQ is not open to your vendor account.", 404, "NOT_FOUND");
   const reason = input.reason.trim() || "Not available";
   await prisma.rfqVendorResponse.upsert({
     where: { rfqId_vendorId_status: { rfqId: input.rfqId, vendorId: input.vendorId, status: "NOT_AVAILABLE" } },

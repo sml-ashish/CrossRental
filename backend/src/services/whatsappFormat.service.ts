@@ -7,14 +7,21 @@ export function craneStatusLabel(status: string | null | undefined): string {
   return CRANE_STATUS_LABELS[key as keyof typeof CRANE_STATUS_LABELS] ?? key;
 }
 
-/** "Pune, MH" — city/area plus optional state code, without trailing commas. */
+/** "Pune, Maharashtra" — city/area plus the full state name, never a bare code. */
 export function craneLocationLabel(
   currentLocation?: string | null,
   stateCode?: string | null,
+  stateName?: string | null,
 ): string {
   const city = String(currentLocation ?? "").trim();
-  const state = String(stateCode ?? "").trim().toUpperCase();
+  const state = String(stateName ?? stateCode ?? "").trim();
   return [city, state].filter(Boolean).join(", ");
+}
+
+/** Portal's crane type label: the reference name, never a bare reference code. */
+export function craneTypeLabel(code?: string | null, name?: string | null): string {
+  const label = String(name || code || "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return label || "Crane";
 }
 
 export interface FormattableCrane {
@@ -25,6 +32,9 @@ export interface FormattableCrane {
   currentStatus: string;
   currentLocation?: string | null;
   stateCode?: string | null;
+  state?: { name: string } | null;
+  typeOfCraneCode?: string | null;
+  typeOfCrane?: { name: string } | null;
   loadChartFileRef?: string | null;
   loadChartFileName?: string | null;
 }
@@ -50,7 +60,7 @@ export function formatMyCraneRow(crane: FormattableCrane, index: number): {
   const name = `${crane.make} ${crane.model}`.trim();
   const capacity = capacityLabel(crane.capacityT);
   const status = craneStatusLabel(crane.currentStatus);
-  const location = craneLocationLabel(crane.currentLocation, crane.stateCode);
+  const location = craneLocationLabel(crane.currentLocation, crane.stateCode, crane.state?.name);
   const description = [capacity, status, location].filter(Boolean).join(" · ");
   return {
     title: name.slice(0, 24),
@@ -215,7 +225,7 @@ function rfqDurationLabel(rfq: FormattableRfq): string | null {
 }
 
 function rfqCraneTypeLabel(rfq: FormattableRfq): string {
-  return cleanText(rfq.craneTypeRef?.name ?? rfq.craneType) ?? "Crane";
+  return craneTypeLabel(rfq.craneType, rfq.craneTypeRef?.name);
 }
 
 /**
