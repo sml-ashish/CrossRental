@@ -19,8 +19,8 @@ export type { RfqLineFieldKey } from "@/lib/rfqLineFields";
  * Shared field picker for every path that raises an RFQ from an enquiry line.
  *
  * The backend owns the allow-list; this component only offers the populated
- * fields from that list. Core sourcing facts (crane, capacity, quantity, site
- * and dates) are always sent and are therefore not checkboxes here. The customer,
+ * fields from that list. Core sourcing facts (crane, capacity, site and dates)
+ * are always sent and are therefore not checkboxes here. The customer,
  * address and budget never appear, on any raise path.
  */
 
@@ -190,7 +190,7 @@ export function RfqLineFieldPicker({
           </p>
           <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
             Only the fields you select are copied into the RFQ and shown to vendors. Crane,
-            capacity, quantity, site and dates are always included.
+            capacity, site and dates are always included.
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-ink-700 px-2 py-0.5 text-[13px] text-slate-500 tabular-nums">

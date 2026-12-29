@@ -739,7 +739,6 @@ const KNOWN_COLUMNS: Record<string, ColumnMeta> = {
   lineNo: NUMBER_COLUMN,
   craneCategory: TEXT_COLUMN,
   capacityT: NUMBER_COLUMN,
-  quantity: NUMBER_COLUMN,
   trailStatus: { kind: "stage", align: "left", numeric: false },
   vendor: { kind: "vendor", align: "left", numeric: false },
   recipients: NUMBER_COLUMN,
@@ -892,7 +891,7 @@ export function reportTotals(view: ReportView, rows: Report["rows"]): ReportTota
     case "enquiry":
       return { label: "Totals", values: { lines: total("lines") } };
     case "line":
-      return { label: "Totals", values: { quantity: total("quantity") } };
+      return null;
     case "vendor": {
       const submitted = total("submitted");
       const awarded = total("awarded");

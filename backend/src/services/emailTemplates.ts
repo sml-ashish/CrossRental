@@ -307,7 +307,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
       "{{craneList}}",
       "",
       `Site: {{siteLocation}}, {{siteState}}
-Crane requirement: {{craneType}}, {{capacityT}}, quantity {{quantity}}
+Crane requirement: {{craneType}}, {{capacityT}}
 Tentative deployment: {{requiredStartDate}}
 Hiring duration: {{durationText}}`,
       "",

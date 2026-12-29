@@ -125,7 +125,6 @@ export interface ThreadRfqSummary {
   requiredStartDate: string;
   durationValue: number;
   durationUnit: string;
-  quantity: number;
 }
 
 export interface ThreadDetail {
@@ -227,10 +226,6 @@ export type AcceptResult =
   | {
       /** SML accepted the offer: the shared award path ran. */
       result: {
-        partial: boolean;
-        awardedCount: number;
-        quantity: number;
-        rfqClosed: boolean;
         rejectedCount: number;
         notifiedAwarded: number;
         notifiedRejected: number;

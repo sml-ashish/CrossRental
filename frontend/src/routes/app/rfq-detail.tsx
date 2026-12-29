@@ -525,7 +525,7 @@ function InternalRfqDetailPage() {
                     />
                     <Fact
                       label="Capacity"
-                      value={`${formatCapacityT(rfq.capacityT)} × ${rfq.quantity}`}
+                      value={formatCapacityT(rfq.capacityT)}
                     />
                     <Fact label="Job site" value={siteLabel(rfq)} />
                     <Fact
@@ -832,7 +832,6 @@ function CommercialTerms({ rfq }: { rfq: RfqView }) {
 
 const AUDIT_FIELD_LABELS: Record<string, string> = {
   capacityT: "Capacity",
-  quantity: "Quantity",
   siteLocation: "Site",
   requiredStartDate: "Start date",
   notes: "Notes",
@@ -1139,9 +1138,7 @@ function describeAudit(
       case "award":
         return {
           title: `Quotation from ${vendor} was awarded`,
-          detail: value.partial
-            ? `Partial award: ${String(value.awardedCount)} of ${String(value.quantity)}`
-            : "RFQ closed",
+          detail: "RFQ closed",
           tone: "good",
         };
       case "withdraw":

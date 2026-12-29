@@ -716,7 +716,6 @@ model Rfq {
   craneType    String
   craneTypeRef CraneType @relation("RfqCandidateType", fields: [craneType], references: [code])
   capacityT    Decimal   @db.Decimal(10, 2)
-  quantity     Int       @default(1)
 
   // Free-text elaboration of the capacity requirement. Matching keys on
   // tonnes; the note is context, not a filter.

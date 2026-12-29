@@ -152,8 +152,6 @@ export interface CraneQuote {
     id: string;
     rfqNumber: string;
     status: RfqStatus;
-    quantity: number;
-    awardedCount: number;
     siteLocation: string;
     requiredStartDate: string;
     startDateTbc: boolean;
@@ -231,7 +229,6 @@ export async function craneQuotes(
             id: true,
             rfqNumber: true,
             status: true,
-            quantity: true,
             siteLocation: true,
             requiredStartDate: true,
             startDateTbc: true,
@@ -241,7 +238,6 @@ export async function craneQuotes(
             enquiryLine: {
               select: { lineNo: true, enquiry: { select: { id: true, enquiryNo: true } } },
             },
-            _count: { select: { quotations: { where: { status: QuotationStatus.AWARDED } } } },
           },
         },
       },
@@ -268,7 +264,6 @@ export async function craneQuotes(
       settings.rateDayBasis,
       row.rfq.workingDaysPerMonth,
     );
-    const awardedCount = row.rfq._count.quotations;
     const window = reservationWindowForRfq(row.rfq);
     // Its own award's booking is not a clash with itself.
     const clashRow = window
@@ -292,8 +287,6 @@ export async function craneQuotes(
         id: row.rfq.id,
         rfqNumber: row.rfq.rfqNumber,
         status: row.rfq.status,
-        quantity: row.rfq.quantity,
-        awardedCount,
         siteLocation: row.rfq.siteLocation,
         requiredStartDate: row.rfq.requiredStartDate.toISOString(),
         startDateTbc: row.rfq.startDateTbc,

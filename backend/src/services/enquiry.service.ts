@@ -1366,7 +1366,6 @@ export async function createRfqFromLine(lineId: string, raw: unknown, actor: Act
       enquiryLineId: line.id,
       craneType: line.craneTypeCode,
       capacityT: num(line.capacityT),
-      quantity: 1,
       // A line without a start date means "to be confirmed"; the template's
       // free-text TBC is represented by the absence of a date.
       startDateTbc: line.requiredStartDate === null,

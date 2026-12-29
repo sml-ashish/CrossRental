@@ -653,7 +653,6 @@ export async function getThread(id: string, actor: ActorInput): Promise<{
       requiredStartDate: string;
       durationValue: number;
       durationUnit: string;
-      quantity: number;
     };
   };
 }> {
@@ -672,7 +671,6 @@ export async function getThread(id: string, actor: ActorInput): Promise<{
         requiredStartDate: thread.rfq.requiredStartDate.toISOString(),
         durationValue: Number(thread.rfq.durationValue),
         durationUnit: thread.rfq.durationUnit,
-        quantity: thread.rfq.quantity,
       },
     },
   };

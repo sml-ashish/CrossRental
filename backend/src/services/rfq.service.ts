@@ -138,7 +138,6 @@ const RFQ_SELECT = {
   windJibM: true,
   startDateTbc: true,
   workingDaysPerMonth: true,
-  quantity: true,
   siteLocation: true,
   siteStateCode: true,
   sitePincode: true,
@@ -481,7 +480,6 @@ export async function createRfq(
     windJibM: input.windJibM ?? null,
     startDateTbc: input.startDateTbc,
     workingDaysPerMonth: input.workingDaysPerMonth ?? null,
-    quantity: input.quantity,
     siteLocation: siteInput.siteLocation,
     siteStateCode: siteInput.siteStateCode,
     sitePincode: siteInput.sitePincode,
@@ -591,7 +589,6 @@ export async function updateRfq(rfqId: string, raw: unknown, actor: Actor) {
     jibLengthM: input.jibLengthM ?? null,
     startDateTbc: input.startDateTbc,
     workingDaysPerMonth: input.workingDaysPerMonth ?? null,
-    quantity: input.quantity,
     siteLocation: input.siteLocation,
     siteStateCode: input.siteStateCode,
     sitePincode: input.sitePincode,
@@ -1584,7 +1581,6 @@ function invitationVars(
       rfq.jibLengthM === null || rfq.jibLengthM === undefined
         ? "—"
         : `${num(rfq.jibLengthM)} m`,
-    quantity: rfq.quantity as number,
     configuration: orDash(rfq.configuration),
     requiredStartDate:
       rfq.startDateTbc === true
@@ -1630,7 +1626,7 @@ function requirementLines(rfq: Record<string, unknown>): string {
     ["Site", `${String(rfq.siteLocation)}, ${String((rfq.siteState as { name: string }).name)}`],
     [
       "Crane requirement",
-      `${formatCraneTypeLabel((rfq.craneTypeRef as { name: string }).name)}, ${formatCapacityT(num(rfq.capacityT))}, quantity ${String(rfq.quantity)}`,
+      `${formatCraneTypeLabel((rfq.craneTypeRef as { name: string }).name)}, ${formatCapacityT(num(rfq.capacityT))}`,
     ],
     ["Weight to be lifted", num(rfq.liftLoadT) === null ? null : formatCapacityT(rfq.liftLoadT)],
     ["Height to be lifted", withUnit(rfq.liftHeightM, "m")],
@@ -1698,7 +1694,7 @@ function whatsappRequirementDetails(
     .join(" · ");
   const rows: Array<[string, string | null]> = [
     ["Site", `${clean(v.siteLocation)}, ${clean(v.siteState)}${clean(rfq.sitePincode) ? ` ${clean(rfq.sitePincode)}` : ""}`],
-    ["Crane", `${v.craneType}, ${v.capacityT}, qty ${v.quantity}`],
+    ["Crane", `${v.craneType}, ${v.capacityT}`],
     ["Lift", lift || null],
     ["Boom / jib / config", boomJibConfig || null],
     ["Application", clean(v.applicationDescription)],

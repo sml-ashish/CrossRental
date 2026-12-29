@@ -6,7 +6,6 @@ const RFQ: FormattableRfq = {
   craneType: "CC",
   craneTypeRef: { name: "CC" },
   capacityT: "300.00",
-  quantity: 1,
   siteLocation: "pune",
   siteStateCode: "MH",
   siteState: { name: "Maharashtra" },
@@ -65,7 +64,7 @@ describe("WhatsApp RFQ list and requirement formatting", () => {
   it("shows core facts, shared line fields, vendor terms and contact — but never unshared fields", () => {
     const details = formatRfqDetails(RFQ);
     expect(details).toContain("RFQ: RFQ-2026-0001");
-    expect(details).toContain("Crane: CC · 300 T · Qty 1");
+    expect(details).toContain("Crane: CC · 300 T");
     expect(details).toContain("Site: Pune, Maharashtra · 411001");
     expect(details).toContain("Start: 21 Dec 2026");
     expect(details).toContain("Duration: 90 days");

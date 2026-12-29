@@ -534,8 +534,7 @@ function LastActivityCell({ row }: { row: RfqListRow }) {
 }
 
 function capacityLabel(row: RfqListRow): string {
-  const capacity = formatCapacityT(row.capacityT);
-  return row.quantity > 1 ? `${capacity} · ${row.quantity} cranes` : capacity;
+  return formatCapacityT(row.capacityT);
 }
 
 function rfqStatusTone(row: RfqListRow): StatusPillTone {

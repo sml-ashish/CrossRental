@@ -31,7 +31,7 @@ const RAW_SAMPLES: Record<string, string> = {
 const SAMPLES: Record<string, string> = {
   vendorName: "Sharma Cranes (sample)",
   vendorEmail: "quotes@sharmacranes.example",
-  requirementLines: "RFQ number: RFQ-2026-0001\nEnquiry item: CR-2026-0002 · Item 1\nSite: Pune, Maharashtra\nCrane requirement: Crawler crane, 100 T, quantity 1\nWeight to be lifted: 80 T\nTentative deployment: 01-Apr-2027\nHiring duration: 3 days",
+  requirementLines: "RFQ number: RFQ-2026-0001\nEnquiry item: CR-2026-0002 · Item 1\nSite: Pune, Maharashtra\nCrane requirement: Crawler crane, 100 T\nWeight to be lifted: 80 T\nTentative deployment: 01-Apr-2027\nHiring duration: 3 days",
   totalText: "₹90,000",
   reasonText: "Vendor's note: Agreed.",
   contactLines: "Ravi Sharma — 9876543210\nravi@sanghvi.example",
@@ -63,7 +63,6 @@ const SAMPLES: Record<string, string> = {
   craneType: "Truck mounted crane",
   capacityT: "100 T",
   capacityNote: "A 150 T lift at a 20 m radius.",
-  quantity: "2",
   applicationDescription: "Unloading turbine components at the site.",
   loadDescription: "An 18 T generator skid.",
   mainBoomText: "60 m",

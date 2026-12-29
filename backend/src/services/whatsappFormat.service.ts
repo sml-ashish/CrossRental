@@ -99,7 +99,6 @@ export const WHATSAPP_RFQ_SELECT = {
   craneType: true,
   craneTypeRef: { select: { name: true } },
   capacityT: true,
-  quantity: true,
   siteLocation: true,
   siteStateCode: true,
   siteState: { select: { name: true } },
@@ -138,7 +137,6 @@ export interface FormattableRfq {
   craneType: string;
   craneTypeRef?: { name: string } | null;
   capacityT: unknown;
-  quantity?: number | null;
   siteLocation?: string | null;
   siteStateCode?: string | null;
   siteState?: { name: string } | null;
@@ -258,11 +256,7 @@ export function formatRfqDetails(rfq: FormattableRfq): string {
       : {};
   const clip = (value: string | null) => (value ? value.slice(0, 180) : null);
 
-  const crane = [
-    rfqCraneTypeLabel(rfq),
-    decimalText(rfq.capacityT, " T"),
-    rfq.quantity ? `Qty ${rfq.quantity}` : null,
-  ]
+  const crane = [rfqCraneTypeLabel(rfq), decimalText(rfq.capacityT, " T")]
     .filter(Boolean)
     .join(" · ");
   const site = [rfqSiteLabel(rfq), cleanText(rfq.sitePincode)].filter(Boolean).join(" · ");

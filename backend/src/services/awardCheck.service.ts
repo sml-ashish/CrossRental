@@ -24,7 +24,6 @@ export async function awardBlocker(quotationId: string): Promise<AppError | null
       rfq: {
         select: {
           status: true,
-          quantity: true,
           requiredStartDate: true,
           durationValue: true,
           durationUnit: true,
@@ -90,7 +89,7 @@ export async function awardBlocker(quotationId: string): Promise<AppError | null
   const awarded = await prisma.quotation.count({
     where: { rfqId: quotation.rfqId, status: QuotationStatus.AWARDED },
   });
-  if (awarded >= quotation.rfq.quantity) {
+  if (awarded > 0) {
     return AppError.conflict("This RFQ has already been finalised");
   }
   return null;

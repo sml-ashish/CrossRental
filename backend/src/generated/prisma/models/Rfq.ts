@@ -28,7 +28,6 @@ export type AggregateRfq = {
 
 export type RfqAvgAggregateOutputType = {
   capacityT: runtime.Decimal | null
-  quantity: number | null
   mainBoomM: runtime.Decimal | null
   jibLengthM: runtime.Decimal | null
   liftLoadT: runtime.Decimal | null
@@ -46,7 +45,6 @@ export type RfqAvgAggregateOutputType = {
 
 export type RfqSumAggregateOutputType = {
   capacityT: runtime.Decimal | null
-  quantity: number | null
   mainBoomM: runtime.Decimal | null
   jibLengthM: runtime.Decimal | null
   liftLoadT: runtime.Decimal | null
@@ -69,7 +67,6 @@ export type RfqMinAggregateOutputType = {
   lineNo: string | null
   craneType: string | null
   capacityT: runtime.Decimal | null
-  quantity: number | null
   capacityNote: string | null
   applicationDescription: string | null
   loadDescription: string | null
@@ -127,7 +124,6 @@ export type RfqMaxAggregateOutputType = {
   lineNo: string | null
   craneType: string | null
   capacityT: runtime.Decimal | null
-  quantity: number | null
   capacityNote: string | null
   applicationDescription: string | null
   loadDescription: string | null
@@ -185,7 +181,6 @@ export type RfqCountAggregateOutputType = {
   lineNo: number
   craneType: number
   capacityT: number
-  quantity: number
   capacityNote: number
   applicationDescription: number
   loadDescription: number
@@ -243,7 +238,6 @@ export type RfqCountAggregateOutputType = {
 
 export type RfqAvgAggregateInputType = {
   capacityT?: true
-  quantity?: true
   mainBoomM?: true
   jibLengthM?: true
   liftLoadT?: true
@@ -261,7 +255,6 @@ export type RfqAvgAggregateInputType = {
 
 export type RfqSumAggregateInputType = {
   capacityT?: true
-  quantity?: true
   mainBoomM?: true
   jibLengthM?: true
   liftLoadT?: true
@@ -284,7 +277,6 @@ export type RfqMinAggregateInputType = {
   lineNo?: true
   craneType?: true
   capacityT?: true
-  quantity?: true
   capacityNote?: true
   applicationDescription?: true
   loadDescription?: true
@@ -342,7 +334,6 @@ export type RfqMaxAggregateInputType = {
   lineNo?: true
   craneType?: true
   capacityT?: true
-  quantity?: true
   capacityNote?: true
   applicationDescription?: true
   loadDescription?: true
@@ -400,7 +391,6 @@ export type RfqCountAggregateInputType = {
   lineNo?: true
   craneType?: true
   capacityT?: true
-  quantity?: true
   capacityNote?: true
   applicationDescription?: true
   loadDescription?: true
@@ -548,7 +538,6 @@ export type RfqGroupByOutputType = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal
-  quantity: number
   capacityNote: string | null
   applicationDescription: string | null
   loadDescription: string | null
@@ -632,7 +621,6 @@ export type RfqWhereInput = {
   lineNo?: Prisma.StringFilter<"Rfq"> | string
   craneType?: Prisma.StringFilter<"Rfq"> | string
   capacityT?: Prisma.DecimalFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFilter<"Rfq"> | number
   capacityNote?: Prisma.StringNullableFilter<"Rfq"> | string | null
   applicationDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
   loadDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
@@ -706,7 +694,6 @@ export type RfqOrderByWithRelationInput = {
   lineNo?: Prisma.SortOrder
   craneType?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
-  quantity?: Prisma.SortOrder
   capacityNote?: Prisma.SortOrderInput | Prisma.SortOrder
   applicationDescription?: Prisma.SortOrderInput | Prisma.SortOrder
   loadDescription?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -783,7 +770,6 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   lineNo?: Prisma.StringFilter<"Rfq"> | string
   craneType?: Prisma.StringFilter<"Rfq"> | string
   capacityT?: Prisma.DecimalFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFilter<"Rfq"> | number
   capacityNote?: Prisma.StringNullableFilter<"Rfq"> | string | null
   applicationDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
   loadDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
@@ -857,7 +843,6 @@ export type RfqOrderByWithAggregationInput = {
   lineNo?: Prisma.SortOrder
   craneType?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
-  quantity?: Prisma.SortOrder
   capacityNote?: Prisma.SortOrderInput | Prisma.SortOrder
   applicationDescription?: Prisma.SortOrderInput | Prisma.SortOrder
   loadDescription?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -926,7 +911,6 @@ export type RfqScalarWhereWithAggregatesInput = {
   lineNo?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   craneType?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   capacityT?: Prisma.DecimalWithAggregatesFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntWithAggregatesFilter<"Rfq"> | number
   capacityNote?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   applicationDescription?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   loadDescription?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
@@ -986,7 +970,6 @@ export type RfqCreateInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -1057,7 +1040,6 @@ export type RfqUncheckedCreateInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -1126,7 +1108,6 @@ export type RfqUpdateInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1197,7 +1178,6 @@ export type RfqUncheckedUpdateInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1267,7 +1247,6 @@ export type RfqCreateManyInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -1327,7 +1306,6 @@ export type RfqUpdateManyMutationInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1385,7 +1363,6 @@ export type RfqUncheckedUpdateManyInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1464,7 +1441,6 @@ export type RfqCountOrderByAggregateInput = {
   lineNo?: Prisma.SortOrder
   craneType?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
-  quantity?: Prisma.SortOrder
   capacityNote?: Prisma.SortOrder
   applicationDescription?: Prisma.SortOrder
   loadDescription?: Prisma.SortOrder
@@ -1520,7 +1496,6 @@ export type RfqCountOrderByAggregateInput = {
 
 export type RfqAvgOrderByAggregateInput = {
   capacityT?: Prisma.SortOrder
-  quantity?: Prisma.SortOrder
   mainBoomM?: Prisma.SortOrder
   jibLengthM?: Prisma.SortOrder
   liftLoadT?: Prisma.SortOrder
@@ -1543,7 +1518,6 @@ export type RfqMaxOrderByAggregateInput = {
   lineNo?: Prisma.SortOrder
   craneType?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
-  quantity?: Prisma.SortOrder
   capacityNote?: Prisma.SortOrder
   applicationDescription?: Prisma.SortOrder
   loadDescription?: Prisma.SortOrder
@@ -1601,7 +1575,6 @@ export type RfqMinOrderByAggregateInput = {
   lineNo?: Prisma.SortOrder
   craneType?: Prisma.SortOrder
   capacityT?: Prisma.SortOrder
-  quantity?: Prisma.SortOrder
   capacityNote?: Prisma.SortOrder
   applicationDescription?: Prisma.SortOrder
   loadDescription?: Prisma.SortOrder
@@ -1654,7 +1627,6 @@ export type RfqMinOrderByAggregateInput = {
 
 export type RfqSumOrderByAggregateInput = {
   capacityT?: Prisma.SortOrder
-  quantity?: Prisma.SortOrder
   mainBoomM?: Prisma.SortOrder
   jibLengthM?: Prisma.SortOrder
   liftLoadT?: Prisma.SortOrder
@@ -2014,7 +1986,6 @@ export type RfqCreateWithoutSiteStateInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -2084,7 +2055,6 @@ export type RfqUncheckedCreateWithoutSiteStateInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -2182,7 +2152,6 @@ export type RfqScalarWhereInput = {
   lineNo?: Prisma.StringFilter<"Rfq"> | string
   craneType?: Prisma.StringFilter<"Rfq"> | string
   capacityT?: Prisma.DecimalFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFilter<"Rfq"> | number
   capacityNote?: Prisma.StringNullableFilter<"Rfq"> | string | null
   applicationDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
   loadDescription?: Prisma.StringNullableFilter<"Rfq"> | string | null
@@ -2242,7 +2211,6 @@ export type RfqCreateWithoutCraneTypeRefInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -2311,7 +2279,6 @@ export type RfqUncheckedCreateWithoutCraneTypeRefInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -2406,7 +2373,6 @@ export type RfqCreateWithoutCreatedByInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -2476,7 +2442,6 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -2570,7 +2535,6 @@ export type RfqCreateWithoutAttachmentsInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -2640,7 +2604,6 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -2724,7 +2687,6 @@ export type RfqUpdateWithoutAttachmentsInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2794,7 +2756,6 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2862,7 +2823,6 @@ export type RfqCreateWithoutReservationsInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -2932,7 +2892,6 @@ export type RfqUncheckedCreateWithoutReservationsInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -3016,7 +2975,6 @@ export type RfqUpdateWithoutReservationsInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3086,7 +3044,6 @@ export type RfqUncheckedUpdateWithoutReservationsInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3154,7 +3111,6 @@ export type RfqCreateWithoutRecipientsInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -3224,7 +3180,6 @@ export type RfqUncheckedCreateWithoutRecipientsInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -3308,7 +3263,6 @@ export type RfqUpdateWithoutRecipientsInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3378,7 +3332,6 @@ export type RfqUncheckedUpdateWithoutRecipientsInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3446,7 +3399,6 @@ export type RfqCreateWithoutQuotationsInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -3516,7 +3468,6 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -3600,7 +3551,6 @@ export type RfqUpdateWithoutQuotationsInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3670,7 +3620,6 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3738,7 +3687,6 @@ export type RfqCreateWithoutThreadsInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -3808,7 +3756,6 @@ export type RfqUncheckedCreateWithoutThreadsInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -3892,7 +3839,6 @@ export type RfqUpdateWithoutThreadsInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3962,7 +3908,6 @@ export type RfqUncheckedUpdateWithoutThreadsInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4030,7 +3975,6 @@ export type RfqCreateWithoutEnquiryLineInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -4100,7 +4044,6 @@ export type RfqUncheckedCreateWithoutEnquiryLineInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -4194,7 +4137,6 @@ export type RfqCreateWithoutInboundRepliesInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -4264,7 +4206,6 @@ export type RfqUncheckedCreateWithoutInboundRepliesInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -4348,7 +4289,6 @@ export type RfqUpdateWithoutInboundRepliesInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4418,7 +4358,6 @@ export type RfqUncheckedUpdateWithoutInboundRepliesInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4486,7 +4425,6 @@ export type RfqCreateWithoutWhatsappFlowTokensInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -4556,7 +4494,6 @@ export type RfqUncheckedCreateWithoutWhatsappFlowTokensInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -4640,7 +4577,6 @@ export type RfqUpdateWithoutWhatsappFlowTokensInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4710,7 +4646,6 @@ export type RfqUncheckedUpdateWithoutWhatsappFlowTokensInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4778,7 +4713,6 @@ export type RfqCreateWithoutVendorResponsesInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -4848,7 +4782,6 @@ export type RfqUncheckedCreateWithoutVendorResponsesInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -4932,7 +4865,6 @@ export type RfqUpdateWithoutVendorResponsesInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5002,7 +4934,6 @@ export type RfqUncheckedUpdateWithoutVendorResponsesInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5070,7 +5001,6 @@ export type RfqCreateWithoutWhatsappMessageDeliveriesInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -5140,7 +5070,6 @@ export type RfqUncheckedCreateWithoutWhatsappMessageDeliveriesInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -5224,7 +5153,6 @@ export type RfqUpdateWithoutWhatsappMessageDeliveriesInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5294,7 +5222,6 @@ export type RfqUncheckedUpdateWithoutWhatsappMessageDeliveriesInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5363,7 +5290,6 @@ export type RfqCreateManySiteStateInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -5422,7 +5348,6 @@ export type RfqUpdateWithoutSiteStateInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5492,7 +5417,6 @@ export type RfqUncheckedUpdateWithoutSiteStateInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5561,7 +5485,6 @@ export type RfqUncheckedUpdateManyWithoutSiteStateInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5620,7 +5543,6 @@ export type RfqCreateManyCraneTypeRefInput = {
   enquiryNo: string
   lineNo: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -5680,7 +5602,6 @@ export type RfqUpdateWithoutCraneTypeRefInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5749,7 +5670,6 @@ export type RfqUncheckedUpdateWithoutCraneTypeRefInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5818,7 +5738,6 @@ export type RfqUncheckedUpdateManyWithoutCraneTypeRefInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5879,7 +5798,6 @@ export type RfqCreateManyCreatedByInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -5938,7 +5856,6 @@ export type RfqUpdateWithoutCreatedByInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6008,7 +5925,6 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6077,7 +5993,6 @@ export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6137,7 +6052,6 @@ export type RfqCreateManyEnquiryLineInput = {
   lineNo: string
   craneType: string
   capacityT: runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: number
   capacityNote?: string | null
   applicationDescription?: string | null
   loadDescription?: string | null
@@ -6196,7 +6110,6 @@ export type RfqUpdateWithoutEnquiryLineInput = {
   enquiryNo?: Prisma.StringFieldUpdateOperationsInput | string
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6266,7 +6179,6 @@ export type RfqUncheckedUpdateWithoutEnquiryLineInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6335,7 +6247,6 @@ export type RfqUncheckedUpdateManyWithoutEnquiryLineInput = {
   lineNo?: Prisma.StringFieldUpdateOperationsInput | string
   craneType?: Prisma.StringFieldUpdateOperationsInput | string
   capacityT?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
   capacityNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   applicationDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loadDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6498,7 +6409,6 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   lineNo?: boolean
   craneType?: boolean
   capacityT?: boolean
-  quantity?: boolean
   capacityNote?: boolean
   applicationDescription?: boolean
   loadDescription?: boolean
@@ -6573,7 +6483,6 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   lineNo?: boolean
   craneType?: boolean
   capacityT?: boolean
-  quantity?: boolean
   capacityNote?: boolean
   applicationDescription?: boolean
   loadDescription?: boolean
@@ -6638,7 +6547,6 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   lineNo?: boolean
   craneType?: boolean
   capacityT?: boolean
-  quantity?: boolean
   capacityNote?: boolean
   applicationDescription?: boolean
   loadDescription?: boolean
@@ -6703,7 +6611,6 @@ export type RfqSelectScalar = {
   lineNo?: boolean
   craneType?: boolean
   capacityT?: boolean
-  quantity?: boolean
   capacityNote?: boolean
   applicationDescription?: boolean
   loadDescription?: boolean
@@ -6757,7 +6664,7 @@ export type RfqSelectScalar = {
   channels?: boolean
 }
 
-export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqNumber" | "enquiryNo" | "lineNo" | "craneType" | "capacityT" | "quantity" | "capacityNote" | "applicationDescription" | "loadDescription" | "includedLineFields" | "mainBoomM" | "jibLengthM" | "liftLoadT" | "liftHeightM" | "workingRadiusM" | "fixedJibM" | "luffingJibM" | "windJibM" | "startDateTbc" | "workingDaysPerMonth" | "siteLocation" | "siteStateCode" | "sitePincode" | "siteLatitude" | "siteLongitude" | "siteCoordinateSource" | "requiredStartDate" | "durationValue" | "durationUnit" | "configuration" | "otCharges" | "breakdownTerms" | "dieselScope" | "workingHoursShift" | "craneAgeCriteriaYears" | "accommodationConveyance" | "paymentTerms" | "notes" | "mobilisationTerms" | "supportCrane" | "steelMatsGroundPrep" | "ehsHrRequirements" | "insuranceTerms" | "extensionClause" | "commercialTermsExtra" | "smlContactName" | "smlContactMobile" | "smlContactEmail" | "status" | "cancelledAt" | "cancelReason" | "enquiryLineId" | "createdById" | "createdAt" | "updatedAt" | "sentAt" | "channels", ExtArgs["result"]["rfq"]>
+export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqNumber" | "enquiryNo" | "lineNo" | "craneType" | "capacityT" | "capacityNote" | "applicationDescription" | "loadDescription" | "includedLineFields" | "mainBoomM" | "jibLengthM" | "liftLoadT" | "liftHeightM" | "workingRadiusM" | "fixedJibM" | "luffingJibM" | "windJibM" | "startDateTbc" | "workingDaysPerMonth" | "siteLocation" | "siteStateCode" | "sitePincode" | "siteLatitude" | "siteLongitude" | "siteCoordinateSource" | "requiredStartDate" | "durationValue" | "durationUnit" | "configuration" | "otCharges" | "breakdownTerms" | "dieselScope" | "workingHoursShift" | "craneAgeCriteriaYears" | "accommodationConveyance" | "paymentTerms" | "notes" | "mobilisationTerms" | "supportCrane" | "steelMatsGroundPrep" | "ehsHrRequirements" | "insuranceTerms" | "extensionClause" | "commercialTermsExtra" | "smlContactName" | "smlContactMobile" | "smlContactEmail" | "status" | "cancelledAt" | "cancelReason" | "enquiryLineId" | "createdById" | "createdAt" | "updatedAt" | "sentAt" | "channels", ExtArgs["result"]["rfq"]>
 export type RfqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   craneTypeRef?: boolean | Prisma.CraneTypeDefaultArgs<ExtArgs>
   siteState?: boolean | Prisma.StateDefaultArgs<ExtArgs>
@@ -6811,7 +6718,6 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     lineNo: string
     craneType: string
     capacityT: runtime.Decimal
-    quantity: number
     capacityNote: string | null
     applicationDescription: string | null
     loadDescription: string | null
@@ -7314,7 +7220,6 @@ export interface RfqFieldRefs {
   readonly lineNo: Prisma.FieldRef<"Rfq", 'String'>
   readonly craneType: Prisma.FieldRef<"Rfq", 'String'>
   readonly capacityT: Prisma.FieldRef<"Rfq", 'Decimal'>
-  readonly quantity: Prisma.FieldRef<"Rfq", 'Int'>
   readonly capacityNote: Prisma.FieldRef<"Rfq", 'String'>
   readonly applicationDescription: Prisma.FieldRef<"Rfq", 'String'>
   readonly loadDescription: Prisma.FieldRef<"Rfq", 'String'>

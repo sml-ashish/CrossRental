@@ -22,7 +22,7 @@ import { Spinner } from "@/components/ui/spinner";
  * RFQs, side by side, with Award and Reject — plus the enquiries it has served.
  *
  * Both actions call the RFQ routes the comparison screen would, so the server's
- * rules (open RFQ, latest version, no double booking, quantity) apply as they
+ * rules (open RFQ, latest version, no double booking) apply as they
  * do everywhere. The view only explains up front what the server would refuse.
  */
 
@@ -163,11 +163,6 @@ function StatusCell({ quote }: { quote: CraneQuote }) {
   return (
     <span className={quote.status === "REJECTED" ? "text-amber-700" : "text-slate-700"}>
       {quote.status === "REJECTED" ? "Marked rejected" : "Live"}
-      {quote.rfq.quantity > 1 ? (
-        <span className="block text-[13px] text-slate-500 tabular-nums">
-          {quote.rfq.awardedCount} of {quote.rfq.quantity} awarded
-        </span>
-      ) : null}
     </span>
   );
 }
@@ -322,15 +317,9 @@ function AwardDialog({
             <dt className="text-slate-500">Total quoted</dt>
             <dd className="font-semibold text-white tabular-nums">{formatInr(quote.totalQuotedValue, 0)}</dd>
           </dl>
-          {quote.rfq.quantity - quote.rfq.awardedCount <= 1 ? (
-            <p className="text-[14px] text-slate-500">
-              This completes the RFQ: its other live quotations are rejected and their vendors told.
-            </p>
-          ) : (
-            <p className="text-[14px] text-slate-500">
-              The RFQ needs {quote.rfq.quantity} cranes; its other quotations stay open after this award.
-            </p>
-          )}
+          <p className="text-[14px] text-slate-500">
+            This completes the RFQ: its other live quotations are rejected and their vendors told.
+          </p>
           <label className="block">
             <span className="text-[14px] font-medium text-slate-600">Remark for the email (optional)</span>
             <textarea

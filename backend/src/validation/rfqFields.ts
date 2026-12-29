@@ -14,14 +14,15 @@ import { RFQ_LINE_FIELD_KEYS } from "./enquiryFields";
  *
  * **An RFQ is one enquiry item, never the enquiry header.** Brief 6.7 is
  * emphatic about this because the alternative — one RFQ per enquiry — makes the
- * quantity, capacity and duration fields ambiguous the moment a customer asks
- * for two different cranes. `lineNo` is therefore required rather than
- * decorative: it is the key the later SAP feed will replace.
+ * capacity and duration fields ambiguous the moment a customer asks for two
+ * different cranes. Each line sources exactly one crane. `lineNo` is therefore
+ * required rather than decorative: it is the key the later SAP feed will
+ * replace.
  *
  * **The database already carries some of these rules.** `rfqs` has CHECK
- * constraints for positive quantity, positive duration, and site coordinates
- * inside India. The schemas here are the friendly layer in front of them — a
- * sales user gets a sentence naming the field, not a constraint violation.
+ * constraints for positive duration and site coordinates inside India. The
+ * schemas here are the friendly layer in front of them — a sales user gets a
+ * sentence naming the field, not a constraint violation.
  */
 
 const trimmed = (max: number) => z.string().trim().max(max);
@@ -112,7 +113,7 @@ const smlContactFields = {
  * The line an RFQ belongs to (P1).
  *
  * An RFQ is raised **against one enquiry item**, never the enquiry header:
- * that is what makes quantity, capacity and duration unambiguous. The native
+ * that is what makes capacity and duration unambiguous. The native
  * `enquiryLineId` is the anchor, and when it is present the service derives
  * `enquiryNo`/`lineNo` from the line so the three cannot disagree.
  *
@@ -145,10 +146,6 @@ const baseRfqFields = {
     .positive("Required capacity must be greater than 0"),
   // Context for the capacity requirement, not a filter: matching keys on tonnes.
   capacityNote: optionalText(2000),
-  quantity: z.coerce
-    .number({ message: "Enter the quantity required" })
-    .int("Quantity must be a whole number")
-    .min(1, "Quantity must be at least 1"),
 
   // Brief A3: what the crane is there to do and what it will lift. Both are
   // shown to the vendor verbatim, so they are long free text, not a picklist.
