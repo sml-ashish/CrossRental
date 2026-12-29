@@ -698,53 +698,87 @@ async function handleNumberedAction(input: {
     const withQuotes = threads.filter((t: any) => t.quotations.length > 0);
     if (withQuotes.length === 0) {
       await metaWhatsApp().sendText({ to, body: "No quote submitted yet for this RFQ. Reply \"menu\"." }).catch(() => null);
-    } else {
-      const views = withQuotes.map((t: any) => {
-        const q = t.quotations[0];
-        return formatQuotationView({
-          rfqNumber: t.rfq.rfqNumber,
-          crane: {
-            craneCode: t.crane.craneCode,
-            make: t.crane.make,
-            model: t.crane.model,
-            capacityT: t.crane.capacityT,
-            typeOfCrane: t.crane.typeOfCrane,
-          },
-          rentalRate: q.rentalRate,
-          rateBasis: q.rateBasis,
-          mobilisationCharges: q.mobilisationCharges,
-          demobilisationCharges: q.demobilisationCharges,
-          taxBasis: q.taxBasis,
-          totalQuotedValue: q.totalQuotedValue,
-          calculationNote: q.calculationNote,
-          availabilityConfirmed: q.availabilityConfirmed,
-          availableFrom: q.availableFrom,
-          acceptsCommercialTerms: q.acceptsCommercialTerms,
-          deviationText: q.deviationText,
-          message: q.message ?? q.remarks,
-          offeredBy: q.offeredBy,
-          status: q.status,
-          submittedAt: q.submittedAt,
-          threadStatus: t.status,
-          threadClosedReason: t.closedReason,
-          loadChartAttached: Boolean(t.crane.loadChartFileRef || t.crane.loadChartFileName),
-        } as FormattableQuotation);
-      });
-      await metaWhatsApp().sendText({ to, body: `${views.join("\n\n---\n\n")}\n\nReply "menu" for options.` }).catch(() => null);
+      await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+      return;
     }
+
+    // Build a formatter for one quote.
+    const formatOne = (t: any) => {
+      const q = t.quotations[0];
+      return formatQuotationView({
+        rfqNumber: t.rfq.rfqNumber,
+        crane: {
+          craneCode: t.crane.craneCode,
+          make: t.crane.make,
+          model: t.crane.model,
+          capacityT: t.crane.capacityT,
+          typeOfCrane: t.crane.typeOfCrane,
+        },
+        rentalRate: q.rentalRate,
+        rateBasis: q.rateBasis,
+        mobilisationCharges: q.mobilisationCharges,
+        demobilisationCharges: q.demobilisationCharges,
+        taxBasis: q.taxBasis,
+        totalQuotedValue: q.totalQuotedValue,
+        calculationNote: q.calculationNote,
+        availabilityConfirmed: q.availabilityConfirmed,
+        availableFrom: q.availableFrom,
+        acceptsCommercialTerms: q.acceptsCommercialTerms,
+        deviationText: q.deviationText,
+        message: q.message ?? q.remarks,
+        offeredBy: q.offeredBy,
+        status: q.status,
+        submittedAt: q.submittedAt,
+        threadStatus: t.status,
+        threadClosedReason: t.closedReason,
+        loadChartAttached: Boolean(t.crane.loadChartFileRef || t.crane.loadChartFileName),
+      } as FormattableQuotation);
+    };
+
+    if (withQuotes.length === 1) {
+      // Single quote: show it directly.
+      await metaWhatsApp().sendText({ to, body: `${formatOne(withQuotes[0])}\n\nReply "menu" for options.` }).catch(() => null);
+      await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+      return;
+    }
+
+    // Multiple quotes: show a list to pick which one to view.
+    const rows = withQuotes.map((t: any) => {
+      const q = t.quotations[0];
+      const craneLabel = [t.crane.craneCode, `${t.crane.make} ${t.crane.model}`, `${Number(t.crane.capacityT)}T`].filter(Boolean).join(" · ");
+      return {
+        id: `view_quote:${q.id}`,
+        title: craneLabel,
+        description: `₹${Number(q.rentalRate).toLocaleString("en-IN")} ${q.rateBasis === "PER_DAY" ? "per day" : "per month"} · v${q.version}`,
+      };
+    });
     await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    await metaWhatsApp().sendList({
+      to,
+      bodyText: `You have ${withQuotes.length} quotes for this RFQ. Select one to view:`,
+      buttonText: "Select quote",
+      sections: [{ title: "Your quotes", rows: rows.slice(0, 10) }],
+    }).catch(async () => {
+      const lines = withQuotes.slice(0, 10).map((t: any, i: number) => {
+        const q = t.quotations[0];
+        return `${i + 1}. ${t.crane.craneCode ?? t.crane.make} ${t.crane.model} — ₹${Number(q.rentalRate).toLocaleString("en-IN")} ${q.rateBasis === "PER_DAY" ? "per day" : "per month"}`;
+      }).join("\n");
+      await metaWhatsApp().sendText({ to, body: `Your quotes:\n${lines}\n\nPlease use the portal to view a specific quote: ${env.appUrl}` }).catch(() => null);
+    });
     return;
   }
 
   if (action === "rfq_revise") {
     const threads = await prisma.quoteThread.findMany({
       where: { rfqId: id, vendorId, status: "WAITING_FOR_SML" },
-      include: { quotations: { orderBy: { version: "desc" }, take: 1 } },
+      include: {
+        quotations: { orderBy: { version: "desc" }, take: 1 },
+        crane: { select: { craneCode: true, make: true, model: true, capacityT: true } },
+      },
       orderBy: { updatedAt: "desc" },
-      take: 1,
     });
-    const quote = threads[0]?.quotations[0];
-    if (!quote) {
+    const revisable = threads.filter((t: any) => t.quotations.length > 0 && t.quotations[0].status !== "WITHDRAWN");
+    if (revisable.length === 0) {
       await metaWhatsApp().sendText({
         to,
         body: "No quote found to revise for this RFQ. Reply \"menu\" for options.",
@@ -752,7 +786,34 @@ async function handleNumberedAction(input: {
       await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
       return;
     }
-    await startReviseQuoteChat({ to, vendorId, contactName: name, quotationId: quote.id });
+
+    if (revisable.length === 1) {
+      await startReviseQuoteChat({ to, vendorId, contactName: name, quotationId: revisable[0].quotations[0].id });
+      return;
+    }
+
+    // Multiple revisable quotes: show a list to pick which one to revise.
+    const rows = revisable.map((t: any) => {
+      const q = t.quotations[0];
+      const craneLabel = [t.crane.craneCode, `${t.crane.make} ${t.crane.model}`, `${Number(t.crane.capacityT)}T`].filter(Boolean).join(" · ");
+      return {
+        id: `revise_quote:${q.id}`,
+        title: craneLabel,
+        description: `₹${Number(q.rentalRate).toLocaleString("en-IN")} ${q.rateBasis === "PER_DAY" ? "per day" : "per month"} · v${q.version}`,
+      };
+    });
+    await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    await metaWhatsApp().sendList({
+      to,
+      bodyText: `You have ${revisable.length} quotes you can revise. Select one:`,
+      buttonText: "Select quote",
+      sections: [{ title: "Revise quote", rows: rows.slice(0, 10) }],
+    }).catch(async () => {
+      await metaWhatsApp().sendText({
+        to,
+        body: `You have ${revisable.length} quotes to revise. Please use the portal to select one: ${env.appUrl}`,
+      }).catch(() => null);
+    });
     return;
   }
 
@@ -805,6 +866,63 @@ async function handleNumberedAction(input: {
     eligibleOptions,
     suggestedOption,
   });
+}
+
+/** Shows a single quote's full details (called from the quote picker list). */
+async function handleViewQuotePick(to: string, vendorId: string, quotationId: string): Promise<void> {
+  const quote = await prisma.quotation.findFirst({
+    where: { id: quotationId, vendorId },
+    include: {
+      crane: {
+        select: {
+          craneCode: true, make: true, model: true, capacityT: true,
+          typeOfCrane: { select: { name: true } },
+          loadChartFileRef: true, loadChartFileName: true,
+        },
+      },
+      rfq: { select: { rfqNumber: true } },
+      thread: { select: { status: true, closedReason: true } },
+    },
+  });
+  if (!quote) {
+    await metaWhatsApp().sendText({ to, body: "That quote was not found. Reply \"menu\" for options." }).catch(() => null);
+    return;
+  }
+  const view = formatQuotationView({
+    rfqNumber: quote.rfq.rfqNumber,
+    crane: {
+      craneCode: quote.crane.craneCode,
+      make: quote.crane.make,
+      model: quote.crane.model,
+      capacityT: quote.crane.capacityT,
+      typeOfCrane: quote.crane.typeOfCrane,
+    },
+    rentalRate: quote.rentalRate,
+    rateBasis: quote.rateBasis,
+    mobilisationCharges: quote.mobilisationCharges,
+    demobilisationCharges: quote.demobilisationCharges,
+    taxBasis: quote.taxBasis,
+    totalQuotedValue: quote.totalQuotedValue,
+    calculationNote: quote.calculationNote,
+    availabilityConfirmed: quote.availabilityConfirmed,
+    availableFrom: quote.availableFrom,
+    acceptsCommercialTerms: quote.acceptsCommercialTerms,
+    deviationText: quote.deviationText,
+    message: quote.message ?? quote.remarks,
+    offeredBy: quote.offeredBy,
+    status: quote.status,
+    submittedAt: quote.submittedAt,
+    threadStatus: quote.thread?.status,
+    threadClosedReason: quote.thread?.closedReason,
+    loadChartAttached: Boolean(quote.crane.loadChartFileRef || quote.crane.loadChartFileName),
+  } as FormattableQuotation);
+  await metaWhatsApp().sendText({ to, body: `${view}\n\nReply "menu" for options.` }).catch(() => null);
+  await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+}
+
+/** Starts the revise chat for a specific quote (called from the quote picker list). */
+async function handleReviseQuotePick(to: string, vendorId: string, contactName: string, quotationId: string): Promise<void> {
+  await startReviseQuoteChat({ to, vendorId, contactName, quotationId });
 }
 
 export async function handleInboundMessage(message: ParsedWhatsAppMessage): Promise<void> {
@@ -934,6 +1052,10 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     } else {
       await selectRfqRow({ to: from, vendorId: vendor.id, name: contact.name, rfqId: decision.id, now });
     }
+  } else if (decision.kind === "view_quote_pick") {
+    await handleViewQuotePick(from, vendor.id, decision.quotationId);
+  } else if (decision.kind === "revise_quote_pick") {
+    await handleReviseQuotePick(from, vendor.id, contact.name, decision.quotationId);
   } else if (decision.kind === "list_page") {
     const listId = (convo.context as { listId?: string } | null | undefined)?.listId;
     if (decision.list === "crane") await sendCraneList(from, vendor.id, decision.page, now, listId);

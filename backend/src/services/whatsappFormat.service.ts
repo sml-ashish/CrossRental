@@ -423,7 +423,7 @@ export function formatQuotationView(quote: FormattableQuotation): string {
       ]
         .filter(Boolean)
         .join(" · ")
-    : "Crane: —";
+    : "—";
   const basis = quote.rateBasis === "PER_DAY" ? "per day" : "per month";
   const date = quote.availableFrom
     ? formatDate(quote.availableFrom as Date | string)
@@ -434,23 +434,27 @@ export function formatQuotationView(quote: FormattableQuotation): string {
     quote.offeredBy,
     quote.threadClosedReason,
   );
+  const div = "──────────";
   const lines = [
-    `Your quote for ${cleanText(quote.rfqNumber) ?? "this RFQ"}:`,
+    `📋 Quote — ${cleanText(quote.rfqNumber) ?? "RFQ"}`,
+    div,
     `Crane: ${craneText}`,
-    `Rental rate: ${inr(quote.rentalRate)} ${basis}`,
-    `GST basis: ${TAX_LABELS[quote.taxBasis] ?? quote.taxBasis}`,
-    `Mobilisation: ${inr(quote.mobilisationCharges)}`,
-    `Demobilisation: ${inr(quote.demobilisationCharges)}`,
-    `Total: ${inr(quote.totalQuotedValue)}`,
-    ...(quote.calculationNote ? [`How the total is worked out: ${quote.calculationNote}`] : []),
-    `Availability: ${quote.availabilityConfirmed ? "Confirmed" : "Not confirmed"}${date ? ` (from ${date})` : ""}`,
-    `Commercial terms: ${quote.acceptsCommercialTerms === false ? "Not accepted" : "Accepted"}`,
-    ...(cleanText(quote.deviationText) ? [`Deviation: ${cleanText(quote.deviationText)}`] : ["Deviation: None"]),
-    ...(cleanText(quote.message) ? [`Message: ${cleanText(quote.message)}`] : []),
+    div,
+    `Rate: ${inr(quote.rentalRate)} ${basis}`,
+    `GST: ${TAX_LABELS[quote.taxBasis] ?? quote.taxBasis}`,
+    `Mob: ${inr(quote.mobilisationCharges)} · Demob: ${inr(quote.demobilisationCharges)}`,
+    `▶ Total: ${inr(quote.totalQuotedValue)}`,
+    ...(quote.calculationNote ? [`  ${quote.calculationNote}`] : []),
+    div,
+    `Available: ${quote.availabilityConfirmed ? "Confirmed" : "Not confirmed"}${date ? ` from ${date}` : ""}`,
+    `Terms: ${quote.acceptsCommercialTerms === false ? "Not accepted" : "Accepted"}`,
+    cleanText(quote.deviationText) ? `Deviation: ${cleanText(quote.deviationText)}` : "Deviation: None",
+    cleanText(quote.message) ? `Note: ${cleanText(quote.message)}` : "",
     `Load chart: ${quote.loadChartAttached ? "Attached" : "Not attached"}`,
+    div,
     `Status: ${status}`,
     ...(submitted ? [`Submitted: ${submitted}`] : []),
-  ];
+  ].filter(Boolean);
   let out: string[] = [];
   let length = 0;
   for (const line of lines) {

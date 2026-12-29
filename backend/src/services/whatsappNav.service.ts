@@ -174,6 +174,8 @@ export type InboundDecision =
   | { kind: "list_select"; list: ListKind; id: string }
   | { kind: "list_page"; list: ListKind; page: number }
   | { kind: "list_invalid"; list: ListKind; total: number; visibleCount: number }
+  | { kind: "view_quote_pick"; quotationId: string }
+  | { kind: "revise_quote_pick"; quotationId: string }
   | { kind: "expired" }
   | { kind: "stale_button"; reason: string }
   | { kind: "numbered_action"; action: NumberedAction }
@@ -225,6 +227,12 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   // Unique row IDs are unambiguous: honour them regardless of conversation state.
   const row = /^(crane|rfq):(.+)$/.exec(interactiveId);
   if (row?.[2]) return { kind: "list_select", list: row[1] as ListKind, id: row[2] };
+
+  // Quote picker rows: unambiguous, honour regardless of state.
+  const viewQuote = /^view_quote:([a-f0-9-]+)$/i.exec(interactiveId);
+  if (viewQuote?.[1]) return { kind: "view_quote_pick", quotationId: viewQuote[1] };
+  const reviseQuote = /^revise_quote:([a-f0-9-]+)$/i.exec(interactiveId);
+  if (reviseQuote?.[1]) return { kind: "revise_quote_pick", quotationId: reviseQuote[1] };
 
   // Unique menu buttons (`menu:<nonce>:<shortcut>`) and legacy bare menu IDs.
   const uniqueMenu = /^menu:([^:]+):(rfqs|cranes|add_crane|add_another|main)$/.exec(interactiveId);
