@@ -711,6 +711,26 @@ async function selectRfqRow(input: { to: string; vendorId: string; name: string;
   }
   buttons.push({ id: menuButtonId(context.menuId, "main"), title: "Main menu" });
 
+  // WhatsApp buttons max at 3. Use a list when there are more actions.
+  const actionButtons = buttons.filter((b) => !b.id.includes("menu"));
+  if (actionButtons.length > 2) {
+    const rows = buttons.map((b) => ({
+      id: b.id,
+      title: b.title.slice(0, 24),
+      description: "",
+    }));
+    await metaWhatsApp().sendList({
+      to,
+      bodyText: `${details}\n\nChoose an action:`,
+      buttonText: "Select action",
+      sections: [{ title: "Actions", rows }],
+    }).catch(async () => {
+      const actionHint = actionButtons.map((b, i) => `${i + 1} ${b.title}`).join(", ");
+      await metaWhatsApp().sendText({ to, body: `${details}\n\nReply ${actionHint || "menu"}, or "menu".` }).catch(() => null);
+    });
+    return;
+  }
+
   const actionHint = buttons
     .filter((b) => !b.id.includes("menu"))
     .map((b, i) => `${i + 1} ${b.title}`)
