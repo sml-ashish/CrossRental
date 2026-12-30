@@ -36,6 +36,7 @@ import {
   WHATSAPP_RFQ_SELECT,
   type FormattableQuotation,
 } from "./whatsappFormat.service";
+import { formatInr } from "../lib/emailFormat";
 import {
   ACTION_STATE,
   LIST_STATE,
@@ -278,8 +279,9 @@ async function startQuoteTask(input: {
   craneList: CraneOption[];
   eligibleOptions: CraneOption[];
   suggestedOption: CraneOption | null;
+  cranePicker?: "main" | "all";
 }) {
-  const { to, vendorId, name, rfqId, rfqNumber, token, craneList, eligibleOptions, suggestedOption } = input;
+  const { to, vendorId, name, rfqId, rfqNumber, token, craneList, eligibleOptions, suggestedOption, cranePicker } = input;
   const chatInput = {
     to,
     vendorId,
@@ -288,6 +290,7 @@ async function startQuoteTask(input: {
     rfqNumber,
     craneOptions: eligibleOptions,
     suggestedOption,
+    cranePicker,
   };
   if (!flowAllowed()) {
     await startQuoteChat(chatInput);
@@ -789,7 +792,7 @@ async function handleNumberedAction(input: {
     const threads = await prisma.quoteThread.findMany({
       where: { rfqId: id, vendorId },
       include: {
-        quotations: { orderBy: { version: "desc" }, take: 1 },
+        quotations: { orderBy: { version: "desc" } },
         crane: {
           select: {
             craneCode: true, make: true, model: true, capacityT: true,
@@ -808,9 +811,17 @@ async function handleNumberedAction(input: {
     }
 
     // Show ALL quotes directly, each in a neat formatted block.
+    // For threads with a counter (WAITING_FOR_VENDOR + latest offeredBy=SML),
+    // show both the vendor's offer and SML's counter side by side.
     const formatOne = (t: any) => {
-      const q = t.quotations[0];
-      return formatQuotationView({
+      const latestQ = t.quotations[0];
+      const hasCounter = t.status === "WAITING_FOR_VENDOR" && latestQ?.offeredBy === "SML";
+      const vendorQuote = hasCounter
+        ? t.quotations.find((q: any) => q.offeredBy === "VENDOR")
+        : latestQ;
+      const counterQuote = hasCounter ? latestQ : null;
+
+      const baseView = formatQuotationView({
         rfqNumber: t.rfq.rfqNumber,
         crane: {
           craneCode: t.crane.craneCode,
@@ -819,25 +830,41 @@ async function handleNumberedAction(input: {
           capacityT: t.crane.capacityT,
           typeOfCrane: t.crane.typeOfCrane,
         },
-        rentalRate: q.rentalRate,
-        rateBasis: q.rateBasis,
-        mobilisationCharges: q.mobilisationCharges,
-        demobilisationCharges: q.demobilisationCharges,
-        taxBasis: q.taxBasis,
-        totalQuotedValue: q.totalQuotedValue,
-        calculationNote: q.calculationNote,
-        availabilityConfirmed: q.availabilityConfirmed,
-        availableFrom: q.availableFrom,
-        acceptsCommercialTerms: q.acceptsCommercialTerms,
-        deviationText: q.deviationText,
-        message: q.message ?? q.remarks,
-        offeredBy: q.offeredBy,
-        status: q.status,
-        submittedAt: q.submittedAt,
+        rentalRate: vendorQuote.rentalRate,
+        rateBasis: vendorQuote.rateBasis,
+        mobilisationCharges: vendorQuote.mobilisationCharges,
+        demobilisationCharges: vendorQuote.demobilisationCharges,
+        taxBasis: vendorQuote.taxBasis,
+        totalQuotedValue: vendorQuote.totalQuotedValue,
+        calculationNote: vendorQuote.calculationNote,
+        availabilityConfirmed: vendorQuote.availabilityConfirmed,
+        availableFrom: vendorQuote.availableFrom,
+        acceptsCommercialTerms: vendorQuote.acceptsCommercialTerms,
+        deviationText: vendorQuote.deviationText,
+        message: vendorQuote.message ?? vendorQuote.remarks,
+        offeredBy: vendorQuote.offeredBy,
+        status: vendorQuote.status,
+        submittedAt: vendorQuote.submittedAt,
         threadStatus: t.status,
         threadClosedReason: t.closedReason,
         loadChartAttached: Boolean(t.crane.loadChartFileRef || t.crane.loadChartFileName),
       } as FormattableQuotation);
+
+      if (!hasCounter || !counterQuote) return baseView;
+
+      // Append SML's counter offer details.
+      const basis = counterQuote.rateBasis === "PER_DAY" ? "per day" : "per month";
+      const counterLines = [
+        "",
+        "──────────",
+        "📤 SML's Counter Offer:",
+        `Rate: ${formatInr(Number(counterQuote.rentalRate), 2)} ${basis}`,
+        `GST: ${counterQuote.taxBasis === "INCLUSIVE_OF_GST" ? "GST included" : "GST extra"}`,
+        `▶ Total: ${formatInr(Number(counterQuote.totalQuotedValue), 2)}`,
+        counterQuote.message ? `Note: ${counterQuote.message}` : "",
+        `Status: Countered — awaiting your response`,
+      ].filter(Boolean);
+      return baseView + "\n" + counterLines.join("\n");
     };
 
     const views = withQuotes.map(formatOne);
@@ -845,7 +872,58 @@ async function handleNumberedAction(input: {
     for (const view of views) {
       await metaWhatsApp().sendText({ to, body: view }).catch(() => null);
     }
-    await metaWhatsApp().sendText({ to, body: "Reply \"menu\" for options." }).catch(() => null);
+
+    // Check if any thread has a pending counter that needs a response.
+    const counterThreads = withQuotes.filter(
+      (t: any) => t.status === "WAITING_FOR_VENDOR" && t.quotations[0]?.offeredBy === "SML",
+    );
+
+    if (counterThreads.length > 0) {
+      if (counterThreads.length === 1) {
+        // Single counter — show action buttons directly.
+        const t = counterThreads[0];
+        const craneLabel = `${t.crane.craneCode ?? "Crane"} ${t.crane.make} ${t.crane.model}`.slice(0, 20);
+        const buttons = [
+          { id: actionButtonId("rfq_action", id, "accept_counter"), title: "Accept counter" },
+          { id: actionButtonId("rfq_action", id, "counter_again"), title: "Revise quote" },
+          { id: actionButtonId("rfq_action", id, "decline_counter"), title: "Decline" },
+        ];
+        await metaWhatsApp().sendButtons({
+          to,
+          bodyText: `SML sent a counter for ${craneLabel}. What would you like to do?`,
+          buttons,
+        }).catch(() => {
+          metaWhatsApp().sendText({ to, body: "Reply \"menu\" for options." }).catch(() => null);
+        });
+      } else {
+        // Multiple counters — direct to the respond_counter flow which asks which crane.
+        await metaWhatsApp().sendButtons({
+          to,
+          bodyText: `${counterThreads.length} quotes have counters. Respond to one?`,
+          buttons: [
+            { id: actionButtonId("rfq_action", id, "respond_counter"), title: "Respond to counter" },
+            { id: menuButtonId("main", "main"), title: "Main menu" },
+          ],
+        }).catch(() => {
+          metaWhatsApp().sendText({ to, body: "Reply \"menu\" for options." }).catch(() => null);
+        });
+      }
+    } else {
+      // No counters — show standard action buttons.
+      const buttons = [
+        { id: actionButtonId("rfq_action", id, "revise"), title: "Revise quote" },
+        { id: actionButtonId("rfq_action", id, "quote_another"), title: "Quote another crane" },
+        { id: menuButtonId("main", "main"), title: "Main menu" },
+      ];
+      await metaWhatsApp().sendButtons({
+        to,
+        bodyText: "What would you like to do?",
+        buttons,
+      }).catch(() => {
+        metaWhatsApp().sendText({ to, body: "Reply \"menu\" for options." }).catch(() => null);
+      });
+    }
+
     await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
     return;
   }
@@ -912,27 +990,76 @@ async function handleNumberedAction(input: {
 
   // action === "rfq_respond_counter": show counter response options.
   if (action === "rfq_respond_counter") {
-    const menu = makeMenuContext();
-    await setConversation(to, {
-      state: ACTION_STATE.RFQ,
-      context: makeActionContext("rfq_action", id, Date.now()),
-      vendorId,
-      lastInboundAt: new Date(),
+    // Find all threads with pending counters for this RFQ + vendor.
+    const counterThreads = await prisma.quoteThread.findMany({
+      where: {
+        rfqId: id,
+        vendorId,
+        status: "WAITING_FOR_VENDOR",
+        quotations: { some: { offeredBy: "SML" } },
+      },
+      include: {
+        quotations: { orderBy: { version: "desc" }, take: 1 },
+        crane: { select: { craneCode: true, make: true, model: true } },
+      },
+      orderBy: { updatedAt: "desc" },
     });
-    const rows = [
-      { id: actionButtonId("rfq_action", id, "accept_counter"), title: "Accept counter", description: "Accept SML's revised offer" },
-      { id: actionButtonId("rfq_action", id, "counter_again"), title: "Counter again", description: "Send your own revised offer" },
-      { id: actionButtonId("rfq_action", id, "decline_counter"), title: "Decline", description: "Decline SML's revised offer" },
-    ];
+    const withCounter = counterThreads.filter(
+      (t: any) => t.quotations[0]?.offeredBy === "SML",
+    );
+
+    if (withCounter.length === 0) {
+      await metaWhatsApp().sendText({ to, body: "No counter found for this RFQ. Reply \"menu\"." }).catch(() => null);
+      await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+      return;
+    }
+
+    if (withCounter.length === 1) {
+      // Single counter — show action buttons directly.
+      const t = withCounter[0];
+      const rows = [
+        { id: `counter_accept:${t.id}`, title: "Accept counter", description: "Accept SML's revised offer" },
+        { id: `counter_revise:${t.id}`, title: "Counter again", description: "Send your own revised offer" },
+        { id: `counter_decline:${t.id}`, title: "Decline", description: "Decline SML's revised offer" },
+      ];
+      await metaWhatsApp().sendList({
+        to,
+        bodyText: `SML has sent a counter for ${t.crane.craneCode ?? "this crane"}. What would you like to do?`,
+        buttonText: "Select action",
+        sections: [{ title: "Respond", rows }],
+      }).catch(async () => {
+        await metaWhatsApp().sendText({
+          to,
+          body: `SML has sent a counter. Reply 1 to Accept, 2 to Counter again, 3 to Decline, or "menu".`,
+        }).catch(() => null);
+      });
+      return;
+    }
+
+    // Multiple counters — ask which crane first.
+    const craneRows = withCounter.map((t: any) => {
+      const q = t.quotations[0];
+      const craneLabel = [t.crane.craneCode, `${t.crane.make} ${t.crane.model}`].filter(Boolean).join(" ");
+      return {
+        id: `counter_pick:${t.id}`,
+        title: craneLabel.slice(0, 24),
+        description: `Counter: ₹${Number(q.totalQuotedValue).toLocaleString("en-IN")} (${q.rateBasis === "PER_DAY" ? "per day" : "per month"})`.slice(0, 72),
+      };
+    });
     await metaWhatsApp().sendList({
       to,
-      bodyText: `SML has sent a counter for this RFQ. What would you like to do?`,
-      buttonText: "Select action",
-      sections: [{ title: "Respond", rows }],
+      bodyText: `${withCounter.length} quotes have counters. Which crane?`,
+      buttonText: "Select crane",
+      sections: [{ title: "Countered Cranes", rows: craneRows.slice(0, 10) }],
     }).catch(async () => {
+      const lines = withCounter.slice(0, 10).map((t: any, i: number) => {
+        const q = t.quotations[0];
+        const craneLabel = [t.crane.craneCode, `${t.crane.make} ${t.crane.model}`].filter(Boolean).join(" ");
+        return `${i + 1}. ${craneLabel} — ₹${Number(q.totalQuotedValue).toLocaleString("en-IN")}`;
+      }).join("\n");
       await metaWhatsApp().sendText({
         to,
-        body: `SML has sent a counter. Reply 1 to Accept, 2 to Counter again, 3 to Decline, or "menu".`,
+        body: `Countered cranes:\n${lines}\n\nReply with a number (1-${Math.min(10, withCounter.length)}) to respond, or "menu".`,
       }).catch(() => null);
     });
     return;
@@ -1050,6 +1177,7 @@ async function handleNumberedAction(input: {
       craneList,
       eligibleOptions: filteredOptions,
       suggestedOption: filteredSuggested,
+      cranePicker: "all",
     });
     return;
   }
@@ -1343,6 +1471,96 @@ async function handleReviseQuotePick(to: string, vendorId: string, contactName: 
   await startReviseQuoteChat({ to, vendorId, contactName, quotationId });
 }
 
+/** Shows the action menu for a specific counter thread. */
+async function handleCounterPick(to: string, vendorId: string, contactName: string, threadId: string): Promise<void> {
+  const thread = await prisma.quoteThread.findFirst({
+    where: { id: threadId, vendorId, status: "WAITING_FOR_VENDOR" },
+    include: {
+      quotations: { orderBy: { version: "desc" }, take: 1 },
+      crane: { select: { craneCode: true, make: true, model: true } },
+      rfq: { select: { rfqNumber: true } },
+    },
+  });
+  const quote = thread?.quotations[0];
+  if (!thread || !quote || quote.offeredBy !== "SML") {
+    await metaWhatsApp().sendText({ to, body: "That counter is no longer available. Reply \"menu\"." }).catch(() => null);
+    return;
+  }
+  const craneLabel = [thread.crane.craneCode, `${thread.crane.make} ${thread.crane.model}`].filter(Boolean).join(" ");
+  const rows = [
+    { id: `counter_accept:${thread.id}`, title: "Accept counter", description: "Accept SML's revised offer" },
+    { id: `counter_revise:${thread.id}`, title: "Counter again", description: "Send your own revised offer" },
+    { id: `counter_decline:${thread.id}`, title: "Decline", description: "Decline SML's revised offer" },
+  ];
+  await metaWhatsApp().sendList({
+    to,
+    bodyText: `SML's counter for ${craneLabel} (${thread.rfq.rfqNumber ?? "RFQ"}): ₹${Number(quote.totalQuotedValue).toLocaleString("en-IN")} ${quote.rateBasis === "PER_DAY" ? "per day" : "per month"}. What would you like to do?`,
+    buttonText: "Select action",
+    sections: [{ title: "Respond", rows }],
+  }).catch(async () => {
+    await metaWhatsApp().sendText({
+      to,
+      body: `SML sent a counter for ${craneLabel}. Reply 1 to Accept, 2 to Counter again, 3 to Decline, or "menu".`,
+    }).catch(() => null);
+  });
+}
+
+/** Handles a counter response action (accept/revise/decline) for a specific thread. */
+async function handleCounterAction(
+  to: string,
+  vendorId: string,
+  contactName: string,
+  action: "accept" | "revise" | "decline",
+  threadId: string,
+): Promise<void> {
+  const thread = await prisma.quoteThread.findFirst({
+    where: { id: threadId, vendorId, status: "WAITING_FOR_VENDOR" },
+    include: {
+      quotations: { orderBy: { version: "desc" }, take: 1 },
+      rfq: { select: { rfqNumber: true } },
+    },
+  });
+  const quote = thread?.quotations[0];
+  if (!thread || !quote || quote.offeredBy !== "SML") {
+    await metaWhatsApp().sendText({ to, body: "That counter is no longer available. Reply \"menu\"." }).catch(() => null);
+    await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    return;
+  }
+
+  if (action === "accept") {
+    try {
+      const { acceptCounter } = await import("./thread.service");
+      const actor: WhatsAppActor = { id: "whatsapp", email: "whatsapp@system", role: "vendor_user", vendorId };
+      await acceptCounter(thread.id, actor as any, { expectedVersion: thread.version });
+      await metaWhatsApp().sendText({
+        to,
+        body: `Counter accepted for ${thread.rfq.rfqNumber ?? "this RFQ"}. SML will now make the award decision. Reply "menu" for options.`,
+      }).catch(() => null);
+    } catch (e: any) {
+      await metaWhatsApp().sendText({ to, body: `Could not accept counter: ${e?.message ?? "error"}. Reply "menu".` }).catch(() => null);
+    }
+    await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    return;
+  }
+
+  if (action === "revise") {
+    await startReviseQuoteChat({ to, vendorId, contactName, quotationId: quote.id });
+    return;
+  }
+
+  // action === "decline"
+  await setConversation(to, {
+    state: TASK_STATE.COUNTER_DECLINE_REASON,
+    context: makeStateContext("counter_decline", { threadId: thread.id, rfqId: thread.rfqId, expectedVersion: thread.version }),
+    vendorId,
+    lastInboundAt: new Date(),
+  });
+  await metaWhatsApp().sendText({
+    to,
+    body: `Why are you declining SML's counter? Reply with a reason (e.g. "Rates too high", "Found own crane"). Or "menu".`,
+  }).catch(() => null);
+}
+
 export async function handleInboundMessage(message: ParsedWhatsAppMessage): Promise<void> {
   const from = normaliseWhatsAppNumber(message.from) ?? digits(message.from);
   const text = (message.text || message.interactiveTitle || "").trim();
@@ -1484,6 +1702,10 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     await handleViewQuotePick(from, vendor.id, decision.quotationId);
   } else if (decision.kind === "revise_quote_pick") {
     await handleReviseQuotePick(from, vendor.id, contact.name, decision.quotationId);
+  } else if (decision.kind === "counter_action") {
+    await handleCounterAction(from, vendor.id, contact.name, decision.action, decision.threadId);
+  } else if (decision.kind === "counter_pick") {
+    await handleCounterPick(from, vendor.id, contact.name, decision.threadId);
   } else if (decision.kind === "list_page") {
     const listId = (convo.context as { listId?: string } | null | undefined)?.listId;
     if (decision.list === "crane") await sendCraneList(from, vendor.id, decision.page, now, listId);

@@ -574,6 +574,7 @@ export async function startQuoteChat(input: {
   rfqNumber?: string;
   craneOptions: Array<{ id: string; title: string; description?: string }>;
   suggestedOption?: { id: string; title: string; description?: string } | null;
+  cranePicker?: "main" | "all";
 }): Promise<void> {
   const ctx = makeChatContext({
     kind: "quote",
@@ -583,7 +584,7 @@ export async function startQuoteChat(input: {
     rfqNumber: input.rfqNumber,
     craneOptions: input.craneOptions,
     suggestedOption: input.suggestedOption,
-    cranePicker: "main",
+    cranePicker: input.cranePicker ?? "main",
   });
   const updated = await promptChatStep(input.to, ctx, `Hi ${input.contactName}, let's submit the quote step by step in chat.`);
   await saveChatState(input.to, CHAT_STATE, updated, input.vendorId);

@@ -182,6 +182,8 @@ export type InboundDecision =
   | { kind: "location_page"; craneId: string; mode: "state" | "city"; stateCode?: string; page: number }
   | { kind: "view_quote_pick"; quotationId: string }
   | { kind: "revise_quote_pick"; quotationId: string }
+  | { kind: "counter_action"; action: "accept" | "revise" | "decline"; threadId: string }
+  | { kind: "counter_pick"; threadId: string }
   | { kind: "expired" }
   | { kind: "stale_button"; reason: string }
   | { kind: "numbered_action"; action: NumberedAction }
@@ -269,6 +271,18 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   if (viewQuote?.[1]) return { kind: "view_quote_pick", quotationId: viewQuote[1] };
   const reviseQuote = /^revise_quote:([a-f0-9-]+)$/i.exec(interactiveId);
   if (reviseQuote?.[1]) return { kind: "revise_quote_pick", quotationId: reviseQuote[1] };
+
+  // Counter response rows: unambiguous, honour regardless of state.
+  // counter_accept:{threadId}, counter_revise:{threadId}, counter_decline:{threadId}
+  const counterAction = /^counter_(accept|revise|decline):([a-f0-9-]+)$/i.exec(interactiveId);
+  if (counterAction?.[1] && counterAction?.[2]) {
+    return { kind: "counter_action", action: counterAction[1] as "accept" | "revise" | "decline", threadId: counterAction[2] };
+  }
+  // Counter crane picker: counter_pick:{threadId}
+  const counterPick = /^counter_pick:([a-f0-9-]+)$/i.exec(interactiveId);
+  if (counterPick?.[1]) {
+    return { kind: "counter_pick", threadId: counterPick[1] };
+  }
 
   // Unique menu buttons (`menu:<nonce>:<shortcut>`) and legacy bare menu IDs.
   const uniqueMenu = /^menu:([^:]+):(rfqs|cranes|add_crane|add_another|main)$/.exec(interactiveId);
