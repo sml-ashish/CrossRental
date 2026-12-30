@@ -11,8 +11,9 @@ import type { DurationUnit, RfqListRow } from "@/lib/rfqs";
  * be sent or a line raised — it only sorts and explains, so a mismatch is
  * visible before someone spends a message on it. Best means exact crane type,
  * exact capacity and free for the whole hire window. Possible means the same
- * exact type and full availability, with capacity within 50 t either way. A
- * crane outside those rules is not offered at all. Distance is context only,
+ * exact type and full availability, with capacity of at least (required − 50 t).
+ * There is no upper bound — a bigger crane can always do the job. A crane
+ * outside those rules is not offered at all. Distance is context only,
  * measured by the server's route pipeline, never by local geometry.
  */
 
@@ -151,23 +152,23 @@ export function matchRequirement(
   }
 
   // --- Capacity -----------------------------------------------------------
-  // Exact capacity is the Best match. A crane within 50 t either way stays on
-  // the list as Possible, but it can never outrank an exact crane. Anything
-  // further away is not offered.
+  // Exact capacity is the Best match. A crane with capacity ≥ (required − 50 t)
+  // stays on the list as Possible — there is no upper bound, a bigger crane
+  // can always do the job. Anything below that is not offered.
   let capacityOk = true;
   let capacityExact = true;
   if (requirement.capacityT !== null) {
     const required = requirement.capacityT;
     const difference = crane.capacityT - required;
     capacityExact = difference === 0;
-    capacityOk = Math.abs(difference) <= 50;
+    capacityOk = difference >= -50;
     reasons.push({
       ok: capacityOk,
       text: capacityExact
         ? `${formatCapacityT(roundCapacity(crane.capacityT))} exact for ${formatCapacityT(roundCapacity(required))} required`
         : capacityOk
-          ? `${formatCapacityT(roundCapacity(crane.capacityT))} vs ${formatCapacityT(roundCapacity(required))} required · within 50 T`
-          : `${formatCapacityT(roundCapacity(crane.capacityT))} vs ${formatCapacityT(roundCapacity(required))} required · outside 50 T`,
+          ? `${formatCapacityT(roundCapacity(crane.capacityT))} vs ${formatCapacityT(roundCapacity(required))} required · within tolerance`
+          : `${formatCapacityT(roundCapacity(crane.capacityT))} vs ${formatCapacityT(roundCapacity(required))} required · below minimum`,
     });
   }
 

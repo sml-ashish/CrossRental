@@ -11,7 +11,7 @@ import {
 } from "./picker-model";
 import { craneCodeText } from "@/components/ui/crane-code";
 
-/** "exact", "+50 T", "Below capacity (−50 T)" — measured against the RFQ. */
+/** "exact", "+X T" (headroom), "Below capacity (−X T)" — measured against the RFQ. */
 function capacityVerdict(crane: CandidateCrane, requiredT: number): string {
   if (crane.belowRequiredCapacity) return belowCapacityLabel(requiredT, crane.capacityT);
   const headroom = crane.capacityT - requiredT;

@@ -159,7 +159,7 @@ export const RECOMMENDATION_COPY = {
   sorts: {
     best: {
       label: "Best fit",
-      hint: "exact capacity first, then closest within 50 T",
+      hint: "exact capacity first, then closest above minimum",
       suffix: "",
     },
     nearest: {

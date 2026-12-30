@@ -105,9 +105,10 @@ function availabilitySearch(line: EnquiryLine) {
     from,
     to: window?.to ?? addDays(from, 29),
     ...(line.craneTypeCode ? { type: line.craneTypeCode } : {}),
-    // The recommendation engine's best-fit band: 50 t either side of the line.
+    // The recommendation engine's best-fit rule: capacity ≥ required − 50 T,
+    // no upper bound.
     ...(line.capacityT !== null
-      ? { min: Math.max(0, line.capacityT - 50), max: line.capacityT + 50 }
+      ? { min: Math.max(0, line.capacityT - 50) }
       : {}),
   };
 }

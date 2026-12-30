@@ -27,7 +27,8 @@ import type { DurationUnit, Prisma } from "../generated/prisma/client";
  * **Capacity matches the shared best-fit band.** The RFQ states one required
  * tonnage; there is no at-least/exact switch. Both recommendation surfaces —
  * Find cranes and the RFQ Vendors tab — ask for the best-fit set: the exact
- * type, a capacity within 50 t either way, and free for the whole hire window.
+ * type, a capacity of at least (required − 50 t), and free for the whole hire
+ * window. There is no upper bound — a bigger crane can always do the job.
  * The rule lives once in `bestFitCapacityRange()` and `compareBestFitCapacity()`
  * below; distance sorts only reorder that set.
  */
@@ -184,16 +185,16 @@ function num(value: unknown): number | null {
 /** The one capacity tolerance used by every Find cranes best-fit decision. */
 export const BEST_FIT_CAPACITY_TOLERANCE_T = 50;
 
-export function bestFitCapacityRange(required: number): { min: number; max: number } {
-  return {
-    min: Math.max(0, required - BEST_FIT_CAPACITY_TOLERANCE_T),
-    max: required + BEST_FIT_CAPACITY_TOLERANCE_T,
-  };
+/**
+ * A crane is a "best fit" when its capacity is at least (required − 50 T).
+ * There is no upper bound: a bigger crane can always do the job.
+ */
+export function bestFitCapacityRange(required: number): { min: number } {
+  return { min: Math.max(0, required - BEST_FIT_CAPACITY_TOLERANCE_T) };
 }
 
 export function withinBestFitCapacity(required: number, capacity: number): boolean {
-  const range = bestFitCapacityRange(required);
-  return capacity >= range.min && capacity <= range.max;
+  return capacity >= bestFitCapacityRange(required).min;
 }
 
 interface RankableCrane {
@@ -309,9 +310,8 @@ function candidateWhere(
     isActive: true,
     typeOfCraneCode: rfq.craneType,
     ...(vendorId ? { vendorId } : {}),
-    ...(capacityBand
-      ? { capacityT: { gte: capacityBand.min, lte: capacityBand.max } }
-      : {}),
+    // Best fit: capacity ≥ required − 50 T, no upper bound.
+    ...(capacityBand ? { capacityT: { gte: capacityBand.min } } : {}),
     vendor: { onboardingStatus: OnboardingStatus.APPROVED },
     // The one availability rule shared by every matching screen (same as
     // discovery): the crane is AVAILABLE now, or carries a dated status and

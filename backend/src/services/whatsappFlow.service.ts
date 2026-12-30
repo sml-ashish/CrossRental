@@ -3,6 +3,7 @@ import { prisma } from "../lib/database";
 import { env } from "../config/env";
 import { VENDOR_SELECTABLE_STATUSES, CRANE_STATUS_LABELS } from "../lib/craneStatus";
 import { quoteBlockers } from "./quotation.service";
+import { withinBestFitCapacity } from "./candidate.service";
 import { findOverlappingReservation, reservationWindowForRfq } from "./reservations.service";
 import { mergeTaggedCraneIds } from "./rfq-snapshot";
 import { formatQuoteCraneRow } from "./whatsappFormat.service";
@@ -77,6 +78,7 @@ export async function buildQuoteCraneOptions(input: {
       rfqNumber: true,
       craneType: true,
       craneTypeRef: { select: { name: true } },
+      capacityT: true,
       requiredStartDate: true,
       startDateTbc: true,
       durationValue: true,
@@ -90,6 +92,14 @@ export async function buildQuoteCraneOptions(input: {
     select: { candidateSnapshot: true },
   });
   const taggedIds = new Set(mergeTaggedCraneIds(recipient?.candidateSnapshot, []));
+
+  // Same capacity rule as the portal's matchFleet: a missing capacity means
+  // "any tonnage of this type"; otherwise the crane must have capacity
+  // ≥ (required − 50 T), with no upper bound.
+  const requiredCapacity =
+    rfq.capacityT === null || rfq.capacityT === undefined || !Number.isFinite(Number(rfq.capacityT))
+      ? null
+      : Number(rfq.capacityT);
 
   const cranes = await prisma.crane.findMany({
     where: {
@@ -116,6 +126,7 @@ export async function buildQuoteCraneOptions(input: {
   const window = reservationWindowForRfq(rfq as any);
   const eligible: typeof cranes = [];
   for (const crane of cranes) {
+    if (requiredCapacity !== null && !withinBestFitCapacity(requiredCapacity, Number(crane.capacityT))) continue;
     if (quoteBlockers(rfq as any, crane as any).length > 0) continue;
     if (window) {
       const clash = await findOverlappingReservation(crane.id, window.start, window.end);

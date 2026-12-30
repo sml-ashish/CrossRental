@@ -272,7 +272,8 @@ function discoveryWhere(query: DiscoveryQuery, opts: { skipLocationText?: boolea
   const availability =
     query.availability && query.availability !== "ALL" ? query.availability : null;
   const capacity = query.capacityT;
-  // The same best-fit band every other matching screen uses (candidate.service).
+  // The same best-fit rule every other matching screen uses (candidate.service):
+  // capacity ≥ required − 50 T, no upper bound.
   const capacityBand = capacity != null ? bestFitCapacityRange(capacity) : null;
 
   // A hire window is stricter than a status browse: the crane has to be free at
@@ -290,9 +291,8 @@ function discoveryWhere(query: DiscoveryQuery, opts: { skipLocationText?: boolea
   return {
     ...(query.includeInactive ? {} : { isActive: true }),
     ...(query.craneType ? { typeOfCraneCode: query.craneType } : {}),
-    ...(capacityBand
-      ? { capacityT: { gte: capacityBand.min, lte: capacityBand.max } }
-      : {}),
+    // Best fit: capacity ≥ required − 50 T, no upper bound.
+    ...(capacityBand ? { capacityT: { gte: capacityBand.min } } : {}),
     // One filter option per status: each matches exactly that status.
     ...(availability ? { currentStatus: availability } : {}),
     ...(window

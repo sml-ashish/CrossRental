@@ -199,7 +199,7 @@ function MatchingCranesCell({ row }: { row: VendorInboxRow }) {
       <>
         <p className="text-slate-500">None in your fleet</p>
         <p className={SUB}>
-          No available {formatCapacityT(Math.max(0, row.capacityT - 50))}–{formatCapacityT(row.capacityT + 50)} crane of this type
+          No available {formatCapacityT(Math.max(0, row.capacityT - 50))} T or more crane of this type
         </p>
       </>
     );
