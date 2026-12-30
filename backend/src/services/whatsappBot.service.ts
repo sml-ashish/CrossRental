@@ -1011,8 +1011,8 @@ async function handleNumberedAction(input: {
     return;
   }
 
-  // action === "rfq_quote_another": start quote flow directly (crane picker
-  // will show only unquoted eligible cranes — the chat flow filters by thread).
+  // action === "rfq_quote_another": start quote flow directly, filtering out
+  // cranes the vendor has already quoted on this RFQ.
   if (action === "rfq_quote_another") {
     const built = await buildQuoteFlowCraneList({ vendorId, phone: to, rfqId: id });
     if (!built) {
@@ -1020,7 +1020,26 @@ async function handleNumberedAction(input: {
       await setConversation(to, { state: 'IDLE', context: null, lastInboundAt: new Date() });
       return;
     }
-    const { token, craneList, eligibleOptions, suggestedOption, rfq } = built;
+    // Exclude cranes the vendor already has a quote thread for.
+    const quotedThreads = await prisma.quoteThread.findMany({
+      where: { rfqId: id, vendorId },
+      select: { craneId: true },
+    });
+    const alreadyQuoted = new Set(quotedThreads.map((t) => t.craneId));
+    const filteredOptions = built.eligibleOptions.filter((opt) => !alreadyQuoted.has(opt.id));
+    if (filteredOptions.length === 0) {
+      await metaWhatsApp().sendText({
+        to,
+        body: `You have already quoted on all eligible cranes for this RFQ. Reply "menu" for options.`,
+      }).catch(() => null);
+      await setConversation(to, { state: 'IDLE', context: null, lastInboundAt: new Date() });
+      return;
+    }
+    // If the suggested crane was already quoted, pick the first unquoted one.
+    const filteredSuggested = built.suggestedOption && !alreadyQuoted.has(built.suggestedOption.id)
+      ? built.suggestedOption
+      : filteredOptions[0] ?? null;
+    const { token, craneList, rfq } = built;
     await startQuoteTask({
       to,
       vendorId,
@@ -1029,8 +1048,8 @@ async function handleNumberedAction(input: {
       rfqNumber: rfq.rfqNumber ?? undefined,
       token,
       craneList,
-      eligibleOptions,
-      suggestedOption,
+      eligibleOptions: filteredOptions,
+      suggestedOption: filteredSuggested,
     });
     return;
   }

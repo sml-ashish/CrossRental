@@ -270,8 +270,10 @@ async function sendChoice(
 
   const body = `${prompt}${pageNote}\n\n${CANCEL_HINT}`;
   // Up to three choices are reply buttons (titles cap at 20 chars); larger
-  // choice sets use an interactive list (rows cap at 24).
-  if (choices.length <= 3 && !hasMore) {
+  // choice sets use an interactive list (rows cap at 24). Choices with
+  // descriptions always use a list so the details are visible.
+  const hasDescriptions = choices.some((c) => c.description);
+  if (choices.length <= 3 && !hasMore && !hasDescriptions) {
     await metaWhatsApp().sendButtons({
       to,
       bodyText: body.slice(0, 4096),
