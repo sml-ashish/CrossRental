@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
+import { useAuth } from "@/lib/auth";
 import {
   ConfirmDialog,
   SettingsRegistryContext,
@@ -30,12 +31,13 @@ import { loadSettings } from "@/lib/settings";
  * all, and whether leaving now would throw work away.
  */
 
-const SECTIONS = [
+const BASE_SECTIONS = [
   { id: "quotations", label: "Quotations" },
   { id: "alerts", label: "Alerts and notifications" },
   { id: "email-templates", label: "Email templates" },
-  { id: "integrations", label: "Integrations" },
 ] as const satisfies readonly { id: SettingSectionId; label: string }[];
+
+const INTEGRATIONS_SECTION = { id: "integrations", label: "Integrations" } as const;
 
 const NO_DIRTY: Record<SettingSectionId, boolean> = {
   quotations: false,
@@ -48,6 +50,12 @@ const NO_DIRTY: Record<SettingSectionId, boolean> = {
 const SPY_OFFSET = 168;
 
 export function SettingsPage() {
+  const { user } = useAuth();
+  const isDeveloper = user?.isDeveloper === true;
+  const sections = useMemo(
+    () => (isDeveloper ? [...BASE_SECTIONS, INTEGRATIONS_SECTION] : [...BASE_SECTIONS]),
+    [isDeveloper],
+  );
   const settings = useQuery({ queryKey: ["settings"], queryFn: loadSettings });
 
   const [dirty, setDirty] = useState<Record<SettingSectionId, boolean>>(NO_DIRTY);
@@ -89,8 +97,8 @@ export function SettingsPage() {
 
     function measure() {
       frame = 0;
-      let current: SettingSectionId = SECTIONS[0]?.id ?? "quotations";
-      for (const section of SECTIONS) {
+      let current: SettingSectionId = sections[0]?.id ?? "quotations";
+      for (const section of sections) {
         const element = document.getElementById(section.id);
         if (!element) continue;
         if (element.getBoundingClientRect().top <= SPY_OFFSET) current = section.id;
@@ -99,7 +107,7 @@ export function SettingsPage() {
       // always selects it.
       const atBottom =
         window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
-      if (atBottom) current = SECTIONS[SECTIONS.length - 1]?.id ?? "integrations";
+      if (atBottom) current = sections[sections.length - 1]?.id ?? "quotations";
 
       if (seen === current) return;
       seen = current;
@@ -131,18 +139,18 @@ export function SettingsPage() {
   // once the page has painted.
   useEffect(() => {
     const wanted = window.location.hash.replace(/^#/, "");
-    if (!SECTIONS.some((section) => section.id === wanted)) return;
+    if (!sections.some((section) => section.id === wanted)) return;
     document.getElementById(wanted)?.scrollIntoView({ block: "start" });
-  }, []);
+  }, [sections]);
 
   function saveAll() {
-    for (const section of SECTIONS) {
+    for (const section of sections) {
       if (dirty[section.id]) handlers[section.id]?.save();
     }
   }
 
   function discardAll() {
-    for (const section of SECTIONS) {
+    for (const section of sections) {
       if (dirty[section.id]) handlers[section.id]?.discard();
     }
   }
@@ -171,7 +179,7 @@ export function SettingsPage() {
               "min-[900px]:sticky min-[900px]:top-[calc(var(--app-header-h)+16px)] min-[900px]:mx-0 min-[900px]:block min-[900px]:space-y-0.5 min-[900px]:self-start min-[900px]:overflow-visible min-[900px]:rounded-2xl min-[900px]:border min-[900px]:border-ink-800 min-[900px]:bg-ink-900 min-[900px]:p-2",
             )}
           >
-            {SECTIONS.map((section) => {
+            {sections.map((section) => {
               const isActive = section.id === active;
               const isDirty = dirty[section.id];
               return (
@@ -205,7 +213,7 @@ export function SettingsPage() {
             <QuotationsSection query={settings} />
             <AlertsSection query={settings} />
             <EmailTemplatesSection />
-            <IntegrationsSection />
+            {isDeveloper ? <IntegrationsSection /> : null}
           </div>
         </div>
       </div>

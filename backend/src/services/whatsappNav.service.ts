@@ -39,6 +39,7 @@ export const TASK_STATE = {
   CRANE_STATUS_DATE: "MY_CRANE_STATUS_DATE",
   CRANE_LOCATION: "MY_CRANE_LOCATION",
   COUNTER_DECLINE_REASON: "COUNTER_DECLINE_REASON",
+  COUNTER_ACTIONS: "COUNTER_ACTIONS",
 } as const;
 
 export type ListKind = "crane" | "rfq";
@@ -236,6 +237,13 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   const row = /^(crane|rfq):(.+)$/.exec(interactiveId);
   if (row?.[2]) return { kind: "list_select", list: row[1] as ListKind, id: row[2] };
 
+  // Notification button payloads (`message.type === "button"` arrives with
+  // button.payload as interactiveId; in-window button replies carry it as
+  // button_reply.id): `counter:<threadId>` opens that counter's actions.
+  // Unambiguous, so honour it in any conversation state.
+  const counterPayload = /^counter:([^:\s]+)$/.exec(interactiveId);
+  if (counterPayload?.[1]) return { kind: "counter_pick", threadId: counterPayload[1] };
+
   // Status picker row: unambiguous, honour regardless of state.
   const statusPick = /^status_pick:([^:]+):([A-Z_]+)$/.exec(interactiveId);
   if (statusPick?.[1] && statusPick?.[2]) {
@@ -379,6 +387,21 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
     const stale = staleButtonReason(interactiveId);
     if (stale) return { kind: "stale_button", reason: stale };
     return { kind: "other" };
+  }
+
+  // Counter response prompt (sent by handleCounterPick): typed 1/2/3 answers
+  // the numbered fallback text, list row taps are matched above by their
+  // `counter_*:<threadId>` IDs, and any other reply re-shows the choices.
+  if (input.state === TASK_STATE.COUNTER_ACTIONS) {
+    const ctx = input.context as Partial<StateContext> | null | undefined;
+    const threadId = typeof ctx?.threadId === "string" ? ctx.threadId : undefined;
+    if (!ctx || ctx.contextKind !== "counter_actions" || !threadId || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
+    if (text === "1") return { kind: "counter_action", action: "accept", threadId };
+    if (text === "2") return { kind: "counter_action", action: "revise", threadId };
+    if (text === "3") return { kind: "counter_action", action: "decline", threadId };
+    const stale = staleButtonReason(interactiveId);
+    if (stale) return { kind: "stale_button", reason: stale };
+    return { kind: "counter_pick", threadId };
   }
 
   if (input.state === TASK_STATE.COUNTER_DECLINE_REASON) {

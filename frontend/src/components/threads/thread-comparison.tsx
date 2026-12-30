@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Plus } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Select } from "@/components/ui/form";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/data-table";
@@ -250,6 +251,17 @@ export function ThreadComparisonSection({
                     offeredBy={thread.currentOffer?.offeredBy}
                     closedReason={thread.closedReason}
                   />
+                  {isSml && thread.whatsappDelivery ? (
+                    <span className="mt-1 block">
+                      <Badge
+                        tone="red"
+                        className="px-2 py-0 text-[12px]"
+                        title={thread.whatsappDelivery.error ?? undefined}
+                      >
+                        WhatsApp {thread.whatsappDelivery.label.toLowerCase()} failed
+                      </Badge>
+                    </span>
+                  ) : null}
                 </TD>
                 <TD>{shortOfferDate(thread.lastActivityAt)}</TD>
                 <TD>{distanceLabel(thread.distanceToSiteKm)}</TD>
@@ -373,6 +385,17 @@ function ThreadDialog({
       }
     >
       <div ref={topRef} className="scroll-mt-4" />
+      {loaded && actor === "SML" && loaded.whatsappDelivery ? (
+        <div className="mb-4">
+          <Alert
+            tone="error"
+            title={`WhatsApp ${loaded.whatsappDelivery.label.toLowerCase()} notification failed`}
+          >
+            {loaded.whatsappDelivery.error ? <p>{loaded.whatsappDelivery.error}</p> : null}
+            <p className="mt-1 text-[13px]">The email notification is sent separately and is not affected.</p>
+          </Alert>
+        </div>
+      ) : null}
       {detail.isLoading || !loaded ? (
         <div className="flex items-center gap-2 py-6 text-[14px] 2xl:text-[15px] text-slate-500">
           <Spinner /> {QUOTATIONS_COPY.loadingThread}

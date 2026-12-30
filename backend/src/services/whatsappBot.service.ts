@@ -115,11 +115,14 @@ async function getConversation(phone: string) {
   });
 }
 
-async function setConversation(phone: string, data: { vendorId?: string | null; contactId?: string | null; userId?: string | null; state?: string; context?: unknown; optedOutAt?: Date | null; lastInboundAt?: Date }) {
+async function setConversation(phone: string, data: { vendorId?: string | null; contactId?: string | null; userId?: string | null; state?: string; context?: unknown; optedOutAt?: Date | null; /** Ignored: only genuine inbound webhooks update lastInboundAt. */ lastInboundAt?: Date }) {
+  // Most callers are bot replies or state transitions. Writing lastInboundAt
+  // here would fake an open 24-hour customer-service window for notifications,
+  // so only handleInboundMessage (on a real webhook) sets it.
   return prisma.whatsAppConversation.upsert({
     where: { phone },
-    create: { phone, state: data.state ?? "IDLE", vendorId: data.vendorId ?? null, contactId: data.contactId ?? null, userId: data.userId ?? null, context: (data.context as any) ?? undefined, optedOutAt: data.optedOutAt ?? null, lastInboundAt: data.lastInboundAt ?? new Date() },
-    update: { ...(data.vendorId !== undefined ? { vendorId: data.vendorId } : {}), ...(data.contactId !== undefined ? { contactId: data.contactId } : {}), ...(data.userId !== undefined ? { userId: data.userId } : {}), ...(data.state !== undefined ? { state: data.state } : {}), ...(data.context !== undefined ? { context: data.context as any } : {}), ...(data.optedOutAt !== undefined ? { optedOutAt: data.optedOutAt } : {}), lastInboundAt: data.lastInboundAt ?? new Date() },
+    create: { phone, state: data.state ?? "IDLE", vendorId: data.vendorId ?? null, contactId: data.contactId ?? null, userId: data.userId ?? null, context: (data.context as any) ?? undefined, optedOutAt: data.optedOutAt ?? null },
+    update: { ...(data.vendorId !== undefined ? { vendorId: data.vendorId } : {}), ...(data.contactId !== undefined ? { contactId: data.contactId } : {}), ...(data.userId !== undefined ? { userId: data.userId } : {}), ...(data.state !== undefined ? { state: data.state } : {}), ...(data.context !== undefined ? { context: data.context as any } : {}), ...(data.optedOutAt !== undefined ? { optedOutAt: data.optedOutAt } : {}) },
   });
 }
 
@@ -1486,6 +1489,14 @@ async function handleCounterPick(to: string, vendorId: string, contactName: stri
     await metaWhatsApp().sendText({ to, body: "That counter is no longer available. Reply \"menu\"." }).catch(() => null);
     return;
   }
+  // Put the conversation in the counter-response state so both list taps and
+  // typed 1/2/3 answers resolve to this thread (even when opened from a
+  // notification button while another wizard was mid-step).
+  await setConversation(to, {
+    state: TASK_STATE.COUNTER_ACTIONS,
+    context: makeStateContext("counter_actions", { threadId: thread.id, rfqId: thread.rfqId }),
+    vendorId,
+  });
   const craneLabel = [thread.crane.craneCode, `${thread.crane.make} ${thread.crane.model}`].filter(Boolean).join(" ");
   const rows = [
     { id: `counter_accept:${thread.id}`, title: "Accept counter", description: "Accept SML's revised offer" },
@@ -1576,6 +1587,15 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     throw err;
   }
 
+  // Record the contact's real last inbound message time on every genuine
+  // inbound webhook (text, media, interactive tap, template quick-reply button
+  // reply, location). Notification sends use this to decide session vs template.
+  await prisma.whatsAppConversation.upsert({
+    where: { phone: from },
+    update: { lastInboundAt: message.timestamp },
+    create: { phone: from, state: "IDLE", lastInboundAt: message.timestamp },
+  });
+
   const convo = await getConversation(from);
   if (convo.optedOutAt && !isStop(text)) {
     // opted out: ignore silently (SML can see opt-out record)
@@ -1615,8 +1635,10 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
   }
   const actor: WhatsAppActor = { id: user.id, email: user.email, role: user.role, vendorId: vendor.id };
 
-  // menu/cancel/reset works at every step
-  if (isMenu(text)) {
+  // menu/cancel/reset works at every step. A template quick-reply button tap
+  // carries its routing payload in interactiveId and is routed by payload,
+  // never mistaken for the word "menu"/"start" if that is its button label.
+  if (isMenu(text) && !(message.kind === "button" && interactiveId)) {
     await setConversation(from, { state: "IDLE", context: null, lastInboundAt: new Date() });
     if (convo.state === "IDLE" && env.whatsapp.flowMessageMode === "draft" && /^(hi|hello|hey|start)$/i.test(text)) {
       // Draft Flow testing: greeting starts Add crane in the configured mode.
@@ -1630,7 +1652,7 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
 
   const now = Date.now();
   const decision = decideInboundAction({ state: convo.state, context: convo.context, interactiveId, text, now });
-  const isUniqueRowTap = /^(crane|rfq):/.test(interactiveId.trim());
+  const isUniqueRowTap = /^(crane|rfq|counter):/.test(interactiveId.trim());
 
   // Exclusive chat wizard: every field in chat, no Flow during this task.
   // Unique list row taps still win regardless of state (the id is unambiguous).
@@ -1958,8 +1980,17 @@ export async function handleInboundStatus(status: ParsedWhatsAppStatus): Promise
 
   // Phase 5: update outbound delivery status so SML can see failures.
   const error = status.errors?.[0] ?? null;
-  await prisma.whatsAppMessageDelivery.update({
+  const updated = await prisma.whatsAppMessageDelivery.update({
     where: { messageId: status.id },
     data: { status: status.status, error, toPhone: status.recipientId ?? undefined },
   }).catch(() => null);
+  if (updated && status.status === "failed") {
+    console.error(`[whatsapp] delivery failed (${updated.kind}) message=${status.id} error=${error ?? "unknown"}`);
+    await recordAudit({
+      entity: updated.threadId ? "quote_thread" : "rfq",
+      entityId: updated.threadId ?? updated.rfqId ?? updated.id,
+      action: "whatsapp.delivery_failed",
+      newValue: { kind: updated.kind, messageId: status.id, error, toPhone: updated.toPhone },
+    }).catch(() => null);
+  }
 }

@@ -114,6 +114,8 @@ export interface ThreadSummary {
   craneHasLoadChart: boolean;
   /** Why SML's Accept & award would be refused right now, or null. */
   awardBlocker: string | null;
+  /** Latest failed proactive WhatsApp notice on this thread (SML users only; null otherwise). */
+  whatsappDelivery?: { kind: string; label: string; error: string | null; updatedAt: string } | null;
 }
 
 export interface ThreadRfqSummary {

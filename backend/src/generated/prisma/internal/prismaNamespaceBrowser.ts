@@ -825,6 +825,8 @@ export const WhatsAppMessageDeliveryScalarFieldEnum = {
   messageId: 'messageId',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
+  threadId: 'threadId',
+  kind: 'kind',
   toPhone: 'toPhone',
   status: 'status',
   error: 'error',

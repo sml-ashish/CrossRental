@@ -35,6 +35,22 @@ export function InvitedVendorsSection({
       {rfq.recipients.map((recipient) => {
         const threads = rfq.threads.filter((thread) => thread.vendorId === recipient.vendorId);
         const awaiting = threads.some((thread) => stateOf(thread) === "asked");
+        const waFailures: Array<{ key: string; label: string; error: string | null; toPhone?: string }> = [
+          ...(recipient.whatsappDelivery?.status === "failed"
+            ? [{
+                key: "rfq_invite",
+                label: "Invite",
+                error: recipient.whatsappDelivery.error,
+                toPhone: recipient.whatsappDelivery.toPhone,
+              }]
+            : []),
+          ...(recipient.whatsappNotifications ?? []).map((n) => ({
+            key: n.kind,
+            label: n.label,
+            error: n.error,
+            toPhone: n.toPhone,
+          })),
+        ];
         return (
           <li key={recipient.vendorId} className="px-4 py-3 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
@@ -50,9 +66,16 @@ export function InvitedVendorsSection({
                       Not delivered
                     </Badge>
                   ) : null}
-                  {recipient.whatsappDelivery?.status === 'failed' ? (
-                    <Badge tone="red" className="ml-2 px-2 py-0 text-[12px] align-middle" title={recipient.whatsappDelivery.error ?? undefined}>WhatsApp failed</Badge>
-                  ) : null}
+                  {waFailures.map((f) => (
+                    <Badge
+                      key={f.key}
+                      tone="red"
+                      className="ml-2 px-2 py-0 text-[12px] align-middle"
+                      title={f.error ?? undefined}
+                    >
+                      WhatsApp {f.label.toLowerCase()} failed
+                    </Badge>
+                  ))}
                   {recipient.vendorResponse?.status === 'NOT_AVAILABLE' ? (
                     <Badge tone="amber" className="ml-2 px-2 py-0 text-[12px] align-middle" title={recipient.vendorResponse.reason ?? undefined}>Not available</Badge>
                   ) : null}
@@ -66,6 +89,17 @@ export function InvitedVendorsSection({
                   {recipient.whatsappDelivery ? ` · WhatsApp ${recipient.whatsappDelivery.status}` : ''}
                   {recipient.vendorResponse?.status === 'NOT_AVAILABLE' ? ` · Not available${recipient.vendorResponse.reason ? `: ${recipient.vendorResponse.reason}` : ''}` : ''}
                 </p>
+                {waFailures.length > 0 ? (
+                  <div className="mt-1 space-y-0.5 text-[12px] text-red-600">
+                    {waFailures.map((f) => (
+                      <p key={f.key}>
+                        WhatsApp {f.label.toLowerCase()} not delivered{f.toPhone ? ` to ${f.toPhone}` : ""}
+                        {f.error ? `: ${f.error}` : ""}
+                      </p>
+                    ))}
+                    <p className="text-slate-500">Email notifications are sent separately and are not affected.</p>
+                  </div>
+                ) : null}
               </div>
               {canRemind && awaiting ? (
                 <RemindVendorButton
@@ -85,9 +119,20 @@ export function InvitedVendorsSection({
                         <span className="font-medium text-white"><CraneCode code={thread.craneCode} />{thread.craneSerial}</span>
                         <span className="text-slate-500"> · {thread.craneLabel}</span>
                       </span>
-                      <Badge tone={threadStatusTone(thread.status)} className="shrink-0 px-2 py-0 text-[12px]">
-                        {threadStatusLabel(thread.status, thread.latestOfferedBy, thread.closedReason)}
-                      </Badge>
+                      <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                        {thread.whatsappDelivery ? (
+                          <Badge
+                            tone="red"
+                            className="px-2 py-0 text-[12px]"
+                            title={thread.whatsappDelivery.error ?? undefined}
+                          >
+                            WhatsApp {thread.whatsappDelivery.label.toLowerCase()} failed
+                          </Badge>
+                        ) : null}
+                        <Badge tone={threadStatusTone(thread.status)} className="px-2 py-0 text-[12px]">
+                          {threadStatusLabel(thread.status, thread.latestOfferedBy, thread.closedReason)}
+                        </Badge>
+                      </span>
                     </li>
                   );
                 })}

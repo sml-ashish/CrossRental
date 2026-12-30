@@ -1,6 +1,6 @@
 import { Router } from "express";
 import * as settings from "../controllers/settings.controller";
-import { requireAuth, requireCapability } from "../middleware/auth";
+import { requireAuth, requireCapability, requireDeveloper } from "../middleware/auth";
 import { apiLimiter } from "../middleware/rateLimiter";
 
 const router = Router();
@@ -49,13 +49,14 @@ router.put(
   settings.updateTemplate,
 );
 
-// API keys for other systems that push vendor invitations.
-router.get("/api-keys", requireCapability("vendor:approve"), settings.showApiKeys);
-router.post("/api-keys", requireCapability("vendor:approve"), settings.createKey);
-router.patch("/api-keys/:id", requireCapability("vendor:approve"), settings.updateKey);
-router.delete("/api-keys/:id", requireCapability("vendor:approve"), settings.deleteKey);
+// API keys for other systems that push vendor invitations. Developer-only: these
+// grant external access, so only the dedicated developer account manages them.
+router.get("/api-keys", requireDeveloper, settings.showApiKeys);
+router.post("/api-keys", requireDeveloper, settings.createKey);
+router.patch("/api-keys/:id", requireDeveloper, settings.updateKey);
+router.delete("/api-keys/:id", requireDeveloper, settings.deleteKey);
 
 // Integration audit log: Salesforce events, inbound enquiries, API key management.
-router.get("/integration-audit", requireCapability("vendor:approve"), settings.showIntegrationAudit);
+router.get("/integration-audit", requireDeveloper, settings.showIntegrationAudit);
 
 export default router;

@@ -1,0 +1,181 @@
+WHATSAPP NOTIFICATION TEMPLATES — copy-paste into Meta WhatsApp Manager → Message Templates
+
+Why these exist:
+  The portal sends proactive WhatsApp messages to vendors alongside their
+  emails (counter offer, award, offer not taken forward, quote reminder).
+  Per Meta's rules, free-form messages with buttons are used ONLY when the
+  vendor's 24-hour customer-service window is open (based on the contact's last
+  genuine inbound message to us, `WhatsAppConversation.lastInboundAt`).
+  Outside that window these four approved templates are sent instead.
+  If a session message unexpectedly gets Meta error 131047, the sender falls
+  back to the template immediately.
+
+Common settings for ALL FOUR templates below:
+  Category:  Utility
+  Language:  English (code `en`, matching WHATSAPP_TEMPLATE_LANGUAGE=en)
+  Header:    None
+  Footer:    None
+  Buttons:   Exactly ONE button, of type "Quick reply" (NOT URL, NOT phone, NOT Flow):
+             - It is button index 0 (the first button on the template).
+             - Use the exact button label given in each section below.
+             - Leave any default button payload blank in Meta; the portal sends
+               the payload per message (`rfq:<rfqId>` or `counter:<threadId>`).
+
+Inbound routing of button taps (already handled by the backend):
+  Template quick-reply tap  → webhook message.type = "button", button.payload = payload
+  In-window button tap      → webhook message.interactive.button_reply.id = payload
+  Payload `counter:<threadId>` → opens that counter with Accept / Counter again / Decline
+  Payload `rfq:<rfqId>`        → opens that RFQ on WhatsApp (quote / view / respond)
+  All body parameters are sent as single-line text (whitespace collapsed).
+
+
+===============================================================================
+1) Counter offer to vendor
+-------------------------------------------------------------------------------
+Env variable:   WHATSAPP_TEMPLATE_COUNTER (default: counter_notification)
+Docker Compose: WHATSAPP_TEMPLATE_COUNTER
+Button label:   View counter   (Quick reply, index 0; runtime payload `counter:<threadId>`)
+Trigger:        SML sends a counter offer on a quote thread (`thread_counter_to_vendor` email).
+
+--- COPY-PASTE BODY START ---
+Hi {{1}}, SML has sent a revised offer for RFQ {{2}}.
+
+Crane: {{3}}
+Revised offer: INR {{4}}
+Remarks: {{5}}
+
+Tap View counter below to accept, counter again or decline.
+--- COPY-PASTE BODY END ---
+
+Variable mapping (5 body parameters, exact order):
+{{1}} Vendor name
+{{2}} RFQ number
+{{3}} Crane label (crane code · type · capacity)
+{{4}} Revised offer value in INR, Indian digit grouping, no currency symbol (template adds "INR")
+{{5}} SML's remarks / counter message ("—" when none was given)
+
+Sample values for Meta's "Add sample data" step (enter in this exact order):
+{{1}} ABC Crane Services Pvt Ltd
+{{2}} RFQ-2026-0001
+{{3}} CR-001 · Crawler crane · 300 T
+{{4}} 90,000
+{{5}} Best rate considering 2 months tenure
+
+
+===============================================================================
+2) Award to the winning vendor
+-------------------------------------------------------------------------------
+Env variable:   WHATSAPP_TEMPLATE_AWARD (default: award_notification)
+Docker Compose: WHATSAPP_TEMPLATE_AWARD
+Button label:   View RFQ   (Quick reply, index 0; runtime payload `rfq:<rfqId>`)
+Trigger:        Quotation awarded and reservation booked (`thread_awarded` email).
+
+--- COPY-PASTE BODY START ---
+Hi {{1}}, congratulations! SML has accepted your quotation for RFQ {{2}}.
+
+Crane: {{3}}
+Reservation period: {{4}}
+Agreed value: INR {{5}}
+
+Our team will contact you regarding mobilisation. Tap View RFQ below for details.
+--- COPY-PASTE BODY END ---
+
+Variable mapping (5 body parameters, exact order):
+{{1}} Vendor name
+{{2}} RFQ number
+{{3}} Crane label
+{{4}} Reservation period (e.g. "15 Jan 2027 – 15 Mar 2027")
+{{5}} Agreed quotation value in INR, Indian digit grouping, no currency symbol (template adds "INR")
+
+Sample values for Meta's "Add sample data" step (enter in this exact order):
+{{1}} ABC Crane Services Pvt Ltd
+{{2}} RFQ-2026-0001
+{{3}} CR-001 · Crawler crane · 300 T
+{{4}} 15 Jan 2027 – 15 Mar 2027
+{{5}} 4,50,000
+
+
+===============================================================================
+3) Offer not taken forward / rejection
+-------------------------------------------------------------------------------
+Env variable:   WHATSAPP_TEMPLATE_REJECTED (default: rejection_notification)
+Docker Compose: WHATSAPP_TEMPLATE_REJECTED
+Button label:   View RFQ   (Quick reply, index 0; runtime payload `rfq:<rfqId>`)
+Trigger:        SML rejects a counter (`closeThread` reject), SML rejects a quote from
+                the crane/quotation page (`closeThreadForRejectedQuote`), an award
+                rejects competing offers (`award.service`), or an overlapping crane
+                booking closes live quotes (`rejectThreadsOverlappingBooking`).
+
+--- COPY-PASTE BODY START ---
+Hi {{1}}, thank you for your quotation for RFQ {{2}} ({{3}}).
+
+Your offer has not been taken forward for this requirement.
+Remarks: {{4}}
+
+We appreciate your participation and look forward to future requirements. Tap View RFQ below to view the RFQ.
+--- COPY-PASTE BODY END ---
+
+Variable mapping (4 body parameters, exact order):
+{{1}} Vendor name
+{{2}} RFQ number
+{{3}} Crane label
+{{4}} Reason / remarks ("—" when no reason text was supplied)
+
+Sample values for Meta's "Add sample data" step (enter in this exact order):
+{{1}} ABC Crane Services Pvt Ltd
+{{2}} RFQ-2026-0001
+{{3}} CR-001 · Crawler crane · 300 T
+{{4}} Another quotation was awarded for this requirement
+
+
+===============================================================================
+4) Quote reminder
+-------------------------------------------------------------------------------
+Env variable:   WHATSAPP_TEMPLATE_REMINDER (default: quote_reminder_notification)
+Docker Compose: WHATSAPP_TEMPLATE_REMINDER
+Button label:   View RFQ   (Quick reply, index 0; runtime payload `rfq:<rfqId>`)
+Trigger:        SML clicks "Remind vendor" on an RFQ (`remindVendor`, `rfq_quote_reminder` email).
+
+--- COPY-PASTE BODY START ---
+Hi {{1}}, a reminder from Sanghvi Movers Ltd.: we are still awaiting your quotation for RFQ {{2}}.
+
+Cranes awaiting quote: {{3}}
+
+Tap View RFQ below to submit your quotation on WhatsApp.
+--- COPY-PASTE BODY END ---
+
+Variable mapping (3 body parameters, exact order):
+{{1}} Vendor name
+{{2}} RFQ number
+{{3}} Short summary of unquoted cranes (up to 3 "code (capacity)" items, then "and N more")
+
+Sample values for Meta's "Add sample data" step (enter in this exact order):
+{{1}} ABC Crane Services Pvt Ltd
+{{2}} RFQ-2026-0001
+{{3}} CR-001 (300 T), CR-002 (250 T)
+
+
+===============================================================================
+Notes & deployment checklist
+-------------------------------------------------------------------------------
+- Keep body variable counts and order EXACTLY as above. The sender passes body
+  parameters positionally and sends button parameters as:
+  `{ type: "button", sub_type: "quick_reply", index: "0", parameters: [{ type: "payload", payload }] }`.
+  Adding or removing a button (or changing its position/type) will make Meta
+  reject sends with a template parameter mismatch.
+- Quick reply button titles in Meta must match the labels above (View counter /
+  View RFQ). In-window session messages use those same button labels with the
+  payload set as the interactive button `id`.
+- Language code: the sender uses `WHATSAPP_TEMPLATE_LANGUAGE` (default `en`).
+  If you approve templates under `en_US` instead, set `WHATSAPP_TEMPLATE_LANGUAGE=en_US`
+  in `.env` (and `docker-compose.yml` already passes it through).
+- Credentials: outbound sends use `META_WHATSAPP_TOKEN` / `META_PHONE_NUMBER_ID`
+  when set, otherwise `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID`
+  (both already passed in `docker-compose.yml`). API version uses `META_API_VERSION`
+  if set, otherwise `WHATSAPP_API_VERSION` (`v22.0` in Compose).
+- Portal visibility of failures: failed WhatsApp sends are written to
+  `whatsapp_message_deliveries` with `status = "failed"` and an `error`, logged
+  on the server, and recorded in the audit log. SML users see them on:
+  - RFQ detail: vendor badges/lines under Invited vendors and the amber banner
+  - Quote comparison table and thread side panel (red badge / error alert)
+  Email always runs independently and is never blocked by a WhatsApp failure.

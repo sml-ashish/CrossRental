@@ -157,6 +157,16 @@ export interface RfqRecipient {
   inviteError: string | null;
   vendorResponse?: { status: string; reason: string | null; channel: string; createdAt: string } | null;
   whatsappDelivery?: { status: string; error: string | null; updatedAt: string; toPhone: string } | null;
+  /** Latest failed WhatsApp notification per kind (counter, award, rejected, reminder). */
+  whatsappNotifications?: WhatsAppFailureNotice[];
+}
+
+export interface WhatsAppFailureNotice {
+  kind: string;
+  label: string;
+  error: string | null;
+  updatedAt: string;
+  toPhone?: string;
 }
 
 /** One quote thread on the detail screen; the server owns its status and counts. */
@@ -175,6 +185,8 @@ export interface RfqThread {
   version: number;
   offerCount: number;
   lastActivityAt: string;
+  /** Latest failed proactive WhatsApp notice on this thread (SML detail only). */
+  whatsappDelivery?: WhatsAppFailureNotice | null;
 }
 
 export interface ReceivedQuotation {
@@ -575,7 +587,14 @@ export function nextReminderAt(lastRemindedAt: string | null, now = Date.now()):
 export function remindVendor(
   rfqId: string,
   vendorId: string,
-): Promise<{ result: { sent: boolean; craneIds: string[]; remindedAt: string } }> {
+): Promise<{
+  result: {
+    sent: boolean;
+    craneIds: string[];
+    remindedAt: string;
+    whatsapp?: { attempted: boolean; sent: boolean; error: string | null };
+  };
+}> {
   return api(`/rfqs/${rfqId}/vendors/${vendorId}/remind`, { method: "POST" });
 }
 

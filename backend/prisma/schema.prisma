@@ -1046,6 +1046,7 @@ model QuoteThread {
   vendor     Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   crane      Crane       @relation(fields: [craneId], references: [id])
   quotations Quotation[]
+  whatsappDeliveries WhatsAppMessageDelivery[]
 
   @@unique([rfqId, vendorId, craneId])
   @@index([rfqId, status])
@@ -1586,6 +1587,10 @@ model WhatsAppMessageDelivery {
   rfq       Rfq?     @relation(fields: [rfqId], references: [id], onDelete: SetNull)
   vendorId  String?
   vendor    Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  threadId  String?
+  thread    QuoteThread? @relation(fields: [threadId], references: [id], onDelete: SetNull)
+  // Which notification this was: rfq_invite, counter, award, rejected, reminder.
+  kind      String   @default("rfq_invite")
   toPhone   String
   status    String   @default("sent")
   error     String?
@@ -1594,5 +1599,7 @@ model WhatsAppMessageDelivery {
 
   @@index([rfqId])
   @@index([vendorId])
+  @@index([threadId])
+  @@index([rfqId, vendorId, kind])
   @@map("whatsapp_message_deliveries")
 }

@@ -21,6 +21,13 @@ import { validateUpload, type ValidatedUpload } from "../middleware/upload";
 import { assertRateLimits, getSettings, rateLimitsOf, type RateLimits } from "../utils/settings";
 import { can } from "../utils/rbac";
 import {
+  latestThreadWhatsAppFailures,
+  notifyCounterWhatsApp,
+  notifyRejectionWhatsApp,
+  waAmount,
+  type WhatsAppFailureView,
+} from "./whatsappNotify.service";
+import {
   calculateTotal,
   reviseQuotationSchema,
   submitQuotationSchema,
@@ -246,6 +253,10 @@ function allowedActions(thread: ThreadRow, actor: ActorInput): string[] {
     : ["close", "log_vendor_offer"];
 }
 
+function whatsappCraneLabel(thread: ThreadRow): string {
+  return `${thread.crane.craneCode} · ${thread.crane.typeOfCraneCode} · ${formatCapacityT(Number(thread.crane.capacityT))}`;
+}
+
 function threadSummary(thread: ThreadRow, actor: ActorInput) {
   const latest = thread.quotations[0] ?? null;
   return {
@@ -270,7 +281,19 @@ function threadSummary(thread: ThreadRow, actor: ActorInput) {
     craneHasLoadChart: Boolean(thread.crane.loadChartFileRef || thread.crane.loadChartFileName),
     /** Why SML's Accept & award would be refused right now; set by `withAwardBlocker`. */
     awardBlocker: null as string | null,
+    /** Latest failed proactive WhatsApp notice on this thread (SML users only). */
+    whatsappDelivery: null as WhatsAppFailureView | null,
   };
+}
+
+/** Internal users see WhatsApp delivery failures; vendors never see SML's send errors. */
+async function attachWhatsAppFailures<T extends ReturnType<typeof threadSummary>>(
+  summaries: T[],
+  actor: ActorInput,
+): Promise<T[]> {
+  if (!isSml(actor) || summaries.length === 0) return summaries;
+  const failures = await latestThreadWhatsAppFailures(summaries.map((s) => s.id));
+  return summaries.map((s) => ({ ...s, whatsappDelivery: failures.get(s.id) ?? null }));
 }
 
 /**
@@ -628,8 +651,11 @@ export async function listThreads(rfqId: string, actor: ActorInput): Promise<{
     select: THREAD_SELECT,
     orderBy: [{ crane: { typeOfCraneCode: "asc" } }, { createdAt: "asc" }],
   });
-  const summaries = await Promise.all(
-    threads.map((thread) => withAwardBlocker(threadSummary(thread, actor), thread, actor)),
+  const summaries = await attachWhatsAppFailures(
+    await Promise.all(
+      threads.map((thread) => withAwardBlocker(threadSummary(thread, actor), thread, actor)),
+    ),
+    actor,
   );
   return {
     threads: summaries,
@@ -657,10 +683,14 @@ export async function getThread(id: string, actor: ActorInput): Promise<{
   };
 }> {
   const thread = await loadThread(id, actor);
+  const [summary] = await attachWhatsAppFailures(
+    [await withAwardBlocker(threadSummary(thread, actor), thread, actor)],
+    actor,
+  );
   return {
     thread: {
+      ...summary!,
       rateLimits: rateLimitsOf(await getSettings()),
-      ...(await withAwardBlocker(threadSummary(thread, actor), thread, actor)),
       offers: thread.quotations.map((offer) => offerView(offer, thread)),
       rfq: {
         rfqNumber: thread.rfq.rfqNumber,
@@ -988,6 +1018,18 @@ export async function appendOffer(
       totalQuotedValue: emailAmount(total.total),
       messageBlock: input.message ? new Raw(input.message) : "",
     });
+    // Email above is untouched; WhatsApp is an additional channel and never
+    // throws (failures are logged, stored and shown on the portal).
+    await notifyCounterWhatsApp({
+      vendorId: thread.vendorId,
+      rfqId: thread.rfqId,
+      threadId: thread.id,
+      vendorName: thread.vendor.name ?? "The vendor",
+      rfqNumber: thread.rfq.rfqNumber,
+      craneLabel: whatsappCraneLabel(thread),
+      amountText: waAmount(total.total),
+      remarks: input.message ?? null,
+    });
   }
 
   return { result: { threadId: thread.id, offerId, version, status: nextStatus } };
@@ -1268,6 +1310,15 @@ export async function closeThread(
     await notify(thread, addresses, "thread_rejected", {
       reasonBlock: new Raw(input.reason),
     });
+    await notifyRejectionWhatsApp({
+      vendorId: thread.vendorId,
+      rfqId: thread.rfqId,
+      threadId: thread.id,
+      vendorName: thread.vendor.name ?? "The vendor",
+      rfqNumber: thread.rfq.rfqNumber,
+      craneLabel: whatsappCraneLabel(thread),
+      reason: input.reason,
+    });
   }
 
   return { result: { threadId: thread.id, status: ThreadStatus.CLOSED, closedReason, version } };
@@ -1326,6 +1377,15 @@ export async function closeThreadForRejectedQuote(
 
   await notify(thread, await emailsForVendor(thread.vendorId, thread.rfqId), "thread_rejected", {
     reasonBlock: reason ? new Raw(reason) : "",
+  });
+  await notifyRejectionWhatsApp({
+    vendorId: thread.vendorId,
+    rfqId: thread.rfqId,
+    threadId: thread.id,
+    vendorName: thread.vendor.name ?? "The vendor",
+    rfqNumber: thread.rfq.rfqNumber,
+    craneLabel: whatsappCraneLabel(thread),
+    reason,
   });
 }
 
@@ -1474,6 +1534,15 @@ export async function rejectThreadsOverlappingBooking(input: {
     if (input.notify) {
       await notify(thread, await emailsForVendor(thread.vendorId, thread.rfqId), "thread_rejected", {
         reasonBlock: reason,
+      });
+      await notifyRejectionWhatsApp({
+        vendorId: thread.vendorId,
+        rfqId: thread.rfqId,
+        threadId: thread.id,
+        vendorName: thread.vendor.name ?? "The vendor",
+        rfqNumber: thread.rfq.rfqNumber,
+        craneLabel: whatsappCraneLabel(thread),
+        reason,
       });
     }
   }

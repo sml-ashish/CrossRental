@@ -260,6 +260,7 @@ export type QuoteThreadWhereInput = {
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
   crane?: Prisma.XOR<Prisma.CraneScalarRelationFilter, Prisma.CraneWhereInput>
   quotations?: Prisma.QuotationListRelationFilter
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryListRelationFilter
 }
 
 export type QuoteThreadOrderByWithRelationInput = {
@@ -277,6 +278,7 @@ export type QuoteThreadOrderByWithRelationInput = {
   vendor?: Prisma.VendorOrderByWithRelationInput
   crane?: Prisma.CraneOrderByWithRelationInput
   quotations?: Prisma.QuotationOrderByRelationAggregateInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryOrderByRelationAggregateInput
 }
 
 export type QuoteThreadWhereUniqueInput = Prisma.AtLeast<{
@@ -298,6 +300,7 @@ export type QuoteThreadWhereUniqueInput = Prisma.AtLeast<{
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
   crane?: Prisma.XOR<Prisma.CraneScalarRelationFilter, Prisma.CraneWhereInput>
   quotations?: Prisma.QuotationListRelationFilter
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryListRelationFilter
 }, "id" | "rfqId_vendorId_craneId">
 
 export type QuoteThreadOrderByWithAggregationInput = {
@@ -346,6 +349,7 @@ export type QuoteThreadCreateInput = {
   vendor: Prisma.VendorCreateNestedOneWithoutThreadsInput
   crane: Prisma.CraneCreateNestedOneWithoutThreadsInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutThreadInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutThreadInput
 }
 
 export type QuoteThreadUncheckedCreateInput = {
@@ -360,6 +364,7 @@ export type QuoteThreadUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutThreadInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutThreadInput
 }
 
 export type QuoteThreadUpdateInput = {
@@ -374,6 +379,7 @@ export type QuoteThreadUpdateInput = {
   vendor?: Prisma.VendorUpdateOneRequiredWithoutThreadsNestedInput
   crane?: Prisma.CraneUpdateOneRequiredWithoutThreadsNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutThreadNestedInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutThreadNestedInput
 }
 
 export type QuoteThreadUncheckedUpdateInput = {
@@ -388,6 +394,7 @@ export type QuoteThreadUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutThreadNestedInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutThreadNestedInput
 }
 
 export type QuoteThreadCreateManyInput = {
@@ -492,6 +499,11 @@ export type QuoteThreadMinOrderByAggregateInput = {
 
 export type QuoteThreadSumOrderByAggregateInput = {
   version?: Prisma.SortOrder
+}
+
+export type QuoteThreadNullableScalarRelationFilter = {
+  is?: Prisma.QuoteThreadWhereInput | null
+  isNot?: Prisma.QuoteThreadWhereInput | null
 }
 
 export type QuoteThreadCreateNestedManyWithoutVendorInput = {
@@ -642,6 +654,22 @@ export type NullableEnumThreadClosedReasonFieldUpdateOperationsInput = {
   set?: $Enums.ThreadClosedReason | null
 }
 
+export type QuoteThreadCreateNestedOneWithoutWhatsappDeliveriesInput = {
+  create?: Prisma.XOR<Prisma.QuoteThreadCreateWithoutWhatsappDeliveriesInput, Prisma.QuoteThreadUncheckedCreateWithoutWhatsappDeliveriesInput>
+  connectOrCreate?: Prisma.QuoteThreadCreateOrConnectWithoutWhatsappDeliveriesInput
+  connect?: Prisma.QuoteThreadWhereUniqueInput
+}
+
+export type QuoteThreadUpdateOneWithoutWhatsappDeliveriesNestedInput = {
+  create?: Prisma.XOR<Prisma.QuoteThreadCreateWithoutWhatsappDeliveriesInput, Prisma.QuoteThreadUncheckedCreateWithoutWhatsappDeliveriesInput>
+  connectOrCreate?: Prisma.QuoteThreadCreateOrConnectWithoutWhatsappDeliveriesInput
+  upsert?: Prisma.QuoteThreadUpsertWithoutWhatsappDeliveriesInput
+  disconnect?: Prisma.QuoteThreadWhereInput | boolean
+  delete?: Prisma.QuoteThreadWhereInput | boolean
+  connect?: Prisma.QuoteThreadWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.QuoteThreadUpdateToOneWithWhereWithoutWhatsappDeliveriesInput, Prisma.QuoteThreadUpdateWithoutWhatsappDeliveriesInput>, Prisma.QuoteThreadUncheckedUpdateWithoutWhatsappDeliveriesInput>
+}
+
 export type QuoteThreadCreateWithoutVendorInput = {
   id?: string
   status?: $Enums.ThreadStatus
@@ -653,6 +681,7 @@ export type QuoteThreadCreateWithoutVendorInput = {
   rfq: Prisma.RfqCreateNestedOneWithoutThreadsInput
   crane: Prisma.CraneCreateNestedOneWithoutThreadsInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutThreadInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutThreadInput
 }
 
 export type QuoteThreadUncheckedCreateWithoutVendorInput = {
@@ -666,6 +695,7 @@ export type QuoteThreadUncheckedCreateWithoutVendorInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutThreadInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutThreadInput
 }
 
 export type QuoteThreadCreateOrConnectWithoutVendorInput = {
@@ -721,6 +751,7 @@ export type QuoteThreadCreateWithoutCraneInput = {
   rfq: Prisma.RfqCreateNestedOneWithoutThreadsInput
   vendor: Prisma.VendorCreateNestedOneWithoutThreadsInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutThreadInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutThreadInput
 }
 
 export type QuoteThreadUncheckedCreateWithoutCraneInput = {
@@ -734,6 +765,7 @@ export type QuoteThreadUncheckedCreateWithoutCraneInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutThreadInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutThreadInput
 }
 
 export type QuoteThreadCreateOrConnectWithoutCraneInput = {
@@ -773,6 +805,7 @@ export type QuoteThreadCreateWithoutRfqInput = {
   vendor: Prisma.VendorCreateNestedOneWithoutThreadsInput
   crane: Prisma.CraneCreateNestedOneWithoutThreadsInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutThreadInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutThreadInput
 }
 
 export type QuoteThreadUncheckedCreateWithoutRfqInput = {
@@ -786,6 +819,7 @@ export type QuoteThreadUncheckedCreateWithoutRfqInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutThreadInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutThreadInput
 }
 
 export type QuoteThreadCreateOrConnectWithoutRfqInput = {
@@ -825,6 +859,7 @@ export type QuoteThreadCreateWithoutQuotationsInput = {
   rfq: Prisma.RfqCreateNestedOneWithoutThreadsInput
   vendor: Prisma.VendorCreateNestedOneWithoutThreadsInput
   crane: Prisma.CraneCreateNestedOneWithoutThreadsInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryCreateNestedManyWithoutThreadInput
 }
 
 export type QuoteThreadUncheckedCreateWithoutQuotationsInput = {
@@ -838,6 +873,7 @@ export type QuoteThreadUncheckedCreateWithoutQuotationsInput = {
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedCreateNestedManyWithoutThreadInput
 }
 
 export type QuoteThreadCreateOrConnectWithoutQuotationsInput = {
@@ -867,6 +903,7 @@ export type QuoteThreadUpdateWithoutQuotationsInput = {
   rfq?: Prisma.RfqUpdateOneRequiredWithoutThreadsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutThreadsNestedInput
   crane?: Prisma.CraneUpdateOneRequiredWithoutThreadsNestedInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutThreadNestedInput
 }
 
 export type QuoteThreadUncheckedUpdateWithoutQuotationsInput = {
@@ -880,6 +917,79 @@ export type QuoteThreadUncheckedUpdateWithoutQuotationsInput = {
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutThreadNestedInput
+}
+
+export type QuoteThreadCreateWithoutWhatsappDeliveriesInput = {
+  id?: string
+  status?: $Enums.ThreadStatus
+  closedReason?: $Enums.ThreadClosedReason | null
+  closedAt?: Date | string | null
+  version?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rfq: Prisma.RfqCreateNestedOneWithoutThreadsInput
+  vendor: Prisma.VendorCreateNestedOneWithoutThreadsInput
+  crane: Prisma.CraneCreateNestedOneWithoutThreadsInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutThreadInput
+}
+
+export type QuoteThreadUncheckedCreateWithoutWhatsappDeliveriesInput = {
+  id?: string
+  rfqId: string
+  vendorId: string
+  craneId: string
+  status?: $Enums.ThreadStatus
+  closedReason?: $Enums.ThreadClosedReason | null
+  closedAt?: Date | string | null
+  version?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutThreadInput
+}
+
+export type QuoteThreadCreateOrConnectWithoutWhatsappDeliveriesInput = {
+  where: Prisma.QuoteThreadWhereUniqueInput
+  create: Prisma.XOR<Prisma.QuoteThreadCreateWithoutWhatsappDeliveriesInput, Prisma.QuoteThreadUncheckedCreateWithoutWhatsappDeliveriesInput>
+}
+
+export type QuoteThreadUpsertWithoutWhatsappDeliveriesInput = {
+  update: Prisma.XOR<Prisma.QuoteThreadUpdateWithoutWhatsappDeliveriesInput, Prisma.QuoteThreadUncheckedUpdateWithoutWhatsappDeliveriesInput>
+  create: Prisma.XOR<Prisma.QuoteThreadCreateWithoutWhatsappDeliveriesInput, Prisma.QuoteThreadUncheckedCreateWithoutWhatsappDeliveriesInput>
+  where?: Prisma.QuoteThreadWhereInput
+}
+
+export type QuoteThreadUpdateToOneWithWhereWithoutWhatsappDeliveriesInput = {
+  where?: Prisma.QuoteThreadWhereInput
+  data: Prisma.XOR<Prisma.QuoteThreadUpdateWithoutWhatsappDeliveriesInput, Prisma.QuoteThreadUncheckedUpdateWithoutWhatsappDeliveriesInput>
+}
+
+export type QuoteThreadUpdateWithoutWhatsappDeliveriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumThreadStatusFieldUpdateOperationsInput | $Enums.ThreadStatus
+  closedReason?: Prisma.NullableEnumThreadClosedReasonFieldUpdateOperationsInput | $Enums.ThreadClosedReason | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rfq?: Prisma.RfqUpdateOneRequiredWithoutThreadsNestedInput
+  vendor?: Prisma.VendorUpdateOneRequiredWithoutThreadsNestedInput
+  crane?: Prisma.CraneUpdateOneRequiredWithoutThreadsNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutThreadNestedInput
+}
+
+export type QuoteThreadUncheckedUpdateWithoutWhatsappDeliveriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqId?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  craneId?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumThreadStatusFieldUpdateOperationsInput | $Enums.ThreadStatus
+  closedReason?: Prisma.NullableEnumThreadClosedReasonFieldUpdateOperationsInput | $Enums.ThreadClosedReason | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutThreadNestedInput
 }
 
 export type QuoteThreadCreateManyVendorInput = {
@@ -905,6 +1015,7 @@ export type QuoteThreadUpdateWithoutVendorInput = {
   rfq?: Prisma.RfqUpdateOneRequiredWithoutThreadsNestedInput
   crane?: Prisma.CraneUpdateOneRequiredWithoutThreadsNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutThreadNestedInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutThreadNestedInput
 }
 
 export type QuoteThreadUncheckedUpdateWithoutVendorInput = {
@@ -918,6 +1029,7 @@ export type QuoteThreadUncheckedUpdateWithoutVendorInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutThreadNestedInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutThreadNestedInput
 }
 
 export type QuoteThreadUncheckedUpdateManyWithoutVendorInput = {
@@ -955,6 +1067,7 @@ export type QuoteThreadUpdateWithoutCraneInput = {
   rfq?: Prisma.RfqUpdateOneRequiredWithoutThreadsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutThreadsNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutThreadNestedInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutThreadNestedInput
 }
 
 export type QuoteThreadUncheckedUpdateWithoutCraneInput = {
@@ -968,6 +1081,7 @@ export type QuoteThreadUncheckedUpdateWithoutCraneInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutThreadNestedInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutThreadNestedInput
 }
 
 export type QuoteThreadUncheckedUpdateManyWithoutCraneInput = {
@@ -1005,6 +1119,7 @@ export type QuoteThreadUpdateWithoutRfqInput = {
   vendor?: Prisma.VendorUpdateOneRequiredWithoutThreadsNestedInput
   crane?: Prisma.CraneUpdateOneRequiredWithoutThreadsNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutThreadNestedInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUpdateManyWithoutThreadNestedInput
 }
 
 export type QuoteThreadUncheckedUpdateWithoutRfqInput = {
@@ -1018,6 +1133,7 @@ export type QuoteThreadUncheckedUpdateWithoutRfqInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutThreadNestedInput
+  whatsappDeliveries?: Prisma.WhatsAppMessageDeliveryUncheckedUpdateManyWithoutThreadNestedInput
 }
 
 export type QuoteThreadUncheckedUpdateManyWithoutRfqInput = {
@@ -1039,10 +1155,12 @@ export type QuoteThreadUncheckedUpdateManyWithoutRfqInput = {
 
 export type QuoteThreadCountOutputType = {
   quotations: number
+  whatsappDeliveries: number
 }
 
 export type QuoteThreadCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   quotations?: boolean | QuoteThreadCountOutputTypeCountQuotationsArgs
+  whatsappDeliveries?: boolean | QuoteThreadCountOutputTypeCountWhatsappDeliveriesArgs
 }
 
 /**
@@ -1062,6 +1180,13 @@ export type QuoteThreadCountOutputTypeCountQuotationsArgs<ExtArgs extends runtim
   where?: Prisma.QuotationWhereInput
 }
 
+/**
+ * QuoteThreadCountOutputType without action
+ */
+export type QuoteThreadCountOutputTypeCountWhatsappDeliveriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WhatsAppMessageDeliveryWhereInput
+}
+
 
 export type QuoteThreadSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1078,6 +1203,7 @@ export type QuoteThreadSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   crane?: boolean | Prisma.CraneDefaultArgs<ExtArgs>
   quotations?: boolean | Prisma.QuoteThread$quotationsArgs<ExtArgs>
+  whatsappDeliveries?: boolean | Prisma.QuoteThread$whatsappDeliveriesArgs<ExtArgs>
   _count?: boolean | Prisma.QuoteThreadCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["quoteThread"]>
 
@@ -1132,6 +1258,7 @@ export type QuoteThreadInclude<ExtArgs extends runtime.Types.Extensions.Internal
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   crane?: boolean | Prisma.CraneDefaultArgs<ExtArgs>
   quotations?: boolean | Prisma.QuoteThread$quotationsArgs<ExtArgs>
+  whatsappDeliveries?: boolean | Prisma.QuoteThread$whatsappDeliveriesArgs<ExtArgs>
   _count?: boolean | Prisma.QuoteThreadCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type QuoteThreadIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1152,6 +1279,7 @@ export type $QuoteThreadPayload<ExtArgs extends runtime.Types.Extensions.Interna
     vendor: Prisma.$VendorPayload<ExtArgs>
     crane: Prisma.$CranePayload<ExtArgs>
     quotations: Prisma.$QuotationPayload<ExtArgs>[]
+    whatsappDeliveries: Prisma.$WhatsAppMessageDeliveryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1562,6 +1690,7 @@ export interface Prisma__QuoteThreadClient<T, Null = never, ExtArgs extends runt
   vendor<T extends Prisma.VendorDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VendorDefaultArgs<ExtArgs>>): Prisma.Prisma__VendorClient<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   crane<T extends Prisma.CraneDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CraneDefaultArgs<ExtArgs>>): Prisma.Prisma__CraneClient<runtime.Types.Result.GetResult<Prisma.$CranePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   quotations<T extends Prisma.QuoteThread$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.QuoteThread$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  whatsappDeliveries<T extends Prisma.QuoteThread$whatsappDeliveriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.QuoteThread$whatsappDeliveriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WhatsAppMessageDeliveryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2023,6 +2152,30 @@ export type QuoteThread$quotationsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.QuotationScalarFieldEnum | Prisma.QuotationScalarFieldEnum[]
+}
+
+/**
+ * QuoteThread.whatsappDeliveries
+ */
+export type QuoteThread$whatsappDeliveriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WhatsAppMessageDelivery
+   */
+  select?: Prisma.WhatsAppMessageDeliverySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WhatsAppMessageDelivery
+   */
+  omit?: Prisma.WhatsAppMessageDeliveryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhatsAppMessageDeliveryInclude<ExtArgs> | null
+  where?: Prisma.WhatsAppMessageDeliveryWhereInput
+  orderBy?: Prisma.WhatsAppMessageDeliveryOrderByWithRelationInput | Prisma.WhatsAppMessageDeliveryOrderByWithRelationInput[]
+  cursor?: Prisma.WhatsAppMessageDeliveryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WhatsAppMessageDeliveryScalarFieldEnum | Prisma.WhatsAppMessageDeliveryScalarFieldEnum[]
 }
 
 /**

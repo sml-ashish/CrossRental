@@ -573,9 +573,6 @@ export function LandingPage() {
       void navigate({ to: homeOf(user), replace: true });
     }
   }, [isLoading, isAuthenticated, user, navigate]);
-  if (!isLoading && isAuthenticated && user) {
-    return <FullPageSpinner label="Opening your page" />;
-  }
 
   useEffect(() => {
     if (reduced) return;
@@ -610,6 +607,12 @@ export function LandingPage() {
       ] = before as [string, string, string, string];
     };
   }, []);
+
+  // Render gates live below every hook so the hook order never changes when
+  // authentication state flips (the #300 hook-order crash on /#sign-in).
+  if (!isLoading && isAuthenticated && user) {
+    return <FullPageSpinner label="Opening your page" />;
+  }
 
   const stats = STATS.filter((stat) => stat.value.trim() !== "");
   const openSignIn = () => setSignInOpen(true);

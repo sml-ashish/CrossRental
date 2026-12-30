@@ -33,8 +33,13 @@ import {
 import {
   isWhatsAppConfigured,
   normaliseWhatsAppNumber,
-  sendWhatsAppTemplate,
 } from "./whatsapp.service";
+import {
+  latestThreadWhatsAppFailures,
+  latestVendorRfqWhatsAppFailures,
+  notifyQuoteReminderWhatsApp,
+  sendInviteWhatsApp,
+} from "./whatsappNotify.service";
 import {
   createRfqSchema,
   updateRfqSchema,
@@ -1078,7 +1083,12 @@ export async function remindVendor(
   rfqId: string,
   vendorId: string,
   actor: Actor,
-): Promise<{ sent: boolean; craneIds: string[]; remindedAt: string }> {
+): Promise<{
+  sent: boolean;
+  craneIds: string[];
+  remindedAt: string;
+  whatsapp: { attempted: boolean; sent: boolean; error: string | null };
+}> {
   assertInternal(actor);
   const rfq = await loadRfq(rfqId);
   if (rfq.status !== RfqStatus.DRAFT && rfq.status !== RfqStatus.OPEN) {
@@ -1153,16 +1163,33 @@ export async function remindVendor(
     }
   }
 
+  // WhatsApp alongside the reminder email (session message inside the 24h
+  // window, approved reminder template outside it). Never throws.
+  const firstFew = waiting
+    .slice(0, 3)
+    .map(({ crane }) => `${crane.craneCode} (${formatCapacityT(Number(crane.capacityT))})`)
+    .join(", ");
+  const craneSummary =
+    waiting.length > 3 ? `${firstFew} and ${waiting.length - 3} more` : firstFew;
+  const wa = await notifyQuoteReminderWhatsApp({
+    vendorId,
+    rfqId,
+    vendorName: target!.vendorName,
+    rfqNumber: full.rfqNumber,
+    craneSummary,
+  });
+  const whatsapp = { attempted: wa.attempted, sent: wa.sent, error: wa.error ?? null };
+
   const craneIds = waiting.map((thread) => thread.craneId);
   await recordAudit({
     entity: "rfq",
     entityId: rfqId,
     action: "remind",
-    newValue: { vendorId, vendorIds: [vendorId], craneIds, sent },
+    newValue: { vendorId, vendorIds: [vendorId], craneIds, sent, whatsapp },
     actor: auditActor(actor),
   });
 
-  return { sent, craneIds, remindedAt: new Date().toISOString() };
+  return { sent, craneIds, remindedAt: new Date().toISOString(), whatsapp };
 }
 
 /** Full detail for the tracking screen: recipients and their quote threads. */
@@ -1255,13 +1282,19 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
   const responseByVendor = new Map<string, (typeof vendorResponses)[number]>();
   for (const r of vendorResponses) if (!responseByVendor.has(r.vendorId)) responseByVendor.set(r.vendorId, r);
 
+  // Invitation WhatsApp delivery stays invite-only; counter/reminder/award
+  // failures are reported separately so an invitation badge never lies.
   const waDeliveries = await prisma.whatsAppMessageDelivery.findMany({
-    where: { rfqId },
+    where: { rfqId, kind: 'rfq_invite' },
     orderBy: { updatedAt: 'desc' },
     select: { vendorId: true, status: true, error: true, updatedAt: true, toPhone: true },
   }).catch(() => []);
   const waByVendor = new Map<string, any>();
   for (const d of waDeliveries as any[]) if (d.vendorId && !waByVendor.has(d.vendorId)) waByVendor.set(d.vendorId, d);
+  const [waNoticeFailures, threadWaFailures] = await Promise.all([
+    latestVendorRfqWhatsAppFailures(rfqId, rfq.recipients.map((r) => r.vendorId)),
+    latestThreadWhatsAppFailures(threads.map((t) => t.id)),
+  ]);
 
   return {
     ...toRfqView(rfq),
@@ -1288,6 +1321,7 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
         candidateSnapshot: recipient.candidateSnapshot,
         vendorResponse: (() => { const r = responseByVendor.get(recipient.vendorId); return r ? { status: r.status, reason: r.reason, channel: r.channel, createdAt: r.createdAt.toISOString() } : null; })(),
         whatsappDelivery: (() => { const d = waByVendor.get(recipient.vendorId); return d ? { status: d.status, error: d.error, updatedAt: d.updatedAt.toISOString(), toPhone: d.toPhone } : null; })(),
+        whatsappNotifications: waNoticeFailures.get(recipient.vendorId) ?? [],
         taggedCraneIds: taggedCraneIdsOf(recipient.candidateSnapshot),
         lastRemindedAt: reminded.get(recipient.vendorId)?.toISOString() ?? null,
         inviteDelivery,
@@ -1310,6 +1344,7 @@ export async function getRfqDetail(rfqId: string, actor: Actor) {
       version: thread.version,
       offerCount: thread._count.quotations,
       lastActivityAt: thread.updatedAt,
+      whatsappDelivery: threadWaFailures.get(thread.id) ?? null,
     })),
     attachments: rfq.attachments,
     quotations: await listQuotationsForRfq(rfqId),
@@ -1855,19 +1890,14 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
     if (channels.includes(MessageChannel.WHATSAPP)) {
       // One message per vendor contact would spam the same office. The first
       // number is the RFQ contact; the row keeps every number for matching.
-      for (const phone of recipient.phones.slice(0, 1)) {
-        // Phase 3: issue flow token + eligible crane list for the Flow button.
-        let flowToken: string | undefined;
-        let flowCraneList: Array<{ id: string; title: string; description?: string }> | undefined;
-        try {
-          const { buildQuoteFlowCraneList } = await import("./whatsappFlow.service");
-          const built = await buildQuoteFlowCraneList({ vendorId: recipient.vendorId, phone, rfqId });
-          flowToken = built?.token;
-          flowCraneList = built?.craneList;
-        } catch (e) {
-          console.error('[rfq] whatsapp flow token/list failed', e);
-        }
-        const attempt = await sendWhatsAppTemplate({
+      // Inside the vendor's 24h window this sends a free-form button message;
+      // outside it, the approved WHATSAPP_TEMPLATE_NAME template. Opted-out or
+      // unconfigured WhatsApp is skipped without failing the invitation.
+      const phone = recipient.phones[0];
+      if (phone) {
+        const wa = await sendInviteWhatsApp({
+          vendorId: recipient.vendorId,
+          rfqId,
           to: phone,
           vendorName: recipient.vendorName,
           rfqNumber: full.rfqNumber,
@@ -1875,15 +1905,8 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
           requirementDetails: whatsappRequirementDetails(full, vars),
           smlContact: vars.contactLines.replace(/\n/g, " · "),
           portalUrl: String(vars.rfqUrl),
-          flowToken,
-          flowCraneList,
         });
-        if (attempt.sent && attempt.messageId) {
-          await prisma.whatsAppMessageDelivery.create({ data: { messageId: attempt.messageId, rfqId, vendorId: recipient.vendorId, toPhone: phone, status: 'sent' } }).catch(() => null);
-        } else if (!attempt.sent) {
-          reached = false;
-          await prisma.whatsAppMessageDelivery.create({ data: { messageId: `failed:${rfqId}:${recipient.vendorId}:${Date.now()}`, rfqId, vendorId: recipient.vendorId, toPhone: phone, status: 'failed', error: attempt.error ?? 'send failed' } }).catch(() => null);
-        }
+        if (wa.status === "failed") reached = false;
       }
     }
 

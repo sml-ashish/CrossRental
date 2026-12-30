@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { UserRole } from "../generated/prisma/client";
+import { env } from "../config/env";
 import { prisma } from "../lib/database";
 import { AppError } from "./errorHandler";
 import { AuthTokenPayload, verifyAuthToken } from "../utils/jwt";
@@ -13,6 +14,8 @@ export interface AuthedRequest extends Request {
     email: string;
     role: UserRole;
     vendorId: string | null;
+    /** True only for the configured developer account (DEVELOPER_EMAIL). */
+    isDeveloper?: boolean;
   };
 }
 
@@ -96,11 +99,17 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
         return;
       }
 
+      const isDeveloper =
+        user.role !== "vendor_user" &&
+        env.developerEmail !== "" &&
+        user.email.toLowerCase() === env.developerEmail;
+
       (req as AuthedRequest).user = {
         id: user.id,
         email: user.email,
         role: user.role,
         vendorId: user.vendorId,
+        isDeveloper,
       };
       next();
     } catch (err) {
@@ -138,6 +147,20 @@ export function requireCapability(...required: Capability[]) {
     }
     next();
   };
+}
+
+/** Restricts a route to the configured developer account. Must run after requireAuth. */
+export function requireDeveloper(req: Request, _res: Response, next: NextFunction): void {
+  const user = (req as AuthedRequest).user;
+  if (!user) {
+    next(AppError.unauthorized());
+    return;
+  }
+  if (!user.isDeveloper) {
+    next(AppError.forbidden());
+    return;
+  }
+  next();
 }
 
 /**

@@ -27,6 +27,8 @@ export interface AuthUser {
     onboardingStatus: string;
   } | null;
   capabilities?: string[];
+  /** True only for the configured developer account (DEVELOPER_EMAIL). */
+  isDeveloper?: boolean;
 }
 
 export interface AuthResponse {

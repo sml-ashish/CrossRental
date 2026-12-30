@@ -106,6 +106,10 @@ async function sessionResponse(
         select: { id: true, name: true, vendorCode: true, onboardingStatus: true },
       })
     : null;
+  const isDeveloper =
+    user.role !== "vendor_user" &&
+    env.developerEmail !== "" &&
+    user.email.toLowerCase() === env.developerEmail;
   return {
     token,
     user: {
@@ -116,6 +120,7 @@ async function sessionResponse(
       vendorId: user.vendorId,
       vendor,
       capabilities: capabilitiesOf(user.role as never),
+      isDeveloper,
     },
   };
 }
@@ -218,6 +223,7 @@ export const me = asyncHandler(async (req: Request, res: Response) => {
       vendorId: detail.vendorId,
       vendor: detail.vendor,
       capabilities: capabilitiesOf(detail.role),
+      isDeveloper: user.isDeveloper,
     },
   });
 });

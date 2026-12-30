@@ -35,7 +35,13 @@ export function RemindVendorButton({
       toast.error(error instanceof ApiError ? error.message : "Could not send the reminder."),
     onSuccess: async (data) => {
       if (data.result.sent) toast.success(`Reminder sent to ${vendorName}`);
-      else toast.error("Reminder not delivered. Check the vendor's email.");
+      else toast.error("Reminder email not delivered. Check the vendor's email.");
+      const wa = data.result.whatsapp;
+      if (wa?.attempted && !wa.sent) {
+        toast.error(
+          `WhatsApp reminder failed${wa.error ? `: ${wa.error}` : ""}. The reminder email is unaffected.`,
+        );
+      }
       // Coverage (Find cranes) lives under "enquiries"; the RFQ page under "rfq".
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["enquiries"] }),

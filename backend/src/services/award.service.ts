@@ -7,6 +7,7 @@ import { awardBlocker } from "./awardCheck.service";
 import { closeThreadsForAward, rejectThreadsOverlappingBooking } from "./thread.service";
 import { onBooked, onVendorFinalised } from "./enquiryTrail.service";
 import { sendTemplate, optionalBlock } from "./email.service";
+import { notifyAwardWhatsApp, notifyRejectionWhatsApp, waAmount } from "./whatsappNotify.service";
 import { getMasterLists } from "../utils/masterLists";
 import {
   craneLabelOf,
@@ -189,6 +190,7 @@ export async function awardQuotation(
       id: true,
       threadId: true,
       vendorId: true,
+      status: true,
       crane: { select: { typeOfCrane: { select: { name: true } }, capacityT: true, craneCode: true, serialRegistrationNo: true } },
       vendor: { select: { name: true } },
       totalQuotedValue: true,
@@ -372,6 +374,18 @@ export async function awardQuotation(
       })
       .catch((err) => console.error("[award] awarded email failed", err));
   }
+  // Additional WhatsApp notice to the winning vendor (session vs template is
+  // decided inside; never throws and never blocks email).
+  await notifyAwardWhatsApp({
+    vendorId: quotation.vendorId,
+    rfqId,
+    threadId: quotation.threadId,
+    vendorName: quotation.vendor.name ?? "The vendor",
+    rfqNumber: quotation.rfq.rfqNumber,
+    craneLabel: craneLabelOf(quotation.crane),
+    periodText,
+    amountText: waAmount(Number(quotation.totalQuotedValue)),
+  });
 
   // Whichever vendor the RFQ was dispatched to, whichever address received the
   // enquiry receives the outcome — the same fail-per-address tolerance the
@@ -398,6 +412,19 @@ export async function awardQuotation(
         .catch((err) =>
           console.error("[award] rejected email failed", err),
         );
+    }
+    // WhatsApp only for offers this award newly rejects (ones SML had already
+    // rejected were notified when they were rejected). Matches emails above.
+    if (other.status === QuotationStatus.SUBMITTED) {
+      await notifyRejectionWhatsApp({
+        vendorId: other.vendorId,
+        rfqId,
+        threadId: other.threadId,
+        vendorName: other.vendor.name ?? "The vendor",
+        rfqNumber: quotation.rfq.rfqNumber,
+        craneLabel: craneLabelOf(other.crane),
+        reason: input.reason ?? "Another quotation was awarded for this requirement",
+      });
     }
   }
 

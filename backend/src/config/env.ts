@@ -181,6 +181,14 @@ export const env = Object.freeze({
     appSecret: process.env["WHATSAPP_APP_SECRET"] ?? null,
     templateName: process.env["WHATSAPP_TEMPLATE_NAME"] ?? null,
     templateLanguage: str("WHATSAPP_TEMPLATE_LANGUAGE", "en"),
+    // Proactive vendor notifications (counter, award, rejection, reminder).
+    // Each is sent as a template only outside the contact's 24h window; inside
+    // the window a free-form button message is used instead. Exact approved
+    // bodies live in WHATSAPP_NOTIFICATION_TEMPLATES.txt at the repo root.
+    templateCounter: str("WHATSAPP_TEMPLATE_COUNTER", "counter_notification"),
+    templateAward: str("WHATSAPP_TEMPLATE_AWARD", "award_notification"),
+    templateRejected: str("WHATSAPP_TEMPLATE_REJECTED", "rejection_notification"),
+    templateReminder: str("WHATSAPP_TEMPLATE_REMINDER", "quote_reminder_notification"),
     // Flow IDs are stubs until shared. Publish flows in Meta and fill these.
     addCraneFlowId: process.env["WHATSAPP_ADD_CRANE_FLOW_ID"] ?? null,
     quoteFlowId: process.env["WHATSAPP_QUOTE_FLOW_ID"] ?? null,
@@ -203,7 +211,7 @@ export const env = Object.freeze({
     token: process.env["META_WHATSAPP_TOKEN"] || process.env["WHATSAPP_ACCESS_TOKEN"] || null,
     phoneNumberId:
       process.env["META_PHONE_NUMBER_ID"] || process.env["WHATSAPP_PHONE_NUMBER_ID"] || null,
-    apiVersion: str("META_API_VERSION", "v21.0"),
+    apiVersion: process.env["META_API_VERSION"] || process.env["WHATSAPP_API_VERSION"] || "v21.0",
     defaultCountryCode: str("META_DEFAULT_COUNTRY_CODE", "91"),
     sendRatePerSecond: num("META_SEND_RATE_PER_SECOND", 20),
   }),

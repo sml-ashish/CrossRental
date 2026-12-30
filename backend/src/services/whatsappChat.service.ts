@@ -210,15 +210,15 @@ export async function saveChatState(
   const stamped = context ? { ...context, contextKind: "chat" as const, expiresAt: Date.now() + CONTEXT_TTL_MS } : null;
   await prisma.whatsAppConversation.upsert({
     where: { phone },
-    create: { phone, state, vendorId, context: (stamped as any) ?? undefined, lastInboundAt: new Date() },
-    update: { state, vendorId, context: (stamped as any) ?? undefined, lastInboundAt: new Date() },
+    create: { phone, state, vendorId, context: (stamped as any) ?? undefined },
+    update: { state, vendorId, context: (stamped as any) ?? undefined },
   });
 }
 
 export async function resetChatState(phone: string): Promise<void> {
   await prisma.whatsAppConversation.update({
     where: { phone },
-    data: { state: "IDLE", context: Prisma.DbNull, lastInboundAt: new Date() },
+    data: { state: "IDLE", context: Prisma.DbNull },
   }).catch(() => null);
 }
 
@@ -715,8 +715,8 @@ async function setConversationAfterQuote(
   });
   await prisma.whatsAppConversation.upsert({
     where: { phone: to },
-    create: { phone: to, state: TASK_STATE.QUOTE_SUBMITTED, vendorId, context: savedContext as any, lastInboundAt: new Date() },
-    update: { state: TASK_STATE.QUOTE_SUBMITTED, context: savedContext as any, lastInboundAt: new Date() },
+    create: { phone: to, state: TASK_STATE.QUOTE_SUBMITTED, vendorId, context: savedContext as any },
+    update: { state: TASK_STATE.QUOTE_SUBMITTED, context: savedContext as any },
   }).catch(() => null);
   await metaWhatsApp().sendButtons({
     to,
@@ -817,8 +817,8 @@ export async function sendCraneSavedOptions(
   const context = makeStateContext("crane_saved", { ...extra, menuId: menu.menuId });
   await prisma.whatsAppConversation.upsert({
     where: { phone: to },
-    create: { phone: to, state: TASK_STATE.CRANE_SAVED, vendorId, context: context as any, lastInboundAt: new Date() },
-    update: { state: TASK_STATE.CRANE_SAVED, vendorId, context: context as any, lastInboundAt: new Date() },
+    create: { phone: to, state: TASK_STATE.CRANE_SAVED, vendorId, context: context as any },
+    update: { state: TASK_STATE.CRANE_SAVED, vendorId, context: context as any },
   }).catch(() => null);
   await metaWhatsApp().sendButtons({
     to,
@@ -1008,8 +1008,8 @@ async function sendEditChoices(to: string, vendorId: string, ctx: ChatContext): 
 async function setSavingState(to: string, state: string, ctx: ChatContext): Promise<void> {
   await prisma.whatsAppConversation.upsert({
     where: { phone: to },
-    create: { phone: to, state, context: ctx as any, lastInboundAt: new Date() },
-    update: { state, context: ctx as any, lastInboundAt: new Date() },
+    create: { phone: to, state, context: ctx as any },
+    update: { state, context: ctx as any },
   }).catch(() => null);
 }
 
@@ -1073,8 +1073,8 @@ async function submitQuoteFromChat(input: ChatReplyInput): Promise<void> {
     });
     await prisma.whatsAppConversation.upsert({
       where: { phone: to },
-      create: { phone: to, state: TASK_STATE.QUOTE_SUBMITTED, vendorId, context: savedContext as any, lastInboundAt: new Date() },
-      update: { state: TASK_STATE.QUOTE_SUBMITTED, context: savedContext as any, lastInboundAt: new Date() },
+      create: { phone: to, state: TASK_STATE.QUOTE_SUBMITTED, vendorId, context: savedContext as any },
+      update: { state: TASK_STATE.QUOTE_SUBMITTED, context: savedContext as any },
     }).catch(() => null);
     await metaWhatsApp().sendButtons({
       to,

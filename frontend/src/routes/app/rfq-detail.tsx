@@ -613,12 +613,26 @@ function InternalRfqDetailPage() {
                 </div>
 
                 {(() => {
-                  const failedWhatsApp = rfq.recipients.filter((r) => r.whatsappDelivery?.status === "failed");
+                  const failedWhatsApp = rfq.recipients.filter(
+                    (r) => r.whatsappDelivery?.status === "failed" || (r.whatsappNotifications?.length ?? 0) > 0,
+                  );
                   if (failedWhatsApp.length === 0 || addingVendors) return null;
                   return (
                     <div className="mx-4 my-3 rounded-lg border border-amber-300/40 bg-amber-500/10 px-3 py-2 text-[13px] text-amber-200 sm:mx-6">
-                      <p className="font-medium">WhatsApp failed for {failedWhatsApp.length} vendor{failedWhatsApp.length === 1 ? "" : "s"} — send by email as follow-up.</p>
-                      <p className="mt-0.5 text-amber-100/80">{failedWhatsApp.map((r) => r.vendorName).join(", ")}</p>
+                      <p className="font-medium">
+                        WhatsApp failed for {failedWhatsApp.length} vendor{failedWhatsApp.length === 1 ? "" : "s"} — email is sent separately; follow up on WhatsApp if needed.
+                      </p>
+                      <p className="mt-0.5 text-amber-100/80">
+                        {failedWhatsApp
+                          .map((r) => {
+                            const parts = [
+                              ...(r.whatsappDelivery?.status === "failed" ? ["invite"] : []),
+                              ...(r.whatsappNotifications ?? []).map((n) => n.label.toLowerCase()),
+                            ];
+                            return `${r.vendorName} (${[...new Set(parts)].join(", ")})`;
+                          })
+                          .join("; ")}
+                      </p>
                     </div>
                   );
                 })()}
