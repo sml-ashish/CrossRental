@@ -38,11 +38,12 @@ export const TASK_STATE = {
   CRANE_STATUS: "MY_CRANE_STATUS",
   CRANE_STATUS_DATE: "MY_CRANE_STATUS_DATE",
   CRANE_LOCATION: "MY_CRANE_LOCATION",
+  COUNTER_DECLINE_REASON: "COUNTER_DECLINE_REASON",
 } as const;
 
 export type ListKind = "crane" | "rfq";
 export type ActionKind = "crane_action" | "rfq_action";
-export type NumberedAction = "crane_status" | "crane_location" | "rfq_quote" | "rfq_revise" | "rfq_view";
+export type NumberedAction = "crane_status" | "crane_location" | "rfq_quote" | "rfq_quote_another" | "rfq_revise" | "rfq_view" | "rfq_respond_counter" | "rfq_accept_counter" | "rfq_decline_counter" | "rfq_counter_again";
 
 export interface ListContext {
   kind: ListKind;
@@ -344,7 +345,7 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   if (input.state === ACTION_STATE.RFQ) {
     const ctx = input.context as Partial<ActionContext> | null | undefined;
     if (!ctx || ctx.kind !== "rfq_action" || !ctx.id || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
-    const action = matchAction("rfq_action", ctx.id, interactiveId, text, ["quote", "revise", "view"]);
+    const action = matchAction("rfq_action", ctx.id, interactiveId, text, ["quote", "quote_another", "revise", "view", "respond_counter", "accept_counter", "decline_counter", "counter_again"]);
     if (action) return { kind: "numbered_action", action: `rfq_${action}` as NumberedAction };
     if (interactiveId.startsWith("rfq_action:")) {
       return { kind: "stale_button", reason: "That button is for a different RFQ. Please start again from the main menu." };
@@ -361,6 +362,14 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   ) {
     const ctx = input.context as Partial<StateContext> | null | undefined;
     if (!ctx || ctx.contextKind !== "crane_edit" || !ctx.craneId || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
+    const stale = staleButtonReason(interactiveId);
+    if (stale) return { kind: "stale_button", reason: stale };
+    return { kind: "other" };
+  }
+
+  if (input.state === TASK_STATE.COUNTER_DECLINE_REASON) {
+    const ctx = input.context as Partial<StateContext> | null | undefined;
+    if (!ctx || ctx.contextKind !== "counter_decline" || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
     const stale = staleButtonReason(interactiveId);
     if (stale) return { kind: "stale_button", reason: stale };
     return { kind: "other" };

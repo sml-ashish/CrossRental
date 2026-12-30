@@ -842,14 +842,18 @@ async function sendSummary(to: string, vendorId: string, ctx: ChatContext, user:
       prisma.state.findUnique({ where: { code: v.stateCode }, select: { name: true } }).catch(() => null),
       prisma.craneType.findUnique({ where: { code: v.typeOfCraneCode }, select: { name: true } }).catch(() => null),
     ]);
+    const div = "──────────";
     body = [
-      "Add crane summary — please confirm:",
+      `📋 Add crane — please confirm:`,
+      div,
       `State: ${stateRow?.name ?? v.stateCode}`,
-      `City / location: ${v.currentLocation}${v.pincode ? ` · ${v.pincode}` : ""}`,
+      `City: ${v.currentLocation}${v.pincode ? ` · ${v.pincode}` : ""}`,
+      div,
       `Type: ${craneTypeLabel(v.typeOfCraneCode, typeRow?.name)}`,
       `Make / Model: ${v.make} ${v.model}`,
       `Capacity: ${v.capacityT}T · Main boom: ${v.mainBoomM}m`,
       `YOM: ${v.yom} · Serial: ${v.serialRegistrationNo}`,
+      div,
       `Status: ${CRANE_STATUS_LABELS[v.currentStatus as keyof typeof CRANE_STATUS_LABELS] ?? v.currentStatus}${v.availableFrom ? ` (from ${v.availableFrom})` : ""}`,
       `Load chart: ${ctx.loadChartMediaId ? (ctx.loadChartFileName ?? "attached") : "not attached"}`,
       `\n${CANCEL_HINT}`,
@@ -886,39 +890,55 @@ async function sendSummary(to: string, vendorId: string, ctx: ChatContext, user:
       if (list.length) warnings = list.map((w) => `• ${w.message}`).join("\n");
     }
     const prev = ctx.previousValues;
+    const div = "──────────";
+    const isRevise = ctx.kind === "revise";
     const quoteLines = [
-      `${ctx.kind === "revise" ? "Revise quote" : "Quote"} summary for ${ctx.rfqNumber ?? "this RFQ"} — please confirm:`,
+      `📋 ${isRevise ? "Revise quote" : "Quote"} — ${ctx.rfqNumber ?? "RFQ"}`,
+      div,
       `Crane: ${ctx.craneLabel ?? v.craneId}`,
+      div,
       `Rate: ${formatInr(Number(v.rentalRate), 2)} ${v.rateBasis === "PER_DAY" ? "per day" : "per month"}`,
+      `GST: ${v.taxBasis === "INCLUSIVE_OF_GST" ? "included" : "extra"}`,
       `Mob: ${formatInr(Number(v.mobilisationCharges || 0), 2)} · Demob: ${formatInr(Number(v.demobilisationCharges || 0), 2)}`,
-      `Tax: ${v.taxBasis === "INCLUSIVE_OF_GST" ? "GST included" : "GST extra"}`,
-      `Available: ${v.availabilityConfirmed === "true" ? "yes" : "no / tentative"}${v.availableFrom ? ` (from ${v.availableFrom})` : ""}`,
-      `Terms: ${v.acceptsCommercialTerms === "false" ? "Deviations" : "Accepted"}`,
-      v.deviationText ? `Deviations: ${v.deviationText}` : "",
-      v.message ? `Message: ${v.message}` : "",
+      totalLine ? `▶ ${totalLine}` : "",
+      workingLine ? `  ${workingLine.replace("How the total is worked out: ", "")}` : "",
+      div,
+      `Available: ${v.availabilityConfirmed === "true" ? "Confirmed" : "Not confirmed"}${v.availableFrom ? ` from ${v.availableFrom}` : ""}`,
+      `Terms: ${v.acceptsCommercialTerms === "false" ? "Not accepted" : "Accepted"}`,
+      v.deviationText ? `Deviation: ${v.deviationText}` : "",
+      v.message ? `Note: ${v.message}` : "",
       `Load chart: ${ctx.loadChartMediaId ? (ctx.loadChartFileName ?? "attached") : "on file"}`,
-      totalLine,
-      workingLine,
       warnings ? `\nWarnings:\n${warnings}` : "",
     ].filter(Boolean);
     if (prev) {
       const diffLines: string[] = [];
       const labels: Record<string, string> = {
         rentalRate: "Rate", rateBasis: "Rate basis", mobilisationCharges: "Mobilisation",
-        demobilisationCharges: "Demobilisation", taxBasis: "Tax basis",
+        demobilisationCharges: "Demobilisation", taxBasis: "GST",
         availabilityConfirmed: "Available", availableFrom: "Available from",
-        acceptsCommercialTerms: "Terms", deviationText: "Deviations", message: "Message",
+        acceptsCommercialTerms: "Terms", deviationText: "Deviation", message: "Note",
+      };
+      const fmtVal = (field: string, val: string | undefined): string => {
+        if (val === undefined || val === "") return "—";
+        if (field === "rentalRate" || field === "mobilisationCharges" || field === "demobilisationCharges") {
+          return formatInr(Number(val), 2);
+        }
+        if (field === "rateBasis") return val === "PER_DAY" ? "per day" : "per month";
+        if (field === "taxBasis") return val === "INCLUSIVE_OF_GST" ? "GST included" : "GST extra";
+        if (field === "availabilityConfirmed") return val === "true" ? "Confirmed" : "Not confirmed";
+        if (field === "acceptsCommercialTerms") return val === "true" ? "Accepted" : "Not accepted";
+        return val;
       };
       for (const [field, label] of Object.entries(labels)) {
-        const before = prev[field] ?? "—";
-        const after = v[field] ?? "—";
+        const before = fmtVal(field, prev[field]);
+        const after = fmtVal(field, v[field]);
         if (before !== after) diffLines.push(`${label}: ${before} → ${after}`);
       }
       if (ctx.loadChartMediaId) diffLines.push("Load chart: new upload");
       if (diffLines.length) {
-        quoteLines.push("\nChanges from your current quote:", ...diffLines);
+        quoteLines.push(div, "Changes:", ...diffLines);
       } else {
-        quoteLines.push("\nNo fields changed.");
+        quoteLines.push(div, "No changes — same as your current quote.");
       }
     }
     quoteLines.push(`\n${ctx.kind === "revise" ? "Send this revision?" : "Send this quote?"} ${CANCEL_HINT}`);
