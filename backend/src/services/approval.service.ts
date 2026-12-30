@@ -51,6 +51,7 @@ export async function approveVendor(
       id: true,
       name: true,
       email: true,
+      vendorCode: true,
       onboardingStatus: true,
       contacts: {
         where: { isPrimary: true },
@@ -160,14 +161,16 @@ export async function approveVendor(
     return { userId: user.id };
   });
 
-  // Brief 7.3: send the activation email.
+  // Brief 7.3: send the approval email. Vendors approved with a new login
+  // were invited earlier and already hold their vendor code; the password
+  // reset flow covers anyone who has not set one yet.
   const mail = await sendTemplate({
     to: loginEmail,
     template: "onboarding_approved",
     vars: {
       vendorName: vendor.name ?? "",
-      activationTtlHours: String(env.auth.activationTokenTtlHours),
-      activationUrl: portalUrl(`/auth/activate?token=${encodeURIComponent(token)}`),
+      vendorCode: vendor.vendorCode ?? loginEmail,
+      loginUrl: portalUrl("/auth/login"),
     },
     entity: "vendor",
     entityId: vendor.id,
@@ -238,7 +241,7 @@ async function approveWithExistingLogin(
 
   const mail = await sendTemplate({
     to: login.email,
-    template: "vendor_approved",
+    template: "onboarding_approved",
     vars: {
       vendorName: vendor.name ?? "",
       vendorCode: vendorCode ?? login.email,

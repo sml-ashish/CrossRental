@@ -858,12 +858,10 @@ function templateLabel(template: string | null): string | null {
   const known: Record<string, string> = {
     rfq_invitation: "RFQ invitation",
     rfq_quote_reminder: "Quote reminder",
-    quotation_receipt: "Quotation receipt to the vendor",
     quotation_received: "New quotation alert to SML",
     thread_counter_to_vendor: "Counter-offer to the vendor",
     thread_rejected: "Offer rejected notice",
     thread_awarded: "Award notice",
-    thread_closed: "Quote closed notice",
   };
   return known[template] ?? humanise(template);
 }

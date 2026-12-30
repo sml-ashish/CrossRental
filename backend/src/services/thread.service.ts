@@ -421,7 +421,7 @@ async function emailsForVendor(vendorId: string, rfqId: string): Promise<string[
 async function notify(
   thread: ThreadRow,
   addresses: string[],
-  template: "thread_counter_to_vendor" | "thread_rejected" | "thread_awarded" | "thread_closed" | "thread_vendor_closed",
+  template: "thread_counter_to_vendor" | "thread_rejected" | "thread_awarded",
   vars: TemplateVars,
 ): Promise<void> {
   const base = {
@@ -1261,18 +1261,11 @@ export async function closeThread(
   });
 
   // A vendor closing its own quote (decline or withdraw) tells SML, not
-  // itself: the vendor already knows. SML-initiated closes email the vendor.
-  if (action === "decline" || action === "withdraw") {
-    const to = await creatorEmailOf(thread.rfqId);
-    if (to) {
-      await notify(thread, [to], "thread_vendor_closed", {
-        actionWord: action === "decline" ? "declined" : "withdrew",
-        reasonBlock: new Raw(input.reason),
-      });
-    }
-  } else {
+  // itself: the vendor already knows. SML-initiated closes email the vendor
+  // only for rejection; other closes have no email template.
+  if (action === "reject") {
     const addresses = await emailsForVendor(thread.vendorId, thread.rfqId);
-    await notify(thread, addresses, action === "reject" ? "thread_rejected" : "thread_closed", {
+    await notify(thread, addresses, "thread_rejected", {
       reasonBlock: new Raw(input.reason),
     });
   }
@@ -1520,14 +1513,11 @@ export async function closeOpenThreadsForRfq(
 }
 
 export async function notifyThreadsClosed(
-  threads: ThreadRow[],
-  reason?: string | null,
+  _threads: ThreadRow[],
+  _reason?: string | null,
 ): Promise<void> {
-  for (const thread of threads) {
-    await notify(thread, await emailsForVendor(thread.vendorId, thread.rfqId), "thread_closed", {
-      reasonBlock: reason ? new Raw(reason) : "",
-    });
-  }
+  // The thread_closed email template was removed; closing still works.
+  return;
 }
 
 export async function notifyThreadAwarded(threadId: string, periodText: string, total: string): Promise<void> {

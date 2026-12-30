@@ -2,7 +2,6 @@ import { prisma } from "../lib/database";
 import { RfqStatus, ThreadClosedReason } from "../generated/prisma/client";
 import { env } from "../config/env";
 import { toUtcMidnight } from "../validation/reservationFields";
-import { sendTemplate } from "./email.service";
 import { closeOpenThreadsForRfq } from "./thread.service";
 
 /**
@@ -37,36 +36,12 @@ export async function expireOverdueRfqs(now = new Date()): Promise<number> {
   });
 
   // Close each expired RFQ's live quote threads (same pattern as cancellation)
-  // so no vendor or SML user can quote or counter on a dead RFQ. The rfq_expired
-  // email below is the notification; no separate thread_closed mail goes out.
+  // so no vendor or SML user can quote or counter on a dead RFQ.
   for (const rfq of overdue) {
     await closeOpenThreadsForRfq(rfq.id, ThreadClosedReason.RFQ_EXPIRED).catch((error) => {
       console.error(`[rfq-expiry] closing threads for ${rfq.rfqNumber} failed`, error);
     });
   }
-
-  await Promise.allSettled(
-    overdue.flatMap((rfq) =>
-      rfq.recipients.flatMap((recipient) =>
-        recipient.emails.map((to) =>
-          sendTemplate({
-            to,
-            template: "rfq_expired",
-            entity: "rfq",
-            entityId: rfq.id,
-            vars: {
-              rfqNumber: rfq.rfqNumber,
-              vendorName: recipient.vendor.name ?? "Vendor",
-              rfqUrl: `${env.appUrl}/app/rfqs/${rfq.id}`,
-            },
-          }).catch((error) => {
-            // One failed address must not stop the others.
-            console.error(`[rfq-expiry] expiry email to ${to} failed`, error);
-          }),
-        ),
-      ),
-    ),
-  );
 
   return moved.count;
 }

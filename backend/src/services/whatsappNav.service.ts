@@ -178,6 +178,7 @@ export type InboundDecision =
   | { kind: "location_state_pick"; craneId: string; stateCode: string }
   | { kind: "location_city_pick"; craneId: string; stateCode: string; city: string }
   | { kind: "location_link"; craneId: string }
+  | { kind: "location_page"; craneId: string; mode: "state" | "city"; stateCode?: string; page: number }
   | { kind: "view_quote_pick"; quotationId: string }
   | { kind: "revise_quote_pick"; quotationId: string }
   | { kind: "expired" }
@@ -250,6 +251,16 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   const locLink = /^location_link:([^:]+)$/.exec(interactiveId);
   if (locLink?.[1]) {
     return { kind: "location_link", craneId: locLink[1] };
+  }
+  // Location list paging: location_page:{craneId}:state:{page} or
+  // location_page:{craneId}:city:{stateCode}:{page}
+  const locPageState = /^location_page:([^:]+):state:(\d+)$/.exec(interactiveId);
+  if (locPageState?.[1] && locPageState?.[2]) {
+    return { kind: "location_page", craneId: locPageState[1], mode: "state", page: Number(locPageState[2]) };
+  }
+  const locPageCity = /^location_page:([^:]+):city:([A-Z]{2}):(\d+)$/.exec(interactiveId);
+  if (locPageCity?.[1] && locPageCity?.[2] && locPageCity?.[3]) {
+    return { kind: "location_page", craneId: locPageCity[1], mode: "city", stateCode: locPageCity[2], page: Number(locPageCity[3]) };
   }
 
   // Quote picker rows: unambiguous, honour regardless of state.

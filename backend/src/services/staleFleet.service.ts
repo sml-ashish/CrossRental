@@ -97,6 +97,9 @@ export async function sendStaleReminders(now: Date = new Date()): Promise<StaleR
         vendorName: crane.vendor.name ?? "The vendor",
         craneLabel: `${crane.craneCode} · ${crane.typeOfCrane.name} ${formatCapacityT(Number(crane.capacityT))} — ${crane.serialRegistrationNo} (${crane.currentLocation})`,
         lastUpdatedAt: formatDateTime(crane.statusUpdatedAt),
+        daysSinceLastUpdate: String(
+          Math.max(1, Math.floor((now.getTime() - crane.statusUpdatedAt.getTime()) / 86_400_000)),
+        ),
         craneUrl: `${portalBase}/app/fleet/${crane.id}/edit`,
       },
     }).catch((err) => console.error("[stale-reminders] send failed", err));

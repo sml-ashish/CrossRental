@@ -712,56 +712,7 @@ export async function releaseReservation(
     actor: auditActor(actor),
   });
 
-  const notified = await notifyVendor(updated, actor, input.reason);
-
-  return { reservation: toView(updated), notified };
-}
-
-/**
- * After a release the vendor must know their crane is free again — that is the
- * whole consequence of releasing it. Addresses come from the RFQ's recipients
- * when the reservation came from an award, and fall back to the vendor's own
- * recorded address, the same fail-per-address tolerance dispatch uses.
- */
-async function notifyVendor(
-  reservation: ReservationRow,
-  actor: ReservationActor,
-  reason: string,
-): Promise<number> {
-  const addresses = new Set<string>();
-  if (reservation.rfqId) {
-    const recipients = await prisma.rfqVendorRecipient.findMany({
-      where: { rfqId: reservation.rfqId, vendorId: reservation.crane.vendorId },
-      select: { emails: true },
-    });
-    for (const r of recipients) for (const address of r.emails) addresses.add(address);
-  }
-  if (reservation.crane.vendor.email) addresses.add(reservation.crane.vendor.email);
-  if (addresses.size === 0) return 0;
-
-  let notified = 0;
-  for (const address of addresses) {
-    await sendTemplate({
-      to: address,
-      template: "reservation_released",
-      entity: "reservation",
-      entityId: reservation.id,
-      vars: {
-        vendorName: reservation.crane.vendor.name ?? "The vendor",
-        craneLabel: craneLabelOf(reservation.crane),
-        periodText: reservation.startDate.getTime() === reservation.endDate.getTime()
-          ? formatDate(reservation.startDate)
-          : `${formatDate(reservation.startDate)} – ${formatDate(reservation.endDate)}`,
-        releasedBy: actor.email,
-        reasonBlock: optionalBlock(reason),
-      },
-    })
-      .then((r) => {
-        if (r.sent) notified += 1;
-      })
-      .catch((err) => console.error("[reservations] release email failed", err));
-  }
-  return notified;
+  return { reservation: toView(updated), notified: 0 };
 }
 
 /**

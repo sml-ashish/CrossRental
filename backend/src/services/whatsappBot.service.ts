@@ -733,26 +733,8 @@ async function handleNumberedAction(input: {
         await metaWhatsApp().sendText({ to, body: `Reply with a status: ${lines}. Or "menu".` }).catch(() => null);
       });
     } else {
-      // Show a state picker. WhatsApp lists max at 10 rows.
-      // The "paste link" option is mentioned in the body text instead of taking a row.
-      const states = await prisma.state.findMany({ where: { isUnionTerritory: false }, select: { code: true, name: true }, orderBy: { name: "asc" } });
-      const rows = states.slice(0, 10).map((s) => ({
-        id: `location_state:${id}:${s.code}`,
-        title: s.name.slice(0, 24),
-        description: "Select state, then city",
-      }));
-      const moreNote = states.length > 10 ? `\n(Plus ${states.length - 10} more states in the portal.)` : "";
-      await metaWhatsApp().sendList({
-        to,
-        bodyText: `Select the state for this crane's location.${moreNote}\n(Or paste a Google Maps link / place name instead.)`,
-        buttonText: "Select state",
-        sections: [{ title: "States", rows }],
-      }).catch(async () => {
-        await metaWhatsApp().sendText({
-          to,
-          body: `Send a WhatsApp location pin, paste a Google Maps link, or update in the portal: ${env.appUrl}`,
-        }).catch(() => null);
-      });
+      // Show a paged state picker.
+      await sendLocationPickerList(to, vendorId, id, "state", 0);
     }
     return;
   }
@@ -932,6 +914,96 @@ async function handleNumberedAction(input: {
   });
 }
 
+/** Sends a paged list of states or cities for location picking. */
+async function sendLocationPickerList(
+  to: string,
+  vendorId: string,
+  craneId: string,
+  mode: "state" | "city",
+  page: number,
+  stateCode?: string,
+): Promise<void> {
+  const PAGE_SIZE = 9; // leave 1 row for More/Back
+  let items: Array<{ id: string; title: string; description?: string }> = [];
+  let total = 0;
+  let bodyText = "";
+  let sectionTitle = "";
+
+  if (mode === "state") {
+    const states = await prisma.state.findMany({
+      where: { isUnionTerritory: false },
+      select: { code: true, name: true },
+      orderBy: { name: "asc" },
+    });
+    total = states.length;
+    const start = page * PAGE_SIZE;
+    const visible = states.slice(start, start + PAGE_SIZE);
+    items = visible.map((s) => ({
+      id: `location_state:${craneId}:${s.code}`,
+      title: s.name.slice(0, 24),
+      description: "Select state, then city",
+    }));
+    bodyText = `Select the state for this crane's location.\n(Or paste a Google Maps link / place name instead.)`;
+    sectionTitle = `States (${start + 1}-${start + visible.length} of ${total})`;
+  } else {
+    if (!stateCode) return;
+    const state = await prisma.state.findUnique({ where: { code: stateCode } });
+    if (!state) return;
+    const { INDIAN_CITIES } = await import("../lib/indianCities");
+    const cities = INDIAN_CITIES.filter((c) => c[0] === stateCode).map((c) => c[1]);
+    total = cities.length;
+    const start = page * PAGE_SIZE;
+    const visible = cities.slice(start, start + PAGE_SIZE);
+    items = visible.map((city) => ({
+      id: `location_city:${craneId}:${stateCode}:${encodeURIComponent(city)}`,
+      title: city.slice(0, 24),
+      description: "",
+    }));
+    bodyText = `Select the city in ${state.name}:`;
+    sectionTitle = `${state.name} (${start + 1}-${start + visible.length} of ${total})`;
+  }
+
+  const start = page * PAGE_SIZE;
+  const hasNext = start + PAGE_SIZE < total;
+  const hasPrev = page > 0;
+  if (hasNext) {
+    items.push({
+      id: mode === "state"
+        ? `location_page:${craneId}:state:${page + 1}`
+        : `location_page:${craneId}:city:${stateCode}:${page + 1}`,
+      title: "More…",
+      description: `Showing ${start + 1}-${start + PAGE_SIZE} of ${total}`,
+    });
+  } else if (hasPrev) {
+    items.push({
+      id: mode === "state"
+        ? `location_page:${craneId}:state:${page - 1}`
+        : `location_page:${craneId}:city:${stateCode}:${page - 1}`,
+      title: "← Back",
+      description: `Showing ${start + 1}-${total} of ${total}`,
+    });
+  }
+
+  await setConversation(to, {
+    state: TASK_STATE.CRANE_LOCATION,
+    context: makeStateContext("location_picker", { craneId, mode, stateCode, page }),
+    vendorId,
+    lastInboundAt: new Date(),
+  });
+
+  await metaWhatsApp().sendList({
+    to,
+    bodyText,
+    buttonText: mode === "state" ? "Select state" : "Select city",
+    sections: [{ title: sectionTitle.slice(0, 24), rows: items }],
+  }).catch(async () => {
+    await metaWhatsApp().sendText({
+      to,
+      body: `The list could not be shown. Please update the crane location in the SML portal: ${env.appUrl}`,
+    }).catch(() => null);
+  });
+}
+
 /** Handles a status picked from the selection list. Asks for the date if needed. */
 async function handleStatusPick(to: string, vendorId: string, craneId: string, status: string): Promise<void> {
   if (!VENDOR_SELECTABLE_STATUSES.includes(status as any)) {
@@ -971,42 +1043,20 @@ async function handleStatusPick(to: string, vendorId: string, craneId: string, s
 
 /** Handles a state picked from the location state list; shows cities for that state. */
 async function handleLocationStatePick(to: string, vendorId: string, craneId: string, stateCode: string): Promise<void> {
-  try {
-    const state = await prisma.state.findUnique({ where: { code: stateCode } });
-    if (!state) throw new Error("State not found");
-    const { INDIAN_CITIES } = await import("../lib/indianCities");
-    const cities = INDIAN_CITIES.filter((c) => c[0] === stateCode).map((c) => c[1]);
-    if (cities.length === 0) {
-      await metaWhatsApp().sendText({ to, body: `No listed cities for ${state.name}. Please use the portal to update the location.` }).catch(() => null);
-      await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
-      return;
-    }
-    await setConversation(to, {
-      state: TASK_STATE.CRANE_LOCATION,
-      context: makeStateContext("crane_edit", { craneId, stateCode }),
-      vendorId,
-      lastInboundAt: new Date(),
-    });
-    const rows = cities.slice(0, 10).map((city) => ({
-      id: `location_city:${craneId}:${stateCode}:${encodeURIComponent(city)}`,
-      title: city.slice(0, 24),
-      description: "",
-    }));
-    await metaWhatsApp().sendList({
-      to,
-      bodyText: `Select the city in ${state.name}:`,
-      buttonText: "Select city",
-      sections: [{ title: state.name.slice(0, 24), rows }],
-    }).catch(async () => {
-      await metaWhatsApp().sendText({
-        to,
-        body: `The list could not be shown. Please update the crane location in the SML portal: ${env.appUrl}`,
-      }).catch(() => null);
-    });
-  } catch (e: any) {
-    await metaWhatsApp().sendText({ to, body: `Could not load cities: ${e?.message ?? "error"}. Reply "menu".` }).catch(() => null);
+  const state = await prisma.state.findUnique({ where: { code: stateCode } });
+  if (!state) {
+    await metaWhatsApp().sendText({ to, body: "State not found. Reply \"menu\"." }).catch(() => null);
     await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    return;
   }
+  const { INDIAN_CITIES } = await import("../lib/indianCities");
+  const cities = INDIAN_CITIES.filter((c) => c[0] === stateCode).map((c) => c[1]);
+  if (cities.length === 0) {
+    await metaWhatsApp().sendText({ to, body: `No listed cities for ${state.name}. Please use the portal to update the location.` }).catch(() => null);
+    await setConversation(to, { state: "IDLE", context: null, lastInboundAt: new Date() });
+    return;
+  }
+  await sendLocationPickerList(to, vendorId, craneId, "city", 0, stateCode);
 }
 
 /** Handles a city picked from the location city list; updates the crane location. */
@@ -1237,6 +1287,8 @@ export async function handleInboundMessage(message: ParsedWhatsAppMessage): Prom
     await handleLocationCityPick(from, vendor.id, decision.craneId, decision.stateCode, decision.city);
   } else if (decision.kind === "location_link") {
     await handleLocationLink(from, vendor.id, decision.craneId);
+  } else if (decision.kind === "location_page") {
+    await sendLocationPickerList(from, vendor.id, decision.craneId, decision.mode, decision.page, decision.stateCode);
   } else if (decision.kind === "view_quote_pick") {
     await handleViewQuotePick(from, vendor.id, decision.quotationId);
   } else if (decision.kind === "revise_quote_pick") {

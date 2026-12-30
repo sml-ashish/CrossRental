@@ -58,7 +58,7 @@ async function seedEmailTemplates() {
   // HTML in the table would make the preview disagree with what is sent.
   const markup = /<\/?[a-z][^>]*>/i;
   const stored = await prisma.emailTemplate.findMany({
-    select: { key: true, bodyHtml: true },
+    select: { key: true, subject: true, bodyHtml: true },
   });
   const htmlKeys = stored
     .filter((row) => markup.test(row.bodyHtml))
@@ -111,6 +111,30 @@ async function seedEmailTemplates() {
     htmlKeys.push("password_reset");
   }
 
+  // One-time wording refresh: all 19 kept templates were rewritten with new
+  // subjects and bodies. Detect the old wording via the vendor_invitation
+  // subject and force-update every kept template once. After this runs, admin
+  // edits are preserved because the stored copy no longer matches the old
+  // marker.
+  const KEPT_TEMPLATE_KEYS = [
+    "vendor_invitation", "onboarding_submitted", "onboarding_approved",
+    "onboarding_rejected", "onboarding_correction_requested",
+    "thread_counter_accepted", "onboarding_withdrawn",
+    "onboarding_correction_submitted", "password_reset", "login_otp",
+    "fleet_update_reminder", "fleet_updated_on_behalf", "rfq_invitation",
+    "rfq_quote_reminder", "quotation_received", "internal_user_created",
+    "thread_counter_to_vendor", "thread_rejected", "thread_awarded",
+  ];
+  if (
+    stored.some(
+      (row) =>
+        row.key === "vendor_invitation" &&
+        row.subject === "SML Crane Portal — vendor registration",
+    )
+  ) {
+    htmlKeys.push(...KEPT_TEMPLATE_KEYS);
+  }
+
   const reset = process.env["EMAIL_TEMPLATE_RESET"] === "1";
   for (const template of DEFAULT_EMAIL_TEMPLATES) {
     await prisma.emailTemplate.upsert({
@@ -122,6 +146,12 @@ async function seedEmailTemplates() {
           : {},
     });
   }
+  // Remove templates that are no longer in the default set. EmailLog rows
+  // referencing them are kept so old history still displays.
+  const keptKeys = DEFAULT_EMAIL_TEMPLATES.map((t) => t.key);
+  await prisma.emailTemplate.deleteMany({
+    where: { key: { notIn: keptKeys } },
+  });
   console.log(`  email templates: ${DEFAULT_EMAIL_TEMPLATES.length}`);
 }
 

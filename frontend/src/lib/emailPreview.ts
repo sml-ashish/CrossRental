@@ -159,8 +159,7 @@ const FRIENDLY_NAMES: Record<string, string> = {
   onboarding_submitted: "Registration submitted (to SML)",
   onboarding_withdrawn: "Registration withdrawn by vendor (to SML)",
   thread_counter_accepted: "Counter accepted by vendor (to SML)",
-  onboarding_approved: "Registration approved (older vendors, with activation link)",
-  vendor_approved: "Registration approved",
+  onboarding_approved: "Registration approved",
   onboarding_rejected: "Registration not approved",
   onboarding_correction_requested: "Registration sent back for correction",
   onboarding_correction_submitted: "Corrections submitted (to the person who asked)",
@@ -169,15 +168,11 @@ const FRIENDLY_NAMES: Record<string, string> = {
   fleet_update_reminder: "Fleet update reminder",
   rfq_invitation: "RFQ sent to vendor",
   rfq_quote_reminder: "Quote reminder to vendor",
-  quotation_receipt: "Quotation receipt (to vendor)",
   quotation_received: "Quotation received (to SML)",
-  reservation_released: "Reservation released",
   internal_user_created: "Staff account created",
-  internal_alert_digest: "Daily alert digest",
   thread_counter_to_vendor: "Revised offer sent to vendor",
   thread_rejected: "Offer not taken forward",
   thread_awarded: "Offer awarded",
-  thread_closed: "Crane quote closed",
 };
 
 export function friendlyTemplateName(key: string): string {

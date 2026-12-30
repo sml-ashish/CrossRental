@@ -2,7 +2,6 @@ import { registerJob } from "./scheduler";
 import { sendStaleReminders } from "../services/staleFleet.service";
 import { completeOverdueReservations } from "../services/reservations.service";
 import { expireOverdueRfqs } from "../services/rfqExpiry.service";
-import { sendAlertDigest } from "../services/alert.service";
 import { isImapConfigured, pollInboundMailbox } from "../services/imap.service";
 import { processOutboundQueue } from "../services/salesforce.service";
 
@@ -43,19 +42,6 @@ export function registerDefaultJobs(): void {
 
   // P5: one daily digest of the alert list the dashboards show. Only sends when
   // there is at least one item, and respects ALERT_EMAILS_ENABLED.
-  registerJob({
-    name: "internal-alert-digest",
-    expression: "23 6 * * *",
-    run: async () => {
-      const run = await sendAlertDigest();
-      if (run.sent > 0) {
-        console.log(
-          `[scheduler] internal-alert-digest — ${run.alerts} alerts emailed to ${run.sent} users`,
-        );
-      }
-    },
-  });
-
   // P6: poll the shared mailbox for vendor replies. Disabled unless IMAP_POLL_ENABLED
   // is on and credentials are present, so local/test runs make no network call.
   registerJob({

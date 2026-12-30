@@ -1524,7 +1524,6 @@ export async function submitQuotation(
   if (rfq.enquiryLineId) {
     await onQuotesReceived(rfq.enquiryLineId, null);
   }
-  await notifyVendorOfReceipt(recipient, quotation.id, "submitted");
   await notifyCreatorOfQuotation(
     rfq,
     recipient,
@@ -1791,75 +1790,6 @@ async function rollUpToQuotesReceived(rfqId: string): Promise<void> {
   }
 }
 
-/**
- * The vendor's own receipt for a submission, revision or withdrawal (brief 7.4's
- * "Quotation receipt").
- *
- * Sent to the addresses the RFQ was actually dispatched to, not to a profile
- * email, because those are the inboxes that received the enquiry. A failed send
- * is logged and swallowed: the version is already stored and the portal shows
- * the history, so an SMTP outage must not fail the vendor's request.
- */
-async function notifyVendorOfReceipt(
-  recipient: RecipientRow,
-  quotationId: string,
-  action: "submitted" | "revised" | "withdrawn",
-): Promise<void> {
-  if (recipient.emails.length === 0) return;
-
-  // Re-read rather than passed in: submission already has the values in hand,
-  // withdrawal does not, and one query is cheaper than threading seven fields
-  // through two call sites to save it. Scoped by vendor id as well as id.
-  const quotation = await prisma.quotation.findFirst({
-    where: { id: quotationId, vendorId: recipient.vendorId },
-    select: {
-      threadId: true,
-      version: true,
-      rentalRate: true,
-      rateBasis: true,
-      mobilisationCharges: true,
-      demobilisationCharges: true,
-      taxBasis: true,
-      totalQuotedValue: true,
-      calculationNote: true,
-      crane: {
-        select: {
-          serialRegistrationNo: true,
-          craneCode: true,
-          typeOfCrane: { select: { name: true } },
-          capacityT: true,
-        },
-      },
-    },
-  });
-  if (!quotation) return;
-
-  const portalBase = env.appUrl;
-  await sendTemplate({
-    to: recipient.emails[0],
-    cc: recipient.emails.slice(1),
-    template: "quotation_receipt",
-    entity: "quotation",
-    entityId: recipient.rfq.id,
-    vars: {
-      rfqNumber: recipient.rfq.rfqNumber,
-      action,
-      vendorName: await vendorNameOf(recipient.vendorId),
-      craneLabel: `${quotation.crane.craneCode} · ${quotation.crane.typeOfCrane.name} ${formatCapacityT(quotation.crane.capacityT)} — ${quotation.crane.serialRegistrationNo}`,
-      version: String(quotation.version),
-      rentalRate: emailAmount(Number(quotation.rentalRate)),
-      rateBasis: rateBasisLabel(quotation.rateBasis),
-      mobilisationCharges: emailAmount(Number(quotation.mobilisationCharges)),
-      demobilisationCharges: emailAmount(Number(quotation.demobilisationCharges)),
-      taxBasis: taxBasisLabel(quotation.taxBasis),
-      totalQuotedValue: emailAmount(Number(quotation.totalQuotedValue)),
-      calculationNote: quotation.calculationNote ?? "",
-      rfqUrl: `${portalBase}/app/rfqs/${recipient.rfq.id}`,
-      threadUrl: `${portalBase}/app/rfqs/${recipient.rfq.id}/threads/${quotation.threadId}`,
-    },
-  }).catch((err) => console.error("[quotation] vendor receipt failed", err));
-}
-
 function rateBasisLabel(basis: RateBasis): string {
   return basis === RateBasis.PER_MONTH ? "month" : "day";
 }
@@ -2122,7 +2052,6 @@ export async function reviseQuotation(
     throw error;
   }
 
-  await notifyVendorOfReceipt(recipient, quotation.id, "revised");
   await notifyCreatorOfQuotation(
     rfq,
     recipient,
@@ -2215,8 +2144,6 @@ export async function withdrawQuotation(
     },
     actor: auditActor(actor),
   });
-
-  await notifyVendorOfReceipt(recipient, quotationId, "withdrawn");
 
   return { withdrawn: true, quotationId, version: withdrawn.version };
 }
