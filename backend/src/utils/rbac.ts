@@ -8,11 +8,26 @@ import { UserRole } from "../generated/prisma/client";
  * in middleware/auth.ts (`requireVendorScope`) rather than expressed here —
  * a capability is a role question, ownership is a row question.
  */
+
+export type PortalAccessFlag = "crAccess" | "vpAccess";
 export const ROLE_LABELS: Record<UserRole, string> = {
   vendor_user: "Vendor",
   admin_user: "Administrator",
   sales_user: "Sales",
+  spoc: "SPOC",
+  procurement_team: "Procurement team",
+  gst_team: "GST team",
+  ap_team: "AP team",
 };
+
+/** Roles assignable to users inside the Vendor Portal (SConnect). */
+export const VP_ROLES: readonly UserRole[] = [
+  "admin_user",
+  "spoc",
+  "procurement_team",
+  "gst_team",
+  "ap_team",
+];
 
 /** Every non-vendor (SML staff) role. */
 export const INTERNAL_ROLES: UserRole[] = ["admin_user", "sales_user"];
@@ -92,6 +107,11 @@ const CAPABILITIES: Record<UserRole, Capability[]> = {
   // in BPD 6.15/6.16). Admin holds the same capabilities as an override. Sales
   // approves vendors, so it sees their bank details and documents in full
   // (decided 2026-12-15).
+  // Vendor Portal roles have no CrossRental capabilities.
+  spoc: [],
+  procurement_team: [],
+  gst_team: [],
+  ap_team: [],
   sales_user: [
     "vendor:view_all",
     "vendor:view_bank",

@@ -110,9 +110,17 @@ export const env = Object.freeze({
 
   databaseUrl: required("DATABASE_URL"),
   testDatabaseUrl: process.env["TEST_DATABASE_URL"] ?? null,
-  // Email of the dedicated developer account (API/integration configuration).
-  // Seeded as an internal OTP-only admin user when set; empty disables it.
-  developerEmail: str("DEVELOPER_EMAIL", "").trim().toLowerCase(),
+  // Emails of developer-portal accounts (API/integration configuration and
+  // admin management). Comma-separated. DEVELOPER_EMAIL is accepted as a
+  // backward-compatible alias. Leave empty to disable.
+  developerEmails: Array.from(
+    new Set(
+      `${process.env["DEVELOPER_EMAILS"] ?? process.env["DEVELOPER_EMAIL"] ?? ""}`
+        .split(",")
+        .map((value) => value.trim().toLowerCase())
+        .filter((value) => value !== ""),
+    ),
+  ),
 
   auth: Object.freeze({
     jwtSecret: required("JWT_SECRET"),

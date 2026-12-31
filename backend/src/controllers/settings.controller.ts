@@ -28,6 +28,9 @@ function actorOf(req: Request): Actor {
     email: user.email,
     role: user.role,
     vendorId: user.vendorId,
+    crAccess: user.crAccess,
+    vpAccess: user.vpAccess,
+    isDeveloper: user.isDeveloper,
   };
 }
 

@@ -427,7 +427,8 @@ export async function assertInvitable(email: string): Promise<void> {
  */
 export async function inviteVendor(
   raw: unknown,
-  actor: AuthedRequest["user"],
+  actor: { id: string; email: string; role: AuthedRequest["user"]["role"]; vendorId: string | null; crAccess?: boolean; vpAccess?: boolean; isDeveloper?: boolean },
+  targetPortal: "CR" | "VP" = "CR",
 ): Promise<InviteResult> {
   const input = inviteVendorSchema.parse(raw);
   await assertInvitable(input.email);
@@ -454,6 +455,7 @@ export async function inviteVendor(
       email: input.email,
       fullName: input.name,
       reopen: reopened,
+      targetPortal,
     });
 
     // Only the newest invitation is live; earlier ones for this vendor or this
@@ -490,6 +492,19 @@ export async function inviteVendor(
       actor,
     });
   }
+
+  await recordAudit({
+    entity: "vendor",
+    entityId: result.vendorId,
+    action: "vendor_invited",
+    newValue: {
+      email: input.email,
+      vendorCode: result.credentials.vendorCode,
+      portal: targetPortal,
+      resent: Boolean(prior),
+    },
+    actor,
+  });
 
   const emailSent = await sendCredentialsEmail({
     to: input.email,
@@ -1217,6 +1232,7 @@ export async function saveDraft(params: {
     newValue: { onboardingStatus: "SUBMITTED" },
     actor,
     ipAddress: params.ipAddress,
+    onBehalfOfVendor: actor ? actor.role !== "vendor_user" : false,
   });
 
   return { vendorId, status: "SUBMITTED", warnings: onboardingWarnings(full) };

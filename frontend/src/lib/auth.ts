@@ -10,7 +10,11 @@ import { createContext, use } from "react";
 export type UserRole =
   | "vendor_user"
   | "sales_user"
-  | "admin_user";
+  | "admin_user"
+  | "spoc"
+  | "procurement_team"
+  | "gst_team"
+  | "ap_team";
 
 export interface AuthUser {
   id: string;
@@ -27,7 +31,11 @@ export interface AuthUser {
     onboardingStatus: string;
   } | null;
   capabilities?: string[];
-  /** True only for the configured developer account (DEVELOPER_EMAIL). */
+  /** CrossRental (CR) portal access flag. */
+  crAccess?: boolean;
+  /** Vendor Portal (VP) access flag. */
+  vpAccess?: boolean;
+  /** True only for configured developer accounts (DEVELOPER_EMAILS). */
   isDeveloper?: boolean;
 }
 
@@ -41,6 +49,10 @@ export const ROLE_HOME: Record<UserRole, string> = {
   vendor_user: "/app/rfqs",
   sales_user: "/app/enquiries",
   admin_user: "/app/enquiries",
+  spoc: "/app/vendor-invitations",
+  procurement_team: "/",
+  gst_team: "/",
+  ap_team: "/",
 };
 
 /**
@@ -53,7 +65,20 @@ export function isPendingVendor(user: AuthUser | null | undefined): boolean {
 
 /** Where this user lands after signing in. */
 export function homeOf(user: AuthUser): string {
-  return isPendingVendor(user) ? "/onboarding" : ROLE_HOME[user.role];
+  if (isPendingVendor(user)) return "/onboarding";
+  // A Vendor Portal-only vendor's onboarding form (also shows their approval status).
+  if (user.role === "vendor_user" && !user.crAccess && user.vpAccess) return "/onboarding";
+  // Developer-portal-only accounts land on the developer portal.
+  if (user.isDeveloper && !user.crAccess) return "/app/developer";
+  if (user.role === "vendor_user") return "/app/rfqs";
+  // SConnect SPOCs land on their vendor invitations workspace.
+  if (user.role === "spoc" && user.vpAccess) return "/app/vendor-invitations";
+  if (user.crAccess) return "/app/enquiries";
+  if (user.isDeveloper) return "/app/developer";
+  // Vendor Portal (SConnect) admins land on the admin panel.
+  if (user.role === "admin_user" && user.vpAccess) return "/app/admin";
+  // Other VP roles have no admin panel access; keep them off CR pages.
+  return "/";
 }
 
 export function isVendor(role: UserRole | undefined): boolean {
@@ -70,6 +95,14 @@ export function roleLabel(role: UserRole): string {
       return "Administrator";
     case "sales_user":
       return "SML Sales";
+    case "spoc":
+      return "SPOC";
+    case "procurement_team":
+      return "Procurement team";
+    case "gst_team":
+      return "GST team";
+    case "ap_team":
+      return "AP team";
     default:
       return "Vendor";
   }

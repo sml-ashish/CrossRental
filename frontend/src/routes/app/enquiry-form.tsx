@@ -668,7 +668,7 @@ const TERM_KEYS: Array<keyof EnquiryForm> = [
 /** The review rows for the header's terms, in the same order as the form. */
 function headerTermsRows(form: EnquiryForm): Array<[string, string]> {
   return [
-    ["Working days / month", form.workingDaysPerMonth],
+    ["Working days ", form.workingDaysPerMonth],
     ["OT charges", form.otCharges],
     ["Breakdown charges", form.breakdownTerms],
     ["Diesel scope", form.dieselScope],
@@ -1105,7 +1105,7 @@ function HeaderTermsFields({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <Field label="Working days / month" htmlFor="hdr-wdm" error={errors["workingDaysPerMonth"]}>
+      <Field label="Working days" htmlFor="hdr-wdm" error={errors["workingDaysPerMonth"]}>
         <TextInput id="hdr-wdm" inputMode="numeric" invalid={Boolean(errors["workingDaysPerMonth"])} {...t("workingDaysPerMonth")} />
       </Field>
       <Field label="OT charges" htmlFor="hdr-ot" error={errors["otCharges"]}>

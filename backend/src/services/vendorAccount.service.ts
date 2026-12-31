@@ -83,6 +83,8 @@ export async function issueVendorCredentials(
     fullName: string | null;
     /** A rejected registration being reopened: an activated login starts over too. */
     reopen?: boolean;
+    /** Which portal the vendor is invited to. Defaults to CR on create; preserved on update when omitted. */
+    targetPortal?: "CR" | "VP";
   },
 ): Promise<IssuedCredentials> {
   const vendor = await tx.vendor.findUniqueOrThrow({
@@ -124,12 +126,24 @@ export async function issueVendorCredentials(
     resetToken: null,
     resetTokenExpiresAt: null,
     isActive: true,
+    ...(params.targetPortal
+      ? { crAccess: params.targetPortal === "CR", vpAccess: params.targetPortal === "VP" }
+      : {}),
   };
 
   const user = existing
     ? await tx.user.update({ where: { id: existing.id }, data, select: { id: true } })
     : await tx.user.create({
-        data: { ...data, email, fullName: params.fullName, role: "vendor_user", vendorId: params.vendorId },
+        data: {
+          ...data,
+          // Vendors created through CrossRental flows need CR access to reach onboarding.
+          crAccess: params.targetPortal !== "VP",
+          vpAccess: params.targetPortal === "VP",
+          email,
+          fullName: params.fullName,
+          role: "vendor_user",
+          vendorId: params.vendorId,
+        },
         select: { id: true },
       });
 
@@ -158,7 +172,7 @@ export async function sendCredentialsEmail(params: {
   vendorId: string;
   vendorName: string | null;
   credentials: IssuedCredentials;
-  actor: AuthedRequest["user"];
+  actor: { id: string; email: string; role: AuthedRequest["user"]["role"]; vendorId: string | null; crAccess?: boolean; vpAccess?: boolean; isDeveloper?: boolean };
   reason: "invited" | "resent";
 }): Promise<boolean> {
   let sent = false;

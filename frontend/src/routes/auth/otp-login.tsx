@@ -5,7 +5,7 @@ import { api, ApiError } from "@/lib/api";
 import { AuthLayout } from "@/components/auth-layout";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { ROLE_HOME, useAuth } from "@/lib/auth";
+import { homeOf, useAuth } from "@/lib/auth";
 import { loadSsoStatus, startSso } from "@/lib/sso";
 
 type Stage = "email" | "code";
@@ -75,7 +75,7 @@ export function OtpLoginPage() {
     setSubmitting(true);
     try {
       const user = await loginWithOtp(email, code);
-      await navigate({ to: ROLE_HOME[user.role] });
+      await navigate({ to: homeOf(user) });
     } catch (cause) {
       setError(
         cause instanceof ApiError ? cause.message : "Something went wrong. Please try again.",

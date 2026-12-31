@@ -7,7 +7,7 @@
  */
 
 /** Single base URL for every API call, including raw authenticated downloads. */
-export const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/crossrental/api";
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/sconnect/api";
 
 /** Mirrors the backend's AppError codes so screens can branch on them. */
 export type ApiErrorCode =

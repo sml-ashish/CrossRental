@@ -2,7 +2,7 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 
 /** The Sanghvi logo file. Until it is in public/images, the vector redraw below stands in. */
-const LOGO_FILE = "/crossrental/images/sanghvi-logo.png";
+const LOGO_FILE = "/sconnect/images/sanghvi-logo.png";
 
 /** The Sanghvi logo: the supplied file, or the vector redraw if the file is missing. */
 export function SanghviMark({ className }: { className?: string }) {

@@ -4,7 +4,7 @@ import { AuthLayout } from "@/components/auth-layout";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api";
-import { ROLE_HOME, useAuth } from "@/lib/auth";
+import { homeOf, useAuth } from "@/lib/auth";
 import { completeSso } from "@/lib/sso";
 
 /**
@@ -33,7 +33,7 @@ export function SsoCallbackPage() {
         const auth = await completeSso(code, state);
         if (cancelled) return;
         setSession(auth);
-        await navigate({ to: ROLE_HOME[auth.user.role] });
+        await navigate({ to: homeOf(auth.user) });
       } catch (cause) {
         if (cancelled) return;
         setError(
@@ -56,7 +56,7 @@ export function SsoCallbackPage() {
         {error ? (
           <div className="mt-4 text-left">
             <Alert>{error}</Alert>
-            <a href="/crossrental/auth/otp" className="btn-secondary mt-4 w-full">
+            <a href="/sconnect/auth/otp" className="btn-secondary mt-4 w-full">
               Use a sign-in code instead
             </a>
           </div>

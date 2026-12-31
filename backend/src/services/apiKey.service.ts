@@ -19,7 +19,15 @@ import { inviteVendorSchema } from "../validation/inviteFields";
 
 const KEY_PREFIX = "crk_";
 
-type Actor = AuthedRequest["user"];
+type Actor = {
+  id: string;
+  email: string;
+  role: AuthedRequest["user"]["role"];
+  vendorId: string | null;
+  crAccess?: boolean;
+  vpAccess?: boolean;
+  isDeveloper?: boolean;
+};
 
 export interface ApiKeySummary {
   id: string;
@@ -148,7 +156,7 @@ export async function authenticateApiKey(req: Request): Promise<ApiCaller> {
       name: true,
       isActive: true,
       revokedAt: true,
-      createdBy: { select: { id: true, email: true, role: true, vendorId: true, isActive: true } },
+      createdBy: { select: { id: true, email: true, role: true, vendorId: true, crAccess: true, vpAccess: true, isActive: true } },
     },
   });
   if (!row || row.revokedAt) throw new AppError("That API key is not valid", 401, "INVALID_API_KEY");
@@ -161,12 +169,12 @@ export async function authenticateApiKey(req: Request): Promise<ApiCaller> {
     .update({ where: { id: row.id }, data: { lastUsedAt: new Date(), requestCount: { increment: 1 } } })
     .catch((err: unknown) => console.error("[api-key] could not record use", err));
 
-  const { id, email, role, vendorId } = row.createdBy;
+  const { id, email, role, vendorId, crAccess, vpAccess } = row.createdBy;
   return {
     keyId: row.id,
     keyName: row.name,
     // The email is what the audit trail shows, so it says where the call came from.
-    actor: { id, email: `api:${row.name}`, role, vendorId },
+    actor: { id, email: `api:${row.name}`, role, vendorId, crAccess, vpAccess },
   };
 }
 
@@ -224,7 +232,11 @@ export async function createInvitationFromApi(raw: unknown, caller: ApiCaller): 
     throw AppError.conflict("An invitation for this email address is already pending", { invitationId: pending.id });
   }
 
-  const result = await inviteVendor(input, caller.actor);
+  const result = await inviteVendor(input, {
+    ...caller.actor,
+    crAccess: caller.actor.crAccess ?? false,
+    vpAccess: caller.actor.vpAccess ?? false,
+  });
 
   if (!result.emailSent) {
     await withdrawFailedInvite(result);

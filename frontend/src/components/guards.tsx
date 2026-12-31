@@ -21,11 +21,23 @@ import { homeOf, isPendingVendor, useAuth, type UserRole } from "@/lib/auth";
 export function RequireAuth({
   roles,
   allowPendingVendor = false,
+  requireDeveloper = false,
+  requireCrAccess = false,
+  requireVpAdmin = false,
+  requireVpInviteStaff = false,
   children,
 }: {
   roles?: UserRole[];
   /** Lets in a vendor whose registration is not approved yet (the registration page). */
   allowPendingVendor?: boolean;
+  /** Only the configured developer account(s). */
+  requireDeveloper?: boolean;
+  /** Requires CrossRental portal access flag. */
+  requireCrAccess?: boolean;
+  /** Vendor Portal admin panel: requires the admin role and VP access. */
+  requireVpAdmin?: boolean;
+  /** Vendor Portal SPOC (or VP admin) who invites and onboards vendors. */
+  requireVpInviteStaff?: boolean;
   children: ReactNode;
 }) {
   const { user, isLoading, isAuthenticated } = useAuth();
@@ -38,6 +50,31 @@ export function RequireAuth({
     // someone has to go back through.
     void navigate({ to: "/auth/login", replace: true });
     return <FullPageSpinner label="Redirecting to sign in" />;
+  }
+
+  if (requireDeveloper && !user.isDeveloper) {
+    return <ForbiddenNotice>This page is only available to the developer account.</ForbiddenNotice>;
+  }
+
+  if (requireVpAdmin && (user.role !== "admin_user" || !user.vpAccess)) {
+    return <ForbiddenNotice>This admin panel is only available to Vendor Portal administrators.</ForbiddenNotice>;
+  }
+
+  if (
+    requireVpInviteStaff &&
+    !(user.vpAccess && (user.role === "spoc" || user.role === "admin_user"))
+  ) {
+    return <ForbiddenNotice>Vendor invitations are only available to Vendor Portal SPOCs and administrators.</ForbiddenNotice>;
+  }
+
+  if (requireCrAccess && !user.crAccess) {
+    const vpUrl = (import.meta.env.VITE_VP_APP_URL as string | undefined)?.trim();
+    if (user.vpAccess && vpUrl) {
+      // VP-only admin landed on a CR route; send them to VP.
+      window.location.replace(vpUrl);
+      return <FullPageSpinner label="Opening Vendor Portal" />;
+    }
+    return <ForbiddenNotice>You do not have access to the CrossRental portal.</ForbiddenNotice>;
   }
 
   if (roles && !roles.includes(user.role)) {

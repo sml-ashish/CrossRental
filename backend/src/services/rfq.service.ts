@@ -103,6 +103,9 @@ export interface Actor {
   email: string;
   role: AuthedRequest["user"]["role"];
   vendorId: string | null;
+  crAccess?: boolean;
+  vpAccess?: boolean;
+  isDeveloper?: boolean;
 }
 
 function auditActor(actor: Actor): AuthedRequest["user"] {
@@ -111,7 +114,10 @@ function auditActor(actor: Actor): AuthedRequest["user"] {
     email: actor.email,
     role: actor.role,
     vendorId: actor.vendorId,
-  } as AuthedRequest["user"];
+    crAccess: actor.crAccess ?? false,
+    vpAccess: actor.vpAccess ?? false,
+    isDeveloper: actor.isDeveloper,
+  };
 }
 
 /** Every RFQ function is internal-only; this makes that explicit in one place. */

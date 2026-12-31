@@ -3,7 +3,8 @@ import { citiesWithDistricts } from "../lib/cityList";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { AppError } from "../middleware/errorHandler";
 import { prisma } from "../lib/database";
-import { AuthedRequest } from "../middleware/auth";
+import { AuthedRequest, isVpInviteStaff } from "../middleware/auth";
+import { assertOwnInvitedVendor } from "../services/vpInvites.service";
 import { uploadedFile, validateUpload } from "../middleware/upload";
 import {
   checkOnboardingStep,
@@ -35,24 +36,34 @@ interface Scope {
   vendorId: string;
   actor: AuthedRequest["user"];
   ipAddress?: string;
+  /** True when VP staff are filling the form for a vendor they invited. */
+  assisted: boolean;
 }
 
-function scopeOf(req: Request): Scope {
+async function scopeOf(req: Request): Promise<Scope> {
   const user = (req as AuthedRequest).user;
   if (!user) throw AppError.unauthorized();
   if (user.role === "vendor_user") {
     if (!user.vendorId) throw AppError.forbidden("Your account is not linked to a vendor");
-    return { vendorId: user.vendorId, actor: user, ipAddress: req.ip };
+    // Always the session's vendor — a vendor_user can never pass another vendorId.
+    return { vendorId: user.vendorId, actor: user, ipAddress: req.ip, assisted: false };
   }
 
-  // Internal users have no implicit onboarding draft of their own.
-  throw AppError.forbidden("Use the vendor detail page to edit a registration");
+  const vendorId = typeof req.params.vendorId === "string" ? req.params.vendorId : "";
+  if (!vendorId || !isVpInviteStaff(user)) {
+    // Internal users have no implicit onboarding draft of their own.
+    throw AppError.forbidden("Use the vendor detail page to edit a registration");
+  }
+  // Assisted onboarding: only for a vendor this SPOC/admin invited. 404 otherwise.
+  await assertOwnInvitedVendor(user.id, vendorId);
+  return { vendorId, actor: user, ipAddress: req.ip, assisted: true };
 }
 
 // --- reads ------------------------------------------------------------------
 
 export const getOnboarding = asyncHandler(async (req: Request, res: Response) => {
-  const { vendorId } = scopeOf(req);
+  const scope = await scopeOf(req);
+  const { vendorId } = scope;
   const [draft, documents, invitation, vendor] = await Promise.all([
     loadVendorDraft(vendorId),
     listOnboardingDocuments(vendorId),
@@ -87,9 +98,13 @@ export const getOnboarding = asyncHandler(async (req: Request, res: Response) =>
         ? describeCorrectionFields(draft.decisions[0]?.correctionFields ?? [])
         : [],
     canEdit: isEditableStatus(draft.onboardingStatus),
-    // Shaped for the form: blanks instead of nulls, and only a mask of the bank
-    // number, never the stored (encrypted) values.
-    draft: shapeDraft(draft),
+    // Shaped for the form: blanks instead of nulls. Staff in assisted mode never
+    // receive decrypted bank credentials — only the mask, and bankDataFrom keeps
+    // the stored values when the fields are left blank.
+    draft: {
+      ...shapeDraft(draft),
+      ...(scope.assisted ? { bankAccountNo: "", bankIfsc: "" } : {}),
+    },
     documents,
     missingDocuments: requiredMissing(documents.map((d) => d.docType)),
   });
@@ -137,7 +152,7 @@ export const getDocumentTypes = asyncHandler(async (_req: Request, res: Response
 // --- writes -----------------------------------------------------------------
 
 export const saveOnboardingDraft = asyncHandler(async (req: Request, res: Response) => {
-  const scope = scopeOf(req);
+  const scope = await scopeOf(req);
 
   const result = await saveDraft({
     vendorId: scope.vendorId,
@@ -151,7 +166,7 @@ export const saveOnboardingDraft = asyncHandler(async (req: Request, res: Respon
 });
 
 export const submitOnboarding = asyncHandler(async (req: Request, res: Response) => {
-  const scope = scopeOf(req);
+  const scope = await scopeOf(req);
 
   const result = await saveDraft({
     vendorId: scope.vendorId,
@@ -166,13 +181,13 @@ export const submitOnboarding = asyncHandler(async (req: Request, res: Response)
 
 /** The vendor takes back a submitted registration to make changes. */
 export const withdrawOnboarding = asyncHandler(async (req: Request, res: Response) => {
-  const scope = scopeOf(req);
+  const scope = await scopeOf(req);
   res.json(await withdrawSubmission({ vendorId: scope.vendorId, actor: scope.actor, ipAddress: scope.ipAddress }));
 });
 
 /** "Next" on the form: checks one step with the submit rules, saves nothing. */
 export const checkOnboardingStepHandler = asyncHandler(async (req: Request, res: Response) => {
-  const scope = scopeOf(req);
+  const scope = await scopeOf(req);
   res.json(
     await checkOnboardingStep({
       vendorId: scope.vendorId,
@@ -185,7 +200,7 @@ export const checkOnboardingStepHandler = asyncHandler(async (req: Request, res:
 // --- documents --------------------------------------------------------------
 
 export const uploadDocument = asyncHandler(async (req: Request, res: Response) => {
-  const scope = scopeOf(req);
+  const scope = await scopeOf(req);
   const vendorId = scope.vendorId;
 
   const docType = typeof req.params.docType === "string" ? req.params.docType : "";
@@ -206,7 +221,7 @@ export const uploadDocument = asyncHandler(async (req: Request, res: Response) =
 });
 
 export const downloadDocument = asyncHandler(async (req: Request, res: Response) => {
-  const { vendorId } = scopeOf(req);
+  const { vendorId } = await scopeOf(req);
 
   const docType = typeof req.params.docType === "string" ? req.params.docType : "";
   const file = await readOnboardingDocument({ vendorId, docType });

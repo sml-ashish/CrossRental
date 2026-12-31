@@ -3286,6 +3286,8 @@ export const UserScalarFieldEnum = {
   passwordHash: 'passwordHash',
   fullName: 'fullName',
   role: 'role',
+  crAccess: 'crAccess',
+  vpAccess: 'vpAccess',
   vendorId: 'vendorId',
   isActive: 'isActive',
   activationToken: 'activationToken',

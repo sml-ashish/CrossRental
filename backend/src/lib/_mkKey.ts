@@ -7,7 +7,7 @@ async function main() {
     create: { email: "apitest-admin@example.invalid", fullName: "API test admin", role: "admin_user", isActive: true },
     update: {},
   });
-  const { secret } = await createApiKey("Local test", { id: admin.id, email: admin.email, role: admin.role, vendorId: null });
+  const { secret } = await createApiKey("Local test", { id: admin.id, email: admin.email, role: admin.role, vendorId: null, crAccess: true, vpAccess: false });
   writeFileSync(process.argv[2]!, secret);
   console.log("key written");
 }

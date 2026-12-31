@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:quick": "vitest run --passWithNoTests",
     "test:watch": "vitest",
-    "doctor": "./scripts/doctor.sh"
+    "doctor": "./scripts/doctor.sh",
+    "seed:templates": "ts-node src/lib/seedEmailTemplates.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.8.0",

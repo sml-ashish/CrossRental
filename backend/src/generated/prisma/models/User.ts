@@ -40,6 +40,8 @@ export type UserMinAggregateOutputType = {
   passwordHash: string | null
   fullName: string | null
   role: $Enums.UserRole | null
+  crAccess: boolean | null
+  vpAccess: boolean | null
   vendorId: string | null
   isActive: boolean | null
   activationToken: string | null
@@ -60,6 +62,8 @@ export type UserMaxAggregateOutputType = {
   passwordHash: string | null
   fullName: string | null
   role: $Enums.UserRole | null
+  crAccess: boolean | null
+  vpAccess: boolean | null
   vendorId: string | null
   isActive: boolean | null
   activationToken: string | null
@@ -80,6 +84,8 @@ export type UserCountAggregateOutputType = {
   passwordHash: number
   fullName: number
   role: number
+  crAccess: number
+  vpAccess: number
   vendorId: number
   isActive: number
   activationToken: number
@@ -110,6 +116,8 @@ export type UserMinAggregateInputType = {
   passwordHash?: true
   fullName?: true
   role?: true
+  crAccess?: true
+  vpAccess?: true
   vendorId?: true
   isActive?: true
   activationToken?: true
@@ -130,6 +138,8 @@ export type UserMaxAggregateInputType = {
   passwordHash?: true
   fullName?: true
   role?: true
+  crAccess?: true
+  vpAccess?: true
   vendorId?: true
   isActive?: true
   activationToken?: true
@@ -150,6 +160,8 @@ export type UserCountAggregateInputType = {
   passwordHash?: true
   fullName?: true
   role?: true
+  crAccess?: true
+  vpAccess?: true
   vendorId?: true
   isActive?: true
   activationToken?: true
@@ -257,6 +269,8 @@ export type UserGroupByOutputType = {
   passwordHash: string | null
   fullName: string | null
   role: $Enums.UserRole
+  crAccess: boolean
+  vpAccess: boolean
   vendorId: string | null
   isActive: boolean
   activationToken: string | null
@@ -300,6 +314,8 @@ export type UserWhereInput = {
   passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
   fullName?: Prisma.StringNullableFilter<"User"> | string | null
   role?: Prisma.EnumUserRoleFilter<"User"> | $Enums.UserRole
+  crAccess?: Prisma.BoolFilter<"User"> | boolean
+  vpAccess?: Prisma.BoolFilter<"User"> | boolean
   vendorId?: Prisma.StringNullableFilter<"User"> | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   activationToken?: Prisma.StringNullableFilter<"User"> | string | null
@@ -335,6 +351,8 @@ export type UserOrderByWithRelationInput = {
   passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
   fullName?: Prisma.SortOrderInput | Prisma.SortOrder
   role?: Prisma.SortOrder
+  crAccess?: Prisma.SortOrder
+  vpAccess?: Prisma.SortOrder
   vendorId?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   activationToken?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -375,6 +393,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
   fullName?: Prisma.StringNullableFilter<"User"> | string | null
   role?: Prisma.EnumUserRoleFilter<"User"> | $Enums.UserRole
+  crAccess?: Prisma.BoolFilter<"User"> | boolean
+  vpAccess?: Prisma.BoolFilter<"User"> | boolean
   vendorId?: Prisma.StringNullableFilter<"User"> | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   activationTokenExpiresAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
@@ -408,6 +428,8 @@ export type UserOrderByWithAggregationInput = {
   passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
   fullName?: Prisma.SortOrderInput | Prisma.SortOrder
   role?: Prisma.SortOrder
+  crAccess?: Prisma.SortOrder
+  vpAccess?: Prisma.SortOrder
   vendorId?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   activationToken?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -436,6 +458,8 @@ export type UserScalarWhereWithAggregatesInput = {
   passwordHash?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   fullName?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   role?: Prisma.EnumUserRoleWithAggregatesFilter<"User"> | $Enums.UserRole
+  crAccess?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
+  vpAccess?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   vendorId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   isActive?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   activationToken?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
@@ -456,6 +480,8 @@ export type UserCreateInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -490,6 +516,8 @@ export type UserUncheckedCreateInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -524,6 +552,8 @@ export type UserUpdateInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -558,6 +588,8 @@ export type UserUncheckedUpdateInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -592,6 +624,8 @@ export type UserCreateManyInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -612,6 +646,8 @@ export type UserUpdateManyMutationInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -631,6 +667,8 @@ export type UserUncheckedUpdateManyInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -671,6 +709,8 @@ export type UserCountOrderByAggregateInput = {
   passwordHash?: Prisma.SortOrder
   fullName?: Prisma.SortOrder
   role?: Prisma.SortOrder
+  crAccess?: Prisma.SortOrder
+  vpAccess?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   activationToken?: Prisma.SortOrder
@@ -695,6 +735,8 @@ export type UserMaxOrderByAggregateInput = {
   passwordHash?: Prisma.SortOrder
   fullName?: Prisma.SortOrder
   role?: Prisma.SortOrder
+  crAccess?: Prisma.SortOrder
+  vpAccess?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   activationToken?: Prisma.SortOrder
@@ -715,6 +757,8 @@ export type UserMinOrderByAggregateInput = {
   passwordHash?: Prisma.SortOrder
   fullName?: Prisma.SortOrder
   role?: Prisma.SortOrder
+  crAccess?: Prisma.SortOrder
+  vpAccess?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   activationToken?: Prisma.SortOrder
@@ -1001,6 +1045,8 @@ export type UserCreateWithoutApprovedVendorsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -1034,6 +1080,8 @@ export type UserUncheckedCreateWithoutApprovedVendorsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -1072,6 +1120,8 @@ export type UserCreateWithoutVendorInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -1105,6 +1155,8 @@ export type UserUncheckedCreateWithoutVendorInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -1159,6 +1211,8 @@ export type UserUpdateWithoutApprovedVendorsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1192,6 +1246,8 @@ export type UserUncheckedUpdateWithoutApprovedVendorsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1244,6 +1300,8 @@ export type UserScalarWhereInput = {
   passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
   fullName?: Prisma.StringNullableFilter<"User"> | string | null
   role?: Prisma.EnumUserRoleFilter<"User"> | $Enums.UserRole
+  crAccess?: Prisma.BoolFilter<"User"> | boolean
+  vpAccess?: Prisma.BoolFilter<"User"> | boolean
   vendorId?: Prisma.StringNullableFilter<"User"> | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   activationToken?: Prisma.StringNullableFilter<"User"> | string | null
@@ -1264,6 +1322,8 @@ export type UserCreateWithoutSentInvitationsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -1297,6 +1357,8 @@ export type UserUncheckedCreateWithoutSentInvitationsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -1346,6 +1408,8 @@ export type UserUpdateWithoutSentInvitationsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1379,6 +1443,8 @@ export type UserUncheckedUpdateWithoutSentInvitationsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1412,6 +1478,8 @@ export type UserCreateWithoutVendorDecisionsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -1445,6 +1513,8 @@ export type UserUncheckedCreateWithoutVendorDecisionsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -1494,6 +1564,8 @@ export type UserUpdateWithoutVendorDecisionsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1527,6 +1599,8 @@ export type UserUncheckedUpdateWithoutVendorDecisionsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1560,6 +1634,8 @@ export type UserCreateWithoutOtpsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -1593,6 +1669,8 @@ export type UserUncheckedCreateWithoutOtpsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -1642,6 +1720,8 @@ export type UserUpdateWithoutOtpsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1675,6 +1755,8 @@ export type UserUncheckedUpdateWithoutOtpsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1708,6 +1790,8 @@ export type UserCreateWithoutCreatedRfqsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -1741,6 +1825,8 @@ export type UserUncheckedCreateWithoutCreatedRfqsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -1790,6 +1876,8 @@ export type UserUpdateWithoutCreatedRfqsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1823,6 +1911,8 @@ export type UserUncheckedUpdateWithoutCreatedRfqsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1856,6 +1946,8 @@ export type UserCreateWithoutReservationsCreatedInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -1889,6 +1981,8 @@ export type UserUncheckedCreateWithoutReservationsCreatedInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -1927,6 +2021,8 @@ export type UserCreateWithoutReservationsReleasedInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -1960,6 +2056,8 @@ export type UserUncheckedCreateWithoutReservationsReleasedInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -2009,6 +2107,8 @@ export type UserUpdateWithoutReservationsCreatedInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2042,6 +2142,8 @@ export type UserUncheckedUpdateWithoutReservationsCreatedInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2086,6 +2188,8 @@ export type UserUpdateWithoutReservationsReleasedInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2119,6 +2223,8 @@ export type UserUncheckedUpdateWithoutReservationsReleasedInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2152,6 +2258,8 @@ export type UserCreateWithoutCreatedEnquiriesInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -2185,6 +2293,8 @@ export type UserUncheckedCreateWithoutCreatedEnquiriesInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -2234,6 +2344,8 @@ export type UserUpdateWithoutCreatedEnquiriesInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2267,6 +2379,8 @@ export type UserUncheckedUpdateWithoutCreatedEnquiriesInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2300,6 +2414,8 @@ export type UserCreateWithoutAuditLogsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -2333,6 +2449,8 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -2382,6 +2500,8 @@ export type UserUpdateWithoutAuditLogsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2415,6 +2535,8 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2448,6 +2570,8 @@ export type UserCreateWithoutInboundRepliesReviewedInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -2481,6 +2605,8 @@ export type UserUncheckedCreateWithoutInboundRepliesReviewedInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -2530,6 +2656,8 @@ export type UserUpdateWithoutInboundRepliesReviewedInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2563,6 +2691,8 @@ export type UserUncheckedUpdateWithoutInboundRepliesReviewedInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2596,6 +2726,8 @@ export type UserCreateWithoutRecommendationSnapshotsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -2629,6 +2761,8 @@ export type UserUncheckedCreateWithoutRecommendationSnapshotsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -2678,6 +2812,8 @@ export type UserUpdateWithoutRecommendationSnapshotsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2711,6 +2847,8 @@ export type UserUncheckedUpdateWithoutRecommendationSnapshotsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2744,6 +2882,8 @@ export type UserCreateWithoutApiKeysInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -2777,6 +2917,8 @@ export type UserUncheckedCreateWithoutApiKeysInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -2826,6 +2968,8 @@ export type UserUpdateWithoutApiKeysInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2859,6 +3003,8 @@ export type UserUncheckedUpdateWithoutApiKeysInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2892,6 +3038,8 @@ export type UserCreateWithoutWhatsappConversationsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -2925,6 +3073,8 @@ export type UserUncheckedCreateWithoutWhatsappConversationsInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -2974,6 +3124,8 @@ export type UserUpdateWithoutWhatsappConversationsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3007,6 +3159,8 @@ export type UserUncheckedUpdateWithoutWhatsappConversationsInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3040,6 +3194,8 @@ export type UserCreateWithoutRfqVendorResponsesCreatedInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -3073,6 +3229,8 @@ export type UserUncheckedCreateWithoutRfqVendorResponsesCreatedInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: string | null
   isActive?: boolean
   activationToken?: string | null
@@ -3122,6 +3280,8 @@ export type UserUpdateWithoutRfqVendorResponsesCreatedInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3155,6 +3315,8 @@ export type UserUncheckedUpdateWithoutRfqVendorResponsesCreatedInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   vendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3188,6 +3350,8 @@ export type UserCreateManyVendorInput = {
   passwordHash?: string | null
   fullName?: string | null
   role: $Enums.UserRole
+  crAccess?: boolean
+  vpAccess?: boolean
   isActive?: boolean
   activationToken?: string | null
   activationTokenExpiresAt?: Date | string | null
@@ -3207,6 +3371,8 @@ export type UserUpdateWithoutVendorInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3240,6 +3406,8 @@ export type UserUncheckedUpdateWithoutVendorInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3273,6 +3441,8 @@ export type UserUncheckedUpdateManyWithoutVendorInput = {
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fullName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  crAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  vpAccess?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   activationToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   activationTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3440,6 +3610,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   passwordHash?: boolean
   fullName?: boolean
   role?: boolean
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: boolean
   isActive?: boolean
   activationToken?: boolean
@@ -3476,6 +3648,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   passwordHash?: boolean
   fullName?: boolean
   role?: boolean
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: boolean
   isActive?: boolean
   activationToken?: boolean
@@ -3497,6 +3671,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   passwordHash?: boolean
   fullName?: boolean
   role?: boolean
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: boolean
   isActive?: boolean
   activationToken?: boolean
@@ -3518,6 +3694,8 @@ export type UserSelectScalar = {
   passwordHash?: boolean
   fullName?: boolean
   role?: boolean
+  crAccess?: boolean
+  vpAccess?: boolean
   vendorId?: boolean
   isActive?: boolean
   activationToken?: boolean
@@ -3532,7 +3710,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "fullName" | "role" | "vendorId" | "isActive" | "activationToken" | "activationTokenExpiresAt" | "activatedAt" | "resetToken" | "resetTokenExpiresAt" | "failedLoginCount" | "lockedAt" | "lastLoginAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "fullName" | "role" | "crAccess" | "vpAccess" | "vendorId" | "isActive" | "activationToken" | "activationTokenExpiresAt" | "activatedAt" | "resetToken" | "resetTokenExpiresAt" | "failedLoginCount" | "lockedAt" | "lastLoginAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   vendor?: boolean | Prisma.User$vendorArgs<ExtArgs>
   approvedVendors?: boolean | Prisma.User$approvedVendorsArgs<ExtArgs>
@@ -3583,6 +3761,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     passwordHash: string | null
     fullName: string | null
     role: $Enums.UserRole
+    crAccess: boolean
+    vpAccess: boolean
     vendorId: string | null
     isActive: boolean
     activationToken: string | null
@@ -4038,6 +4218,8 @@ export interface UserFieldRefs {
   readonly passwordHash: Prisma.FieldRef<"User", 'String'>
   readonly fullName: Prisma.FieldRef<"User", 'String'>
   readonly role: Prisma.FieldRef<"User", 'UserRole'>
+  readonly crAccess: Prisma.FieldRef<"User", 'Boolean'>
+  readonly vpAccess: Prisma.FieldRef<"User", 'Boolean'>
   readonly vendorId: Prisma.FieldRef<"User", 'String'>
   readonly isActive: Prisma.FieldRef<"User", 'Boolean'>
   readonly activationToken: Prisma.FieldRef<"User", 'String'>

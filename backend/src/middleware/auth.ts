@@ -14,7 +14,11 @@ export interface AuthedRequest extends Request {
     email: string;
     role: UserRole;
     vendorId: string | null;
-    /** True only for the configured developer account (DEVELOPER_EMAIL). */
+    /** CrossRental (CR) portal access flag. */
+    crAccess: boolean;
+    /** Vendor Portal (VP) access flag. */
+    vpAccess: boolean;
+    /** True only for configured developer accounts (DEVELOPER_EMAILS). */
     isDeveloper?: boolean;
   };
 }
@@ -35,7 +39,12 @@ export const ACCOUNT_LOCKED_MESSAGE =
   'Your account is locked after 5 wrong password attempts. Use "Forgot password" to set a new password.';
 
 /** What a vendor whose registration is not approved yet may reach. */
-const PRE_APPROVAL_PATHS = ["/api/onboarding", "/api/auth/"];
+const PRE_APPROVAL_PATHS = [
+  "/api/onboarding",
+  "/api/auth/",
+  "/api/vp/onboarding",
+  "/vp/onboarding",
+];
 
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
   const header = req.headers.authorization;
@@ -70,6 +79,8 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
           email: true,
           role: true,
           vendorId: true,
+          crAccess: true,
+          vpAccess: true,
           isActive: true,
           vendor: { select: { onboardingStatus: true } },
         },
@@ -101,14 +112,15 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 
       const isDeveloper =
         user.role !== "vendor_user" &&
-        env.developerEmail !== "" &&
-        user.email.toLowerCase() === env.developerEmail;
+        env.developerEmails.includes(user.email.toLowerCase());
 
       (req as AuthedRequest).user = {
         id: user.id,
         email: user.email,
         role: user.role,
         vendorId: user.vendorId,
+        crAccess: user.crAccess,
+        vpAccess: user.vpAccess,
         isDeveloper,
       };
       next();
@@ -141,6 +153,10 @@ export function requireCapability(...required: Capability[]) {
       next(AppError.unauthorized());
       return;
     }
+    if (!user.crAccess) {
+      next(AppError.forbidden("You do not have access to the CrossRental portal"));
+      return;
+    }
     if (!required.every((capability) => can(user.role, capability))) {
       next(AppError.forbidden());
       return;
@@ -163,6 +179,92 @@ export function requireDeveloper(req: Request, _res: Response, next: NextFunctio
   next();
 }
 
+/** CrossRental (CR) portal access. */
+export function requireCrAccess(req: Request, _res: Response, next: NextFunction): void {
+  const user = (req as AuthedRequest).user;
+  if (!user) {
+    next(AppError.unauthorized());
+    return;
+  }
+  if (user.crAccess) {
+    next();
+    return;
+  }
+  next(AppError.forbidden("You do not have access to the CrossRental portal"));
+}
+
+/** Vendor Portal (VP) access. */
+/**
+ * Vendor Portal (VP) administrator panel access: must hold the administrator
+ * role AND be flagged for the Vendor Portal.
+ */
+export function requireVpAdmin(req: Request, _res: Response, next: NextFunction): void {
+  const user = (req as AuthedRequest).user;
+  if (!user) {
+    next(AppError.unauthorized());
+    return;
+  }
+  if (user.role !== "admin_user" || !user.vpAccess) {
+    next(AppError.forbidden("Only Vendor Portal administrators can access this page"));
+    return;
+  }
+  next();
+}
+
+/** SConnect vendor-invitation staff: SPOCs and Vendor Portal administrators. */
+export function isVpInviteStaff(user: AuthedRequest["user"] | undefined): boolean {
+  return Boolean(
+    user &&
+      user.role !== "vendor_user" &&
+      user.vpAccess &&
+      (user.role === "spoc" || user.role === "admin_user"),
+  );
+}
+
+export function requireVpInviteStaff(req: Request, _res: Response, next: NextFunction): void {
+  const user = (req as AuthedRequest).user;
+  if (!user) {
+    next(AppError.unauthorized());
+    return;
+  }
+  if (!isVpInviteStaff(user)) {
+    next(AppError.forbidden("Only Vendor Portal SPOCs and administrators can manage vendor invitations"));
+    return;
+  }
+  next();
+}
+
+/**
+ * Onboarding form access inside SConnect: a vendor editing their own
+ * registration, or VP staff filling the form for a vendor they invited
+ * (ownership is verified per request in the controller).
+ */
+export function requireVpOnboardingAccess(req: Request, _res: Response, next: NextFunction): void {
+  const user = (req as AuthedRequest).user;
+  if (!user) {
+    next(AppError.unauthorized());
+    return;
+  }
+  if (user.role === "vendor_user" || isVpInviteStaff(user)) {
+    next();
+    return;
+  }
+  next(AppError.forbidden());
+}
+
+export function requireVpAccess(req: Request, _res: Response, next: NextFunction): void {
+  const user = (req as AuthedRequest).user;
+  if (!user) {
+    next(AppError.unauthorized());
+    return;
+  }
+  if (user.vpAccess) {
+    next();
+    return;
+  }
+  next(AppError.forbidden("You do not have access to the Vendor Portal"));
+}
+
 /**
  * Satisfied by holding *any* of the listed capabilities.
  *
@@ -176,6 +278,10 @@ export function requireAnyCapability(...accepted: Capability[]) {
     const user = (req as AuthedRequest).user;
     if (!user) {
       next(AppError.unauthorized());
+      return;
+    }
+    if (!user.crAccess) {
+      next(AppError.forbidden("You do not have access to the CrossRental portal"));
       return;
     }
     if (!accepted.some((capability) => can(user.role, capability))) {
@@ -194,6 +300,10 @@ export function requireInternalUser(req: Request, _res: Response, next: NextFunc
   }
   if (user.role === "vendor_user") {
     next(AppError.forbidden());
+    return;
+  }
+  if (!user.crAccess) {
+    next(AppError.forbidden("You do not have access to the CrossRental portal"));
     return;
   }
   next();

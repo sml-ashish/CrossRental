@@ -56,6 +56,8 @@ export interface AdminUser {
   email: string;
   fullName: string | null;
   role: UserRole;
+  crAccess: boolean;
+  vpAccess: boolean;
   isActive: boolean;
   lastLoginAt: string | null;
   createdAt: string;
@@ -87,6 +89,8 @@ export async function createAdminUser(input: {
   email: string;
   fullName?: string;
   role: InternalRole;
+  crAccess?: boolean;
+  vpAccess?: boolean;
 }): Promise<AdminUser> {
   const res = await api<{ user: AdminUser }>("/admin/users", {
     method: "POST",
@@ -97,7 +101,7 @@ export async function createAdminUser(input: {
 
 export async function updateAdminUser(
   id: string,
-  input: { role?: InternalRole; isActive?: boolean; fullName?: string | null },
+  input: { role?: InternalRole; isActive?: boolean; fullName?: string | null; crAccess?: boolean; vpAccess?: boolean },
 ): Promise<AdminUser> {
   const res = await api<{ user: AdminUser }>(`/admin/users/${id}`, {
     method: "PATCH",

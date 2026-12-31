@@ -10,7 +10,7 @@
       // Apply the saved theme before first paint so a light-mode user does not
       // see a dark flash on load. Storage can be blocked; dark is the fallback.
       try {
-        if (localStorage.getItem("crossrentel.discovery.theme") === "light") {
+        if (localStorage.getItem("sconnect.discovery.theme") === "light") {
           document.documentElement.classList.add("theme-light");
         }
       } catch (e) {}
@@ -22,7 +22,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
       rel="stylesheet"
     />
-    <title>crossrental · Crane sourcing &amp; vendor network</title>
+    <title>SConnect · Crane sourcing &amp; vendor network</title>
   </head>
   <body>
     <div id="root"></div>

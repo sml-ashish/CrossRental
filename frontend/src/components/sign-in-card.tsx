@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { homeOf, ROLE_HOME, useAuth } from "@/lib/auth";
+import { homeOf, useAuth } from "@/lib/auth";
 import { loadSsoStatus, startSso } from "@/lib/sso";
 import { cn } from "@/lib/cn";
 
@@ -293,7 +293,7 @@ function StaffSignIn() {
     setSubmitting(true);
     try {
       const user = await loginWithOtp(email, code);
-      await navigate({ to: ROLE_HOME[user.role] });
+      await navigate({ to: homeOf(user) });
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : "Something went wrong. Please try again.");
     } finally {

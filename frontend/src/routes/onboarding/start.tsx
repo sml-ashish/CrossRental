@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, ArrowRight, Pencil, Upload, XCircle } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -7,15 +7,11 @@ import { useAuth } from "@/lib/auth";
 import { liveFieldError, mobileDigits, telephoneDigits } from "@/lib/onboardingRules";
 import {
   DOCUMENT_LABELS,
-  withdrawSubmission,
   initialForm,
-  loadOwnOnboarding,
+  createOnboardingApi,
+  type OnboardingApi,
   type CorrectionField,
   type OnboardingDocument,
-  checkStep,
-  saveForm,
-  submitForm,
-  uploadDocument,
   type DocType,
   type OnboardingForm,
 } from "@/lib/onboarding";
@@ -175,9 +171,52 @@ function errorsFrom(error: unknown): FormErrors {
   return map;
 }
 
-const ONBOARDING_KEY = ["onboarding", "own"] as const;
+interface OnboardingRuntime {
+  api: OnboardingApi;
+  queryKey: readonly unknown[];
+  assisted: boolean;
+  onBack?: () => void;
+}
 
-export function OnboardingPage() {
+const OnboardingRuntimeContext = createContext<OnboardingRuntime>({
+  api: createOnboardingApi("/onboarding"),
+  queryKey: ["onboarding", "/onboarding"],
+  assisted: false,
+});
+
+export interface OnboardingPageProps {
+  /** Staff-only assisted onboarding for a vendor this SPOC invited. */
+  assistedVendorId?: string;
+  onAssistedBack?: () => void;
+}
+
+export function OnboardingPage({ assistedVendorId, onAssistedBack }: OnboardingPageProps) {
+  const { user } = useAuth();
+  const assisted = Boolean(assistedVendorId);
+  const apiBase = assistedVendorId
+    ? `/vp/onboarding/${encodeURIComponent(assistedVendorId)}`
+    : user && user.role === "vendor_user" && !user.crAccess && user.vpAccess
+      ? "/vp/onboarding"
+      : "/onboarding";
+  const apiClient = useMemo(() => createOnboardingApi(apiBase), [apiBase]);
+  const queryKey = useMemo(() => ["onboarding", apiBase] as const, [apiBase]);
+  const runtime = useMemo<OnboardingRuntime>(
+    () => ({ api: apiClient, queryKey, assisted, onBack: onAssistedBack }),
+    [apiClient, queryKey, assisted, onAssistedBack],
+  );
+
+  return (
+    <OnboardingRuntimeContext.Provider value={runtime}>
+      <OnboardingFormScreen />
+    </OnboardingRuntimeContext.Provider>
+  );
+}
+
+function OnboardingFormScreen() {
+  const runtime = useContext(OnboardingRuntimeContext);
+  const apiClient = runtime.api;
+  const queryKey = runtime.queryKey;
+  const { user, logout } = useAuth();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<OnboardingForm | null>(null);
   const [touched, setTouched] = useState<Set<keyof OnboardingForm>>(new Set());
@@ -202,8 +241,8 @@ export function OnboardingPage() {
   }, [focusRequest]);
 
   const invite = useQuery({
-    queryKey: ONBOARDING_KEY,
-    queryFn: loadOwnOnboarding,
+    queryKey,
+    queryFn: apiClient.load,
     retry: false,
   });
 
@@ -249,7 +288,7 @@ export function OnboardingPage() {
         }),
       );
       sentRef.current = { keys, values: Object.fromEntries([...keys].map((key) => [key, form[key]])) };
-      return saveForm(form, keys);
+      return apiClient.save(form, keys);
     },
     onSuccess: (result, vars) => {
       setSavedAt(new Date());
@@ -263,7 +302,7 @@ export function OnboardingPage() {
           [...current].filter((key) => !keys.has(key) || (now && JSON.stringify(now[key]) !== JSON.stringify(values[key]))),
         );
       });
-      void queryClient.invalidateQueries({ queryKey: ONBOARDING_KEY });
+      void queryClient.invalidateQueries({ queryKey });
     },
     onError: (error, vars) => {
       if (vars?.auto) setFieldErrors((current) => ({ ...current, ...errorsFrom(error) }));
@@ -286,12 +325,12 @@ export function OnboardingPage() {
   const submitMutation = useMutation({
     mutationFn: () => {
       if (!form) throw new Error("form not ready");
-      return submitForm(form);
+      return apiClient.submit(form);
     },
     onSuccess: (result) => {
       setWarnings(result.warnings);
       setSubmitted(true);
-      void queryClient.invalidateQueries({ queryKey: ONBOARDING_KEY });
+      void queryClient.invalidateQueries({ queryKey });
     },
     onError: (error) => {
       const errors = errorsFrom(error);
@@ -307,7 +346,7 @@ export function OnboardingPage() {
   const checkMutation = useMutation({
     mutationFn: (from: number) => {
       if (!form) throw new Error("form not ready");
-      return checkStep(form, STEPS[from]!.id);
+      return apiClient.checkStep(form, STEPS[from]!.id);
     },
     onSuccess: () => setFieldErrors({}),
     onError: (error) => {
@@ -321,7 +360,7 @@ export function OnboardingPage() {
   const fieldCheck = useMutation({
     mutationFn: (_vars: { epoch: number; stepIndex: number; left: ReadonlySet<string> }) => {
       if (!form) throw new Error("form not ready");
-      return checkStep(form, STEPS[_vars.stepIndex]!.id);
+      return apiClient.checkStep(form, STEPS[_vars.stepIndex]!.id);
     },
     onSuccess: (_result, { epoch, stepIndex }) => {
       if (epoch !== checkEpoch.current) return;
@@ -427,11 +466,11 @@ export function OnboardingPage() {
 
   const uploadMutation = useMutation({
     mutationFn: ({ docType, file }: { docType: DocType; file: File }) =>
-      uploadDocument(docType, file),
+      apiClient.uploadDocument(docType, file),
     onSuccess: (_result, { docType }) => {
       const path = DOCUMENT_FIELD[docType];
       if (path) setFieldErrors(({ [path]: _cleared, ...rest }) => rest);
-      void queryClient.invalidateQueries({ queryKey: ONBOARDING_KEY });
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 
@@ -474,8 +513,16 @@ export function OnboardingPage() {
     const message = (invite.error as Error).message;
     return (
       <Shell>
-        <Alert title="We could not open your registration">{message}</Alert>
-        <p className="mt-4 text-sm text-slate-500">If you keep seeing this, contact your SML contact.</p>
+        <Alert title={runtime.assisted ? "We could not open this vendor's form" : "We could not open your registration"}>
+          {message}
+        </Alert>
+        {runtime.assisted ? (
+          <button type="button" onClick={runtime.onBack} className="btn-secondary mt-4 !py-2">
+            Back to my vendors
+          </button>
+        ) : (
+          <p className="mt-4 text-sm text-slate-500">If you keep seeing this, contact your SML contact.</p>
+        )}
       </Shell>
     );
   }
@@ -508,10 +555,29 @@ export function OnboardingPage() {
 
   // An approved or rejected registration is final, so there is nothing to show but the outcome.
   if (state.status === "APPROVED") {
+    if (runtime.assisted) {
+      return (
+        <StatusScreen title="Registration approved" message="SML has approved this vendor's registration.">
+          <button type="button" onClick={runtime.onBack} className="btn-primary mt-8 inline-flex !py-2">
+            Back to my vendors
+            <ArrowRight className="size-4" aria-hidden />
+          </button>
+        </StatusScreen>
+      );
+    }
+    if (!user?.crAccess) {
+      return (
+        <StatusScreen title="Your registration is approved" message="SML has approved your Vendor Portal registration.">
+          <button type="button" onClick={logout} className="btn-secondary mt-8 inline-flex !py-2">
+            Sign out
+          </button>
+        </StatusScreen>
+      );
+    }
     return (
       <StatusScreen title="Your registration is approved" message="The full vendor portal is now open to you.">
         {/* A full page load, so the session is read again with the approved status. */}
-        <a href="/crossrental/app" className="btn-primary mt-8 inline-flex !py-2">
+        <a href="/sconnect/app" className="btn-primary mt-8 inline-flex !py-2">
           Go to the portal
           <ArrowRight className="size-4" aria-hidden />
         </a>
@@ -697,6 +763,12 @@ export function OnboardingPage() {
                 <p className="mt-1.5 max-w-2xl text-[15px] text-slate-500 2xl:text-[16px]">
                   There are {STEPS.length} sections. Your progress is saved automatically, so you can come back anytime
                 </p>
+                {runtime.assisted ? (
+                  <p className="mt-2.5 inline-flex items-center gap-2 rounded-md bg-accent-500/10 px-2.5 py-1 text-[13px] font-medium text-accent-400">
+                    Filling on behalf of {form.name || state.prefill.companyName || "vendor"}
+                    {state.vendorCode ? ` · ${state.vendorCode}` : ""}
+                  </p>
+                ) : null}
               </div>
               <FormMeta>
                 {readOnly
@@ -1247,6 +1319,7 @@ export function OnboardingPage() {
                     htmlFor="bankAccountNo"
                     required
                     error={fieldErrors["bankAccountNo"]}
+                    hint={storedAccountNo ? `On file: ${storedAccountNo}. Leave blank to keep it.` : undefined}
                   >
                     <TextInput
                       id="bankAccountNo"
@@ -1262,6 +1335,7 @@ export function OnboardingPage() {
                     htmlFor="bankIfsc"
                     required
                     error={fieldErrors["bankIfsc"]}
+                    hint={storedIfsc ? "On file. Leave blank to keep it." : undefined}
                   >
                     <TextInput
                       id="bankIfsc"
@@ -1606,6 +1680,7 @@ function removeContact(setContacts: ContactsUpdater, index: number) {
 function Page({ children }: { children: React.ReactNode }) {
   const { theme } = useTheme();
   const { user, logout } = useAuth();
+  const runtime = useContext(OnboardingRuntimeContext);
   const signedInAs = user?.vendor?.vendorCode ?? user?.email;
   return (
     <div
@@ -1614,7 +1689,27 @@ function Page({ children }: { children: React.ReactNode }) {
         theme === "light" ? "theme-light" : "theme-dark",
       )}
     >
-      {user ? (
+      {user && runtime.assisted ? (
+        <div className="relative z-10 mx-auto mb-5 flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-900 px-4 py-3 text-[14px] text-neutral-300">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <button
+              type="button"
+              onClick={runtime.onBack}
+              className="inline-flex items-center gap-1.5 font-medium text-accent-400 hover:underline"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+              Back to my vendors
+            </button>
+            <span className="text-neutral-400">
+              Assisted onboarding — the form saves and submits exactly like the vendor&apos;s own application.
+            </span>
+          </div>
+          <span className="text-neutral-500">
+            Signed in as <span className="font-mono text-neutral-200">{user.email}</span>
+          </span>
+        </div>
+      ) : null}
+      {user && !runtime.assisted ? (
         <div className="relative z-10 mx-auto mb-4 flex w-full max-w-[720px] items-center justify-end gap-3 text-[14px] text-neutral-400">
           {signedInAs ? (
             <span>
@@ -1683,11 +1778,12 @@ function StatusScreen({
  */
 function WithdrawSubmission({ onWithdrawn }: { onWithdrawn?: () => void }) {
   const queryClient = useQueryClient();
+  const runtime = useContext(OnboardingRuntimeContext);
   const [confirming, setConfirming] = useState(false);
   const withdraw = useMutation({
-    mutationFn: withdrawSubmission,
+    mutationFn: () => runtime.api.withdraw(),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ONBOARDING_KEY });
+      await queryClient.invalidateQueries({ queryKey: runtime.queryKey });
       setConfirming(false);
       onWithdrawn?.();
     },
@@ -1741,10 +1837,15 @@ function SubmittedScreen({
   onView: () => void;
   onWithdrawn: () => void;
 }) {
+  const runtime = useContext(OnboardingRuntimeContext);
   return (
     <StatusScreen
       title="Registration submitted"
-      message="Thank you. Your registration is with the SML team for review. You will receive an email once it is approved, and the full portal will open to you."
+      message={
+        runtime.assisted
+          ? "Thank you. This vendor's registration is with the SML team for review. You can track its progress on Vendor invitations."
+          : "Thank you. Your registration is with the SML team for review. You will receive an email once it is approved, and the full portal will open to you."
+      }
     >
       {warnings.length > 0 ? (
         <div className="mt-6 text-left">

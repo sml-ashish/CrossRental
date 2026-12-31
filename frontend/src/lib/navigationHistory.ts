@@ -17,8 +17,8 @@ let awaitingPopState = false;
 /** Only real signed-in screens are remembered; the `/app` redirect is not. */
 export function isTrackedAppHref(href: string): boolean {
   // Handles both the bare path (/app/...) and the basepath-prefixed one
-  // (/crossrental/app/...) so history tracking works with the router basepath.
-  const path = href.replace(/^\/crossrental/, "");
+  // (/sconnect/app/...) so history tracking works with the router basepath.
+  const path = href.replace(/^\/(sconnect|crossrental)/, "");
   return path.startsWith("/app/") && path !== "/app/";
 }
 
@@ -75,7 +75,7 @@ export function markBrowserHistoryPop(): void {
 export function recordVisit(href: string): void {
   if (!isTrackedAppHref(href)) return;
   // Store paths without the router basepath so Link can prepend it again.
-  const path = href.replace(/^\/crossrental/, "") || "/";
+  const path = href.replace(/^\/(sconnect|crossrental)/, "") || "/";
 
   const restoring = pendingTarget === path || awaitingPopState;
   pendingTarget = null;

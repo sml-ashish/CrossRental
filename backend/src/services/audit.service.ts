@@ -47,6 +47,12 @@ function scrub(value: unknown): AuditJson | undefined {
   return String(value);
 }
 
+export type AuditActor = Pick<AuthedRequest["user"], "id" | "email" | "role" | "vendorId"> & {
+  crAccess?: boolean;
+  vpAccess?: boolean;
+  isDeveloper?: boolean;
+};
+
 export interface AuditInput {
   entity: string;
   entityId: string;
@@ -55,7 +61,7 @@ export interface AuditInput {
   newValue?: unknown;
   craneId?: string;
   ipAddress?: string;
-  actor?: AuthedRequest["user"] | null;
+  actor?: AuditActor | null;
   /** Brief D1: an SML user made this change for the vendor. */
   onBehalfOfVendor?: boolean;
 }

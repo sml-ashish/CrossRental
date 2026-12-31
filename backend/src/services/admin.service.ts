@@ -10,6 +10,7 @@ import { recordAudit } from "./audit.service";
 import { sendTemplate } from "./email.service";
 import type { Actor } from "./rfq.service";
 import { adminAlerts, type AlertItem } from "./alert.service";
+import { env } from "../config/env";
 
 /**
  * P0 B: the internal-only administration surface.
@@ -208,6 +209,8 @@ export interface AdminUserRow {
   email: string;
   fullName: string | null;
   role: UserRole;
+  crAccess: boolean;
+  vpAccess: boolean;
   isActive: boolean;
   lastLoginAt: Date | null;
   createdAt: Date;
@@ -216,12 +219,14 @@ export interface AdminUserRow {
 /** Every SML staff account, admin and sales, newest first. */
 export async function listInternalUsers(): Promise<AdminUserRow[]> {
   return prisma.user.findMany({
-    where: { role: { in: [...INTERNAL_ROLES] } },
+    where: { role: { in: [...INTERNAL_ROLES] }, email: { notIn: env.developerEmails } },
     select: {
       id: true,
       email: true,
       fullName: true,
       role: true,
+      crAccess: true,
+      vpAccess: true,
       isActive: true,
       lastLoginAt: true,
       createdAt: true,
@@ -231,10 +236,13 @@ export async function listInternalUsers(): Promise<AdminUserRow[]> {
 }
 
 export async function createInternalUser(
-  input: { email: string; fullName?: string | null; role: InternalRole },
+  input: { email: string; fullName?: string | null; role: InternalRole; crAccess?: boolean; vpAccess?: boolean },
   actor: Actor,
 ): Promise<AdminUserRow> {
   const email = input.email.trim().toLowerCase();
+  if (env.developerEmails.includes(email)) {
+    throw AppError.badRequest("This account is managed from the developer portal");
+  }
 
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
   if (existing) throw AppError.conflict("A user with that email already exists");
@@ -245,6 +253,9 @@ export async function createInternalUser(
       fullName: input.fullName?.trim() || null,
       role: input.role,
       isActive: true,
+      // CR admin UI creates CR users by default.
+      crAccess: input.crAccess ?? true,
+      vpAccess: input.vpAccess ?? false,
       // Internal accounts are OTP-only and never hold a password hash.
       passwordHash: null,
     },
@@ -253,6 +264,8 @@ export async function createInternalUser(
       email: true,
       fullName: true,
       role: true,
+      crAccess: true,
+      vpAccess: true,
       isActive: true,
       lastLoginAt: true,
       createdAt: true,
@@ -263,7 +276,7 @@ export async function createInternalUser(
     entity: "User",
     entityId: created.id,
     action: "USER_CREATED",
-    newValue: { email: created.email, role: created.role, fullName: created.fullName },
+    newValue: { email: created.email, role: created.role, fullName: created.fullName, crAccess: created.crAccess, vpAccess: created.vpAccess },
     actor: { id: actor.id, email: actor.email, role: actor.role, vendorId: actor.vendorId },
   });
 
@@ -284,15 +297,18 @@ export async function createInternalUser(
 
 export async function updateInternalUser(
   id: string,
-  input: { role?: InternalRole; isActive?: boolean; fullName?: string | null },
+  input: { role?: InternalRole; isActive?: boolean; fullName?: string | null; crAccess?: boolean; vpAccess?: boolean },
   actor: Actor,
 ): Promise<AdminUserRow> {
   const user = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, email: true, fullName: true, role: true, isActive: true },
+    select: { id: true, email: true, fullName: true, role: true, crAccess: true, vpAccess: true, isActive: true },
   });
   if (!user || !INTERNAL_ROLES.includes(user.role as InternalRole)) {
     throw AppError.notFound("Internal user not found");
+  }
+  if (env.developerEmails.includes(user.email.toLowerCase())) {
+    throw AppError.forbidden("This account is managed from the developer portal");
   }
 
   if (input.isActive === false && user.id === actor.id) {
@@ -302,6 +318,7 @@ export async function updateInternalUser(
 
   // The last active administrator can be neither demoted nor deactivated:
   // nobody would be left to manage users, settings or vendor approvals.
+  // Portal-access removal is also guarded so the last CR admin is not stranded.
   const losesAdmin =
     user.role === "admin_user" &&
     user.isActive &&
@@ -317,18 +334,34 @@ export async function updateInternalUser(
     }
   }
 
+  const losingCrAccess = user.role === "admin_user" && user.isActive && user.crAccess && input.crAccess === false;
+  if (losingCrAccess) {
+    const otherCrAdmins = await prisma.user.count({
+      where: { role: "admin_user", isActive: true, crAccess: true, id: { not: user.id } },
+    });
+    if (otherCrAdmins === 0) {
+      throw AppError.badRequest(
+        "This is the only active CrossRental administrator. Give another administrator CrossRental access first.",
+      );
+    }
+  }
+
   const updated = await prisma.user.update({
     where: { id },
     data: {
       ...(input.role ? { role: input.role } : {}),
       ...(typeof input.isActive === "boolean" ? { isActive: input.isActive } : {}),
       ...(input.fullName !== undefined ? { fullName: input.fullName?.trim() || null } : {}),
+      ...(typeof input.crAccess === "boolean" ? { crAccess: input.crAccess } : {}),
+      ...(typeof input.vpAccess === "boolean" ? { vpAccess: input.vpAccess } : {}),
     },
     select: {
       id: true,
       email: true,
       fullName: true,
       role: true,
+      crAccess: true,
+      vpAccess: true,
       isActive: true,
       lastLoginAt: true,
       createdAt: true,
@@ -339,8 +372,8 @@ export async function updateInternalUser(
     entity: "User",
     entityId: updated.id,
     action: "USER_UPDATED",
-    oldValue: { role: user.role, isActive: user.isActive, fullName: user.fullName },
-    newValue: { role: updated.role, isActive: updated.isActive, fullName: updated.fullName },
+    oldValue: { role: user.role, isActive: user.isActive, fullName: user.fullName, crAccess: user.crAccess, vpAccess: user.vpAccess },
+    newValue: { role: updated.role, isActive: updated.isActive, fullName: updated.fullName, crAccess: updated.crAccess, vpAccess: updated.vpAccess },
     actor: { id: actor.id, email: actor.email, role: actor.role, vendorId: actor.vendorId },
   });
 

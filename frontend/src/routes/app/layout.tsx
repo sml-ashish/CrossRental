@@ -4,6 +4,7 @@ import { SanghviMark } from "@/components/brand-logo";
 import {Agentation} from "agentation"
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  ArrowLeftRight,
   BarChart3,
   Building2,
   CalendarDays,
@@ -11,15 +12,17 @@ import {
   Compass,
   FileText,
   Inbox,
+  KeyRound,
   LogOut,
   Menu,
   ShieldCheck,
   TrendingUp,
   Truck,
+  UserPlus,
   Users,
   X,
 } from "lucide-react";
-import { ROLE_HOME, roleLabel, useAuth } from "@/lib/auth";
+import { homeOf, ROLE_HOME, roleLabel, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { clearHistory, markBrowserHistoryPop, recordVisit } from "@/lib/navigationHistory";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -92,6 +95,9 @@ export const NAV_ITEMS: NavItem[] = [
   },
   { to: "/app/users", label: "Users", icon: Users, roles: ["admin_user"], admin: true },
   { to: "/app/settings", label: "Settings", icon: ShieldCheck, roles: ["admin_user"], admin: true },
+  { to: "/app/vendor-invitations", label: "Vendor invites", icon: UserPlus, roles: ["spoc", "admin_user"] },
+  { to: "/app/admin", label: "Admin panel", icon: ShieldCheck, roles: ["admin_user"] },
+  { to: "/app/developer", label: "Developer", icon: KeyRound, roles: ["admin_user", "sales_user"] },
 ];
 
 export function AppLayout() {
@@ -141,10 +147,24 @@ export function AppLayout() {
 
   if (!user) return null;
 
-  const items = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
+  const isDeveloper = Boolean(user.isDeveloper);
+  const hasCr = Boolean(user.crAccess);
+  const hasVp = Boolean(user.vpAccess);
+  const items = NAV_ITEMS.filter((item) => {
+    if (!item.roles.includes(user.role)) return false;
+    if (item.to === "/app/admin") return user.role === "admin_user" && hasVp;
+    if (item.to === "/app/vendor-invitations") return hasVp && (user.role === "spoc" || user.role === "admin_user");
+    if (item.to === "/app/developer") return isDeveloper;
+    // Internal CR pages require CR access.
+    if (user.role !== "vendor_user" && item.to !== "/app/developer") return hasCr;
+    // Vendor pages require CR access (this app is the CrossRental portal).
+    if (user.role === "vendor_user") return hasCr;
+    return true;
+  });
   const mainItems = items.filter((item) => !item.admin);
   const adminItems = items.filter((item) => item.admin);
   const adminActive = adminItems.some((item) => pathname.startsWith(item.to));
+  const vpUrl = (import.meta.env.VITE_VP_APP_URL as string | undefined)?.replace(/\/+$/, "");
 
   function onSignOut() {
     clearHistory();
@@ -187,9 +207,11 @@ export function AppLayout() {
             <Menu className="size-5" aria-hidden />
           </button>
 
-          <Link to={ROLE_HOME[user.role]} className="flex shrink-0 items-center gap-2.5">
+          <Link to={homeOf(user)} className="flex shrink-0 items-center gap-2.5">
             <SanghviMark className="size-7" />
-            <span className="text-[18px] font-semibold tracking-tight text-white">crossrental</span>
+            <span className="text-[18px] font-semibold tracking-tight text-white">
+              {!hasCr && hasVp ? "SConnect" : "crossrental"}
+            </span>
           </Link>
 
           <nav
@@ -297,6 +319,19 @@ export function AppLayout() {
                   className="absolute top-12 right-0 z-[70] w-60 rounded-2xl border border-ink-800 bg-ink-900 p-2 shadow-2xl"
                 >
                   <div className="px-2 py-2">{identity}</div>
+                  {hasCr && hasVp && vpUrl ? (
+                    <>
+                      <div className="my-1 h-px bg-ink-800" />
+                      <a
+                        href={vpUrl}
+                        role="menuitem"
+                        className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-600 transition-colors hover:bg-ink-850 hover:text-white"
+                      >
+                        <ArrowLeftRight className="size-4" aria-hidden />
+                        Switch to VP admin
+                      </a>
+                    </>
+                  ) : null}
                   <div className="my-1 h-px bg-ink-800" />
                   <button
                     type="button"
@@ -371,6 +406,12 @@ export function AppLayout() {
 
             <div className="shrink-0 border-t border-ink-800 p-3">
               <div className="flex items-center gap-2 px-1 pb-2.5">{identity}</div>
+              {hasCr && hasVp && vpUrl ? (
+                <a href={vpUrl} className="btn-secondary mb-2 w-full">
+                  <ArrowLeftRight className="size-4" aria-hidden />
+                  Switch to VP admin
+                </a>
+              ) : null}
               <button type="button" onClick={onSignOut} className="btn-secondary w-full">
                 <LogOut className="size-4" aria-hidden />
                 Sign out

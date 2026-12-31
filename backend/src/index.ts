@@ -28,6 +28,8 @@ import dashboardRoutes from "./routes/dashboard.routes";
 import reportRoutes from "./routes/report.routes";
 import analyticsRoutes from "./routes/analytics.routes";
 import whatsappRoutes from "./routes/whatsapp.routes";
+import developerRoutes from "./routes/developer.routes";
+import vpRoutes from "./routes/vp.routes";
 import { startScheduler, stopScheduler } from "./job/scheduler";
 import { registerDefaultJobs } from "./job/registerJobs";
 
@@ -94,6 +96,10 @@ export function createApp() {
   app.use("/api/dashboard", dashboardRoutes);
   app.use("/api/reports", reportRoutes);
   app.use("/api/analytics", analyticsRoutes);
+  app.use("/api/developer", developerRoutes);
+  app.use("/api/vp", vpRoutes);
+  // Convenience alias (API is primarily under /api/*).
+  app.use("/vp", apiLimiter, vpRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

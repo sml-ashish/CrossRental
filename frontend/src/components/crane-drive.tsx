@@ -19,7 +19,7 @@ import { cn } from "@/lib/cn";
  * file has the same proportions), so the turning bolts sit on the drawn hubs at
  * any size.
  */
-const SRC = "/crossrental/images/sanghvi-crane-hd.png";
+const SRC = "/sconnect/images/sanghvi-crane-hd.png";
 const HUBS = [255.5, 400, 664];
 const HUB_Y = 326.5;
 

@@ -9,7 +9,7 @@ import path from "node:path";
 const proxyTarget = process.env.VITE_API_PROXY ?? "http://localhost:4000";
 
 export default defineConfig({
-  base : "/crossrental/",
+  base: "/sconnect/",
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -18,12 +18,21 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      "/sconnect/api": {
+        target: proxyTarget,
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/sconnect\/api/, "/api"),
+      },
       "/crossrental/api": {
         target: proxyTarget,
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/crossrental\/api/, "/api"),
       },
       "/api": {
+        target: proxyTarget,
+        changeOrigin: true,
+      },
+      "/vp": {
         target: proxyTarget,
         changeOrigin: true,
       },

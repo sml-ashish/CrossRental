@@ -97,7 +97,7 @@ export const changePasswordSchema = z.object({
  * the registration form instead of the portal.
  */
 async function sessionResponse(
-  user: { id: string; email: string; fullName: string | null; role: string; vendorId: string | null },
+  user: { id: string; email: string; fullName: string | null; role: string; vendorId: string | null; crAccess?: boolean; vpAccess?: boolean },
   token: string,
 ) {
   const vendor = user.vendorId
@@ -108,8 +108,13 @@ async function sessionResponse(
     : null;
   const isDeveloper =
     user.role !== "vendor_user" &&
-    env.developerEmail !== "" &&
-    user.email.toLowerCase() === env.developerEmail;
+    env.developerEmails.includes(user.email.toLowerCase());
+  const access = (user.crAccess !== undefined && user.vpAccess !== undefined)
+    ? { crAccess: user.crAccess, vpAccess: user.vpAccess }
+    : await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { crAccess: true, vpAccess: true },
+      }) ?? { crAccess: false, vpAccess: false };
   return {
     token,
     user: {
@@ -118,6 +123,7 @@ async function sessionResponse(
       fullName: user.fullName,
       role: user.role,
       vendorId: user.vendorId,
+      ...access,
       vendor,
       capabilities: capabilitiesOf(user.role as never),
       isDeveloper,
@@ -154,6 +160,8 @@ export const verifyOtp = asyncHandler(async (req: Request, res: Response) => {
       email: result.user.email,
       role: result.user.role as never,
       vendorId: result.user.vendorId,
+      crAccess: result.user.crAccess,
+      vpAccess: result.user.vpAccess,
     },
     ipAddress: req.ip,
   });
@@ -197,6 +205,8 @@ export const activate = asyncHandler(async (req: Request, res: Response) => {
       email: result.user.email,
       role: result.user.role as never,
       vendorId: result.user.vendorId,
+      crAccess: result.user.crAccess,
+      vpAccess: result.user.vpAccess,
     },
     ipAddress: req.ip,
   });
@@ -220,6 +230,8 @@ export const me = asyncHandler(async (req: Request, res: Response) => {
       role: detail.role,
       vendorId: detail.vendorId,
       vendor: detail.vendor,
+      crAccess: detail.crAccess,
+      vpAccess: detail.vpAccess,
       capabilities: capabilitiesOf(detail.role),
       isDeveloper: user.isDeveloper,
     },

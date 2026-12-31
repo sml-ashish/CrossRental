@@ -14,7 +14,11 @@ import { env } from "../config/env";
 export type PortalRole =
   | "vendor_user"
   | "admin_user"
-  | "sales_user";
+  | "sales_user"
+  | "spoc"
+  | "procurement_team"
+  | "gst_team"
+  | "ap_team";
 
 export interface AuthTokenPayload {
   sub: string;
@@ -37,7 +41,11 @@ export function verifyAuthToken(token: string): AuthTokenPayload {
   return decoded as AuthTokenPayload;
 }
 
-/** Deep link into the portal, e.g. used in every RFQ email. */
+/** Deep link into the portal, e.g. used in every invitation or RFQ email. */
 export function portalUrl(path: string): string {
-  return `${env.appUrl}${path.startsWith("/") ? path : `/${path}`}`;
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  // The SPA is served under /sconnect (router basepath); links without it 404.
+  const withBase =
+    clean === "/sconnect" || clean.startsWith("/sconnect/") ? clean : `/sconnect${clean}`;
+  return `${env.appUrl.replace(/\/+$/, "")}${withBase}`;
 }

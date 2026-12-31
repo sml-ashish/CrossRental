@@ -32,6 +32,8 @@ const createUserSchema = z.object({
   email: emailField,
   fullName: shortText.max(120).optional(),
   role: internalRole,
+  crAccess: z.boolean().optional(),
+  vpAccess: z.boolean().optional(),
 });
 
 const updateUserSchema = z
@@ -39,9 +41,16 @@ const updateUserSchema = z
     role: internalRole.optional(),
     isActive: z.boolean().optional(),
     fullName: shortText.max(120).nullable().optional(),
+    crAccess: z.boolean().optional(),
+    vpAccess: z.boolean().optional(),
   })
   .refine(
-    (body) => body.role !== undefined || body.isActive !== undefined || body.fullName !== undefined,
+    (body) =>
+      body.role !== undefined ||
+      body.isActive !== undefined ||
+      body.fullName !== undefined ||
+      body.crAccess !== undefined ||
+      body.vpAccess !== undefined,
     { message: "Nothing to change" },
   );
 

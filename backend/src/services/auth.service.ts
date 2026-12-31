@@ -93,6 +93,8 @@ export interface AuthResult {
     fullName: string | null;
     role: UserRole;
     vendorId: string | null;
+    crAccess: boolean;
+    vpAccess: boolean;
     vendorName?: string;
   };
 }
@@ -103,6 +105,8 @@ function toAuthResult(user: {
   fullName: string | null;
   role: UserRole;
   vendorId: string | null;
+  crAccess: boolean;
+  vpAccess: boolean;
 }, vendorName?: string | null): AuthResult {
   const payload: AuthTokenPayload = {
     sub: user.id,
@@ -177,6 +181,8 @@ export async function loginWithPassword(
       fullName: true,
       role: true,
       vendorId: true,
+      crAccess: true,
+      vpAccess: true,
       passwordHash: true,
       isActive: true,
       activationToken: true,
@@ -318,6 +324,8 @@ const ACTIVATION_SELECT = {
   fullName: true,
   role: true,
   vendorId: true,
+  crAccess: true,
+  vpAccess: true,
   passwordHash: true,
   activatedAt: true,
   lockedAt: true,
@@ -397,7 +405,7 @@ export async function activateAccount(
       activatedAt: new Date(),
       failedLoginCount: 0,
     },
-    select: { id: true, email: true, fullName: true, role: true, vendorId: true },
+    select: { id: true, email: true, fullName: true, role: true, vendorId: true, crAccess: true, vpAccess: true },
   });
 
   await touchLogin(updated.id);
@@ -465,7 +473,7 @@ export async function requestLoginOtp(email: string, ipAddress?: string): Promis
   const user = await prisma.user.findFirst({
     where: {
       email: normalised,
-      role: { in: ["admin_user", "sales_user"] },
+      role: { in: ["admin_user", "sales_user", "spoc", "procurement_team", "gst_team", "ap_team"] },
       isActive: true,
     },
     select: { id: true, email: true, fullName: true, vendorId: true },
@@ -522,6 +530,8 @@ export async function signInWithSso(email: string): Promise<AuthResult> {
       fullName: true,
       role: true,
       vendorId: true,
+      crAccess: true,
+      vpAccess: true,
       isActive: true,
     },
   });
@@ -529,7 +539,7 @@ export async function signInWithSso(email: string): Promise<AuthResult> {
   if (!user || !user.isActive) {
     throw AppError.forbidden("That account cannot sign in with SSO");
   }
-  if (user.role !== "admin_user" && user.role !== "sales_user") {
+  if (user.role === "vendor_user") {
     throw AppError.forbidden("That account cannot sign in with SSO");
   }
 
@@ -543,7 +553,7 @@ export async function verifyLoginOtp(email: string, code: string): Promise<AuthR
   const user = await prisma.user.findFirst({
     where: {
       email: normalised,
-      role: { in: ["admin_user", "sales_user"] },
+      role: { in: ["admin_user", "sales_user", "spoc", "procurement_team", "gst_team", "ap_team"] },
       isActive: true,
     },
     select: {
@@ -552,6 +562,8 @@ export async function verifyLoginOtp(email: string, code: string): Promise<AuthR
       fullName: true,
       role: true,
       vendorId: true,
+      crAccess: true,
+      vpAccess: true,
       otps: {
         where: { purpose: OtpPurpose.LOGIN, consumedAt: null },
         orderBy: { createdAt: "desc" },
@@ -604,6 +616,8 @@ export async function describeUser(userId: string) {
       fullName: true,
       role: true,
       vendorId: true,
+      crAccess: true,
+      vpAccess: true,
       isActive: true,
       activatedAt: true,
       vendor: { select: { id: true, name: true, vendorCode: true, onboardingStatus: true } },

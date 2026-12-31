@@ -26,6 +26,10 @@ enum UserRole {
   vendor_user
   admin_user
   sales_user
+  spoc
+  procurement_team
+  gst_team
+  ap_team
 }
 
 enum OnboardingStatus {
@@ -550,6 +554,11 @@ model User {
   passwordHash String?
   fullName     String?
   role         UserRole
+
+  // Portal access flags (managed by developer portal). A user may have access
+  // to CrossRental (CR), Vendor Portal (VP), both, or neither.
+  crAccess Boolean @default(false)
+  vpAccess Boolean @default(false)
 
   // Null for admin_user and sales_user. Every vendor_user is scoped to
   // exactly one vendor and may only ever read/write that vendor's rows.

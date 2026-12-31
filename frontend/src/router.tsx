@@ -40,6 +40,9 @@ import { DiscoveryPage } from "@/routes/app/discovery";
 import { CraneDetailPage } from "@/routes/app/crane-detail";
 import { CranesPage } from "@/routes/app/cranes";
 import { UsersPage } from "@/routes/app/users";
+import { VpAdminPage } from "@/routes/app/vp-admin";
+import { VpAssistedOnboardingPage, VpInvitesPage } from "@/routes/app/vp-invites";
+import { DeveloperPage } from "@/routes/app/developer";
 import { VendorCraneDetailPage } from "@/routes/app/vendor-crane-detail";
 import { CommunicationHistoryPage } from "@/routes/app/communications";
 import { EnquiryHistoryPage } from "@/routes/app/enquiry-history";
@@ -70,7 +73,7 @@ function NotFound() {
             Back to {user.role === "vendor_user" ? "My RFQs" : "Enquiries"}
           </Link>
         ) : (
-          <a href="/crossrental/auth/login" className="btn-secondary mt-5">
+          <a href="/sconnect/" className="btn-secondary mt-5">
             Go to sign in
           </a>
         )}
@@ -205,12 +208,10 @@ const indexRoute = createRoute({
     const navigate = useNavigate();
 
     useEffect(() => {
-      if (user) {
-        void navigate({ to: homeOf(user) });
-      }
+      if (user) void navigate({ to: homeOf(user), replace: true });
     }, [user, navigate]);
 
-    return null;
+    return <FullPageSpinner label="Opening your portal" />;
   },
 });
 
@@ -291,7 +292,7 @@ const fleetNewRoute = createRoute({
     vendorId: typeof search.vendorId === "string" ? search.vendorId : undefined,
   }),
   component: () => (
-    <RequireAuth roles={["vendor_user", "sales_user", "admin_user"]}>
+    <RequireAuth roles={["vendor_user", "sales_user", "admin_user"]} requireCrAccess>
       <CraneFormPage />
     </RequireAuth>
   ),
@@ -301,7 +302,7 @@ const fleetEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/fleet/$craneId/edit",
   component: () => (
-    <RequireAuth roles={["vendor_user", "sales_user", "admin_user"]}>
+    <RequireAuth roles={["vendor_user", "sales_user", "admin_user"]} requireCrAccess>
       <CraneFormPage />
     </RequireAuth>
   ),
@@ -376,7 +377,7 @@ const rfqNewRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/rfqs/new",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <RfqNewPage />
     </RequireAuth>
   ),
@@ -403,7 +404,7 @@ const rfqDetailRoute = createRoute({
     edit: search.edit === "fields" ? ("fields" as const) : undefined,
   }),
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user", "vendor_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user", "vendor_user"]} requireCrAccess>
       <RfqDetailPage />
     </RequireAuth>
   ),
@@ -417,7 +418,7 @@ const rfqEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/rfqs/$rfqId/edit",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <RfqEditRedirectPage />
     </RequireAuth>
   ),
@@ -432,7 +433,7 @@ const enquiriesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/enquiries",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <EnquiryIndexPage />
     </RequireAuth>
   ),
@@ -442,7 +443,7 @@ const enquiryNewRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/enquiries/new",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <EnquiryFormPage />
     </RequireAuth>
   ),
@@ -452,7 +453,7 @@ const enquiryDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/enquiries/$enquiryId",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <EnquiryDetailPage />
     </RequireAuth>
   ),
@@ -462,7 +463,7 @@ const enquiryEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/enquiries/$enquiryId/edit",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <EnquiryFormPage />
     </RequireAuth>
   ),
@@ -472,7 +473,7 @@ const enquiryLineNewRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/enquiries/$enquiryId/lines/new",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <EnquiryLineEditorPage />
     </RequireAuth>
   ),
@@ -482,7 +483,7 @@ const enquiryLineEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/enquiries/lines/$lineId/edit",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <EnquiryLineEditorPage />
     </RequireAuth>
   ),
@@ -497,7 +498,7 @@ const discoveryRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/discovery",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <DiscoveryPage />
     </RequireAuth>
   ),
@@ -511,7 +512,7 @@ const cranesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/cranes",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <CranesPage />
     </RequireAuth>
   ),
@@ -522,7 +523,7 @@ const craneDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/cranes/$craneId",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <CraneDetailPage />
     </RequireAuth>
   ),
@@ -544,7 +545,7 @@ const communicationsRoute = createRoute({
     quotationId: typeof search.quotationId === "string" ? search.quotationId : undefined,
   }),
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <CommunicationHistoryPage />
     </RequireAuth>
   ),
@@ -555,7 +556,7 @@ const enquiryHistoryRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/enquiries/$enquiryId/history",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <EnquiryHistoryPage />
     </RequireAuth>
   ),
@@ -570,7 +571,7 @@ const bookingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/bookings",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <BookingCalendarPage />
     </RequireAuth>
   ),
@@ -619,7 +620,7 @@ const reportsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/reports",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <ReportsPage />
     </RequireAuth>
   ),
@@ -630,7 +631,7 @@ const analyticsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/analytics",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <AnalyticsPage />
     </RequireAuth>
   ),
@@ -651,7 +652,7 @@ const approvalsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/approvals",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <ApprovalQueuePage />
     </RequireAuth>
   ),
@@ -669,7 +670,7 @@ const vendorDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/vendors/$vendorId",
   component: () => (
-    <RequireAuth roles={["admin_user", "sales_user"]}>
+    <RequireAuth roles={["admin_user", "sales_user"]} requireCrAccess>
       <VendorDetailPage />
     </RequireAuth>
   ),
@@ -691,8 +692,49 @@ const usersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/users",
   component: () => (
-    <RequireAuth roles={["admin_user"]}>
+    <RequireAuth roles={["admin_user"]} requireCrAccess>
       <UsersPage />
+    </RequireAuth>
+  ),
+});
+
+const developerRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/developer",
+  component: () => (
+    <RequireAuth requireDeveloper>
+      <DeveloperPage />
+    </RequireAuth>
+  ),
+});
+
+const vpAdminRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/admin",
+  component: () => (
+    <RequireAuth requireVpAdmin>
+      <VpAdminPage />
+    </RequireAuth>
+  ),
+});
+
+const vpInvitesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/vendor-invitations",
+  component: () => (
+    <RequireAuth requireVpInviteStaff>
+      <VpInvitesPage />
+    </RequireAuth>
+  ),
+});
+
+/** Assisted onboarding uses the form's own full-screen shell, without AppLayout's bar. */
+const vpAssistedOnboardingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/app/vendor-invitations/$vendorId/form",
+  component: () => (
+    <RequireAuth requireVpInviteStaff>
+      <VpAssistedOnboardingPage />
     </RequireAuth>
   ),
 });
@@ -701,7 +743,7 @@ const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/settings",
   component: () => (
-    <RequireAuth roles={["admin_user"]}>
+    <RequireAuth roles={["admin_user"]} requireCrAccess>
       <SettingsPage />
     </RequireAuth>
   ),
@@ -712,7 +754,7 @@ const adminRepliesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/admin/replies",
   component: () => (
-    <RequireAuth roles={["admin_user"]}>
+    <RequireAuth roles={["admin_user"]} requireCrAccess>
       <ReplyQueuePage />
     </RequireAuth>
   ),
@@ -727,6 +769,7 @@ const routeTree = rootRoute.addChildren([
   resetPasswordRoute,
   onboardingRoute,
   retiredOnboardingLinkRoute,
+  vpAssistedOnboardingRoute,
   appRoute.addChildren([
     indexRoute,
     legacyDashboardRoute,
@@ -760,6 +803,9 @@ const routeTree = rootRoute.addChildren([
     vendorDetailRoute,
     vendorCraneDetailRoute,
     usersRoute,
+    vpAdminRoute,
+    vpInvitesRoute,
+    developerRoute,
     settingsRoute,
     adminRepliesRoute,
   ]),
@@ -767,7 +813,7 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
-  basepath: "/crossrental",
+  basepath: "/sconnect",
   defaultPreload: "intent",
   defaultPendingComponent: FullPageSpinner,
   defaultErrorComponent: function DefaultErrorComponent({ error }) {
@@ -781,10 +827,10 @@ export const router = createRouter({
           </p>
           {isAuthenticated && user ? (
             <Link to={homeOf(user)} className="btn-secondary mt-5">
-              Back to {user.role === "vendor_user" ? "My RFQs" : "Enquiries"}
+              Back to {user.role === "vendor_user" ? "My RFQs" : user.isDeveloper && !user.crAccess ? "Developer portal" : user.role === "admin_user" && user.vpAccess && !user.crAccess ? "Admin panel" : "Enquiries"}
             </Link>
           ) : (
-            <a href="/crossrental/auth/login" className="btn-secondary mt-5">
+            <a href="/sconnect/" className="btn-secondary mt-5">
               Back to sign in
             </a>
           )}

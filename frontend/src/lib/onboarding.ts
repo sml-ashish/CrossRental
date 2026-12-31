@@ -231,67 +231,84 @@ export function initialForm(
   return merged;
 }
 
-export function loadOwnOnboarding() {
-  return api<OnboardingState>("/onboarding");
+export interface OnboardingApi {
+  load: () => Promise<OnboardingState>;
+  save: (form: OnboardingForm, touched: ReadonlySet<keyof OnboardingForm>) => Promise<SaveResult>;
+  withdraw: () => Promise<{ status: "DRAFT" | "CORRECTION_REQUESTED" }>;
+  submit: (form: OnboardingForm) => Promise<SaveResult>;
+  checkStep: (form: OnboardingForm, step: string) => Promise<{ ok: true }>;
+  uploadDocument: (docType: DocType, file: File) => Promise<{ document: OnboardingDocument }>;
 }
 
 /**
- * Saves the form.
- *
- * Only fields the vendor actually touched are sent, so a section-by-section
- * save never blanks the sections they have not reached yet.
+ * Same form, same payloads, different base path:
+ * - "/onboarding"                CrossRental vendor self-onboarding
+ * - "/vp/onboarding"             Vendor Portal vendor self-onboarding
+ * - "/vp/onboarding/:vendorId"   SConnect assisted onboarding by the SPOC who invited them
  */
-export function saveForm(
-  form: OnboardingForm,
-  touched: ReadonlySet<keyof OnboardingForm>,
-) {
-  const body: Record<string, unknown> = {};
-  for (const key of touched) {
-    if (key === "contacts") {
-      body[key] = form[key];
-      continue;
-    }
-    body[key] = form[key];
-  }
+export function createOnboardingApi(basePath = "/onboarding"): OnboardingApi {
+  return {
+    load: () => api<OnboardingState>(basePath),
+    save: (form, touched) => {
+      const body: Record<string, unknown> = {};
+      for (const key of touched) {
+        body[key] = form[key];
+      }
 
-  // Never send an unchanged bank number: the field is blank by design after the
-  // first save, and sending "" would be read as clearing the stored value.
-  if (!touched.has("bankAccountNo")) delete body["bankAccountNo"];
-  if (!touched.has("bankIfsc")) delete body["bankIfsc"];
+      // Never send an unchanged bank number: the field is blank by design after the
+      // first save, and sending "" would be read as clearing the stored value.
+      if (!touched.has("bankAccountNo")) delete body["bankAccountNo"];
+      if (!touched.has("bankIfsc")) delete body["bankIfsc"];
 
-  // Answered Yes/No questions always travel, even untouched, so a draft save
-  // records the answer; an unanswered GST or MSME question is left out.
-  for (const key of ["gstRegistered", "msmeRegistered", "tdsLowerDeduction"] as const) {
-    if (form[key] === null) delete body[key];
-    else body[key] ??= form[key];
-  }
-  // Numeric input arrives as a string from the form; the API expects a number.
-  for (const key of ["tdsRatePercent", "tdsExemptionAmount"] as const) {
-    if (typeof body[key] === "string") {
-      const n = Number(body[key]);
-      body[key] = body[key] === "" ? undefined : Number.isFinite(n) ? n : undefined;
-    }
-  }
+      // Answered Yes/No questions always travel, even untouched, so a draft save
+      // records the answer; an unanswered GST or MSME question is left out.
+      for (const key of ["gstRegistered", "msmeRegistered", "tdsLowerDeduction"] as const) {
+        if (form[key] === null) delete body[key];
+        else body[key] ??= form[key];
+      }
+      // Numeric input arrives as a string from the form; the API expects a number.
+      for (const key of ["tdsRatePercent", "tdsExemptionAmount"] as const) {
+        if (typeof body[key] === "string") {
+          const n = Number(body[key]);
+          body[key] = body[key] === "" ? undefined : Number.isFinite(n) ? n : undefined;
+        }
+      }
 
-  return api<SaveResult>("/onboarding", { method: "PUT", body });
+      return api<SaveResult>(basePath, { method: "PUT", body });
+    },
+    withdraw: () =>
+      api<{ status: "DRAFT" | "CORRECTION_REQUESTED" }>(`${basePath}/withdraw`, { method: "POST" }),
+    submit: (form) => api<SaveResult>(`${basePath}/submit`, { method: "POST", body: form }),
+    checkStep: (form, step) => api<{ ok: true }>(`${basePath}/check/${step}`, { method: "POST", body: form }),
+    uploadDocument: (docType, file) =>
+      apiUpload<{ document: OnboardingDocument }>(`${basePath}/documents/${docType}`, file),
+  };
 }
 
-/** Takes back a submitted registration so it can be changed; it leaves SML's review until submitted again. */
+const defaultOnboardingApi = createOnboardingApi("/onboarding");
+
+export function loadOwnOnboarding() {
+  return defaultOnboardingApi.load();
+}
+
+export function saveForm(form: OnboardingForm, touched: ReadonlySet<keyof OnboardingForm>) {
+  return defaultOnboardingApi.save(form, touched);
+}
+
 export function withdrawSubmission() {
-  return api<{ status: "DRAFT" | "CORRECTION_REQUESTED" }>("/onboarding/withdraw", { method: "POST" });
+  return defaultOnboardingApi.withdraw();
 }
 
 export function submitForm(form: OnboardingForm) {
-  return api<SaveResult>("/onboarding/submit", { method: "POST", body: form });
+  return defaultOnboardingApi.submit(form);
 }
 
-/** "Next" on the form: the server checks one step with the submit rules and saves nothing. */
 export function checkStep(form: OnboardingForm, step: string) {
-  return api<{ ok: true }>(`/onboarding/check/${step}`, { method: "POST", body: form });
+  return defaultOnboardingApi.checkStep(form, step);
 }
 
 export function uploadDocument(docType: DocType, file: File) {
-  return apiUpload<{ document: OnboardingDocument }>(`/onboarding/documents/${docType}`, file);
+  return defaultOnboardingApi.uploadDocument(docType, file);
 }
 
 /** Streams a stored document back. Fetched rather than linked so it is authenticated. */

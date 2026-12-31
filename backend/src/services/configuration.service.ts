@@ -60,7 +60,7 @@ export async function createMobilisationRate(
     capacityMaxT: number | null;
     ratePerKm: number;
   },
-  actor: AuthedRequest["user"],
+  actor: { id: string; email: string; role: any; vendorId: string | null; crAccess?: boolean; vpAccess?: boolean; isDeveloper?: boolean; },
 ): Promise<MobilisationRateRow> {
   const craneType = await prisma.craneType.findUnique({
     where: { code: input.craneTypeCode },
@@ -102,7 +102,7 @@ export async function updateMobilisationRate(
     ratePerKm?: number;
     isActive?: boolean;
   },
-  actor: AuthedRequest["user"],
+  actor: { id: string; email: string; role: any; vendorId: string | null; crAccess?: boolean; vpAccess?: boolean; isDeveloper?: boolean; },
 ): Promise<MobilisationRateRow> {
   const before = await prisma.mobilisationRate.findUnique({ where: { id } });
   if (!before) throw AppError.notFound("Mobilisation rate not found");
@@ -163,7 +163,7 @@ export async function listEmailTemplates(): Promise<EmailTemplateRow[]> {
 export async function updateEmailTemplate(
   key: string,
   input: { subject: string; bodyHtml: string },
-  actor: AuthedRequest["user"],
+  actor: { id: string; email: string; role: any; vendorId: string | null; crAccess?: boolean; vpAccess?: boolean; isDeveloper?: boolean; },
 ): Promise<EmailTemplateRow> {
   const before = await prisma.emailTemplate.findUnique({ where: { key } });
   if (!before) throw AppError.notFound("Email template not found");
