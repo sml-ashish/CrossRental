@@ -14,7 +14,7 @@ const sampleVars: TemplateVars = {
   registeredAddress: "Plot 42, GIDC Estate, Pune, Maharashtra 411019",
   reviewUrl: "https://portal.example.com/app/vendors/abc123/review",
   loginUrl: "https://portal.example.com/auth/login",
-  activationUrl: "https://portal.example.com/auth/activate?token=abc123",
+  activationUrl: "https://portal.example.com/auth/activate#token=abc123",
   linkExpiresOn: "01 Jan 2027, 10:00 am",
   temporaryPassword: "Temp@12345",
   adminRemarks: "Please update the GST certificate copy.",

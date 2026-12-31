@@ -7,7 +7,7 @@ import { randomToken } from "../utils/crypto";
 import { recordAudit } from "./audit.service";
 import { sendTemplate } from "./email.service";
 import { assertSubmittable } from "./onboarding.service";
-import { inviteCredentialsForDisplay, issueVendorCredentials, sendCredentialsEmail } from "./vendorAccount.service";
+import { emailDate, issueVendorCredentials, sendCredentialsEmail } from "./vendorAccount.service";
 import { onboardingStatusLabel } from "../utils/onboardingStatus";
 import { correctionFieldsText, normaliseCorrectionFields } from "../utils/correctionFields";
 
@@ -475,9 +475,8 @@ export async function requestCorrection(
  * expired). The earlier password and link stop working. A vendor registered
  * before logins were made at invitation gets their login and code here.
  *
- * When the email does not go out the details are returned so the sender can
- * pass them on by another channel; while `EXPOSE_INVITE_CREDENTIALS` is on
- * they are returned even when it did go out.
+ * The new password and link are only ever emailed to the vendor — they are
+ * never returned to the browser, even when the email fails.
  */
 export async function resendRegistrationLink(
   vendorId: string,
@@ -486,8 +485,6 @@ export async function resendRegistrationLink(
   sent: boolean;
   vendorCode: string;
   expiresAt: Date;
-  temporaryPassword?: string;
-  activationUrl?: string;
 }> {
   const vendor = await prisma.vendor.findUnique({
     where: { id: vendorId },
@@ -541,7 +538,6 @@ export async function resendRegistrationLink(
     sent,
     vendorCode: credentials.vendorCode,
     expiresAt: credentials.expiresAt,
-    ...inviteCredentialsForDisplay(sent, credentials),
   };
 }
 
@@ -554,6 +550,7 @@ export async function resendActivation(
     select: {
       id: true,
       name: true,
+      vendorCode: true,
       onboardingStatus: true,
       users: {
         where: { role: "vendor_user" },
@@ -584,11 +581,13 @@ export async function resendActivation(
 
   const mail = await sendTemplate({
     to: user.email,
-    template: "onboarding_approved",
+    template: "activation_resend",
     vars: {
       vendorName: vendor.name ?? "",
-      activationTtlHours: String(env.auth.activationTokenTtlHours),
-      activationUrl: portalUrl(`/auth/activate?token=${encodeURIComponent(token)}`),
+      vendorCode: vendor.vendorCode ?? "",
+      activationUrl: portalUrl(`/auth/activate#token=${encodeURIComponent(token)}`),
+      linkExpiresOn: emailDate(expiresAt),
+      loginUrl: portalUrl("/auth/login"),
     },
     entity: "vendor",
     entityId: vendor.id,

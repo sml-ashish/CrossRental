@@ -21,7 +21,6 @@ import { getVendorInsights } from "@/lib/vendorInsights";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
-import { InviteCredentials, type InviteOutcome } from "@/components/invite-credentials";
 import { PageBackButton } from "@/components/ui/page-back-button";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs } from "@/components/ui/tabs";
@@ -66,7 +65,6 @@ export function VendorDetailPage() {
   const [tab, setTab] = useState<"overview" | "documents" | "fleet" | "activity">("overview");
   // The details of a re-sent invitation, shown once (also when the email went
   // out, in a testing environment).
-  const [inviteDetails, setInviteDetails] = useState<InviteOutcome | null>(null);
   // Clear bank values after an explicit Reveal. The detail endpoint always
   // masks the account number and IFSC; these stay null until the user asks.
   const [revealedBank, setRevealedBank] = useState<{
@@ -158,15 +156,19 @@ export function VendorDetailPage() {
     mutationFn: () => resendRegistrationLink(vendorId),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["vendors"] });
-      // In a testing environment the response carries the details even when
-      // the email went out, so show them on screen instead of a bare toast.
-      if (result.temporaryPassword || result.activationUrl) {
-        setInviteDetails({ ...result, emailSent: result.sent });
-      } else if (result.sent) {
-        toast.success("Invitation re-sent", {
-          description: `A new temporary password and activation link were emailed for ${result.vendorCode}. The earlier ones no longer work.`,
-        });
-      }
+      showNotice(
+        result.sent
+          ? {
+              tone: "success",
+              title: "Invitation re-sent",
+              text: `A new temporary password and activation link were emailed for ${result.vendorCode}. The earlier ones no longer work.`,
+            }
+          : {
+              tone: "error",
+              title: "Invitation email not sent",
+              text: `No new details were emailed for ${result.vendorCode}, and they are never shown on screen. Check email delivery and try resending again.`,
+            },
+      );
     },
     onError: (error: Error) => toast.error(error.message, { duration: Infinity }),
   });
@@ -767,20 +769,6 @@ export function VendorDetailPage() {
           </div>
         ) : null}
       </div>
-
-      {inviteDetails ? (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setInviteDetails(null);
-          }}
-          title={inviteDetails.emailSent ? "Invitation re-sent" : "Invitation re-sent, email not sent"}
-          description="The earlier temporary password and activation link no longer work."
-          className="sm:max-w-[520px]"
-        >
-          <InviteCredentials outcome={inviteDetails} />
-        </Dialog>
-      ) : null}
 
       {decision === "approve" ? (
         <Dialog

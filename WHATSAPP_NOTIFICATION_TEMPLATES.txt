@@ -19,12 +19,15 @@ Common settings for ALL FOUR templates below:
              - It is button index 0 (the first button on the template).
              - Use the exact button label given in each section below.
              - Leave any default button payload blank in Meta; the portal sends
-               the payload per message (`rfq:<rfqId>` or `counter:<threadId>`).
+               the payload per message (`rfq:<rfqId>` or `counter:<threadId>:<quotationId>`).
 
 Inbound routing of button taps (already handled by the backend):
   Template quick-reply tap  → webhook message.type = "button", button.payload = payload
   In-window button tap      → webhook message.interactive.button_reply.id = payload
-  Payload `counter:<threadId>` → opens that counter with Accept / Counter again / Decline
+  Payload `counter:<threadId>:<quotationId>` → opens that SML counter (amount + terms in
+                                                one card) with Accept / Revise quote / Decline,
+                                                each confirmed and checked in the database.
+  Payload `counter:<threadId>` (legacy) → opens the thread's current counter the same way.
   Payload `rfq:<rfqId>`        → opens that RFQ on WhatsApp (quote / view / respond)
   All body parameters are sent as single-line text (whitespace collapsed).
 
@@ -34,7 +37,7 @@ Inbound routing of button taps (already handled by the backend):
 -------------------------------------------------------------------------------
 Env variable:   WHATSAPP_TEMPLATE_COUNTER (default: counter_notification)
 Docker Compose: WHATSAPP_TEMPLATE_COUNTER
-Button label:   View counter   (Quick reply, index 0; runtime payload `counter:<threadId>`)
+Button label:   View counter   (Quick reply, index 0; runtime payload `counter:<threadId>:<quotationId>`)
 Trigger:        SML sends a counter offer on a quote thread (`thread_counter_to_vendor` email).
 
 --- COPY-PASTE BODY START ---
@@ -44,20 +47,20 @@ Crane: {{3}}
 Revised offer: INR {{4}}
 Remarks: {{5}}
 
-Tap View counter below to accept, counter again or decline.
+Tap View counter below to accept, revise your quote or decline.
 --- COPY-PASTE BODY END ---
 
 Variable mapping (5 body parameters, exact order):
 {{1}} Vendor name
 {{2}} RFQ number
-{{3}} Crane label (crane code · type · capacity)
+{{3}} Full crane label (crane code · make model · capacity, never truncated)
 {{4}} Revised offer value in INR, Indian digit grouping, no currency symbol (template adds "INR")
 {{5}} SML's remarks / counter message ("—" when none was given)
 
 Sample values for Meta's "Add sample data" step (enter in this exact order):
 {{1}} ABC Crane Services Pvt Ltd
 {{2}} RFQ-2026-0001
-{{3}} CR-001 · Crawler crane · 300 T
+{{3}} VA-000079 · Liebherr LTM 1300-6.2 · 300 T
 {{4}} 90,000
 {{5}} Best rate considering 2 months tenure
 

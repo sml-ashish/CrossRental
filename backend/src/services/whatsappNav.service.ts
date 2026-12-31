@@ -183,11 +183,11 @@ export type InboundDecision =
   | { kind: "location_page"; craneId: string; mode: "state" | "city"; stateCode?: string; page: number }
   | { kind: "view_quote_pick"; quotationId: string }
   | { kind: "revise_quote_pick"; quotationId: string }
-  | { kind: "counter_action"; action: "accept" | "revise" | "decline"; threadId: string }
-  | { kind: "counter_pick"; threadId: string }
+  | { kind: "counter_action"; action: "accept" | "revise" | "decline"; threadId: string; quotationId?: string; step?: "start" | "confirm" }
+  | { kind: "counter_pick"; threadId: string; quotationId?: string }
   | { kind: "expired" }
   | { kind: "stale_button"; reason: string }
-  | { kind: "numbered_action"; action: NumberedAction }
+  | { kind: "numbered_action"; action: NumberedAction; id?: string }
   | { kind: "menu_action"; action: string }
   | { kind: "chat_reply" }
   | { kind: "step_invalid"; state: string }
@@ -208,7 +208,7 @@ function activeList(input: DecisionInput, now: number, expected: ListKind) {
   return { ctx: ctx as ListContext, info };
 }
 
-const STALE_PREFIXES = ["chat_", "quote:", "crane_action:", "rfq_action:", "chat:", "menu:", "menu_", "list_page:"];
+const STALE_PREFIXES = ["chat_", "quote:", "crane_action:", "chat:", "menu:", "menu_", "list_page:"];
 
 export function staleButtonReason(interactiveId: string): string | null {
   if (!interactiveId) return null;
@@ -237,12 +237,79 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   const row = /^(crane|rfq):(.+)$/.exec(interactiveId);
   if (row?.[2]) return { kind: "list_select", list: row[1] as ListKind, id: row[2] };
 
-  // Notification button payloads (`message.type === "button"` arrives with
-  // button.payload as interactiveId; in-window button replies carry it as
-  // button_reply.id): `counter:<threadId>` opens that counter's actions.
-  // Unambiguous, so honour it in any conversation state.
-  const counterPayload = /^counter:([^:\s]+)$/.exec(interactiveId);
-  if (counterPayload?.[1]) return { kind: "counter_pick", threadId: counterPayload[1] };
+  // Notification button payloads and counter cards carry their exact thread and
+  // counter-offer IDs. They are checked against the database by the handler,
+  // never against chat session state or a clock TTL, so they work hours later,
+  // after a server restart and in the middle of another task.
+  // `message.type === "button"` arrives with button.payload as interactiveId;
+  // in-window button replies carry it as button_reply.id.
+  const counterPayload = /^counter:([^:\s]+)(?::([^:\s]+))?$/.exec(interactiveId);
+  if (counterPayload?.[1]) {
+    return {
+      kind: "counter_pick",
+      threadId: counterPayload[1],
+      ...(counterPayload[2] ? { quotationId: counterPayload[2] } : {}),
+    };
+  }
+
+  // Confirm / Back on a counter prompt. Confirm IDs carry action, threadId and
+  // counter quotationId; Back re-opens the DB-checked counter card.
+  const counterConfirm = /^counter_confirm:(accept|revise|decline):([^:\s]+):([^:\s]+)$/.exec(interactiveId);
+  if (counterConfirm?.[1] && counterConfirm[2] && counterConfirm[3]) {
+    return {
+      kind: "counter_action",
+      action: counterConfirm[1] as "accept" | "revise" | "decline",
+      step: "confirm",
+      threadId: counterConfirm[2],
+      quotationId: counterConfirm[3],
+    };
+  }
+  const counterBack = /^counter_back:([^:\s]+)(?::([^:\s]+))?$/.exec(interactiveId);
+  if (counterBack?.[1]) {
+    return {
+      kind: "counter_pick",
+      threadId: counterBack[1],
+      ...(counterBack[2] ? { quotationId: counterBack[2] } : {}),
+    };
+  }
+
+  // Counter response buttons/rows: `counter_accept:<threadId>[:<quotationId>]`,
+  // `counter_revise:...`, `counter_decline:...`. Legacy IDs without a quotationId
+  // still resolve the latest counter from the database.
+  const counterAction = /^counter_(accept|revise|decline):([^:\s]+)(?::([^:\s]+))?$/.exec(interactiveId);
+  if (counterAction?.[1] && counterAction[2]) {
+    return {
+      kind: "counter_action",
+      action: counterAction[1] as "accept" | "revise" | "decline",
+      threadId: counterAction[2],
+      ...(counterAction[3] ? { quotationId: counterAction[3] } : {}),
+    };
+  }
+  const counterPick = /^counter_pick:([^:\s]+)(?::([^:\s]+))?$/.exec(interactiveId);
+  if (counterPick?.[1]) {
+    return {
+      kind: "counter_pick",
+      threadId: counterPick[1],
+      ...(counterPick[2] ? { quotationId: counterPick[2] } : {}),
+    };
+  }
+  if (interactiveId.startsWith("counter_")) {
+    return { kind: "counter_pick", threadId: "" };
+  }
+
+  // Server-sent RFQ action buttons (`rfq_action:<rfqId>:<action>`) carry their own
+  // RFQ id; route them by that id regardless of chat/menu state or clock TTL.
+  // The handler validates RFQ open status and vendor recipient in the database.
+  const rfqActionButton = /^rfq_action:([^:\s]+):([a-z_]+)$/.exec(interactiveId);
+  if (rfqActionButton?.[1] && rfqActionButton[2]) {
+    const RFQ_BUTTON_ACTIONS = [
+      "quote", "quote_another", "revise", "view",
+      "respond_counter", "accept_counter", "decline_counter", "counter_again",
+    ];
+    if (RFQ_BUTTON_ACTIONS.includes(rfqActionButton[2])) {
+      return { kind: "numbered_action", action: `rfq_${rfqActionButton[2]}` as NumberedAction, id: rfqActionButton[1] };
+    }
+  }
 
   // Status picker row: unambiguous, honour regardless of state.
   const statusPick = /^status_pick:([^:]+):([A-Z_]+)$/.exec(interactiveId);
@@ -275,22 +342,10 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   }
 
   // Quote picker rows: unambiguous, honour regardless of state.
-  const viewQuote = /^view_quote:([a-f0-9-]+)$/i.exec(interactiveId);
+  const viewQuote = /^view_quote:([^:\s]+)$/i.exec(interactiveId);
   if (viewQuote?.[1]) return { kind: "view_quote_pick", quotationId: viewQuote[1] };
-  const reviseQuote = /^revise_quote:([a-f0-9-]+)$/i.exec(interactiveId);
+  const reviseQuote = /^revise_quote:([^:\s]+)$/i.exec(interactiveId);
   if (reviseQuote?.[1]) return { kind: "revise_quote_pick", quotationId: reviseQuote[1] };
-
-  // Counter response rows: unambiguous, honour regardless of state.
-  // counter_accept:{threadId}, counter_revise:{threadId}, counter_decline:{threadId}
-  const counterAction = /^counter_(accept|revise|decline):([a-f0-9-]+)$/i.exec(interactiveId);
-  if (counterAction?.[1] && counterAction?.[2]) {
-    return { kind: "counter_action", action: counterAction[1] as "accept" | "revise" | "decline", threadId: counterAction[2] };
-  }
-  // Counter crane picker: counter_pick:{threadId}
-  const counterPick = /^counter_pick:([a-f0-9-]+)$/i.exec(interactiveId);
-  if (counterPick?.[1]) {
-    return { kind: "counter_pick", threadId: counterPick[1] };
-  }
 
   // Unique menu buttons (`menu:<nonce>:<shortcut>`) and legacy bare menu IDs.
   const uniqueMenu = /^menu:([^:]+):(rfqs|cranes|add_crane|add_another|main)$/.exec(interactiveId);
@@ -309,7 +364,7 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
 
   if (input.state === TASK_STATE.CHAT || input.state === TASK_STATE.CHAT_SAVING || input.state === TASK_STATE.QUOTE_SAVING) {
     const ctx = input.context as Partial<StateContext> | null | undefined;
-    if (!ctx || ctx.contextKind !== "chat" || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
+    if (!ctx || ctx.contextKind !== "chat" || (!(ctx as { counterThreadId?: unknown }).counterThreadId && isExpired(ctx.expiresAt, now))) return { kind: "expired" };
     return { kind: "chat_reply" };
   }
 
@@ -367,7 +422,11 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   if (input.state === ACTION_STATE.RFQ) {
     const ctx = input.context as Partial<ActionContext> | null | undefined;
     if (!ctx || ctx.kind !== "rfq_action" || !ctx.id || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
-    const action = matchAction("rfq_action", ctx.id, interactiveId, text, ["quote", "quote_another", "revise", "view", "respond_counter", "accept_counter", "decline_counter", "counter_again"]);
+    const ctxActions = (ctx as unknown as { actions?: unknown }).actions;
+    const allowed = Array.isArray(ctxActions) && ctxActions.length > 0 && ctxActions.every((a) => typeof a === "string")
+      ? (ctxActions as string[])
+      : ["quote", "quote_another", "revise", "view", "respond_counter", "accept_counter", "decline_counter", "counter_again"];
+    const action = matchAction("rfq_action", ctx.id, interactiveId, text, allowed);
     if (action) return { kind: "numbered_action", action: `rfq_${action}` as NumberedAction };
     if (interactiveId.startsWith("rfq_action:")) {
       return { kind: "stale_button", reason: "That button is for a different RFQ. Please start again from the main menu." };
@@ -395,18 +454,20 @@ export function decideInboundAction(input: DecisionInput): InboundDecision {
   if (input.state === TASK_STATE.COUNTER_ACTIONS) {
     const ctx = input.context as Partial<StateContext> | null | undefined;
     const threadId = typeof ctx?.threadId === "string" ? ctx.threadId : undefined;
-    if (!ctx || ctx.contextKind !== "counter_actions" || !threadId || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
-    if (text === "1") return { kind: "counter_action", action: "accept", threadId };
-    if (text === "2") return { kind: "counter_action", action: "revise", threadId };
-    if (text === "3") return { kind: "counter_action", action: "decline", threadId };
+    const quotationId = typeof ctx?.quotationId === "string" ? ctx.quotationId : undefined;
+    if (!ctx || ctx.contextKind !== "counter_actions" || !threadId) return { kind: "expired" };
+    const extra = quotationId ? { quotationId } : {};
+    if (text === "1") return { kind: "counter_action", action: "accept", threadId, ...extra };
+    if (text === "2") return { kind: "counter_action", action: "revise", threadId, ...extra };
+    if (text === "3") return { kind: "counter_action", action: "decline", threadId, ...extra };
     const stale = staleButtonReason(interactiveId);
     if (stale) return { kind: "stale_button", reason: stale };
-    return { kind: "counter_pick", threadId };
+    return { kind: "counter_pick", threadId, ...extra };
   }
 
   if (input.state === TASK_STATE.COUNTER_DECLINE_REASON) {
     const ctx = input.context as Partial<StateContext> | null | undefined;
-    if (!ctx || ctx.contextKind !== "counter_decline" || isExpired(ctx.expiresAt, now)) return { kind: "expired" };
+    if (!ctx || ctx.contextKind !== "counter_decline") return { kind: "expired" };
     const stale = staleButtonReason(interactiveId);
     if (stale) return { kind: "stale_button", reason: stale };
     return { kind: "other" };

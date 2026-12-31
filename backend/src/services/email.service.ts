@@ -13,6 +13,7 @@ import { htmlToPlainText } from "../lib/plainText";
 
 export type TemplateKey =
   | "vendor_invitation"
+  | "activation_resend"
   | "onboarding_submitted"
   | "onboarding_withdrawn"
   | "thread_counter_accepted"

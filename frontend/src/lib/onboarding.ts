@@ -524,9 +524,6 @@ export function resendRegistrationLink(vendorId: string) {
     sent: boolean;
     vendorCode: string;
     expiresAt: string;
-    /** Always when the email failed; also when the server exposes them for testing. */
-    temporaryPassword?: string;
-    activationUrl?: string;
   }>(
     `/vendors/${encodeURIComponent(vendorId)}/resend-registration-link`,
     { method: "POST" },
@@ -546,9 +543,6 @@ export function inviteVendor(body: { name: string; email: string; contactNumber:
     vendorCode: string;
     expiresAt: string;
     emailSent: boolean;
-    /** Always when the email failed; also when the server exposes them for testing. */
-    temporaryPassword?: string;
-    activationUrl?: string;
   }>("/vendors/invitations", {
     method: "POST",
     body,

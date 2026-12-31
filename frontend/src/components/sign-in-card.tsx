@@ -249,7 +249,6 @@ function StaffSignIn() {
   const [stage, setStage] = useState<StaffStage>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [devCode, setDevCode] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -274,13 +273,12 @@ function StaffSignIn() {
     setError(null);
     setSubmitting(true);
     try {
-      const res = await api<{ message: string; devCode?: string }>("/auth/otp/request", {
+      const res = await api<{ message: string }>("/auth/otp/request", {
         method: "POST",
         body: { email },
         anonymous: true,
       });
       setMessage(res.message);
-      setDevCode(res.devCode ?? null);
       setStage("code");
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : "Something went wrong. Please try again.");
@@ -357,12 +355,6 @@ function StaffSignIn() {
               Work email
             </label>
             <input id="otp-email-locked" type="email" className="field-input" value={email} readOnly disabled />
-            {devCode ? (
-              <p className="mt-1.5 text-xs text-white/50">
-                UAT sign-in code:{" "}
-                <span className="font-mono font-semibold tracking-[0.2em] text-white">{devCode}</span>
-              </p>
-            ) : null}
           </div>
 
           <div>
@@ -392,7 +384,6 @@ function StaffSignIn() {
             onClick={() => {
               setStage("email");
               setCode("");
-              setDevCode(null);
               setError(null);
               setMessage(null);
             }}

@@ -30,7 +30,7 @@ import {
 } from "../validation/vendorFields";
 import { inviteVendorSchema } from "../validation/inviteFields";
 import type { AuthedRequest } from "../middleware/auth";
-import { inviteCredentialsForDisplay, issueVendorCredentials, sendCredentialsEmail } from "./vendorAccount.service";
+import { issueVendorCredentials, sendCredentialsEmail } from "./vendorAccount.service";
 import { correctionFieldsText, describeCorrectionFields } from "../utils/correctionFields";
 
 /**
@@ -331,13 +331,8 @@ export interface InviteResult {
   emailSent: boolean;
   /** True when this invite created the vendor record (not a resend or a reopen). */
   createdVendor: boolean;
-  /**
-   * What the emails carried: always when the email did not go out, and while
-   * `EXPOSE_INVITE_CREDENTIALS` is on, also when it did. The temporary
-   * password is not stored in clear.
-   */
-  temporaryPassword?: string;
-  activationUrl?: string;
+  // Temporary passwords and activation links are only ever emailed, never
+  // returned to the browser.
 }
 
 /**
@@ -512,7 +507,6 @@ export async function inviteVendor(
     expiresAt: result.credentials.expiresAt,
     emailSent,
     createdVendor: !prior,
-    ...inviteCredentialsForDisplay(emailSent, result.credentials),
   };
 }
 

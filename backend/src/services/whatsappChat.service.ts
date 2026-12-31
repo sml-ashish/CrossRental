@@ -24,10 +24,13 @@ import {
   friendlyError,
   recordRfqNotAvailable,
   saveCraneFromWhatsApp,
+  storeLoadChartForCrane,
   submitQuoteFromWhatsApp,
+  validateVendorCounter,
   type WhatsAppActor,
   type WhatsAppFileRef,
 } from "./whatsappSave.service";
+import { openValidatedCounterCard } from "./whatsappCounterCard.service";
 import {
   CONTEXT_TTL_MS,
   LIST_PAGE_SIZE,
@@ -99,6 +102,9 @@ export interface ChatContext {
   kind: "add_crane" | "quote" | "revise";
   /** Revision mode fixes the crane series being revised; no crane picker. */
   revisionQuoteId?: string;
+  /** Set when revising in response to a specific SML counter on an open thread. */
+  counterThreadId?: string;
+  counterQuotationId?: string;
   /** Values before the revision, for the old → new summary. */
   previousValues?: Record<string, string>;
   step: string;
@@ -151,10 +157,14 @@ export function newChatTaskId(): string {
 }
 
 export function makeChatContext(data: Omit<ChatContext, "contextKind" | "taskId" | "expiresAt">, now = Date.now()): ChatContext {
-  return makeStateContext("chat", {
+  const ctx = makeStateContext("chat", {
     taskId: newChatTaskId(),
     ...data,
   }, now) as ChatContext;
+  // Counter-revise wizards are validated against the DB on every step and on
+  // save; they never expire on a 30-minute chat clock.
+  if (data.counterThreadId) ctx.expiresAt = Number.MAX_SAFE_INTEGER;
+  return ctx;
 }
 
 /** Every chat button/list row carries its task, step and page (or edit page). */
@@ -207,7 +217,9 @@ export async function saveChatState(
   context: ChatContext | null,
   vendorId: string,
 ): Promise<void> {
-  const stamped = context ? { ...context, contextKind: "chat" as const, expiresAt: Date.now() + CONTEXT_TTL_MS } : null;
+  const stamped = context
+    ? { ...context, contextKind: "chat" as const, expiresAt: context.counterThreadId ? Number.MAX_SAFE_INTEGER : Date.now() + CONTEXT_TTL_MS }
+    : null;
   await prisma.whatsAppConversation.upsert({
     where: { phone },
     create: { phone, state, vendorId, context: (stamped as any) ?? undefined },
@@ -530,10 +542,29 @@ export async function validateCompleteQuoteOffer(
   for (const step of steps) {
     // Load chart is a file, not a text field; it is checked on upload and stored
     // on the crane before the offer is written.
-    if (step === "loadChart") continue;
+    if (step === "loadChart") {
+      if (ctx.loadChartRequired && !ctx.loadChartMediaId) {
+        return { field: "loadChart", error: "Upload the load chart as a PDF, JPG or PNG before sending your quote." };
+      }
+      continue;
+    }
     if (step === "availableFrom" && !v.availableFrom && (v.availabilityConfirmed === "true" && ctx.craneStatus !== "RESERVED")) continue;
     const check = await validateChatValue(ctx, step, v[step] ?? "");
     if (!check.ok) return { field: step, error: check.error };
+  }
+  if (ctx.counterThreadId) {
+    const counterThread = await prisma.quoteThread.findUnique({
+      where: { id: ctx.counterThreadId },
+      select: { id: true },
+    });
+    if (!counterThread) return { field: "rentalRate", error: "That counter is no longer active." };
+    try {
+      await previewOffer(counterThread.id, user as any, quoteOfferPayload(ctx) as any);
+    } catch (err: any) {
+      const field = String(err?.details?.[0]?.path ?? "").split(".")[0] || "rentalRate";
+      return { field, error: friendlyError(err, "Check your quote details.") };
+    }
+    return null;
   }
   await ensureThreadForCrane(ctx.rfqId!, vendorId, v.craneId);
   const thread = await prisma.quoteThread.findUnique({
@@ -603,6 +634,7 @@ export async function startReviseQuoteChat(input: {
   vendorId: string;
   contactName: string;
   quotationId: string;
+  user?: ChatActor;
 }): Promise<void> {
   const quote = await prisma.quotation.findFirst({
     where: { id: input.quotationId, vendorId: input.vendorId },
@@ -652,9 +684,135 @@ export async function startReviseQuoteChat(input: {
     craneStatus: quote.crane.currentStatus,
     loadChartRequired: !quote.crane.loadChartFileRef && !quote.crane.loadChartFileName,
   });
-  await sendSummary(input.to, input.vendorId, ctx, {
+  await sendSummary(input.to, input.vendorId, ctx, input.user ?? {
     id: "", email: "", role: "vendor_user", vendorId: input.vendorId,
   } as ChatActor);
+}
+
+/**
+ * Pre-fills a revise summary to answer SML's counter on `threadId`.
+ * Pre-fills from the vendor's own standing offer (so the vendor improves its own
+ * terms rather than blindly re-typing SML's counter), falling back to the counter
+ * for any missing field. Saving goes through `appendOffer(..., "counter", ...)` so
+ * the new version is a VENDOR offer and the thread moves to WAITING_FOR_SML.
+ */
+export async function startCounterReviseChat(input: {
+  to: string;
+  vendorId: string;
+  contactName?: string;
+  threadId: string;
+  quotationId: string;
+  user: ChatActor;
+}): Promise<void> {
+  const checked = await validateVendorCounter(input.threadId, input.vendorId, input.quotationId);
+  if (!checked.ok) {
+    await prisma.whatsAppConversation.updateMany({
+      where: { phone: input.to },
+      data: { state: "IDLE", context: Prisma.DbNull },
+    }).catch(() => null);
+    await metaWhatsApp().sendText({ to: input.to, body: checked.reason }).catch(() => null);
+    return;
+  }
+  const { thread, quote, craneLabel } = checked;
+  const vendorBase = await prisma.quotation.findFirst({
+    where: { threadId: thread.id, offeredBy: "VENDOR" },
+    orderBy: { version: "desc" },
+  });
+  const pick = <T,>(fromVendor: T | null | undefined, fromCounter: T): T =>
+    fromVendor === null || fromVendor === undefined ? fromCounter : fromVendor;
+
+  const values: Record<string, string> = {
+    craneId: thread.craneId,
+    rentalRate: String(Number(pick(vendorBase?.rentalRate, quote.rentalRate))),
+    rateBasis: pick(vendorBase?.rateBasis, quote.rateBasis),
+    mobilisationCharges: String(Number(pick(vendorBase?.mobilisationCharges, quote.mobilisationCharges) ?? 0)),
+    demobilisationCharges: String(Number(pick(vendorBase?.demobilisationCharges, quote.demobilisationCharges) ?? 0)),
+    taxBasis: pick(vendorBase?.taxBasis, quote.taxBasis),
+    availabilityConfirmed: pick(vendorBase?.availabilityConfirmed, quote.availabilityConfirmed) ? "true" : "false",
+    availableFrom: isoToInputDate(pick(vendorBase?.availableFrom, quote.availableFrom)),
+    acceptsCommercialTerms: pick(vendorBase?.acceptsCommercialTerms, quote.acceptsCommercialTerms) ? "true" : "false",
+    deviationText: pick(vendorBase?.deviationText, quote.deviationText) ?? "",
+    message: pick(vendorBase?.message ?? vendorBase?.remarks, quote.message ?? quote.remarks) ?? "",
+  };
+
+  const ctx = makeChatContext({
+    kind: "revise",
+    step: "summary",
+    values,
+    previousValues: { ...values },
+    counterThreadId: thread.id,
+    counterQuotationId: quote.id,
+    rfqId: thread.rfqId,
+    rfqNumber: thread.rfq.rfqNumber,
+    craneLabel,
+    craneStatus: thread.crane.currentStatus,
+    loadChartRequired: !thread.crane.loadChartFileRef && !thread.crane.loadChartFileName,
+  });
+  await sendSummary(input.to, input.vendorId, ctx, input.user);
+}
+
+/** Saves a counter-revise summary as a vendor counter response on the thread. */
+export async function submitCounterResponseFromWhatsApp(input: {
+  to: string;
+  vendorId: string;
+  user: ChatActor;
+  context: ChatContext;
+}): Promise<void> {
+  const { to, vendorId, user, context } = input;
+  const threadId = context.counterThreadId;
+  if (!threadId) return;
+  await setSavingState(to, TASK_STATE.QUOTE_SAVING, context);
+
+  const fresh = await validateVendorCounter(threadId, vendorId, context.counterQuotationId);
+  if (!fresh.ok) {
+    await resetChatState(to);
+    await openValidatedCounterCard(to, vendorId, threadId, context.counterQuotationId, "Your revised offer was not sent.");
+    return;
+  }
+
+  try {
+    const chart = loadChartFile(context);
+    if (chart) {
+      await storeLoadChartForCrane(context.values.craneId, chart, user, "whatsapp_chat");
+    }
+    const { appendOffer } = await import("./thread.service");
+    await appendOffer(threadId, user as any, "counter", {
+      ...quoteOfferPayload(context),
+      expectedVersion: fresh.thread.version,
+      acknowledgeWarnings: true,
+    });
+    const label = context.craneLabel ?? fresh.craneLabel;
+    await setConversationAfterQuote(to, vendorId, {
+      rfqId: context.rfqId,
+      rfqNumber: context.rfqNumber ?? fresh.thread.rfq.rfqNumber,
+      craneLabel: label,
+      taskId: context.taskId,
+      saved: true,
+      body: `Quote sent back to SML for ${context.rfqNumber ?? fresh.thread.rfq.rfqNumber} (${label}) in response to SML's counter.`,
+    });
+  } catch (err: any) {
+    const code = String(err?.code ?? "");
+    const fieldPath = String(err?.details?.[0]?.path ?? "").split(".")[0];
+    const stateCodes = new Set([
+      "VERSION_CONFLICT", "THREAD_CLOSED", "RFQ_AWARDED", "RFQ_CANCELLED",
+      "NOT_ALLOWED", "NOT_YOUR_TURN", "NOT_FOUND", "LOAD_CHART_REQUIRED",
+    ]);
+    if (code && stateCodes.has(code) && !(fieldPath && (REVISE_STEPS as readonly string[]).includes(fieldPath))) {
+      await resetChatState(to);
+      const after = await validateVendorCounter(threadId, vendorId);
+      if (after.ok) {
+        await metaWhatsApp().sendText({
+          to,
+          body: `Your revised offer was not sent yet: ${friendlyError(err, "this counter just changed")}. Here is the current counter, still open to answer.`,
+        }).catch(() => null);
+        await startCounterReviseChat({ to, vendorId, threadId, quotationId: after.quote.id, user });
+      } else {
+        await openValidatedCounterCard(to, vendorId, threadId, undefined, "Your revised offer was not sent.");
+      }
+      return;
+    }
+    await handleQuoteSaveFailure(to, vendorId, user, context, err, "Counter response not sent");
+  }
 }
 
 /** Sends a revision to the portal's own revision service, same as the portal form. */
@@ -669,6 +827,10 @@ export async function submitRevisionFromWhatsApp(input: {
   const { reviseThroughThread } = await import("./thread.service");
   await setSavingState(to, TASK_STATE.QUOTE_SAVING, context);
   try {
+    const chart = loadChartFile(context);
+    if (chart) {
+      await storeLoadChartForCrane(context.values.craneId, chart, user, "whatsapp_chat");
+    }
     const v = context.values;
     await reviseThroughThread(
       revisionQuoteId,
@@ -880,7 +1042,9 @@ async function sendSummary(to: string, vendorId: string, ctx: ChatContext, user:
       return;
     }
     const thread = await prisma.quoteThread.findUnique({
-      where: { rfqId_vendorId_craneId: { rfqId: ctx.rfqId!, vendorId, craneId: v.craneId } },
+      where: ctx.counterThreadId
+        ? { id: ctx.counterThreadId }
+        : { rfqId_vendorId_craneId: { rfqId: ctx.rfqId!, vendorId, craneId: v.craneId } },
       select: { id: true },
     });
     if (thread) {
@@ -896,7 +1060,9 @@ async function sendSummary(to: string, vendorId: string, ctx: ChatContext, user:
     const div = "──────────";
     const isRevise = ctx.kind === "revise";
     const quoteLines = [
-      `📋 ${isRevise ? "Revise quote" : "Quote"} — ${ctx.rfqNumber ?? "RFQ"}`,
+      ctx.counterThreadId
+        ? `📋 Revise quote (response to SML counter) — ${ctx.rfqNumber ?? "RFQ"}`
+        : `📋 ${isRevise ? "Revise quote" : "Quote"} — ${ctx.rfqNumber ?? "RFQ"}`,
       div,
       `Crane: ${ctx.craneLabel ?? v.craneId}`,
       div,
@@ -910,7 +1076,7 @@ async function sendSummary(to: string, vendorId: string, ctx: ChatContext, user:
       `Terms: ${v.acceptsCommercialTerms === "false" ? "Not accepted" : "Accepted"}`,
       v.deviationText ? `Deviation: ${v.deviationText}` : "",
       v.message ? `Note: ${v.message}` : "",
-      `Load chart: ${ctx.loadChartMediaId ? (ctx.loadChartFileName ?? "attached") : "on file"}`,
+      `Load chart: ${ctx.loadChartMediaId ? (ctx.loadChartFileName ?? "attached") : (ctx.loadChartRequired ? "not attached" : "on file")}`,
       warnings ? `\nWarnings:\n${warnings}` : "",
     ].filter(Boolean);
     if (prev) {
@@ -944,7 +1110,9 @@ async function sendSummary(to: string, vendorId: string, ctx: ChatContext, user:
         quoteLines.push(div, "No changes — same as your current quote.");
       }
     }
-    quoteLines.push(`\n${ctx.kind === "revise" ? "Send this revision?" : "Send this quote?"} ${CANCEL_HINT}`);
+    quoteLines.push(
+      `\n${ctx.counterThreadId ? "Send this counter response?" : ctx.kind === "revise" ? "Send this revision?" : "Send this quote?"} ${CANCEL_HINT}`,
+    );
     body = quoteLines.join("\n");
     buttons = [
       { id: chatNavId(ctx, "send"), title: "Confirm" },
@@ -1098,13 +1266,22 @@ async function cancelChat(input: ChatReplyInput): Promise<void> {
 }
 
 /** Checks the RFQ is still open to this vendor before continuing a quote chat. */
-async function assertQuoteChatAllowed(ctx: ChatContext, vendorId: string): Promise<boolean> {
-  if (ctx.kind !== "quote" || !ctx.rfqId) return true;
+async function assertQuoteChatAllowed(
+  ctx: ChatContext,
+  vendorId: string,
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  if (ctx.counterThreadId) {
+    const check = await validateVendorCounter(ctx.counterThreadId, vendorId, ctx.counterQuotationId);
+    return check.ok
+      ? { ok: true }
+      : { ok: false, reason: check.reason };
+  }
+  if (ctx.kind !== "quote" || !ctx.rfqId) return { ok: true };
   const rfq = await prisma.rfq.findFirst({
     where: { id: ctx.rfqId, status: "OPEN", recipients: { some: { vendorId } } },
     select: { id: true },
   });
-  return Boolean(rfq);
+  return rfq ? { ok: true } : { ok: false, reason: "That RFQ is no longer open for quotations." };
 }
 
 /**
@@ -1133,8 +1310,13 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
     await cancelChat(input);
     return;
   }
-  if (!(await assertQuoteChatAllowed(ctx, vendorId))) {
+  const allowed = await assertQuoteChatAllowed(ctx, vendorId);
+  if (!allowed.ok) {
     await resetChatState(to);
+    if (ctx.counterThreadId) {
+      await openValidatedCounterCard(to, vendorId, ctx.counterThreadId, ctx.counterQuotationId, "Your revised offer was not sent.");
+      return;
+    }
     if (input.sendMenuWithNote) await input.sendMenuWithNote("That RFQ is no longer open for quotations.");
     else await metaWhatsApp().sendText({ to, body: 'That RFQ is no longer open. Reply "menu" for options.' }).catch(() => null);
     return;
@@ -1203,6 +1385,10 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
       await submitQuoteFromChat(input);
       return;
     }
+    if (ctx.counterThreadId && parsed?.kind === "nav" && parsed.action === "send") {
+      await submitCounterResponseFromWhatsApp({ to, vendorId, user, context: ctx });
+      return;
+    }
     if (parsed?.kind === "nav" && parsed.action === "send" && ctx.kind === "revise" && ctx.revisionQuoteId) {
       await submitRevisionFromWhatsApp({
         to, vendorId, user, context: ctx, revisionQuoteId: ctx.revisionQuoteId,
@@ -1221,10 +1407,18 @@ export async function handleChatFlowReply(input: ChatReplyInput): Promise<void> 
       await submitQuoteFromChat(input);
       return;
     }
+    if (ctx.counterThreadId && /^(confirm|send|yes)$/i.test(text)) {
+      await submitCounterResponseFromWhatsApp({ to, vendorId, user, context: ctx });
+      return;
+    }
     if (ctx.kind === "revise" && /^(confirm|send|yes)$/i.test(text) && ctx.revisionQuoteId) {
       await submitRevisionFromWhatsApp({
         to, vendorId, user, context: ctx, revisionQuoteId: ctx.revisionQuoteId,
       });
+      return;
+    }
+    if (ctx.step === "summary") {
+      await sendSummary(to, vendorId, ctx, user);
       return;
     }
     const updated = await promptChatStep(to, { ...ctx, error: undefined });

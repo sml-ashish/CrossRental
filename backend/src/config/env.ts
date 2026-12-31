@@ -120,14 +120,6 @@ export const env = Object.freeze({
     activationTokenTtlHours: num("ACTIVATION_TOKEN_TTL_HOURS", 24),
     loginOtpTtlMinutes: num("LOGIN_OTP_TTL_MINUTES", 10),
     loginOtpMaxAttempts: num("LOGIN_OTP_MAX_ATTEMPTS", 5),
-    // UAT only: return the code in the request response so testers do not need
-    // inbox access. Never enable this in production.
-    exposeOtp: bool("EXPOSE_OTP", false),
-    // Testing only: return an invitation's temporary password and activation
-    // link in the response even when the email went out, so a tester can read
-    // them off the screen. The password is not stored in clear, so this is the
-    // only moment it can be read. Never enable this in production.
-    exposeInviteCredentials: bool("EXPOSE_INVITE_CREDENTIALS", false),
   }),
 
   rateLimits: Object.freeze({

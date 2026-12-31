@@ -186,7 +186,7 @@ interface SendNoticeInput {
   insideButton: { id: string; title: string };
   templateName: string;
   bodyParams: string[];
-  /** Quick-reply button payload at index 0 (e.g. `rfq:<id>`, `counter:<id>`). */
+  /** Quick-reply button payload at index 0 (e.g. `rfq:<id>`, `counter:<threadId>:<quotationId>`). */
   payload: string;
 }
 
@@ -449,31 +449,46 @@ export interface CounterWhatsAppNotice {
   vendorId: string;
   rfqId: string;
   threadId: string;
+  /** Counter offer (`Quotation.id`) this notice is about. */
+  quotationId?: string | null;
   vendorName: string;
   rfqNumber: string;
   craneLabel: string;
   /** Formatted amount without currency symbol, e.g. "90,000" (use `waAmount`). */
   amountText: string;
+  /** Rate / GST / terms summary shown alongside the button in session messages. */
+  termsSummary?: string | null;
   remarks?: string | null;
 }
 
-export function notifyCounterWhatsApp(n: CounterWhatsAppNotice): Promise<VendorWhatsAppOutcome> {
-  const payload = `counter:${n.threadId}`;
+/** Button payload for counter notices: `counter:<threadId>:<quotationId>`. */
+export function counterNoticePayload(n: { threadId: string; quotationId?: string | null }): string {
+  return n.quotationId ? `counter:${n.threadId}:${n.quotationId}` : `counter:${n.threadId}`;
+}
+
+/** Pure notice content for an SML counter (session button id + template quick-reply payload). */
+export function counterNoticeContent(n: CounterWhatsAppNotice) {
+  const payload = counterNoticePayload(n);
   const remarks = n.remarks?.trim() || "—";
-  return sendToFirstPhone(n.vendorId, n.rfqId, () => ({
-    kind: "counter",
+  const termsLine = n.termsSummary?.trim() ? `\nTerms: ${n.termsSummary.trim()}` : "";
+  return {
+    kind: "counter" as const,
     threadId: n.threadId,
     insideText:
-      `Hi ${n.vendorName}, SML has sent a revised offer for RFQ ${n.rfqNumber}.\n\n` +
+      `Hi ${n.vendorName}, SML has sent a counter for RFQ ${n.rfqNumber}.\n\n` +
       `Crane: ${n.craneLabel}\n` +
-      `Revised offer: INR ${n.amountText}\n` +
+      `Counter total: INR ${n.amountText}${termsLine}\n` +
       `Remarks: ${remarks}\n\n` +
-      `Tap View counter below to accept, counter again or decline.`,
+      `Tap View counter below to accept, revise your quote or decline.`,
     insideButton: { id: payload, title: "View counter" },
     templateName: env.whatsapp.templateCounter,
     bodyParams: [n.vendorName, n.rfqNumber, n.craneLabel, n.amountText, remarks],
     payload,
-  }));
+  };
+}
+
+export function notifyCounterWhatsApp(n: CounterWhatsAppNotice): Promise<VendorWhatsAppOutcome> {
+  return sendToFirstPhone(n.vendorId, n.rfqId, () => counterNoticeContent(n));
 }
 
 export interface AwardWhatsAppNotice {

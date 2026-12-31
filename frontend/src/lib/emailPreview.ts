@@ -156,6 +156,7 @@ export function hasSample(name: string): boolean {
 /** A small readable label for a template key: "rfq_invitation" → "RFQ sent to vendor". */
 const FRIENDLY_NAMES: Record<string, string> = {
   vendor_invitation: "Vendor invitation",
+  activation_resend: "Activation link refreshed",
   onboarding_submitted: "Registration submitted (to SML)",
   onboarding_withdrawn: "Registration withdrawn by vendor (to SML)",
   thread_counter_accepted: "Counter accepted by vendor (to SML)",

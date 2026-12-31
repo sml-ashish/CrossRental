@@ -137,7 +137,9 @@ export async function issueVendorCredentials(
     userId: user.id,
     vendorCode,
     temporaryPassword,
-    activationUrl: portalUrl(`/auth/activate?token=${encodeURIComponent(activationToken)}`),
+    // Fragment (#token=) keeps the token out of HTTP request logs and Referer
+    // headers; the activate page reads it from window.location.hash.
+    activationUrl: portalUrl(`/auth/activate#token=${encodeURIComponent(activationToken)}`),
     expiresAt,
   };
 }
@@ -145,26 +147,6 @@ export async function issueVendorCredentials(
 /** The date a link expires, written the way the emails write dates. */
 export function emailDate(date: Date): string {
   return formatDate(date, "Asia/Kolkata");
-}
-
-/**
- * The credential details the sender may read on screen after an invitation.
- *
- * They are always returned when the email did not go out, so the sender can
- * pass them on. While testing, `EXPOSE_INVITE_CREDENTIALS` also returns them
- * when the email was delivered. The temporary password is not stored in clear,
- * so this is the only moment it can be read; it is never written to the audit
- * log.
- */
-export function inviteCredentialsForDisplay(
-  emailSent: boolean,
-  credentials: IssuedCredentials,
-): { temporaryPassword?: string; activationUrl?: string } {
-  if (emailSent && !env.auth.exposeInviteCredentials) return {};
-  return {
-    temporaryPassword: credentials.temporaryPassword,
-    activationUrl: credentials.activationUrl,
-  };
 }
 
 /**

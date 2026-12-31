@@ -1,3 +1,4 @@
+import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/database";
 import { AppError } from "../middleware/errorHandler";
 import { recordAudit } from "./audit.service";
@@ -242,4 +243,162 @@ export async function recordRfqNotAvailable(input: {
     newValue: { vendorId: input.vendorId, reason, channel: input.source },
   }).catch(() => null);
   return reason;
+}
+
+/** Full crane label for WhatsApp cards: never truncates the make or model. */
+export function fullCraneLabel(crane: {
+  craneCode?: string | null;
+  make: string;
+  model: string;
+  capacityT: unknown;
+}): string {
+  const name = `${crane.make ?? ""} ${crane.model ?? ""}`.trim();
+  return [crane.craneCode || null, name || null, `${Number(crane.capacityT)}T`]
+    .filter(Boolean)
+    .join(" ");
+}
+
+const vendorCounterInclude = {
+  quotations: { orderBy: { version: "desc" as const }, take: 1 },
+  crane: {
+    select: {
+      id: true,
+      craneCode: true,
+      make: true,
+      model: true,
+      capacityT: true,
+      currentStatus: true,
+      loadChartFileRef: true,
+      loadChartFileName: true,
+      typeOfCrane: { select: { name: true } },
+    },
+  },
+  rfq: {
+    select: {
+      id: true,
+      rfqNumber: true,
+      status: true,
+      startDateTbc: true,
+      requiredStartDate: true,
+      durationValue: true,
+      durationUnit: true,
+    },
+  },
+} satisfies Prisma.QuoteThreadInclude;
+
+export type VendorCounterThread = Prisma.QuoteThreadGetPayload<{ include: typeof vendorCounterInclude }>;
+
+export type VendorCounterCheck =
+  | { ok: true; thread: VendorCounterThread; quote: VendorCounterThread["quotations"][number]; craneLabel: string }
+  | { ok: false; reason: string; terminal: boolean };
+
+/**
+ * Single database-backed validator for every counter button and prompt.
+ *
+ * Deliberately never reads `WhatsAppConversation` state or a clock TTL: a counter
+ * button stays valid as long as this thread belongs to this vendor's open RFQ,
+ * is still `WAITING_FOR_VENDOR` on an SML counter, and (when the button carries a
+ * counter `quotationId`) that counter is still the latest offer on the thread.
+ */
+export async function validateVendorCounter(
+  threadId: string,
+  vendorId: string,
+  quotationId?: string,
+): Promise<VendorCounterCheck> {
+  if (!threadId || !vendorId) {
+    return {
+      ok: false,
+      terminal: false,
+      reason: 'That counter link could not be read. Reply "menu" to see your open RFQs and counters.',
+    };
+  }
+
+  const thread = await prisma.quoteThread.findUnique({
+    where: { id: threadId },
+    include: vendorCounterInclude,
+  });
+  if (!thread || thread.vendorId !== vendorId) {
+    return {
+      ok: false,
+      terminal: true,
+      reason: 'That counter was not sent to you. Reply "menu" to see your own open RFQs and counters.',
+    };
+  }
+
+  const recipient = await prisma.rfqVendorRecipient.findFirst({
+    where: { rfqId: thread.rfqId, vendorId },
+    select: { id: true },
+  });
+  if (!recipient) {
+    return {
+      ok: false,
+      terminal: true,
+      reason: 'This RFQ was not sent to your account, so this counter is not active for you. Reply "menu" for options.',
+    };
+  }
+
+  if (thread.rfq.status !== "OPEN") {
+    const rfqReason =
+      thread.rfq.status === "AWARDED"
+        ? "This RFQ has already been awarded"
+        : thread.rfq.status === "CANCELLED"
+          ? "SML has cancelled this RFQ"
+          : thread.rfq.status === "EXPIRED"
+            ? "This RFQ has expired"
+            : "This RFQ is closed";
+    return {
+      ok: false,
+      terminal: true,
+      reason: `${rfqReason}, so this counter can no longer be actioned.`,
+    };
+  }
+
+  if (thread.status === "VENDOR_ACCEPTED" || thread.status === "AWARDED") {
+    return {
+      ok: false,
+      terminal: true,
+      reason: "You have already accepted SML's counter for this crane. It is with SML for the award decision.",
+    };
+  }
+  if (thread.status === "CLOSED") {
+    return {
+      ok: false,
+      terminal: true,
+      reason:
+        thread.closedReason === "DECLINED_BY_VENDOR"
+          ? "You have already declined SML's counter for this crane, so it is no longer active."
+          : "This crane quote has been closed, so SML's counter is no longer active.",
+    };
+  }
+
+  const latest = thread.quotations[0];
+  if (thread.status !== "WAITING_FOR_VENDOR" || latest?.offeredBy !== "SML") {
+    if (latest?.offeredBy === "VENDOR" || thread.status === "WAITING_FOR_SML") {
+      return {
+        ok: false,
+        terminal: true,
+        reason: "Your revised offer is with SML now, so there is no SML counter waiting for your response on this crane.",
+      };
+    }
+    return {
+      ok: false,
+      terminal: true,
+      reason: "There is no counter from SML waiting for your response on this crane right now.",
+    };
+  }
+
+  if (quotationId && latest.id !== quotationId) {
+    return {
+      ok: false,
+      terminal: false,
+      reason: "That counter was replaced by a newer one. Please review SML's latest counter below.",
+    };
+  }
+
+  return {
+    ok: true,
+    thread,
+    quote: latest,
+    craneLabel: fullCraneLabel(thread.crane),
+  };
 }

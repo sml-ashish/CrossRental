@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
@@ -156,8 +157,6 @@ async function seedEmailTemplates() {
 }
 
 async function seedInternalUsers() {
-  const password = await bcrypt.hash("Sml@Portal2026", 12);
-
   const admin = await prisma.user.upsert({
     where: { email: "admin@sanghvimovers.com" },
     create: {
@@ -204,14 +203,17 @@ async function seedInternalUsers() {
   console.log(
     `  internal users: ${admin.email}, ${sales.email}${developer ? `, ${developer.email} (developer)` : ""} (OTP sign-in)`,
   );
-  // The hash is deliberately unused for these accounts: internal users never
-  // authenticate with a password. It exists only so a future "switch to
-  // password" migration has something to fall back to.
-  void password;
 }
 
 async function seedDemoVendors() {
-  const passwordHash = await bcrypt.hash("Vendor@Portal2026", 12);
+  // Local development only uses a predictable password. In a container
+  // (NODE_ENV=production, e.g. UAT) demo accounts get an unguessable random
+  // password so a credential from source code never works on a shared server.
+  const demoPassword =
+    process.env["NODE_ENV"] === "production"
+      ? randomBytes(32).toString("hex")
+      : "Vendor@Portal2026";
+  const passwordHash = await bcrypt.hash(demoPassword, 12);
 
   const vendors = [
     {

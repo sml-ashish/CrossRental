@@ -351,9 +351,8 @@ function onboardingTone(status: string): StatusPillTone {
 
 /**
  * Invites a vendor: the backend creates the vendor with its code and a login
- * with a temporary password, and emails both with an activation link. If the
- * email does not go out, those details are shown here once to pass on; in a
- * testing environment they are shown even when it did go out.
+ * with a temporary password, and emails both with an activation link. Those
+ * credentials are only ever sent by email — never shown on this screen.
  */
 function InviteVendorDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [name, setName] = useState("");

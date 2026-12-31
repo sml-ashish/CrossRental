@@ -79,6 +79,28 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateSeed[] = [
     ),
   },
   {
+    key: "activation_resend",
+    subject: "Account Activation Link | Sanghvi Movers Ltd.",
+    bodyHtml: plain(
+      "Dear {{vendorName}},",
+      "",
+      "Here is a fresh account activation link for the Sanghvi Movers Crane Sourcing Platform.",
+      "",
+      "Vendor Code: {{vendorCode}}",
+      "Activation Link: {{activationUrl}}",
+      "Link Valid Until: {{linkExpiresOn}}",
+      "",
+      "Open the link, enter the temporary password from your invitation email, and choose a new password to activate your account.",
+      "If you no longer have your temporary password, use Forgot password on the sign-in page to receive a reset code by email:",
+      "{{loginUrl}}",
+      "",
+      "For security, login credentials are only ever sent by email and are never displayed in the portal.",
+      "",
+      "Best regards,",
+      "Team SML",
+    ),
+  },
+  {
     key: "onboarding_approved",
     subject: "Vendor Registration Approved | Portal Access Activated",
     bodyHtml: plain(

@@ -101,12 +101,104 @@ describe("WhatsApp numbered list routing", () => {
     expect(decideInboundAction({ state: ACTION_STATE.RFQ, context: rfqAction, interactiveId: "", text: "1", now: T0 + FIVE_MINUTES }))
       .toEqual({ kind: "numbered_action", action: "rfq_quote" });
     expect(decideInboundAction({ state: ACTION_STATE.RFQ, context: rfqAction, interactiveId: "", text: "3", now: T0 + FIVE_MINUTES }))
+      .toEqual({ kind: "numbered_action", action: "rfq_revise" });
+    expect(decideInboundAction({ state: ACTION_STATE.RFQ, context: rfqAction, interactiveId: "", text: "4", now: T0 + FIVE_MINUTES }))
       .toEqual({ kind: "numbered_action", action: "rfq_view" });
+    expect(decideInboundAction({ state: ACTION_STATE.RFQ, context: { ...rfqAction, actions: ["view", "respond_counter"] }, interactiveId: "", text: "2", now: T0 + FIVE_MINUTES }))
+      .toEqual({ kind: "numbered_action", action: "rfq_respond_counter" });
     expect(decideInboundAction({ state: ACTION_STATE.RFQ, context: rfqAction, interactiveId: "", text: "1", now: T0 + LIST_CONTEXT_TTL_MS + 1 }))
       .toEqual({ kind: "expired" });
 
     // Only when IDLE do 1/2/3 select the main menu.
     expect(decideInboundAction({ state: "IDLE", context: null, interactiveId: "", text: "1", now: T0 }))
       .toEqual({ kind: "menu_action", action: "1" });
+  });
+});
+
+describe("DB-backed counter and server-sent button routing (never session-bound)", () => {
+  const THREAD = "thread_abc123";
+  const QUOTE = "quote_987xyz";
+  const TWO_HOURS = 2 * 60 * 60 * 1000;
+
+  it("routes counter_accept/revise/decline with threadId and quotationId regardless of state or elapsed time", () => {
+    for (const state of ["IDLE", ACTION_STATE.RFQ, LIST_STATE.RFQS, "CHAT_FLOW", "QUOTE_SUBMITTED", "CRANE_SAVED", "QUOTE_SAVING"]) {
+      for (const elapsed of [0, TWO_HOURS, 30 * TWO_HOURS]) {
+        for (const action of ["accept", "revise", "decline"] as const) {
+          expect(decideInboundAction({
+            state,
+            context: state === ACTION_STATE.RFQ ? makeActionContext("rfq_action", "rfq_other", T0) : null,
+            interactiveId: `counter_${action}:${THREAD}:${QUOTE}`,
+            text: action,
+            now: T0 + elapsed,
+          })).toEqual({ kind: "counter_action", action, threadId: THREAD, quotationId: QUOTE });
+        }
+      }
+    }
+  });
+
+  it("supports legacy counter IDs without quotationId and non-hex IDs", () => {
+    expect(decideInboundAction({ state: "IDLE", context: null, interactiveId: `counter_accept:${THREAD}`, text: "", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "counter_action", action: "accept", threadId: THREAD });
+    expect(decideInboundAction({ state: "IDLE", context: null, interactiveId: `counter_pick:${THREAD}`, text: "", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "counter_pick", threadId: THREAD });
+    expect(decideInboundAction({ state: "IDLE", context: null, interactiveId: `counter_pick:${THREAD}:${QUOTE}`, text: "", now: T0 }))
+      .toEqual({ kind: "counter_pick", threadId: THREAD, quotationId: QUOTE });
+  });
+
+  it("routes Confirm, Back and notification payloads with exact IDs", () => {
+    expect(decideInboundAction({ state: "CHAT_FLOW", context: null, interactiveId: `counter_confirm:accept:${THREAD}:${QUOTE}`, text: "Confirm", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "counter_action", action: "accept", step: "confirm", threadId: THREAD, quotationId: QUOTE });
+    expect(decideInboundAction({ state: "IDLE", context: null, interactiveId: `counter_confirm:decline:${THREAD}:${QUOTE}`, text: "Confirm", now: T0 }))
+      .toEqual({ kind: "counter_action", action: "decline", step: "confirm", threadId: THREAD, quotationId: QUOTE });
+    expect(decideInboundAction({ state: "IDLE", context: null, interactiveId: `counter_back:${THREAD}:${QUOTE}`, text: "Back", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "counter_pick", threadId: THREAD, quotationId: QUOTE });
+    expect(decideInboundAction({ state: "CHAT_FLOW", context: null, interactiveId: `counter:${THREAD}:${QUOTE}`, text: "View counter", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "counter_pick", threadId: THREAD, quotationId: QUOTE });
+    expect(decideInboundAction({ state: "IDLE", context: null, interactiveId: `counter:${THREAD}`, text: "View counter", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "counter_pick", threadId: THREAD });
+  });
+
+  it("routes rfq_action:<rfqId>:<action> by its own RFQ id in every state and never as stale", () => {
+    for (const state of ["IDLE", "CHAT_FLOW", "CHAT_SAVING", "QUOTE_SUBMITTED", LIST_STATE.RFQS, ACTION_STATE.RFQ]) {
+      for (const elapsed of [0, TWO_HOURS]) {
+        expect(decideInboundAction({
+          state,
+          context: state === LIST_STATE.RFQS ? makeListContext("rfq", RFQ_IDS, 0, T0) : state === ACTION_STATE.RFQ ? makeActionContext("rfq_action", "rfq_other", T0) : null,
+          interactiveId: "rfq_action:rfq_42:view",
+          text: "View my quote",
+          now: T0 + elapsed,
+        })).toEqual({ kind: "numbered_action", action: "rfq_view", id: "rfq_42" });
+        expect(decideInboundAction({
+          state,
+          context: null,
+          interactiveId: "rfq_action:rfq_42:respond_counter",
+          text: "Respond to counter",
+          now: T0 + elapsed,
+        })).toEqual({ kind: "numbered_action", action: "rfq_respond_counter", id: "rfq_42" });
+      }
+    }
+  });
+
+  it("keeps COUNTER_ACTIONS and COUNTER_DECLINE_REASON alive past 30 minutes and routes typed 1/2/3 to prompts", () => {
+    const counterCtx = { contextKind: "counter_actions", threadId: THREAD, quotationId: QUOTE, expiresAt: T0 + 30 * 60 * 1000 };
+    expect(decideInboundAction({ state: "COUNTER_ACTIONS", context: counterCtx, interactiveId: "", text: "1", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "counter_action", action: "accept", threadId: THREAD, quotationId: QUOTE });
+    expect(decideInboundAction({ state: "COUNTER_ACTIONS", context: counterCtx, interactiveId: "", text: "2", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "counter_action", action: "revise", threadId: THREAD, quotationId: QUOTE });
+    expect(decideInboundAction({ state: "COUNTER_ACTIONS", context: counterCtx, interactiveId: "", text: "3", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "counter_action", action: "decline", threadId: THREAD, quotationId: QUOTE });
+
+    const declineCtx = { contextKind: "counter_decline", threadId: THREAD, quotationId: QUOTE, expiresAt: T0 + 1000 };
+    expect(decideInboundAction({ state: "COUNTER_DECLINE_REASON", context: declineCtx, interactiveId: "", text: "Rates too high", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "other" });
+  });
+
+  it("keeps counter-revise chat contexts alive past 30 minutes while ordinary chats still expire", () => {
+    const counterChat = { contextKind: "chat", counterThreadId: THREAD, expiresAt: T0 + 1000 };
+    expect(decideInboundAction({ state: "CHAT_FLOW", context: counterChat, interactiveId: "", text: "confirm", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "chat_reply" });
+    const normalChat = { contextKind: "chat", expiresAt: T0 + 1000 };
+    expect(decideInboundAction({ state: "CHAT_FLOW", context: normalChat, interactiveId: "", text: "hello", now: T0 + TWO_HOURS }))
+      .toEqual({ kind: "expired" });
   });
 });

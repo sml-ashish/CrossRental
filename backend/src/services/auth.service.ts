@@ -459,7 +459,7 @@ function generateOtpCode(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 
-export async function requestLoginOtp(email: string, ipAddress?: string): Promise<string | null> {
+export async function requestLoginOtp(email: string, ipAddress?: string): Promise<void> {
   const normalised = email.trim().toLowerCase();
 
   const user = await prisma.user.findFirst({
@@ -471,7 +471,7 @@ export async function requestLoginOtp(email: string, ipAddress?: string): Promis
     select: { id: true, email: true, fullName: true, vendorId: true },
   });
 
-  if (!user) return null; // Generic response stands; nothing is emailed.
+  if (!user) return; // Generic response stands; nothing is emailed.
 
   const code = generateOtpCode();
 
@@ -491,10 +491,6 @@ export async function requestLoginOtp(email: string, ipAddress?: string): Promis
     },
   });
 
-  // Local/dev only: surface the code in the server logs until email delivery is
-  // relied upon. Remove before production.
-  console.log(`[LOGIN OTP] ${user.email} → ${code}`);
-
   await sendTemplate({
     to: user.email,
     template: "login_otp",
@@ -506,8 +502,6 @@ export async function requestLoginOtp(email: string, ipAddress?: string): Promis
     entity: "User",
     entityId: user.id,
   });
-
-  return code;
 }
 
 /**

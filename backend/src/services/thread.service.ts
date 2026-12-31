@@ -99,6 +99,8 @@ const THREAD_SELECT = {
       typeOfCraneCode: true,
       serialRegistrationNo: true,
       craneCode: true,
+      make: true,
+      model: true,
       capacityT: true,
       currentLocation: true,
       loadChartFileRef: true,
@@ -254,7 +256,12 @@ function allowedActions(thread: ThreadRow, actor: ActorInput): string[] {
 }
 
 function whatsappCraneLabel(thread: ThreadRow): string {
-  return `${thread.crane.craneCode} · ${thread.crane.typeOfCraneCode} · ${formatCapacityT(Number(thread.crane.capacityT))}`;
+  const name = `${thread.crane.make ?? ""} ${thread.crane.model ?? ""}`.trim();
+  return [
+    thread.crane.craneCode || null,
+    name || null,
+    formatCapacityT(Number(thread.crane.capacityT)),
+  ].filter(Boolean).join(" · ");
 }
 
 function threadSummary(thread: ThreadRow, actor: ActorInput) {
@@ -1024,10 +1031,16 @@ export async function appendOffer(
       vendorId: thread.vendorId,
       rfqId: thread.rfqId,
       threadId: thread.id,
+      quotationId: offerId,
       vendorName: thread.vendor.name ?? "The vendor",
       rfqNumber: thread.rfq.rfqNumber,
       craneLabel: whatsappCraneLabel(thread),
       amountText: waAmount(total.total),
+      termsSummary: [
+        `Rate ${formatInr(Number(input.rentalRate), 2)} ${input.rateBasis === "PER_DAY" ? "per day" : "per month"}`,
+        input.taxBasis === "INCLUSIVE_OF_GST" ? "GST included" : "GST extra",
+        input.deviationText ? `Deviation: ${input.deviationText.slice(0, 80)}` : "Terms as offered",
+      ].join(", "),
       remarks: input.message ?? null,
     });
   }

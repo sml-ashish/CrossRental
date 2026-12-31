@@ -134,13 +134,11 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 export const requestOtp = asyncHandler(async (req: Request, res: Response) => {
   const { email } = otpRequestSchema.parse(req.body);
 
-  const code = await requestLoginOtp(email, req.ip);
+  await requestLoginOtp(email, req.ip);
+  // The code only ever goes to the user's mailbox — never in the response.
   res.json({
     message:
       "If that email address belongs to an SML user account, a sign-in code has been sent.",
-    // UAT only (EXPOSE_OTP=true): lets testers read the code on screen instead
-    // of opening the mailbox. Off by default so production never leaks it.
-    ...(env.auth.exposeOtp && code ? { devCode: code } : {}),
   });
 });
 
