@@ -10,8 +10,8 @@ RUN npm ci
 
 COPY . .
 
-# The app calls the API through a relative `/api` (see src/lib/api.ts), so no
-# backend origin has to be baked in at build time.
+# The app calls the API through a relative `/sconnect/api` (see src/lib/api.ts),
+# so no backend origin has to be baked in at build time.
 #
 # The Maps JavaScript API key is different: Vite inlines VITE_* values into the
 # bundle, so the browser key is a build argument. It must be restricted by HTTP

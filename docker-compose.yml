@@ -95,7 +95,8 @@ services:
       SALESFORCE_LOGIN_URL: ${SALESFORCE_LOGIN_URL:-https://login.salesforce.com}
       SALESFORCE_INSTANCE_URL: ${SALESFORCE_INSTANCE_URL:-}
       SALESFORCE_EVENTS_URL: ${SALESFORCE_EVENTS_URL:-}
-      # Dedicated developer account for API/integration configuration (OTP-only).
+      # Dedicated developer accounts for API/integration configuration (OTP-only).
+      DEVELOPER_EMAILS: ${DEVELOPER_EMAILS:-}
       DEVELOPER_EMAIL: ${DEVELOPER_EMAIL:-}
     ports:
       - "3004:3004"

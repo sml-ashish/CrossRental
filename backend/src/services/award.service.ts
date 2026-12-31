@@ -343,7 +343,7 @@ export async function awardQuotation(
     actor: auditActor,
   });
 
-  const portalBase = env.appUrl;
+  const portalBase = `${env.appUrl}/sconnect`;
   const threadUrl = `${portalBase}/app/rfqs/${rfqId}?thread=${quotation.threadId}`;
   // The reservation period uses the portal's date vocabulary in vendor emails.
   const periodText =

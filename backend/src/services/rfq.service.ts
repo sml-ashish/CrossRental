@@ -1138,7 +1138,7 @@ export async function remindVendor(
 
   const [target] = await resolveRecipients([vendorId], [MessageChannel.EMAIL]);
   const full = await loadRfqForMail(rfqId);
-  const portalBase = env.appUrl;
+  const portalBase = `${env.appUrl}/sconnect`;
   const craneList = waiting
     .map(({ crane }) => {
       const makeModel = [crane.make, crane.model].filter(Boolean).join(" ");
@@ -1817,7 +1817,7 @@ export async function sendRfq(rfqId: string, raw: unknown, actor: Actor) {
   const recipients = await resolveRecipients(input.vendorIds, channels);
   const full = await loadRfqForMail(rfqId);
 
-  const portalBase = env.appUrl;
+  const portalBase = `${env.appUrl}/sconnect`;
   const vars = invitationVars(full, rfqId, portalBase);
   // What the sales user chose, per vendor, kept for the RFQ's audit trail.
   const sentTo: Array<{

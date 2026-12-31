@@ -436,7 +436,7 @@ function offerWarnings(input: {
 }
 
 function threadUrl(thread: ThreadRow): string {
-  const base = env.appUrl;
+  const base = `${env.appUrl}/sconnect`;
   return `${base}/app/rfqs/${thread.rfqId}?thread=${thread.id}`;
 }
 

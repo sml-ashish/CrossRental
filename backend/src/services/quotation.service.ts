@@ -1824,7 +1824,7 @@ export async function notifyCreatorOfQuotation(
   const to = await creatorEmailOf(rfq.id);
   if (!to) return;
 
-  const portalBase = env.appUrl;
+  const portalBase = `${env.appUrl}/sconnect`;
   const distanceText =
     distance === null
       ? "Not available (no map pin)"

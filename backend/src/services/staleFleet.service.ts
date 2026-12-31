@@ -76,7 +76,7 @@ export async function sendStaleReminders(now: Date = new Date()): Promise<StaleR
   });
   const recentlyReminded = new Set(recent.map((row) => row.entityId));
 
-  const portalBase = env.appUrl;
+  const portalBase = `${env.appUrl}/sconnect`;
   let sent = 0;
 
   for (const crane of cranes) {

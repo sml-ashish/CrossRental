@@ -115,7 +115,7 @@ export const env = Object.freeze({
   // backward-compatible alias. Leave empty to disable.
   developerEmails: Array.from(
     new Set(
-      `${process.env["DEVELOPER_EMAILS"] ?? process.env["DEVELOPER_EMAIL"] ?? ""}`
+      `${process.env["DEVELOPER_EMAILS"] || process.env["DEVELOPER_EMAIL"] || ""}`
         .split(",")
         .map((value) => value.trim().toLowerCase())
         .filter((value) => value !== ""),
